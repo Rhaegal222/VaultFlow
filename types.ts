@@ -1,22 +1,34 @@
-
 export enum AssetType {
-  LIQUIDITY = 'LIQUIDITY',
-  INVESTMENT = 'INVESTMENT',
-  PHYSICAL = 'PHYSICAL',
-  CRYPTO = 'CRYPTO'
+  LIQUIDITY = "LIQUIDITY",
+  INVESTMENT = "INVESTMENT",
+  PHYSICAL = "PHYSICAL",
+  CRYPTO = "CRYPTO",
 }
 
 export enum StatementStatus {
-  DRAFT = 'BOZZA',
-  CONFIGURED = 'CONFIGURATO',
-  FINALIZED = 'FINALIZZATO'
+  DRAFT = "BOZZA",
+  CONFIGURED = "CONFIGURATO",
+  FINALIZED = "FINALIZZATO",
 }
 
-export type Frequency = 'MONTHLY' | 'QUARTERLY' | 'BIANNUAL' | 'ANNUAL' | 'BIENNIAL';
+export type Frequency =
+  | "MONTHLY"
+  | "QUARTERLY"
+  | "BIANNUAL"
+  | "ANNUAL"
+  | "BIENNIAL";
+
+export type AmountSource =
+  | "TOTAL_INCOME"
+  | "SINKING_FUNDS"
+  | "LIFESTYLE"
+  | "SURPLUS"
+  | "CUSTOM";
+export type StepType = "INCOME" | "EXPENSE" | "TRANSFER" | "CHECK";
 
 export interface Notification {
   id: string;
-  type: 'ALERT' | 'TIP' | 'MILESTONE' | 'TASK';
+  type: "ALERT" | "TIP" | "MILESTONE" | "TASK";
   title: string;
   message: string;
   isRead: boolean;
@@ -30,7 +42,7 @@ export interface IncomeSource {
   label: string;
   expectedAmount: number;
   arrivalConfig?: {
-    type: 'fixed_date' | 'date_range';
+    type: "fixed_date" | "date_range";
     dayStart: number;
     dayEnd?: number;
   };
@@ -51,7 +63,7 @@ export interface FundSubItem {
 export interface SinkingFund {
   id: string;
   name: string;
-  items: FundSubItem[]; 
+  items: FundSubItem[];
   targetAmount?: number;
   currentBalance: number;
   linkedVehicleId?: string; // V3.0: Link to garage
@@ -98,9 +110,9 @@ export interface Vehicle {
 }
 
 export enum AuctionPlatform {
-  IVG = 'IVG',
-  GOBID = 'Gobid',
-  ASTE_GIUDIZIARIE = 'Aste Giudiziarie'
+  IVG = "IVG",
+  GOBID = "Gobid",
+  ASTE_GIUDIZIARIE = "Aste Giudiziarie",
 }
 
 export interface AuctionItem {
@@ -110,8 +122,8 @@ export interface AuctionItem {
   basePrice: number;
   estimatedHammerPrice: number;
   bidEndTime: string;
-  status: 'WATCHING' | 'BIDDING' | 'WON' | 'LOST';
-  ibanType: 'CAPARRA' | 'SALDO';
+  status: "WATCHING" | "BIDDING" | "WON" | "LOST";
+  ibanType: "CAPARRA" | "SALDO";
   notes: string;
 }
 
@@ -135,63 +147,44 @@ export interface AssetAccount {
 
 export interface AppConfiguration {
   currentYear: number;
-  language: 'it' | 'en';
+  language: "it" | "en";
   incomeSources: IncomeSource[];
   assets: AssetAccount[];
   sinkingFunds: SinkingFund[];
   profile: UserProfile;
+  strategies: Strategy[]; // V3.2.0 Strategy Engine
+  activeStrategyId?: string;
   lastYearNetWorth: number;
 }
 
 export interface FinancialState {
   assetBalances: Record<string, number>; // Kept for history/separation
-  fundBalances: Record<string, number>; 
+  fundBalances: Record<string, number>;
   monthlyTasks: Record<string, boolean>;
 }
 
 // --- STRATEGY ENGINE ---
 
 export interface StrategyStep {
-  id: number;
-  label: string;
-  description: string;
-  status: 'PENDING' | 'COMPLETED' | 'SKIPPED';
-  targetAmount: number;
-  currentAmount: number;
-  actionRequired?: string;
-}
-
-export interface StrategyTask {
-  id: string;
-  step: number;
-  label: string;
-  targetAmount?: number;
-  actionType: 'CHECK' | 'TRANSFER';
-  isCompleted: boolean;
-}
-
-// --- CUSTOM STRATEGY TEMPLATES ---
-
-export type AmountSourceType = 'FIXED' | 'INCOME' | 'FUNDS' | 'LIFESTYLE' | 'SURPLUS' | 'CUSTOM';
-
-export interface StrategyStepTemplate {
   id: string;
   order: number;
   label: string;
   description: string;
-  actionType: 'CHECK' | 'TRANSFER' | 'REVIEW';
-  amountSource: AmountSourceType;
-  fixedAmount?: number;
-  customFormula?: string;
+  type: StepType;
+  flow: {
+    fromAccountId?: string;
+    toAccountId?: string;
+    amountSource: AmountSource;
+    customAmount?: number;
+  };
+  isCompleted: boolean;
 }
 
-export interface StrategyTemplate {
+export interface Strategy {
   id: string;
   name: string;
-  description: string;
-  isDefault: boolean;
-  isEditable: boolean;
-  steps: StrategyStepTemplate[];
+  description?: string;
+  steps: StrategyStep[];
 }
 
 export interface Transaction {
@@ -199,8 +192,10 @@ export interface Transaction {
   date: string;
   amount: number;
   description: string;
-  type: 'INCOME' | 'EXPENSE';
+  type: "INCOME" | "EXPENSE" | "TRANSFER" | "SET";
   category: string;
+  fromAssetId?: string;
+  toAssetId?: string;
 }
 
 export interface YearlyData {
@@ -223,7 +218,7 @@ export interface ProtocolData {
 
 export interface ConfigExportData {
   meta: {
-    type: 'CONFIG_ONLY';
+    type: "CONFIG_ONLY";
     version: string;
     timestamp: number;
   };

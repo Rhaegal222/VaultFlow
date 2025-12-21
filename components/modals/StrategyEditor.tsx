@@ -1,0 +1,250 @@
+import React, { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { X, Plus, Trash2, ArrowRight, Save } from "lucide-react";
+import { Strategy, StrategyStep, StepType, AmountSource } from "../../types";
+
+interface StrategyEditorProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialStrategy: Strategy | null;
+  onSave: (strategy: Strategy) => void;
+}
+
+const StrategyEditor: React.FC<StrategyEditorProps> = ({
+  isOpen,
+  onClose,
+  initialStrategy,
+  onSave,
+}) => {
+  const { t } = useTranslation();
+  const [name, setName] = useState("");
+  const [steps, setSteps] = useState<StrategyStep[]>([]);
+
+  useEffect(() => {
+    if (initialStrategy) {
+      setName(initialStrategy.name);
+      setSteps(initialStrategy.steps);
+    } else {
+      setName("");
+      setSteps([]);
+    }
+  }, [initialStrategy, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleAddStep = () => {
+    const newStep: StrategyStep = {
+      id: crypto.randomUUID(),
+      order: steps.length + 1,
+      label: "New Step",
+      description: "",
+      type: "CHECK",
+      flow: { amountSource: "TOTAL_INCOME" },
+      isCompleted: false,
+    };
+    setSteps([...steps, newStep]);
+  };
+
+  const updateStep = (id: string, updates: Partial<StrategyStep>) => {
+    setSteps(steps.map((s) => (s.id === id ? { ...s, ...updates } : s)));
+  };
+
+  const updateFlow = (id: string, updates: Partial<StrategyStep["flow"]>) => {
+    setSteps(
+      steps.map((s) =>
+        s.id === id ? { ...s, flow: { ...s.flow, ...updates } } : s
+      )
+    );
+  };
+
+  const handleDeleteStep = (id: string) => {
+    setSteps(steps.filter((s) => s.id !== id));
+  };
+
+  const handleSave = () => {
+    if (!name) return;
+    const strategy: Strategy = {
+      id: initialStrategy?.id || crypto.randomUUID(),
+      name,
+      description: initialStrategy?.description || "",
+      steps: steps.map((s, idx) => ({ ...s, order: idx + 1 })),
+    };
+    onSave(strategy);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+      <div className="bg-white dark:bg-slate-900 w-full max-w-4xl h-[90vh] rounded-2xl flex flex-col overflow-hidden shadow-2xl border border-slate-800">
+        {/* Header */}
+        <div className="p-5 border-b border-slate-800 flex justify-between items-center bg-slate-950">
+          <h2 className="text-xl font-bold text-white">
+            {initialStrategy
+              ? t("strategy.editor.title_edit")
+              : t("strategy.editor.title_new")}
+          </h2>
+          <button onClick={onClose} className="text-slate-400 hover:text-white">
+            <X />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-900/50">
+          <div>
+            <label className="block text-xs uppercase font-bold text-slate-500 mb-2">
+              {t("strategy.editor.name_label")}
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white focus:border-blue-500 outline-none"
+              placeholder="e.g. Bancomat Inverso"
+            />
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex justify-between items-center">
+              <label className="text-xs uppercase font-bold text-slate-500">
+                {t("strategy.editor.steps_label")}
+              </label>
+              <button
+                onClick={handleAddStep}
+                className="flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300"
+              >
+                <Plus size={16} /> {t("strategy.editor.add_step")}
+              </button>
+            </div>
+
+            {steps.map((step, index) => (
+              <div
+                key={step.id}
+                className="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-4 relative group"
+              >
+                <div className="absolute right-4 top-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button
+                    onClick={() => handleDeleteStep(step.id)}
+                    className="text-red-500 hover:text-red-400"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <input
+                    type="text"
+                    value={step.label}
+                    onChange={(e) =>
+                      updateStep(step.id, { label: e.target.value })
+                    }
+                    className="bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-bold"
+                    placeholder="Step Label"
+                  />
+                  <select
+                    value={step.type}
+                    onChange={(e) =>
+                      updateStep(step.id, { type: e.target.value as StepType })
+                    }
+                    className="bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white"
+                  >
+                    <option value="CHECK">
+                      {t("strategy.editor.types.CHECK")}
+                    </option>
+                    <option value="TRANSFER">
+                      {t("strategy.editor.types.TRANSFER")}
+                    </option>
+                    <option value="INCOME">
+                      {t("strategy.editor.types.INCOME")}
+                    </option>
+                    <option value="EXPENSE">
+                      {t("strategy.editor.types.EXPENSE")}
+                    </option>
+                  </select>
+                </div>
+                <input
+                  type="text"
+                  value={step.description}
+                  onChange={(e) =>
+                    updateStep(step.id, { description: e.target.value })
+                  }
+                  className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-slate-400 text-sm"
+                  placeholder={t("strategy.editor.step_desc")}
+                />
+
+                {/* Flow Config */}
+                {(step.type === "TRANSFER" || step.type === "CHECK") && (
+                  <div className="bg-slate-900/50 p-3 rounded-lg flex items-center gap-3 text-sm">
+                    <span className="text-slate-500">
+                      {t("fundModal.amount")}:
+                    </span>
+                    <select
+                      value={step.flow.amountSource}
+                      onChange={(e) =>
+                        updateFlow(step.id, {
+                          amountSource: e.target.value as AmountSource,
+                        })
+                      }
+                      className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-xs"
+                    >
+                      <option value="TOTAL_INCOME">
+                        {t("strategy.editor.sources.TOTAL_INCOME")}
+                      </option>
+                      <option value="SINKING_FUNDS">
+                        {t("strategy.editor.sources.SINKING_FUNDS")}
+                      </option>
+                      <option value="LIFESTYLE">
+                        {t("strategy.editor.sources.LIFESTYLE")}
+                      </option>
+                      <option value="SURPLUS">
+                        {t("strategy.editor.sources.SURPLUS")}
+                      </option>
+                      <option value="CUSTOM">
+                        {t("strategy.editor.sources.CUSTOM")}
+                      </option>
+                    </select>
+
+                    {step.type === "TRANSFER" && (
+                      <>
+                        <ArrowRight size={14} className="text-slate-500" />
+                        <span className="text-slate-500">
+                          {t("strategy.editor.to_label")}:
+                        </span>
+                        <input
+                          type="text"
+                          value={step.flow.toAccountId || ""}
+                          onChange={(e) =>
+                            updateFlow(step.id, { toAccountId: e.target.value })
+                          }
+                          className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-xs flex-1"
+                          placeholder="Target Asset ID"
+                        />
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="p-5 border-t border-slate-800 bg-slate-950 flex justify-end gap-3">
+          <button
+            onClick={onClose}
+            className="px-5 py-2 text-slate-400 hover:text-white transition-colors"
+          >
+            {t("strategy.editor.cancel")}
+          </button>
+          <button
+            onClick={handleSave}
+            className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg font-bold flex items-center gap-2"
+          >
+            <Save size={18} /> {t("strategy.editor.save")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default StrategyEditor;
