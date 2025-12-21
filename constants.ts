@@ -2,16 +2,10 @@ import { AppConfiguration } from "./types";
 
 export const APP_METADATA = {
   NAME: 'VaultFlow',
-  VERSION: '2.9.0',
-  CODENAME: 'Zero-Data Protocol',
+  VERSION: '3.0.0',
+  CODENAME: 'Efficient Core',
   YEAR: new Date().getFullYear(),
   COPYRIGHT: 'Protocollo 2026'
-};
-
-export const AUCTION_CONSTANTS = {
-  BUYERS_PREMIUM: 0.15,
-  FIXED_FEE: 100.00,
-  DEPOSIT_DEFAULT: 100.00
 };
 
 export const DEFAULT_ASSETS = [];
@@ -35,7 +29,8 @@ export const DEFAULT_CONFIG: AppConfiguration = {
   assets: [],
   sinkingFunds: [],
   profile: {
-    lifestyle: DEFAULT_LIFESTYLE
+    lifestyle: DEFAULT_LIFESTYLE,
+    vehicles: []
   } as any,
   lastYearNetWorth: 0,
 };

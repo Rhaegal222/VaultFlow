@@ -1,21 +1,5 @@
-import { AUCTION_CONSTANTS } from '../constants';
-import { MonthlyProjection, FinancialState, AuctionCostBreakdown, AppConfiguration, AssetType, YearlyData, Notification, StrategyTask, Frequency } from '../types';
-
-export const calculateAuctionBreakdown = (hammerPrice: number): AuctionCostBreakdown => {
-  const buyersPremium = hammerPrice * AUCTION_CONSTANTS.BUYERS_PREMIUM;
-  const fixedFee = AUCTION_CONSTANTS.FIXED_FEE;
-  const totalCost = hammerPrice + buyersPremium + fixedFee;
-  const depositRequired = AUCTION_CONSTANTS.DEPOSIT_DEFAULT; 
-  
-  return {
-    hammerPrice,
-    buyersPremium,
-    fixedFee,
-    totalCost,
-    depositRequired,
-    balanceToPay: totalCost - depositRequired
-  };
-};
+import { FinancialState, AppConfiguration, AssetType, YearlyData, Notification, StrategyTask, Frequency } from '../types';
+import i18n from '../core/i18n';
 
 export const isUrgentDeadline = (isoDateString: string): boolean => {
   const now = new Date();
@@ -98,7 +82,7 @@ export const getMonthlyStrategyTasks = (state: FinancialState, config: AppConfig
     tasks.push({
         id: getKey('STEP_1'),
         step: 1,
-        label: hasIncomeConfig ? 'Verifica Accredito Entrate' : 'Configura Fonti di Reddito',
+        label: hasIncomeConfig ? i18n.t('strategy.step_1') : i18n.t('strategy.step_1_setup'),
         targetAmount: standardIncome,
         actionType: 'CHECK',
         isCompleted: !!completedMap[getKey('STEP_1')]
@@ -111,7 +95,7 @@ export const getMonthlyStrategyTasks = (state: FinancialState, config: AppConfig
     tasks.push({
         id: getKey('STEP_2'),
         step: 2,
-        label: hasFunds ? 'Accantonamento Fondi Speciali' : 'Configura Obiettivi/Fondi',
+        label: hasFunds ? i18n.t('strategy.step_2') : i18n.t('strategy.step_2_setup'),
         targetAmount: totalFunds,
         actionType: 'TRANSFER',
         isCompleted: !!completedMap[getKey('STEP_2')]
@@ -125,7 +109,7 @@ export const getMonthlyStrategyTasks = (state: FinancialState, config: AppConfig
     tasks.push({
         id: getKey('STEP_3'),
         step: 3,
-        label: 'Segregazione Budget Vita & Costi',
+        label: i18n.t('strategy.step_3'),
         targetAmount: totalFixed,
         actionType: 'CHECK',
         isCompleted: !!completedMap[getKey('STEP_3')]
@@ -137,7 +121,7 @@ export const getMonthlyStrategyTasks = (state: FinancialState, config: AppConfig
         tasks.push({
             id: getKey('STEP_4'),
             step: 4,
-            label: 'Reintegro Cassa Fisica (Cash)',
+            label: i18n.t('strategy.step_4'),
             targetAmount: 0, // Variable
             actionType: 'CHECK',
             isCompleted: !!completedMap[getKey('STEP_4')]
@@ -150,7 +134,7 @@ export const getMonthlyStrategyTasks = (state: FinancialState, config: AppConfig
     tasks.push({
         id: getKey('STEP_5'),
         step: 5,
-        label: 'Bonifico Surplus (Investimenti)',
+        label: i18n.t('strategy.step_5'),
         targetAmount: Math.max(0, surplus),
         actionType: 'TRANSFER',
         isCompleted: !!completedMap[getKey('STEP_5')]
@@ -181,8 +165,8 @@ export const getSystemInsights = (currentData: YearlyData, isDirty: boolean): No
     insights.push({
       id: 'sys-dirty',
       type: 'ALERT',
-      title: 'Salvataggio Richiesto',
-      message: 'Modifiche non salvate. Rischio perdita dati.',
+      title: i18n.t('notifications.alerts.security_title'),
+      message: i18n.t('notifications.alerts.security_msg'),
       isRead: false,
       timestamp: now
     });
@@ -195,8 +179,8 @@ export const getSystemInsights = (currentData: YearlyData, isDirty: boolean): No
       insights.push({
           id: 'sys-tasks-pending',
           type: 'TASK',
-          title: 'Strategia Incompleta',
-          message: `${pendingTasks.length} step del Bancomat Inverso da completare questo mese.`,
+          title: 'Strategia Incompleta', 
+          message: `${pendingTasks.length} step da completare questo mese.`,
           isRead: false,
           timestamp: now
       });

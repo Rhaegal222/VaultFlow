@@ -3,16 +3,20 @@ import { useFinance } from '../../../context/FinanceContext';
 import { useStrategy } from '../../../hooks/useStrategy';
 import { CheckCircle2, Circle, ArrowRight } from 'lucide-react';
 import Card from '../../ui/Card';
+import { useTranslation } from 'react-i18next';
 
 const StrategyChecklist = () => {
   const { configuration, financials, viewMonth, toggleTask } = useFinance();
   const { strategySteps } = useStrategy(configuration, financials);
+  const { t, i18n } = useTranslation();
 
   // Calculate Progress
   const completed = strategySteps.filter(s => s.status === 'COMPLETED').length;
   const progress = (completed / strategySteps.length) * 100;
   
+  // Safe month name access
   const monthNames = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+  const localizedMonthName = (t('common.month_names', { returnObjects: true }) as string[])?.[viewMonth] || monthNames[viewMonth];
 
   // Helper to call toggle with the correct key prefix
   const handleToggle = (stepId: number) => {
@@ -25,8 +29,8 @@ const StrategyChecklist = () => {
     <Card className="flex flex-col h-full">
       <div className="flex justify-between items-center mb-6">
         <div>
-           <h3 className="font-bold text-lg text-slate-800 dark:text-white">Bancomat Inverso</h3>
-           <p className="text-sm text-slate-500">Protocollo {monthNames[viewMonth]} {configuration.currentYear}</p>
+           <h3 className="font-bold text-lg text-slate-800 dark:text-white">{t('dashboard.strategy_title')}</h3>
+           <p className="text-sm text-slate-500">Protocollo {localizedMonthName} {configuration.currentYear}</p>
         </div>
         <div className="text-right">
             <span className="text-2xl font-bold text-emerald-500">{Math.round(progress)}%</span>
@@ -54,7 +58,7 @@ const StrategyChecklist = () => {
                </div>
                <div className="text-right">
                   <span className="font-mono text-sm font-bold text-slate-700 dark:text-slate-300">
-                    {new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(step.targetAmount)}
+                    {new Intl.NumberFormat(i18n.language === 'en' ? 'en-US' : 'it-IT', { style: 'currency', currency: 'EUR' }).format(step.targetAmount)}
                   </span>
                </div>
             </div>

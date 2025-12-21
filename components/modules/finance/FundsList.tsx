@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { useFinance } from '../../../context/FinanceContext';
 import { ChevronDown, ChevronRight, Target, PlusCircle } from 'lucide-react';
 import Card from '../../ui/Card';
+import { useTranslation } from 'react-i18next';
 
 const FundsList = () => {
   const { configuration, financials } = useFinance();
   const [expanded, setExpanded] = useState<string | null>(null);
+  const { t, i18n } = useTranslation();
 
   const funds = configuration.sinkingFunds || [];
 
@@ -35,7 +37,7 @@ const FundsList = () => {
 
                 <div className="text-right">
                     <p className="text-xl font-bold font-mono text-slate-900 dark:text-white">{currentBal}€</p>
-                    <p className="text-xs text-emerald-500 font-bold">+{totalAlloc}€ / mese</p>
+                    <p className="text-xs text-emerald-500 font-bold">+{totalAlloc}€ / {t('garage.month')}</p>
                 </div>
              </div>
 

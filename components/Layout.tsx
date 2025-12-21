@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Gavel, PiggyBank, WalletCards, Search, Bell, Menu, X, Calculator, TrendingUp, Settings, ChevronDown, Plus, Lock, Unlock, Trash2, LogOut, Download, AlertTriangle, ChevronLeft, ChevronRight, Calendar, Globe } from 'lucide-react';
+import { LayoutDashboard, Gavel, PiggyBank, WalletCards, Search, Bell, Menu, X, Calculator, TrendingUp, Settings, ChevronDown, Plus, Lock, Unlock, Trash2, LogOut, Download, AlertTriangle, ChevronLeft, ChevronRight, Calendar, Globe, Car, Building2, Coins, ReceiptEuro } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
-import { formatCurrency, calculateAuctionBreakdown, calculateMonthlyProgress, calculateAnnualProgress, getSystemInsights } from '../services/financeService';
+import { formatCurrency, calculateMonthlyProgress, calculateAnnualProgress, getSystemInsights } from '../services/financeService';
 import { StatementStatus } from '../types';
 import ConfigurationModal from './modals/configuration';
 import ThemeToggle from './ThemeToggle';
@@ -86,29 +86,29 @@ const Layout = () => {
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl p-6">
                 <div className="flex items-center gap-3 text-orange-500 mb-4">
                     <AlertTriangle size={32} />
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">Modifiche non salvate!</h2>
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">{t('sidebar.logout.title')}</h2>
                 </div>
                 <p className="text-slate-600 dark:text-slate-400 mb-6">
-                    Hai delle modifiche in sospeso. Se esci ora senza scaricare il file, <strong>i dati andranno persi per sempre</strong>.
+                    {t('sidebar.logout.message')}
                 </p>
                 <div className="space-y-3">
                     <button 
                         onClick={handleSaveAndExit}
                         className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
                     >
-                        <Download size={18} /> Salva & Esci
+                        <Download size={18} /> {t('sidebar.logout.save_exit')}
                     </button>
                     <button 
                         onClick={endSession}
                         className="w-full py-3 bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-900/30 text-slate-700 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 font-medium rounded-xl flex items-center justify-center gap-2 transition-colors"
                     >
-                        <LogOut size={18} /> Esci senza salvare
+                        <LogOut size={18} /> {t('sidebar.logout.exit_nosave')}
                     </button>
                     <button 
                         onClick={() => setLogoutModalOpen(false)}
                         className="w-full py-2 text-sm text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
                     >
-                        Annulla
+                        {t('sidebar.logout.cancel')}
                     </button>
                 </div>
             </div>
@@ -157,10 +157,10 @@ const Layout = () => {
 
       {/* Mobile Bottom Nav */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 flex justify-around items-center p-2 z-50 pb-safe transition-colors duration-300">
-        <NavItem to="/" icon={<LayoutDashboard size={20} />} label={t('sidebar.active_statement')} />
-        <NavItem to="/auctions" icon={<Gavel size={20} />} label="Aste" />
-        <NavItem to="/garage" icon={<PiggyBank size={20} />} label="Fondi" />
-        <NavItem to="/cashflow" icon={<WalletCards size={20} />} label="Flusso" />
+        <NavItem to="/" icon={<LayoutDashboard size={20} />} label="Dash" />
+        <NavItem to="/assets" icon={<Building2 size={20} />} label="Asset" />
+        <NavItem to="/funds" icon={<PiggyBank size={20} />} label="Fondi" />
+        <NavItem to="/garage" icon={<Car size={20} />} label="Garage" />
       </nav>
     </div>
   );
@@ -180,6 +180,7 @@ const SidebarContent = ({ onItemClick, onOpenConfig, onOpenStrategy }: { onItemC
   const annualProgress = calculateAnnualProgress(financials, configuration);
 
   const monthNames = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+  const localizedMonthName = (t('common.month_names', { returnObjects: true }) as string[])?.[viewMonth] || monthNames[viewMonth];
 
   const handlePrevMonth = () => setViewMonth(Math.max(0, viewMonth - 1));
   const handleNextMonth = () => setViewMonth(Math.min(11, viewMonth + 1));
@@ -224,7 +225,7 @@ const SidebarContent = ({ onItemClick, onOpenConfig, onOpenStrategy }: { onItemC
                   <ChevronLeft size={16} />
               </button>
               <span className="text-xs font-bold text-slate-700 dark:text-slate-200 w-24 text-center select-none">
-                  {monthNames[viewMonth]}
+                  {localizedMonthName}
               </span>
               <button 
                 onClick={handleNextMonth}
@@ -250,43 +251,57 @@ const SidebarContent = ({ onItemClick, onOpenConfig, onOpenStrategy }: { onItemC
           </div>
       </div>
 
-      {/* 1. Net Worth Overview Widget */}
-      <div className="bg-slate-100 dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 transition-colors duration-300">
-        <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs uppercase font-bold mb-1">
-          <TrendingUp size={12} /> {t('sidebar.net_worth')}
-        </div>
-        <div className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-          {formatCurrency(totalNetWorth, i18n.language)}
-        </div>
-        <div className="flex gap-1 mt-2">
-           <div className="h-1 flex-1 bg-emerald-500 rounded-full"></div>
-           <div className="h-1 flex-1 bg-blue-500 rounded-full"></div>
-           <div className="h-1 flex-[0.2] bg-orange-500 rounded-full"></div>
-        </div>
-      </div>
-
-      {/* 2. Primary Navigation */}
-      <nav className="space-y-1">
-        <SidebarLink to="/" icon={<LayoutDashboard size={18} />} label={t('sidebar.active_statement')} onClick={onItemClick} />
-        <SidebarLink to="/auctions" icon={<Gavel size={18} />} label={t('sidebar.auction_manager')} onClick={onItemClick} />
-        <SidebarLink to="/garage" icon={<PiggyBank size={18} />} label={t('sidebar.funds_goals')} onClick={onItemClick} />
-        <SidebarLink to="/cashflow" icon={<WalletCards size={18} />} label={t('sidebar.cash_flow')} onClick={onItemClick} />
+      {/* 2. Primary Navigation - GROUPED V3.0 */}
+      <nav className="space-y-6 flex-1">
         
-        <button 
-          onClick={() => { if(onItemClick) onItemClick(); onOpenConfig(); }}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/50"
-        >
-            <Settings size={18} />
-            {t('sidebar.configuration')}
-        </button>
+        {/* GROUP 1: ANALYSIS */}
+        <div>
+            <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
+                {t('sidebar.group_analysis')}
+            </div>
+            <div className="space-y-1">
+                <SidebarLink to="/" icon={<LayoutDashboard size={18} />} label={t('sidebar.active_statement')} onClick={onItemClick} />
+            </div>
+        </div>
+
+        {/* GROUP 2: MANAGEMENT */}
+        <div>
+            <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
+                {t('sidebar.group_management')}
+            </div>
+            <div className="space-y-1">
+                <SidebarLink to="/assets" icon={<Building2 size={18} />} label={t('sidebar.assets_accounts')} onClick={onItemClick} />
+                <SidebarLink to="/funds" icon={<PiggyBank size={18} />} label={t('sidebar.funds_goals')} onClick={onItemClick} />
+            </div>
+        </div>
+
+        {/* GROUP 3: SPECIALIST */}
+        <div>
+            <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
+                {t('sidebar.group_specialist')}
+            </div>
+            <div className="space-y-1">
+                <SidebarLink to="/garage" icon={<Car size={18} />} label={t('sidebar.garage_vault')} onClick={onItemClick} />
+            </div>
+        </div>
+
+        {/* GROUP 4: SYSTEM */}
+        <div>
+            <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
+                {t('sidebar.group_system')}
+            </div>
+            <div className="space-y-1">
+                <button 
+                  onClick={() => { if(onItemClick) onItemClick(); onOpenConfig(); }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/50"
+                >
+                    <Settings size={18} />
+                    {t('sidebar.configuration')}
+                </button>
+            </div>
+        </div>
+
       </nav>
-
-      <hr className="border-slate-200 dark:border-slate-800" />
-
-      {/* 4. Quick Bid Calculator Widget */}
-      <div className="bg-slate-100 dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 shadow-inner transition-colors duration-300">
-        <QuickBidWidget />
-      </div>
 
       <div className="mt-auto pt-4 space-y-4">
         {/* Language Switcher */}
@@ -307,43 +322,6 @@ const SidebarContent = ({ onItemClick, onOpenConfig, onOpenStrategy }: { onItemC
         </div>
         <AppFooter />
       </div>
-    </div>
-  );
-};
-
-const QuickBidWidget = () => {
-  const [val, setVal] = useState<number | ''>('');
-  const result = val ? calculateAuctionBreakdown(Number(val)) : null;
-  const { t, i18n } = useTranslation();
-
-  return (
-    <div>
-      <div className="flex items-center gap-2 text-orange-500 dark:text-orange-400 text-xs font-bold mb-3">
-        <Calculator size={12} /> {t('sidebar.quick_bid')}
-      </div>
-      <input 
-        type="number" 
-        placeholder="Martello (es. 5000)" 
-        className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded text-xs p-2 mb-3 text-slate-900 dark:text-white focus:ring-1 focus:ring-orange-500 outline-none transition-colors duration-300"
-        value={val}
-        onChange={e => setVal(Number(e.target.value))}
-      />
-      {result && (
-        <div className="space-y-1 text-xs">
-          <div className="flex justify-between text-slate-500 dark:text-slate-400">
-            <span>Diritti (15%)</span>
-            <span>{formatCurrency(result.buyersPremium, i18n.language)}</span>
-          </div>
-          <div className="flex justify-between text-slate-500 dark:text-slate-400">
-            <span>Fissi</span>
-            <span>{formatCurrency(result.fixedFee, i18n.language)}</span>
-          </div>
-          <div className="flex justify-between text-slate-900 dark:text-white font-bold pt-1 border-t border-slate-200 dark:border-slate-800 mt-1">
-            <span>TOTALE</span>
-            <span className="text-orange-500 dark:text-orange-400">{formatCurrency(result.totalCost, i18n.language)}</span>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
@@ -477,7 +455,7 @@ const Header = ({ onLogout, isDirty, onOpenNotifications, unreadCount }: { onLog
             <div className="flex items-center gap-4">
             <div className="relative group">
                 <Search className="absolute left-3 top-2.5 text-slate-400 dark:text-slate-500" size={16}/>
-                <input type="text" placeholder="Search assets..." className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full pl-10 pr-4 py-2 text-sm focus:border-emerald-500/50 outline-none w-64 text-slate-700 dark:text-slate-200 transition-colors duration-300" />
+                <input type="text" placeholder={t('sidebar.search_placeholder')} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full pl-10 pr-4 py-2 text-sm focus:border-emerald-500/50 outline-none w-64 text-slate-700 dark:text-slate-200 transition-colors duration-300" />
             </div>
             
             <div className="flex items-center gap-2">

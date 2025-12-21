@@ -3,10 +3,12 @@ import { useFinance } from '../context/FinanceContext';
 import { calculateAuctionBreakdown, formatCurrency, formatDate, isUrgentDeadline } from '../services/financeService';
 import { AuctionItem, AuctionPlatform } from '../types';
 import { Trash2, Calendar, Clock, ExternalLink, Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const Auctions = () => {
   const { auctions, addAuction, removeAuction } = useFinance();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const { t, i18n } = useTranslation();
   
   // New Item State
   const [newItem, setNewItem] = useState<Partial<AuctionItem>>({
@@ -53,29 +55,29 @@ const Auctions = () => {
       {/* Header Actions */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
          <div>
-            <h2 className="text-2xl font-bold text-white">Gestione Aste</h2>
-            <p className="text-slate-400 text-sm">Monitoraggio scadenze IVG & Gobid</p>
+            <h2 className="text-2xl font-bold text-white">{t('auctions.title')}</h2>
+            <p className="text-slate-400 text-sm">{t('auctions.subtitle')}</p>
          </div>
          <button 
             onClick={() => setIsFormOpen(!isFormOpen)}
             className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg font-medium shadow-lg shadow-emerald-500/20 transition-all flex items-center gap-2"
           >
-            {isFormOpen ? 'Annulla' : '+ Nuovo Lotto'}
+            {isFormOpen ? t('auctions.cancel') : `+ ${t('auctions.new_lot')}`}
           </button>
       </div>
 
       {/* Add Form */}
       {isFormOpen && (
         <div className="bg-slate-900 border border-slate-700 p-6 rounded-2xl shadow-xl animate-in slide-in-from-top-4">
-           <h3 className="text-lg font-semibold mb-4 text-white">Dettagli Lotto</h3>
+           <h3 className="text-lg font-semibold mb-4 text-white">{t('auctions.new_lot')}</h3>
            <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="col-span-full">
-                  <label className="text-xs text-slate-400 block mb-1">Descrizione Veicolo/Lotto</label>
+                  <label className="text-xs text-slate-400 block mb-1">{t('auctions.form.desc')}</label>
                   <input required className="input-field w-full" value={newItem.name} onChange={e => setNewItem({...newItem, name: e.target.value})} placeholder="Es. BMW 118d Sport" />
               </div>
               
               <div>
-                  <label className="text-xs text-slate-400 block mb-1">Piattaforma</label>
+                  <label className="text-xs text-slate-400 block mb-1">{t('auctions.form.platform')}</label>
                   <select className="input-field w-full" value={newItem.platform} onChange={e => setNewItem({...newItem, platform: e.target.value as AuctionPlatform})}>
                       <option value={AuctionPlatform.IVG}>IVG</option>
                       <option value={AuctionPlatform.GOBID}>Gobid</option>
@@ -83,22 +85,22 @@ const Auctions = () => {
               </div>
 
               <div>
-                  <label className="text-xs text-slate-400 block mb-1">Scadenza Offerte</label>
+                  <label className="text-xs text-slate-400 block mb-1">{t('auctions.form.deadline')}</label>
                   <input required type="datetime-local" className="input-field w-full" value={newItem.bidEndTime} onChange={e => setNewItem({...newItem, bidEndTime: e.target.value})} />
               </div>
 
               <div>
-                  <label className="text-xs text-slate-400 block mb-1">Prezzo Base (€)</label>
+                  <label className="text-xs text-slate-400 block mb-1">{t('auctions.form.base_price')}</label>
                   <input type="number" className="input-field w-full" onChange={e => setNewItem({...newItem, basePrice: Number(e.target.value)})} />
               </div>
               
               <div>
-                  <label className="text-xs text-slate-400 block mb-1">Stima Martello (€)</label>
+                  <label className="text-xs text-slate-400 block mb-1">{t('auctions.form.est_hammer')}</label>
                   <input type="number" className="input-field w-full" onChange={e => setNewItem({...newItem, estimatedHammerPrice: Number(e.target.value)})} />
               </div>
 
               <div className="col-span-full pt-4">
-                <button className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-lg font-bold">Aggiungi alla Watchlist</button>
+                <button className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-lg font-bold">{t('auctions.add_watchlist')}</button>
               </div>
            </form>
         </div>
@@ -122,7 +124,7 @@ const Auctions = () => {
                   <h3 className="font-bold text-lg text-white">{auction.name}</h3>
                   {isUrgent && (
                       <span className="flex items-center gap-1 text-[10px] font-bold bg-orange-500 text-slate-950 px-2 py-0.5 rounded-full animate-pulse">
-                          <Clock size={12}/> &lt; 48h
+                          <Clock size={12}/> {t('auctions.card.urgent')}
                       </span>
                   )}
                 </div>
@@ -135,13 +137,13 @@ const Auctions = () => {
                       </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                      <Search size={14} /> Base: {formatCurrency(auction.basePrice)}
+                      <Search size={14} /> Base: {formatCurrency(auction.basePrice, i18n.language)}
                   </div>
                 </div>
 
                 {/* IBAN / Payment Status Badge */}
                 <div className="flex items-center gap-2 mt-2">
-                    <span className="text-xs text-slate-500">Stato Pagamento:</span>
+                    <span className="text-xs text-slate-500">{t('auctions.card.payment_status')}:</span>
                     <span className="text-xs font-mono bg-slate-950 px-2 py-1 rounded border border-slate-800 text-slate-300">
                         {auction.ibanType}
                     </span>
@@ -151,21 +153,21 @@ const Auctions = () => {
               {/* Middle Stats (Breakdown) */}
               <div className="bg-slate-950/50 rounded-xl p-4 min-w-[220px] border border-slate-800/50 text-sm space-y-2">
                  <div className="flex justify-between text-slate-400 text-xs">
-                    <span>Stima Martello</span>
-                    <span>{formatCurrency(auction.estimatedHammerPrice)}</span>
+                    <span>{t('auctions.card.est_hammer')}</span>
+                    <span>{formatCurrency(auction.estimatedHammerPrice, i18n.language)}</span>
                  </div>
                  <div className="flex justify-between text-slate-500 text-xs">
-                    <span>+ BP (15%) & Fees</span>
-                    <span>{formatCurrency(breakdown.buyersPremium + breakdown.fixedFee)}</span>
+                    <span>{t('auctions.card.fees')}</span>
+                    <span>{formatCurrency(breakdown.buyersPremium + breakdown.fixedFee, i18n.language)}</span>
                  </div>
                  <div className="h-px bg-slate-800 my-1"></div>
                  <div className="flex justify-between font-bold text-emerald-400">
-                    <span>TOTALE</span>
-                    <span>{formatCurrency(breakdown.totalCost)}</span>
+                    <span>{t('auctions.card.total')}</span>
+                    <span>{formatCurrency(breakdown.totalCost, i18n.language)}</span>
                  </div>
                  <div className="flex justify-between text-xs pt-1 text-slate-500">
-                     <span>Saldo Residuo</span>
-                     <span>{formatCurrency(breakdown.balanceToPay)}</span>
+                     <span>{t('auctions.card.balance')}</span>
+                     <span>{formatCurrency(breakdown.balanceToPay, i18n.language)}</span>
                  </div>
               </div>
 

@@ -2,24 +2,26 @@ import React from 'react';
 import { useFinance } from '../context/FinanceContext';
 import { formatCurrency, formatDate } from '../services/financeService';
 import { ArrowDownLeft, ArrowUpRight, CalendarClock } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const CashFlow = () => {
   const { transactions } = useFinance();
+  const { t, i18n } = useTranslation();
 
   return (
     <div className="space-y-6">
       <div className="bg-emerald-900/20 border border-emerald-500/30 p-4 rounded-xl flex items-start gap-3">
          <CalendarClock className="text-emerald-500 shrink-0 mt-1" />
          <div>
-            <h3 className="font-bold text-emerald-400">Cash Flow Bridge</h3>
+            <h3 className="font-bold text-emerald-400">{t('cashflow.title')}</h3>
             <p className="text-sm text-slate-300 mt-1 leading-relaxed">
-               Attenzione allo sfasamento temporale: l'entrata <strong>INVCI</strong> arriva il 1° del mese, mentre lo <strong>Stipendio</strong> arriva tra il 14 e il 18. Mantieni liquidità su Trade Republic per coprire il gap.
+               {t('cashflow.description')}
             </p>
          </div>
       </div>
 
       <div>
-        <h2 className="text-lg font-semibold mb-4">Prossimi Movimenti</h2>
+        <h2 className="text-lg font-semibold mb-4">{t('cashflow.movements')}</h2>
         <div className="relative border-l border-slate-800 ml-3 space-y-6">
            {transactions.map((t) => (
                <div key={t.id} className="ml-6 relative">
@@ -31,7 +33,7 @@ const CashFlow = () => {
                         <span className="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-400 border border-slate-700 mt-1 inline-block">{t.category}</span>
                      </div>
                      <div className={`text-lg font-bold ${t.type === 'INCOME' ? 'text-emerald-400' : 'text-slate-200'}`}>
-                        {t.type === 'INCOME' ? '+' : '-'} {formatCurrency(t.amount)}
+                        {t.type === 'INCOME' ? '+' : '-'} {formatCurrency(t.amount, i18n.language)}
                      </div>
                   </div>
                </div>

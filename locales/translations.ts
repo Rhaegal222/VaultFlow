@@ -1,17 +1,119 @@
 export const resources = {
   it: {
     translation: {
+      landing: {
+        title: "VaultFlow",
+        subtitle: "La cassaforte digitale che progetta il tuo futuro.\nPiattaforma stateless. Nessun database. I tuoi dati, il tuo file.",
+        upload_title: "Carica Vault",
+        upload_desc: "Riprendi da dove hai lasciato caricando il tuo file .json personale.",
+        upload_btn: "Seleziona File",
+        new_title: "Inizia da Zero",
+        new_desc: "Configura una nuova struttura per l'anno corrente. Include wizard di profilazione.",
+        new_btn: "Crea Nuovo",
+        error_json: "Impossibile leggere il file. Assicurati che sia un JSON valido di VaultFlow.",
+        error_meta: "Formato file non valido. Manca metadati o yearsData."
+      },
       sidebar: {
         temporal_panel: "Pannello Temporale",
         annual_progress: "Completamento Annuale",
         monthly_progress: "Completamento Mensile",
         net_worth: "Patrimonio Netto",
+        
+        group_analysis: "Analisi",
+        group_management: "Gestione",
+        group_specialist: "Specialist",
+        group_system: "Sistema",
+
         active_statement: "Rendiconto Attivo",
-        auction_manager: "Auction Manager",
+        assets_accounts: "Asset & Conti",
         funds_goals: "Fondi & Obiettivi",
-        cash_flow: "Cash Flow Bridge",
+        lifestyle: "Costi Fissi & Lifestyle",
+        garage_vault: "Garage Vault",
         configuration: "Configurazione",
-        quick_bid: "CALCOLATORE ASTE"
+        
+        search_placeholder: "Cerca asset...",
+        logout: {
+            title: "Modifiche non salvate!",
+            message: "Hai delle modifiche in sospeso. Se esci ora senza scaricare il file, i dati andranno persi per sempre.",
+            save_exit: "Salva & Esci",
+            exit_nosave: "Esci senza salvare",
+            cancel: "Annulla"
+        }
+      },
+      dashboard: {
+          liquidity: "Liquidità Totale",
+          investments: "Investimenti",
+          strategy_title: "Bancomat Inverso",
+          funds_title: "Fondi & Obiettivi",
+          no_funds: "Nessun fondo configurato."
+      },
+      assets: {
+          title: "Asset & Conti",
+          subtitle: "Gestione patrimoniale dinamica",
+          liquidity: "Liquidità",
+          investments: "Investimenti",
+          physical: "Fisico",
+          rate: "Tasso",
+          balance: "Saldo",
+          projected: "Proiettato (1a)",
+          monthly_yield: "Rendimento Mensile",
+          weekly_target: "Target Settimanale"
+      },
+      funds: {
+          title: "Fondi & Obiettivi",
+          subtitle: "Sinking Funds e Risparmi",
+          target: "Obiettivo",
+          monthly: "Mensile",
+          current: "Attuale",
+          allocation: "Allocazione",
+          add_fund: "Aggiungi Fondo"
+      },
+      garage: {
+          title: "Garage Vault",
+          subtitle: "Gestione flotta e costi veicoli",
+          add_vehicle: "Aggiungi Veicolo",
+          sync_fund: "Sincronizza Fondo",
+          sync_done: "Sincronizzato",
+          costs: {
+              tax: "Bollo",
+              insurance: "Assicurazione",
+              inspection: "Revisione",
+              maintenance: "Manutenzione"
+          },
+          total_annual: "Costo Annuale",
+          monthly_impact: "Impatto Mensile"
+      },
+      notifications: {
+          title: "Centro Operativo",
+          tab_strategy: "Strategy",
+          tab_alerts: "Notifiche",
+          protocol: {
+              title: "Protocollo Mensile",
+              desc: "Esegui queste operazioni in sequenza il 1° del mese.",
+              transfer: "Bonifico",
+              all_done: "Tutte le operazioni completate!",
+              aligned: "Il sistema è perfettamente allineato."
+          },
+          alerts: {
+              attention: "Attenzione Richiesta",
+              history: "Cronologia",
+              clear: "Cancella tutto",
+              empty: "Nessuna notifica recente.",
+              security_title: "Security Alert",
+              security_msg: "Hai modifiche non salvate. I dati andranno persi se chiudi il browser.",
+              save_exit: "Salva & Esci",
+              secure: "Vault Sicuro",
+              logout: "Termina sessione"
+          }
+      },
+      strategy: {
+          step_1: "Verifica Accredito Entrate",
+          step_1_setup: "Configura Fonti di Reddito",
+          step_2: "Accantonamento Fondi Speciali",
+          step_2_setup: "Configura Obiettivi/Fondi",
+          step_3: "Segregazione Budget Vita & Costi",
+          step_4: "Reintegro Cassa Fisica (Cash)",
+          step_5: "Bonifico Surplus (Investimenti)"
       },
       config: {
         title: "Configuratore",
@@ -57,23 +159,126 @@ export const resources = {
         }
       },
       common: {
-          year: "Anno"
+          year: "Anno",
+          month_names: ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"]
       }
     }
   },
   en: {
     translation: {
+      landing: {
+        title: "VaultFlow",
+        subtitle: "The digital vault designing your future.\nStateless platform. No database. Your data, your file.",
+        upload_title: "Load Vault",
+        upload_desc: "Pick up where you left off by loading your personal .json file.",
+        upload_btn: "Select File",
+        new_title: "Start Fresh",
+        new_desc: "Configure a new structure for the current year. Includes profiling wizard.",
+        new_btn: "Create New",
+        error_json: "Unable to read file. Ensure it is a valid VaultFlow JSON.",
+        error_meta: "Invalid file format. Missing metadata or yearsData."
+      },
       sidebar: {
         temporal_panel: "Temporal Panel",
         annual_progress: "Annual Completion",
         monthly_progress: "Monthly Completion",
         net_worth: "Net Worth",
+        
+        group_analysis: "Analysis",
+        group_management: "Management",
+        group_specialist: "Specialist",
+        group_system: "System",
+
         active_statement: "Active Statement",
-        auction_manager: "Auction Manager",
+        assets_accounts: "Assets & Accounts",
         funds_goals: "Funds & Goals",
-        cash_flow: "Cash Flow Bridge",
+        lifestyle: "Lifestyle & Fixed",
+        garage_vault: "Garage Vault",
         configuration: "Configuration",
-        quick_bid: "QUICK BID CALC"
+        
+        search_placeholder: "Search assets...",
+        logout: {
+            title: "Unsaved Changes!",
+            message: "You have pending changes. If you exit now without downloading, data will be lost forever.",
+            save_exit: "Save & Exit",
+            exit_nosave: "Exit without saving",
+            cancel: "Cancel"
+        }
+      },
+      dashboard: {
+          liquidity: "Total Liquidity",
+          investments: "Investments",
+          strategy_title: "Reverse ATM Strategy",
+          funds_title: "Funds & Goals",
+          no_funds: "No funds configured."
+      },
+      assets: {
+          title: "Assets & Accounts",
+          subtitle: "Dynamic asset management",
+          liquidity: "Liquidity",
+          investments: "Investments",
+          physical: "Physical",
+          rate: "Rate",
+          balance: "Balance",
+          projected: "Projected (1y)",
+          monthly_yield: "Monthly Yield",
+          weekly_target: "Weekly Target"
+      },
+      funds: {
+          title: "Funds & Goals",
+          subtitle: "Sinking Funds & Savings",
+          target: "Target",
+          monthly: "Monthly",
+          current: "Current",
+          allocation: "Allocation",
+          add_fund: "Add Fund"
+      },
+      garage: {
+          title: "Garage Vault",
+          subtitle: "Fleet & Cost Management",
+          add_vehicle: "Add Vehicle",
+          sync_fund: "Sync Fund",
+          sync_done: "Synced",
+          costs: {
+              tax: "Tax",
+              insurance: "Insurance",
+              inspection: "Inspection",
+              maintenance: "Maintenance"
+          },
+          total_annual: "Annual Cost",
+          monthly_impact: "Monthly Impact"
+      },
+      notifications: {
+          title: "Operations Center",
+          tab_strategy: "Strategy",
+          tab_alerts: "Alerts",
+          protocol: {
+              title: "Monthly Protocol",
+              desc: "Execute these steps sequentially on the 1st of the month.",
+              transfer: "Transfer",
+              all_done: "All operations completed!",
+              aligned: "System is perfectly aligned."
+          },
+          alerts: {
+              attention: "Attention Required",
+              history: "History",
+              clear: "Clear All",
+              empty: "No recent notifications.",
+              security_title: "Security Alert",
+              security_msg: "Unsaved changes. Data will be lost if you close the browser.",
+              save_exit: "Save & Exit",
+              secure: "Vault Secure",
+              logout: "End Session"
+          }
+      },
+      strategy: {
+          step_1: "Income Verification",
+          step_1_setup: "Configure Income Sources",
+          step_2: "Sinking Funds Allocation",
+          step_2_setup: "Configure Funds/Goals",
+          step_3: "Lifestyle & Fixed Costs Segregation",
+          step_4: "Physical Cash Reintegration",
+          step_5: "Surplus Transfer (Investments)"
       },
       config: {
         title: "Configurator",
@@ -119,7 +324,8 @@ export const resources = {
         }
       },
       common: {
-          year: "Year"
+          year: "Year",
+          month_names: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
       }
     }
   }

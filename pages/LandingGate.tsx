@@ -5,11 +5,13 @@ import { ShieldCheck, Upload, FileJson, Play, AlertTriangle } from 'lucide-react
 import ThemeToggle from '../components/ThemeToggle';
 import AppFooter from '../components/ui/AppFooter';
 import { VaultFlowLogo, VaultFlowIcon } from '../components/icons/BrandIcons';
+import { useTranslation } from 'react-i18next';
 
 const LandingGate = () => {
   const { startSession, loadSession } = useFinance();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     setError(null);
@@ -23,13 +25,13 @@ const LandingGate = () => {
         
         // Basic Validation
         if (!json.meta || !json.yearsData) {
-            throw new Error("Formato file non valido. Manca metadati o yearsData.");
+            throw new Error(t('landing.error_meta'));
         }
         
         loadSession(json as ProtocolData);
       } catch (err) {
         console.error(err);
-        setError("Impossibile leggere il file. Assicurati che sia un JSON valido di VaultFlow.");
+        setError(t('landing.error_json'));
       }
     };
     reader.readAsText(file);
@@ -46,12 +48,10 @@ const LandingGate = () => {
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-700 flex flex-col items-center">
             <VaultFlowIcon size={120} className="drop-shadow-2xl" />
             <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tight">
-                VaultFlow
+                {t('landing.title')}
             </h1>
-            <p className="text-slate-600 dark:text-slate-400 text-lg md:text-xl max-w-lg mx-auto leading-relaxed">
-                La cassaforte digitale che progetta il tuo futuro.
-                <br className="hidden md:block"/>
-                Piattaforma stateless. Nessun database. I tuoi dati, il tuo file.
+            <p className="text-slate-600 dark:text-slate-400 text-lg md:text-xl max-w-lg mx-auto leading-relaxed whitespace-pre-line">
+                {t('landing.subtitle')}
             </p>
         </div>
 
@@ -63,9 +63,9 @@ const LandingGate = () => {
                     <Upload className="text-emerald-500 w-6 h-6" />
                 </div>
                 
-                <h3 className="text-xl font-bold text-slate-800 dark:text-white mt-4 mb-2">Carica Vault</h3>
+                <h3 className="text-xl font-bold text-slate-800 dark:text-white mt-4 mb-2">{t('landing.upload_title')}</h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">
-                    Riprendi da dove hai lasciato caricando il tuo file <span className="font-mono text-emerald-500">.json</span> personale.
+                    {t('landing.upload_desc')}
                 </p>
 
                 <input 
@@ -80,7 +80,7 @@ const LandingGate = () => {
                     onClick={() => fileInputRef.current?.click()}
                     className="w-full py-4 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 transition-all flex items-center justify-center gap-2 group-hover:scale-[1.02]"
                 >
-                    <FileJson size={20} /> Seleziona File
+                    <FileJson size={20} /> {t('landing.upload_btn')}
                 </button>
                 {error && (
                     <div className="mt-4 p-3 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 rounded-lg flex items-start gap-2 text-left">
@@ -96,16 +96,16 @@ const LandingGate = () => {
                     <Play className="text-cyan-500 w-6 h-6 ml-1" />
                 </div>
 
-                <h3 className="text-xl font-bold text-slate-800 dark:text-white mt-4 mb-2">Inizia da Zero</h3>
+                <h3 className="text-xl font-bold text-slate-800 dark:text-white mt-4 mb-2">{t('landing.new_title')}</h3>
                 <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">
-                    Configura una nuova struttura per l'anno corrente. Include wizard di profilazione.
+                    {t('landing.new_desc')}
                 </p>
 
                 <button 
                     onClick={startSession}
                     className="w-full py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 font-bold rounded-xl shadow-lg shadow-slate-900/20 transition-all flex items-center justify-center gap-2 group-hover:scale-[1.02]"
                 >
-                    Crea Nuovo <Play size={16} />
+                    {t('landing.new_btn')} <Play size={16} />
                 </button>
             </div>
         </div>

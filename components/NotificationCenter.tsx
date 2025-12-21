@@ -3,6 +3,7 @@ import { useFinance } from '../context/FinanceContext';
 import { getSystemInsights, getMonthlyStrategyTasks, formatCurrency } from '../services/financeService';
 import { X, Bell, AlertTriangle, Lightbulb, CheckCircle2, ShieldAlert, Download, LogOut, CheckCheck, ListTodo, ArrowRight, Circle } from 'lucide-react';
 import { YearlyData } from '../types';
+import { useTranslation } from 'react-i18next';
 
 interface NotificationCenterProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
     toggleTask,
     activeYear
   } = useFinance();
+  const { t, i18n } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<'ALERTS' | 'STRATEGY'>(initialTab);
 
@@ -62,7 +64,7 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
           <div className="flex items-center gap-2">
-            <h2 className="font-bold text-lg text-slate-800 dark:text-white">Centro Operativo</h2>
+            <h2 className="font-bold text-lg text-slate-800 dark:text-white">{t('notifications.title')}</h2>
           </div>
           <button 
                 onClick={onClose}
@@ -78,13 +80,13 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
                 onClick={() => setActiveTab('STRATEGY')}
                 className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all flex items-center justify-center gap-2 ${activeTab === 'STRATEGY' ? 'bg-emerald-500 text-white shadow-md' : 'text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800'}`}
             >
-                <ListTodo size={14} /> Strategy
+                <ListTodo size={14} /> {t('notifications.tab_strategy')}
             </button>
             <button 
                 onClick={() => setActiveTab('ALERTS')}
                 className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg transition-all flex items-center justify-center gap-2 ${activeTab === 'ALERTS' ? 'bg-slate-800 text-white shadow-md' : 'text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800'}`}
             >
-                <Bell size={14} /> Notifiche
+                <Bell size={14} /> {t('notifications.tab_alerts')}
                 {unreadCount > 0 && <span className="bg-rose-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{unreadCount}</span>}
             </button>
         </div>
@@ -97,10 +99,10 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
                 <div className="space-y-4 animate-in fade-in slide-in-from-left-4 duration-300">
                     <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800/30 p-3 rounded-xl">
                         <h4 className="text-xs font-bold text-blue-700 dark:text-blue-300 mb-1 flex items-center gap-2">
-                            <ListTodo size={14}/> Protocollo Mensile
+                            <ListTodo size={14}/> {t('notifications.protocol.title')}
                         </h4>
                         <p className="text-[11px] text-blue-600/80 dark:text-blue-400/80 leading-snug">
-                            Esegui queste operazioni in sequenza il 1° del mese per garantire la stabilità del sistema.
+                            {t('notifications.protocol.desc')}
                         </p>
                     </div>
 
@@ -125,11 +127,11 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
                                     {task.targetAmount !== undefined && (
                                         <div className="flex items-center gap-2 mt-1">
                                             <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${task.isCompleted ? 'bg-emerald-200/50 text-emerald-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
-                                                {formatCurrency(task.targetAmount)}
+                                                {formatCurrency(task.targetAmount, i18n.language)}
                                             </span>
                                             {task.actionType === 'TRANSFER' && !task.isCompleted && (
                                                 <span className="text-[10px] text-orange-500 font-bold uppercase flex items-center gap-1">
-                                                    <ArrowRight size={10} /> Bonifico
+                                                    <ArrowRight size={10} /> {t('notifications.protocol.transfer')}
                                                 </span>
                                             )}
                                         </div>
@@ -148,8 +150,8 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
                              <div className="inline-flex p-3 bg-emerald-100 dark:bg-emerald-900/30 rounded-full mb-3 text-emerald-600 dark:text-emerald-400">
                                  <CheckCheck size={32} />
                              </div>
-                             <h3 className="font-bold text-emerald-600 dark:text-emerald-400">Tutte le operazioni completate!</h3>
-                             <p className="text-xs text-slate-500 mt-1">Il sistema è perfettamente allineato.</p>
+                             <h3 className="font-bold text-emerald-600 dark:text-emerald-400">{t('notifications.protocol.all_done')}</h3>
+                             <p className="text-xs text-slate-500 mt-1">{t('notifications.protocol.aligned')}</p>
                         </div>
                     )}
                 </div>
@@ -161,7 +163,7 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
                     {/* 1. System Insights (Real-time) */}
                     {systemInsights.length > 0 && (
                         <div className="space-y-3">
-                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider px-1">Attenzione Richiesta</h3>
+                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider px-1">{t('notifications.alerts.attention')}</h3>
                             {systemInsights.map(item => (
                                 <div key={item.id} className={`p-4 rounded-xl border flex gap-3 ${
                                     item.type === 'ALERT' 
@@ -187,15 +189,15 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
                     {/* 2. History (Persistent) */}
                     <div className="space-y-3">
                          <div className="flex justify-between items-center px-1">
-                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cronologia</h3>
+                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">{t('notifications.alerts.history')}</h3>
                             {notifications.length > 0 && (
-                                <button onClick={clearNotifications} className="text-[10px] text-slate-400 hover:text-rose-500">Cancella tutto</button>
+                                <button onClick={clearNotifications} className="text-[10px] text-slate-400 hover:text-rose-500">{t('notifications.alerts.clear')}</button>
                             )}
                          </div>
                          
                          {notifications.length === 0 ? (
                              <div className="text-center py-8 text-slate-500 text-sm italic">
-                                 Nessuna notifica recente.
+                                 {t('notifications.alerts.empty')}
                              </div>
                          ) : (
                              notifications.map(item => (
@@ -236,25 +238,25 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
            {isDirty ? (
                <div className="space-y-3">
                    <div className="flex items-center gap-2 text-orange-500 text-xs font-bold uppercase tracking-wider">
-                       <ShieldAlert size={14} /> Security Alert
+                       <ShieldAlert size={14} /> {t('notifications.alerts.security_title')}
                    </div>
                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                       Hai modifiche non salvate. I dati andranno persi se chiudi il browser.
+                       {t('notifications.alerts.security_msg')}
                    </p>
                    <button 
                      onClick={onLogout}
                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all"
                    >
-                       <Download size={16} /> Salva & Esci
+                       <Download size={16} /> {t('notifications.alerts.save_exit')}
                    </button>
                </div>
            ) : (
                <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-500">
                    <div className="flex items-center gap-2 text-xs font-bold">
-                       <CheckCircle2 size={14} /> Vault Sicuro
+                       <CheckCircle2 size={14} /> {t('notifications.alerts.secure')}
                    </div>
                    <button onClick={onLogout} className="text-xs hover:underline text-slate-500">
-                       Termina sessione
+                       {t('notifications.alerts.logout')}
                    </button>
                </div>
            )}

@@ -6,11 +6,6 @@ export enum AssetType {
   CRYPTO = 'CRYPTO'
 }
 
-export enum AuctionPlatform {
-  IVG = 'IVG',
-  GOBID = 'Gobid'
-}
-
 export enum StatementStatus {
   DRAFT = 'BOZZA',
   CONFIGURED = 'CONFIGURATO',
@@ -28,7 +23,7 @@ export interface Notification {
   timestamp: number;
 }
 
-// --- V2.0 ATOMIC MODELS ---
+// --- V3.0 ASSET LOGIC ---
 
 export interface IncomeSource {
   id: string;
@@ -36,10 +31,10 @@ export interface IncomeSource {
   expectedAmount: number;
   arrivalConfig?: {
     type: 'fixed_date' | 'date_range';
-    dayStart: number; // e.g. 27
-    dayEnd?: number;  // e.g. 5
+    dayStart: number;
+    dayEnd?: number;
   };
-  isReceived: boolean; // Monthly toggle
+  isReceived: boolean;
   isStandard: boolean;
   frequency: Frequency;
 }
@@ -47,8 +42,8 @@ export interface IncomeSource {
 export interface FundSubItem {
   id: string;
   label: string;
-  monthlyAllocation: number; // Derived/Normalized value
-  nominalAmount: number; // The input value
+  monthlyAllocation: number;
+  nominalAmount: number;
   frequency: Frequency;
   isEssential: boolean;
 }
@@ -59,12 +54,13 @@ export interface SinkingFund {
   items: FundSubItem[]; 
   targetAmount?: number;
   currentBalance: number;
+  linkedVehicleId?: string; // V3.0: Link to garage
 }
 
 export interface SubscriptionItem {
   id: string;
   name: string;
-  cost: number; // Nominal Cost
+  cost: number;
   isShared: boolean;
   renewalDay?: number;
   isPaid?: boolean;
@@ -73,12 +69,26 @@ export interface SubscriptionItem {
 
 export interface LifestyleConfig {
   subscriptions: SubscriptionItem[];
-  dailyBudget: number; // Variabile
+  dailyBudget: number;
+}
+
+// --- V3.0 SPECIALIST MODULES ---
+
+export interface Vehicle {
+  id: string;
+  name: string; // e.g. Mercedes W168
+  plate?: string;
+  costs: {
+    tax: number; // Bollo
+    insurance: number; // Assicurazione
+    inspection: number; // Revisione (Biennale solitamente)
+    maintenance: number; // Tagliando/Imprevisti
+  };
 }
 
 export interface UserProfile {
   lifestyle: LifestyleConfig;
-  vehicle?: any;
+  vehicles: Vehicle[];
 }
 
 export interface AssetAccount {
@@ -88,8 +98,10 @@ export interface AssetAccount {
   trackingEnabled: boolean;
   interestConfig: {
     enabled: boolean;
-    annualRate: number;
+    annualRate: number; // Netto (es. 0.5%)
+    isCompound: boolean;
   };
+  balance: number; // Moved directly here for V3.0 simplicity in listings
 }
 
 export interface AppConfiguration {
@@ -103,7 +115,7 @@ export interface AppConfiguration {
 }
 
 export interface FinancialState {
-  assetBalances: Record<string, number>;
+  assetBalances: Record<string, number>; // Kept for history/separation
   fundBalances: Record<string, number>; 
   monthlyTasks: Record<string, boolean>;
 }
@@ -111,7 +123,7 @@ export interface FinancialState {
 // --- STRATEGY ENGINE ---
 
 export interface StrategyStep {
-  id: number; // 1 to 5
+  id: number;
   label: string;
   description: string;
   status: 'PENDING' | 'COMPLETED' | 'SKIPPED';
@@ -138,18 +150,6 @@ export interface Transaction {
   category: string;
 }
 
-export interface AuctionItem {
-  id: string;
-  name: string;
-  platform: AuctionPlatform;
-  basePrice: number;
-  estimatedHammerPrice: number;
-  bidEndTime: string;
-  status: string;
-  ibanType: string;
-  notes?: string;
-}
-
 export interface YearlyData {
   financials: FinancialState;
   configuration: AppConfiguration;
@@ -164,7 +164,6 @@ export interface ProtocolData {
   };
   activeYear: number;
   yearsData: Record<number, YearlyData>;
-  auctions: AuctionItem[];
   notifications: Notification[];
 }
 
@@ -175,20 +174,4 @@ export interface ConfigExportData {
     timestamp: number;
   };
   data: Partial<AppConfiguration>;
-}
-
-export interface MonthlyProjection {
-  month: string;
-  liquid: number;
-  invested: number;
-  total: number;
-}
-
-export interface AuctionCostBreakdown {
-  hammerPrice: number;
-  buyersPremium: number;
-  fixedFee: number;
-  totalCost: number;
-  depositRequired: number;
-  balanceToPay: number;
 }
