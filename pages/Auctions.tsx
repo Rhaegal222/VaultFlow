@@ -16,7 +16,8 @@ const Auctions = () => {
     estimatedHammerPrice: 0,
     bidEndTime: '',
     status: 'WATCHING',
-    ibanType: 'CAPARRA'
+    ibanType: 'CAPARRA',
+    notes: ''
   });
 
   const handleAdd = (e: React.FormEvent) => {
@@ -41,7 +42,8 @@ const Auctions = () => {
         basePrice: 0, 
         estimatedHammerPrice: 0, 
         bidEndTime: '',
-        ibanType: 'CAPARRA'
+        ibanType: 'CAPARRA',
+        notes: ''
     });
   };
 

@@ -3,7 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>VaultFlow</title>
+    <title>VaultFlow | Asset Management</title>
+    
+    <!-- Dynamic SVG Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 14H26V26C26 28.2091 24.2091 30 22 30H10C7.79086 30 6 28.2091 6 26V14Z' fill='%230F172A'/><path fill-rule='evenodd' clip-rule='evenodd' d='M10 14V10C10 6.68629 12.6863 4 16 4H18.5C19.8807 4 21 2.88071 21 1.5C21 0.671573 20.3284 0 19.5 0H16C10.4772 0 6 4.47715 6 10V14H10ZM24.2929 5.29289C24.6834 4.90237 25.3166 4.90237 25.7071 5.29289L29.7071 9.29289C30.0976 9.68342 30.0976 10.3166 29.7071 10.7071L25.7071 14.7071C25.3166 15.0976 24.6834 15.0976 24.2929 14.7071C23.9024 14.3166 23.9024 13.6834 24.2929 13.2929L26.5858 11H19.5C18.1193 11 17 9.88071 17 8.5C17 7.11929 18.1193 6 19.5 6H26.5858L24.2929 5.29289Z' fill='%2310B981'/></svg>" />
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
@@ -13,15 +17,28 @@
             colors: {
               slate: {
                 850: '#1e293b', // Custom dark shade
-                900: '#0f172a',
+                900: '#0f172a', // Vault Slate
                 950: '#020617'
+              },
+              emerald: {
+                450: '#10b981', // Emerald Flow
+                500: '#10b981'
               }
+            },
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
             }
           }
         }
       }
     </script>
     <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+      
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+      
       /* Custom Scrollbar for Dark Mode */
       ::-webkit-scrollbar {
         width: 8px;
@@ -55,7 +72,10 @@
     "recharts": "https://esm.sh/recharts@^3.6.0",
     "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
     "react/": "https://esm.sh/react@^19.2.3/",
-    "react": "https://esm.sh/react@^19.2.3"
+    "react": "https://esm.sh/react@^19.2.3",
+    "i18next": "https://esm.sh/i18next@23.10.0",
+    "react-i18next": "https://esm.sh/react-i18next@14.0.5",
+    "i18next-browser-languagedetector": "https://esm.sh/i18next-browser-languagedetector@7.2.0"
   }
 }
 </script>

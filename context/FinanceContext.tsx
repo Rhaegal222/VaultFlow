@@ -1,12 +1,14 @@
 import React, { createContext, useContext, useState, ReactNode, useCallback } from 'react';
-import { FinancialState, AuctionItem, Transaction, AppConfiguration, YearlyData, UserProfile, Notification, StatementStatus, ProtocolData, AssetType } from '../types';
-import { DEFAULT_CONFIG, DEFAULT_ASSETS } from '../constants';
+import { FinancialState, AuctionItem, Transaction, AppConfiguration, YearlyData, UserProfile, Notification, StatementStatus, ProtocolData, AssetType, SinkingFund, SubscriptionItem, FundSubItem } from '../types';
+import { DEFAULT_CONFIG } from '../constants';
 import { checkStatementReadiness } from '../services/financeService';
+import { useTranslation } from 'react-i18next';
 
 interface FinanceContextType {
   // Session State
   sessionActive: boolean;
   isDirty: boolean;
+  viewMonth: number; // 0-11
 
   // Data
   financials: FinancialState;
@@ -27,20 +29,25 @@ interface FinanceContextType {
   setDirty: (value: boolean) => void;
 
   // Actions
+  setViewMonth: (month: number) => void;
   changeYear: (year: number) => void;
   createNewYear: (year: number) => void;
   deleteYear: (year: number) => void;
   finalizeYear: (year: number) => void;
   updateFinancials: (data: Partial<FinancialState>) => void;
   updateConfiguration: (data: Partial<AppConfiguration>) => void;
+  toggleTask: (taskId: string) => void;
   addAuction: (auction: AuctionItem) => void;
   removeAuction: (id: string) => void;
-  initializeYear: (assetBalances: Record<string, number>, carFund: number, profileData?: Partial<UserProfile>) => void;
+  initializeYear: (assetBalances: Record<string, number>, fundBalances: Record<string, number>, profileData?: Partial<UserProfile>) => void;
   
   // Notification Actions
   addNotification: (type: Notification['type'], title: string, message: string) => void;
   markNotificationRead: (id: string) => void;
   clearNotifications: () => void;
+  
+  // Localization
+  switchLanguage: (lang: 'it' | 'en') => void;
 
   isFirstRun: boolean;
 }
@@ -53,32 +60,33 @@ interface FinanceProviderProps {
 
 export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) => {
   const currentSystemYear = new Date().getFullYear();
+  const currentSystemMonth = new Date().getMonth();
+  const { i18n } = useTranslation();
   
   // Stateless Memory
   const [sessionActive, setSessionActive] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   
   const [activeYear, setActiveYear] = useState<number>(currentSystemYear);
+  const [viewMonth, setViewMonth] = useState<number>(currentSystemMonth); // Default to current month
   const [yearsData, setYearsData] = useState<Record<number, YearlyData>>({});
   const [auctions, setAuctions] = useState<AuctionItem[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isFirstRun, setIsFirstRun] = useState(true);
 
-  // Helper to create default data (v1.7.0 structure)
+  // Helper to create default data (v2.0 structure)
   const createDefaultYearData = (year: number, defaults: Partial<YearlyData> = {}): YearlyData => {
-    const initialAssetBalances: Record<string, number> = {};
-    DEFAULT_ASSETS.forEach(a => initialAssetBalances[a.id] = 0);
-
     return {
       financials: {
-        assetBalances: initialAssetBalances,
-        carFundBalance: 0,
-        newCarSavings: 0,
+        assetBalances: {},
+        fundBalances: {},
+        monthlyTasks: {},
         ...defaults.financials
       },
       configuration: {
         ...DEFAULT_CONFIG,
         currentYear: year,
+        language: i18n.language as 'it' | 'en',
         ...defaults.configuration
       },
       transactions: defaults.transactions || [],
@@ -90,6 +98,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
     const initialYear = createDefaultYearData(currentSystemYear);
     setYearsData({ [currentSystemYear]: initialYear });
     setActiveYear(currentSystemYear);
+    setViewMonth(currentSystemMonth);
     setAuctions([]);
     setNotifications([
       {
@@ -104,85 +113,43 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
     setIsFirstRun(true);
     setSessionActive(true);
     setIsDirty(false);
-  }, [currentSystemYear]);
+  }, [currentSystemYear, currentSystemMonth, i18n.language]);
 
-  // Migration Logic
+  // --- Migration Engine ---
   const migrateLegacyData = (legacyData: any): Record<number, YearlyData> => {
     const newYearsData: Record<number, YearlyData> = {};
-    
     Object.keys(legacyData.yearsData).forEach(key => {
         const year = Number(key);
         const oldYear = legacyData.yearsData[year];
-        
-        // Check if legacy (has cashBalance)
-        if (oldYear.financials.cashBalance !== undefined) {
-             const newBalances: Record<string, number> = {};
-             // Map legacy balances to default IDs
-             newBalances['bancoposta'] = oldYear.financials.bankBalance || 0;
-             newBalances['trade-republic-cash'] = oldYear.financials.cashBalance || 0;
-             newBalances['trade-republic-pac'] = oldYear.financials.investmentBalance || 0;
-             newBalances['physical-cash'] = oldYear.financials.physicalCash || 0;
-
-             // Map legacy Income
-             const legacyProfile = oldYear.configuration.profile;
-             const newIncome = [{
-                 id: 'legacy-salary',
-                 label: 'Stipendio (Legacy)',
-                 expectedAmount: legacyProfile.income?.salary || 0,
-                 frequency: 'MONTHLY' as const,
-                 isStandard: true
-             }];
-             if (legacyProfile.income?.pension > 0) {
-                 newIncome.push({
-                     id: 'legacy-pension',
-                     label: 'Pensione',
-                     expectedAmount: legacyProfile.income.pension,
-                     frequency: 'MONTHLY' as const,
-                     isStandard: true
-                 });
-             }
-
-             newYearsData[year] = {
-                 ...oldYear,
-                 financials: {
-                     assetBalances: newBalances,
-                     carFundBalance: oldYear.financials.carFundBalance,
-                     newCarSavings: oldYear.financials.newCarSavings
-                 },
-                 configuration: {
-                     ...oldYear.configuration,
-                     incomeSources: newIncome,
-                     assets: DEFAULT_ASSETS,
-                     // Remove legacy rates if present, handled by assets now
-                 }
-             };
-        } else {
-            // Already v1.7.0+
-            newYearsData[year] = oldYear;
-        }
+        let newYear: YearlyData = { ...oldYear };
+        if (!newYear.financials.monthlyTasks) newYear.financials.monthlyTasks = {};
+        // Migration V2.9: Ensure language exists
+        if (!newYear.configuration.language) newYear.configuration.language = 'it';
+        newYearsData[year] = newYear;
     });
     return newYearsData;
   };
 
   const loadSession = useCallback((data: any) => {
-    const migratedYears = migrateLegacyData(data);
-    setYearsData(migratedYears);
-    setAuctions(data.auctions || []);
-    setNotifications(data.notifications || []);
-    setActiveYear(data.activeYear);
-    setIsFirstRun(false);
-    setSessionActive(true);
-    setIsDirty(false);
-    
-    setNotifications(prev => [{
-        id: crypto.randomUUID(),
-        type: 'MILESTONE',
-        title: 'VaultFlow Caricato',
-        message: `Dati caricati e migrati alla versione 1.7.0.`,
-        isRead: false,
-        timestamp: Date.now()
-    }, ...prev]);
-  }, []);
+    try {
+        const migratedYears = migrateLegacyData(data);
+        setYearsData(migratedYears);
+        setAuctions(data.auctions || []);
+        setNotifications(data.notifications || []);
+        setActiveYear(data.activeYear);
+        
+        // Restore Language
+        const activeLang = migratedYears[data.activeYear]?.configuration.language || 'it';
+        i18n.changeLanguage(activeLang);
+
+        setViewMonth(currentSystemMonth); 
+        setIsFirstRun(false);
+        setSessionActive(true);
+        setIsDirty(false);
+    } catch (e) {
+        console.error("Migration failed", e);
+    }
+  }, [currentSystemMonth, i18n]);
 
   const endSession = useCallback(() => {
     setYearsData({});
@@ -195,7 +162,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
   const exportSession = useCallback((): ProtocolData => {
     return {
       meta: {
-        version: '1.7.0',
+        version: '2.9.0',
         timestamp: Date.now()
       },
       activeYear,
@@ -219,6 +186,11 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
   }
 
   // --- Actions ---
+
+  const switchLanguage = (lang: 'it' | 'en') => {
+      i18n.changeLanguage(lang);
+      updateConfiguration({ language: lang });
+  };
 
   const addNotification = (type: Notification['type'], title: string, message: string) => {
     const newNotif: Notification = {
@@ -269,12 +241,30 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
     }));
   };
 
-  const initializeYear = (assetBalances: Record<string, number>, carFund: number, profileData?: Partial<UserProfile>) => {
+  const toggleTask = (taskId: string) => {
+      // taskId is now expected to be "MonthIndex_StepID" from the service
+      updateYearsData(activeYear, (prev) => {
+          const currentTasks = prev.financials.monthlyTasks || {};
+          return {
+              ...prev,
+              financials: {
+                  ...prev.financials,
+                  monthlyTasks: {
+                      ...currentTasks,
+                      [taskId]: !currentTasks[taskId]
+                  }
+              }
+          };
+      });
+  };
+
+  const initializeYear = (assetBalances: Record<string, number>, fundBalances: Record<string, number>, profileData?: Partial<UserProfile>) => {
     updateYearsData(activeYear, (prev) => {
         let total = 0;
         Object.values(assetBalances).forEach(v => total += v);
+        Object.values(fundBalances).forEach(v => total += v);
         
-        let newConfig = { ...prev.configuration, lastYearNetWorth: total + carFund };
+        let newConfig = { ...prev.configuration, lastYearNetWorth: total };
         if (profileData) {
             newConfig.profile = { ...newConfig.profile, ...profileData } as UserProfile;
         }
@@ -284,7 +274,8 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
             financials: { 
                 ...prev.financials, 
                 assetBalances,
-                carFundBalance: carFund
+                fundBalances,
+                monthlyTasks: prev.financials.monthlyTasks || {}
             },
             configuration: newConfig
         };
@@ -304,21 +295,27 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
       return;
     }
     const prevYear = year - 1;
+    if (yearsData[prevYear] && !yearsData[prevYear].isFinalized) {
+        addNotification('ALERT', 'Creazione Negata', `Devi finalizzare il rendiconto ${prevYear} prima di procedere al ${year}.`);
+        return;
+    }
+
     const prevData = yearsData[prevYear];
     let newYearData: YearlyData;
 
     if (prevData) {
-      // Carry over balances
       const prevFin = prevData.financials;
-      let totalPrev = prevFin.carFundBalance;
-      Object.values(prevFin.assetBalances).forEach(v => totalPrev += v);
+      let totalPrev = 0;
+      if (prevFin.assetBalances) Object.values(prevFin.assetBalances).forEach(v => totalPrev += v);
+      if (prevFin.fundBalances) Object.values(prevFin.fundBalances).forEach(v => totalPrev += v);
 
       newYearData = {
-        financials: { ...prevFin }, // Copy balances
+        financials: { ...prevFin, monthlyTasks: {} },
         configuration: {
           ...prevData.configuration,
           currentYear: year,
-          lastYearNetWorth: totalPrev
+          lastYearNetWorth: totalPrev,
+          language: prevData.configuration.language
         },
         transactions: [], 
         isFinalized: false
@@ -335,20 +332,26 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
   };
 
   const deleteYear = (year: number) => {
-      // ... same as before
        if (yearsData[year + 1]) {
-        addNotification('ALERT', 'Eliminazione Impossibile', `Esiste un anno successivo (${year + 1}).`);
+        addNotification('ALERT', 'Eliminazione Impossibile', `Esiste un anno successivo (${year + 1}). Devi eliminare quello più recente prima.`);
         return;
       }
-      if (Object.keys(yearsData).length <= 1) return;
-
-      const confirmDelete = window.confirm(`Eliminare rendiconto ${year}?`);
+      const availableYears = Object.keys(yearsData);
+      if (availableYears.length <= 1) {
+          addNotification('ALERT', 'Azione Bloccata', 'Non puoi eliminare l\'unico rendiconto attivo. Usa "Reset App" dal configuratore se vuoi ricominciare da zero.');
+          return;
+      }
+      const confirmDelete = window.confirm(`Sei sicuro di voler eliminare il rendiconto ${year}? Questa azione è irreversibile.`);
       if (confirmDelete) {
-        const newYears = { ...yearsData };
-        delete newYears[year];
-        setYearsData(newYears);
-        setActiveYear(Number(Object.keys(newYears).sort((a,b)=> Number(b)-Number(a))[0]));
+        setYearsData(prev => {
+            const newYears = { ...prev };
+            delete newYears[year];
+            const remainingYears = Object.keys(newYears).map(Number).sort((a,b)=> b - a);
+            if(remainingYears.length > 0) setActiveYear(remainingYears[0]);
+            return newYears;
+        });
         setIsDirty(true);
+        addNotification('MILESTONE', 'Anno Eliminato', `Il rendiconto ${year} è stato rimosso.`);
       }
   };
 
@@ -359,14 +362,14 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
       addNotification('ALERT', 'Finalizzazione Fallita', `${readiness.reason}`);
       return;
     }
-    const confirm = window.confirm(`Finalizzare anno ${year}?`);
+    const confirm = window.confirm(`Finalizzare anno ${year}? Il rendiconto diventerà di sola lettura.`);
     if (confirm) {
       setYearsData(prev => ({
         ...prev,
         [year]: { ...prev[year], isFinalized: true }
       }));
       setIsDirty(true);
-      addNotification('MILESTONE', 'Anno Finalizzato', `Rendiconto ${year} chiuso.`);
+      addNotification('MILESTONE', 'Anno Finalizzato', `Rendiconto ${year} chiuso con successo.`);
     }
   };
 
@@ -396,16 +399,19 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
       transactions,
       auctions, 
       activeYear,
+      viewMonth,
       status,
       notifications,
       availableYears: Object.keys(yearsData).map(Number).sort((a, b) => b - a),
       
+      setViewMonth,
       changeYear,
       createNewYear,
       deleteYear,
       finalizeYear,
       updateFinancials, 
       updateConfiguration,
+      toggleTask,
       addAuction, 
       removeAuction,
       initializeYear,
@@ -413,7 +419,8 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
       isFirstRun,
       addNotification,
       markNotificationRead,
-      clearNotifications
+      clearNotifications,
+      switchLanguage
     }}>
       {children}
     </FinanceContext.Provider>

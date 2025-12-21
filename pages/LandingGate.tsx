@@ -3,6 +3,8 @@ import { useFinance } from '../context/FinanceContext';
 import { ProtocolData } from '../types';
 import { ShieldCheck, Upload, FileJson, Play, AlertTriangle } from 'lucide-react';
 import ThemeToggle from '../components/ThemeToggle';
+import AppFooter from '../components/ui/AppFooter';
+import { VaultFlowLogo, VaultFlowIcon } from '../components/icons/BrandIcons';
 
 const LandingGate = () => {
   const { startSession, loadSession } = useFinance();
@@ -41,9 +43,10 @@ const LandingGate = () => {
 
       <div className="max-w-2xl w-full text-center space-y-12">
         
-        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-700">
-            <h1 className="text-4xl md:text-6xl font-black text-emerald-600 dark:text-emerald-500 tracking-tight flex items-center justify-center gap-3">
-                <span>🔐</span> VaultFlow
+        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-700 flex flex-col items-center">
+            <VaultFlowIcon size={120} className="drop-shadow-2xl" />
+            <h1 className="text-4xl md:text-6xl font-black text-slate-900 dark:text-white tracking-tight">
+                VaultFlow
             </h1>
             <p className="text-slate-600 dark:text-slate-400 text-lg md:text-xl max-w-lg mx-auto leading-relaxed">
                 La cassaforte digitale che progetta il tuo futuro.
@@ -107,8 +110,8 @@ const LandingGate = () => {
             </div>
         </div>
 
-        <div className="text-xs text-slate-400 dark:text-slate-600 animate-in fade-in duration-700 delay-300">
-            v1.6.0 • VaultFlow Privacy-First • I dati risiedono solo nella RAM del browser
+        <div className="animate-in fade-in duration-700 delay-300">
+            <AppFooter variant="detailed" />
         </div>
       </div>
     </div>

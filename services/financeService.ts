@@ -1,5 +1,5 @@
-import { AUCTION_CONSTANTS, CAR_FUND } from '../constants';
-import { MonthlyProjection, FinancialState, AuctionCostBreakdown, AppConfiguration, AssetType } from '../types';
+import { AUCTION_CONSTANTS } from '../constants';
+import { MonthlyProjection, FinancialState, AuctionCostBreakdown, AppConfiguration, AssetType, YearlyData, Notification, StrategyTask, Frequency } from '../types';
 
 export const calculateAuctionBreakdown = (hammerPrice: number): AuctionCostBreakdown => {
   const buyersPremium = hammerPrice * AUCTION_CONSTANTS.BUYERS_PREMIUM;
@@ -25,125 +25,182 @@ export const isUrgentDeadline = (isoDateString: string): boolean => {
   return diffHours > 0 && diffHours <= 48;
 };
 
-export const calculateMonthlyVehicleAccrual = (config: AppConfiguration): number => {
-  const { costs } = config.profile.vehicle;
-  const annualFixed = costs.bollo + costs.insurance + costs.revision;
-  return (annualFixed / 12) + costs.monthlyUnforeseen;
+// V2.2: Universal Recurrence Normalization
+export const normalizeToMonthly = (amount: number, frequency: Frequency): number => {
+  if (!amount) return 0;
+  switch (frequency) {
+    case 'MONTHLY': return amount;
+    case 'QUARTERLY': return amount / 3;
+    case 'ANNUAL': return amount / 12;
+    case 'BIENNIAL': return amount / 24;
+    default: return amount;
+  }
+};
+
+// V2.2: Sum of all configured sinking funds (using normalized monthlyAllocation)
+export const calculateTotalSinkingFunds = (config: AppConfiguration): number => {
+  if (!config.sinkingFunds) return 0;
+  return config.sinkingFunds.reduce((total, fund) => {
+    const itemsSum = fund.items ? fund.items.reduce((s, i) => s + (i.monthlyAllocation || 0), 0) : 0;
+    return total + itemsSum;
+  }, 0);
+};
+
+// V2.2: Dynamic Subscription Calculation (Universal Normalization)
+export const calculateTotalSubscriptions = (config: AppConfiguration): number => {
+  if (!config.profile.lifestyle.subscriptions) return 0;
+  return config.profile.lifestyle.subscriptions.reduce((sum, sub) => {
+    return sum + normalizeToMonthly(sub.cost, sub.frequency);
+  }, 0);
 };
 
 export const checkStatementReadiness = (state: FinancialState, config: AppConfiguration): { ready: boolean; reason?: string } => {
-  // VAL_01: Assets defined
   if (!config.assets || config.assets.length === 0) {
-    return { ready: false, reason: "Nessun asset configurato." };
+    return { ready: false, reason: "Nessun asset configurato. Vai in Configurazione." };
   }
-  
-  // VAL_02: Positive Net Worth
-  let totalAssets = 0;
-  Object.values(state.assetBalances).forEach(v => totalAssets += v);
-  
-  if (totalAssets <= 0) {
-    return { ready: false, reason: "Saldi asset assenti o negativi." };
-  }
-
-  // VAL_03: Car Fund warning
-  if (state.carFundBalance < 0) {
-     return { ready: false, reason: "Fondo Garage in negativo." };
-  }
-
   return { ready: true };
 };
 
-export const calculateMonthlyProgress = (state: FinancialState, config: AppConfiguration): number => {
-  let stepsCompleted = 0;
-  const totalSteps = 4;
-
-  // Step 1: Income Received (Check main liquidity account > 0)
-  const liquidityAssets = config.assets.filter(a => a.type === AssetType.LIQUIDITY).map(a => a.id);
-  const totalLiquid = liquidityAssets.reduce((sum, id) => sum + (state.assetBalances[id] || 0), 0);
-  
-  if (totalLiquid > 0) stepsCompleted++;
-  
-  // Step 2: Car Fund Accrued
-  if (state.carFundBalance >= CAR_FUND.MONTHLY_TOTAL) stepsCompleted++;
-
-  // Step 3: Physical Cash (If enabled)
-  const physicalAsset = config.assets.find(a => a.type === AssetType.PHYSICAL && a.trackingEnabled);
-  if (physicalAsset) {
-      if ((state.assetBalances[physicalAsset.id] || 0) > 0) stepsCompleted++;
-  } else {
-      stepsCompleted++; // Skipped count as done
-  }
-
-  // Step 4: Surplus/Investments
-  const investAssets = config.assets.filter(a => a.type === AssetType.INVESTMENT).map(a => a.id);
-  const totalInvest = investAssets.reduce((sum, id) => sum + (state.assetBalances[id] || 0), 0);
-  
-  if (totalInvest > 0) stepsCompleted++;
-
-  return Math.round((stepsCompleted / totalSteps) * 100);
+// V2.8: Month-Aware Progress Calculation
+export const calculateMonthlyProgress = (state: FinancialState, config: AppConfiguration, monthIndex: number): number => {
+  const tasks = getMonthlyStrategyTasks(state, config, monthIndex);
+  const completed = tasks.filter(t => t.isCompleted).length;
+  if (tasks.length === 0) return 0;
+  return Math.round((completed / tasks.length) * 100);
 };
 
-export const generateProjections = (state: FinancialState, config: AppConfiguration, months: number = 12): MonthlyProjection[] => {
-  const projections: MonthlyProjection[] = [];
-  const today = new Date();
+// V2.8: Annual Progress based on fully completed months
+export const calculateAnnualProgress = (state: FinancialState, config: AppConfiguration): number => {
+  let completedMonths = 0;
+  for (let m = 0; m < 12; m++) {
+      const tasks = getMonthlyStrategyTasks(state, config, m);
+      if (tasks.length > 0 && tasks.every(t => t.isCompleted)) {
+          completedMonths++;
+      }
+  }
+  return Math.round((completedMonths / 12) * 100);
+};
 
-  // Initial values
-  let currentBalances = { ...state.assetBalances };
-
-  for (let i = 0; i < months; i++) {
-    const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+// V2.8: Month-Aware Strategy Generator
+export const getMonthlyStrategyTasks = (state: FinancialState, config: AppConfiguration, monthIndex: number = new Date().getMonth()): StrategyTask[] => {
+    const tasks: StrategyTask[] = [];
+    const completedMap = state.monthlyTasks || {};
     
-    let monthLiquid = 0;
-    let monthInvested = 0;
+    // Prefix keys with month index (e.g., "0_STEP_1")
+    const getKey = (stepId: string) => `${monthIndex}_${stepId}`;
 
-    // Apply interest to each asset
-    config.assets.forEach(asset => {
-        let val = currentBalances[asset.id] || 0;
-        
-        if (asset.interestConfig.enabled && asset.interestConfig.annualRate > 0) {
-            const monthlyRate = asset.interestConfig.annualRate / 12;
-            val = val * (1 + monthlyRate);
-        }
-        
-        currentBalances[asset.id] = val;
+    // --- PROTOCOLLO BANCOMAT INVERSO ---
 
-        if (asset.type === AssetType.LIQUIDITY || asset.type === AssetType.PHYSICAL) {
-            monthLiquid += val;
-        } else {
-            monthInvested += val;
-        }
+    // 1. Income Verification (Dynamic)
+    const standardIncome = config.incomeSources.filter(i => i.isStandard).reduce((s, i) => s + i.expectedAmount, 0);
+    const hasIncomeConfig = config.incomeSources.length > 0;
+    
+    tasks.push({
+        id: getKey('STEP_1'),
+        step: 1,
+        label: hasIncomeConfig ? 'Verifica Accredito Entrate' : 'Configura Fonti di Reddito',
+        targetAmount: standardIncome,
+        actionType: 'CHECK',
+        isCompleted: !!completedMap[getKey('STEP_1')]
     });
 
-    projections.push({
-      month: d.toLocaleDateString('it-IT', { month: 'short', year: '2-digit' }),
-      liquid: parseFloat(monthLiquid.toFixed(2)),
-      invested: parseFloat(monthInvested.toFixed(2)),
-      total: parseFloat((monthLiquid + monthInvested).toFixed(2)),
+    // 2. Sinking Funds Allocation (Total from sub-items)
+    const totalFunds = calculateTotalSinkingFunds(config);
+    const hasFunds = config.sinkingFunds.length > 0;
+
+    tasks.push({
+        id: getKey('STEP_2'),
+        step: 2,
+        label: hasFunds ? 'Accantonamento Fondi Speciali' : 'Configura Obiettivi/Fondi',
+        targetAmount: totalFunds,
+        actionType: 'TRANSFER',
+        isCompleted: !!completedMap[getKey('STEP_2')]
     });
+
+    // 3. Fixed Costs & Lifestyle Budget Segregation
+    const totalSubs = calculateTotalSubscriptions(config);
+    const lifeBudget = config.profile.lifestyle.dailyBudget * 30; // Monthly projection
+    const totalFixed = totalSubs + lifeBudget;
+    
+    tasks.push({
+        id: getKey('STEP_3'),
+        step: 3,
+        label: 'Segregazione Budget Vita & Costi',
+        targetAmount: totalFixed,
+        actionType: 'CHECK',
+        isCompleted: !!completedMap[getKey('STEP_3')]
+    });
+
+    // 4. Physical Cash Reintegration
+    const physicalAsset = config.assets.find(a => a.type === AssetType.PHYSICAL);
+    if (physicalAsset) {
+        tasks.push({
+            id: getKey('STEP_4'),
+            step: 4,
+            label: 'Reintegro Cassa Fisica (Cash)',
+            targetAmount: 0, // Variable
+            actionType: 'CHECK',
+            isCompleted: !!completedMap[getKey('STEP_4')]
+        });
+    }
+
+    // 5. Surplus Execution
+    const surplus = standardIncome - totalFunds - totalFixed;
+    
+    tasks.push({
+        id: getKey('STEP_5'),
+        step: 5,
+        label: 'Bonifico Surplus (Investimenti)',
+        targetAmount: Math.max(0, surplus),
+        actionType: 'TRANSFER',
+        isCompleted: !!completedMap[getKey('STEP_5')]
+    });
+
+    return tasks;
+};
+
+export const formatCurrency = (val: number, locale: string = 'it-IT') => {
+  const currency = 'EUR';
+  try {
+      return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'it-IT', { style: 'currency', currency }).format(val);
+  } catch (e) {
+      return new Intl.NumberFormat('it-IT', { style: 'currency', currency }).format(val);
   }
-
-  return projections;
-};
-
-export const generateSimulatedTrend = (currentValue: number, volatility: number = 0.02, points: number = 15) => {
-  const data = [];
-  let val = currentValue * (1 - (volatility * points * 0.5));
-  for (let i = 0; i < points; i++) {
-    const change = val * (Math.random() * volatility - (volatility/3));
-    val = i === points - 1 ? currentValue : val + change;
-    data.push({ value: val });
-  }
-  return data;
-};
-
-export const formatCurrency = (val: number) => {
-  return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(val);
-};
-
-export const formatPercentage = (val: number) => {
-  return new Intl.NumberFormat('it-IT', { style: 'percent', minimumFractionDigits: 2 }).format(val);
 };
 
 export const formatDate = (dateStr: string) => {
     return new Date(dateStr).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
+export const getSystemInsights = (currentData: YearlyData, isDirty: boolean): Notification[] => {
+  const insights: Notification[] = [];
+  const now = Date.now();
+  const currentMonth = new Date().getMonth();
+
+  if (isDirty) {
+    insights.push({
+      id: 'sys-dirty',
+      type: 'ALERT',
+      title: 'Salvataggio Richiesto',
+      message: 'Modifiche non salvate. Rischio perdita dati.',
+      isRead: false,
+      timestamp: now
+    });
+  }
+
+  // Check only current month tasks for insights
+  const tasks = getMonthlyStrategyTasks(currentData.financials, currentData.configuration, currentMonth);
+  const pendingTasks = tasks.filter(t => !t.isCompleted);
+  if (pendingTasks.length > 0) {
+      insights.push({
+          id: 'sys-tasks-pending',
+          type: 'TASK',
+          title: 'Strategia Incompleta',
+          message: `${pendingTasks.length} step del Bancomat Inverso da completare questo mese.`,
+          isRead: false,
+          timestamp: now
+      });
+  }
+
+  return insights;
 };

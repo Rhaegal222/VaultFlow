@@ -1,21 +1,33 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Gavel, Car, WalletCards, Search, Bell, Menu, X, Calculator, TrendingUp, Settings, ChevronDown, Plus, Lock, Unlock, Trash2, LogOut, Download, AlertTriangle } from 'lucide-react';
+import { LayoutDashboard, Gavel, PiggyBank, WalletCards, Search, Bell, Menu, X, Calculator, TrendingUp, Settings, ChevronDown, Plus, Lock, Unlock, Trash2, LogOut, Download, AlertTriangle, ChevronLeft, ChevronRight, Calendar, Globe } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
-import { formatCurrency, calculateAuctionBreakdown, calculateMonthlyProgress } from '../services/financeService';
+import { formatCurrency, calculateAuctionBreakdown, calculateMonthlyProgress, calculateAnnualProgress, getSystemInsights } from '../services/financeService';
 import { StatementStatus } from '../types';
-import ConfigurationModal from './ConfigurationModal';
+import ConfigurationModal from './modals/configuration';
 import ThemeToggle from './ThemeToggle';
 import NotificationToast from './NotificationToast';
+import NotificationCenter from './NotificationCenter';
+import AppFooter from './ui/AppFooter';
+import { VaultFlowLogo, VaultFlowIcon } from './icons/BrandIcons';
+import { useTranslation } from 'react-i18next';
 
 const Layout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [notificationCenterOpen, setNotificationCenterOpen] = useState(false);
+  const [activeNotifTab, setActiveNotifTab] = useState<'ALERTS' | 'STRATEGY'>('ALERTS');
   
-  const { isFirstRun, isDirty, endSession, exportSession } = useFinance();
+  const { isFirstRun, isDirty, endSession, exportSession, notifications, financials, configuration, transactions } = useFinance();
+  const { t } = useTranslation();
 
-  // Force open config on first run
+  const systemInsights = getSystemInsights({
+      financials, configuration, transactions, isFinalized: false
+  }, isDirty);
+  
+  const unreadCount = notifications.filter(n => !n.isRead).length + systemInsights.length;
+
   React.useEffect(() => {
     if (isFirstRun) {
         setConfigOpen(true);
@@ -30,6 +42,16 @@ const Layout = () => {
       }
   };
 
+  const handleOpenStrategy = () => {
+      setActiveNotifTab('STRATEGY');
+      setNotificationCenterOpen(true);
+  };
+
+  const handleOpenAlerts = () => {
+      setActiveNotifTab('ALERTS');
+      setNotificationCenterOpen(true);
+  };
+
   const handleSaveAndExit = () => {
       const data = exportSession();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -40,8 +62,6 @@ const Layout = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
-      // Give a small delay for download to trigger before wiping
       setTimeout(() => {
           endSession();
       }, 1000);
@@ -50,13 +70,17 @@ const Layout = () => {
   return (
     <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans selection:bg-emerald-500/30 transition-colors duration-300">
       
-      {/* Notifications */}
       <NotificationToast />
 
-      {/* Configuration Modal (Wizard) */}
+      <NotificationCenter 
+        isOpen={notificationCenterOpen} 
+        onClose={() => setNotificationCenterOpen(false)} 
+        onLogout={handleLogoutClick}
+        initialTab={activeNotifTab}
+      />
+
       <ConfigurationModal isOpen={configOpen} onClose={() => setConfigOpen(false)} />
 
-      {/* Logout/Save Confirmation Modal */}
       {logoutModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl p-6">
@@ -93,14 +117,12 @@ const Layout = () => {
 
       {/* Desktop Sidebar (w-64) */}
       <aside className="hidden md:flex w-64 flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 fixed inset-y-0 left-0 z-40 overflow-y-auto custom-scrollbar transition-colors duration-300">
-        <SidebarContent onOpenConfig={() => setConfigOpen(true)} />
+        <SidebarContent onOpenConfig={() => setConfigOpen(true)} onOpenStrategy={handleOpenStrategy} />
       </aside>
 
       {/* Mobile Header */}
       <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 z-50 transition-colors duration-300">
-        <h1 className="text-lg font-bold text-emerald-600 dark:text-emerald-500 flex items-center gap-2">
-           <span>🔐</span> VaultFlow
-        </h1>
+        <VaultFlowLogo size={24} />
         <div className="flex items-center gap-2">
             <button onClick={handleLogoutClick} className="p-2 text-slate-600 dark:text-slate-300 relative">
                <LogOut size={20} />
@@ -116,23 +138,28 @@ const Layout = () => {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden fixed inset-0 z-40 bg-white dark:bg-slate-950 pt-20 px-4">
-           <SidebarContent onItemClick={() => setMobileMenuOpen(false)} onOpenConfig={() => setConfigOpen(true)} />
+           <SidebarContent onItemClick={() => setMobileMenuOpen(false)} onOpenConfig={() => setConfigOpen(true)} onOpenStrategy={handleOpenStrategy} />
         </div>
       )}
 
       {/* Main Content Area - Centered Layout */}
       <main className="flex-1 md:ml-64 flex flex-col items-center w-full transition-all duration-300">
         <div className="w-full max-w-7xl mx-auto p-4 md:p-8 mt-16 md:mt-0 space-y-8">
-          <Header onLogout={handleLogoutClick} isDirty={isDirty} />
+          <Header 
+            onLogout={handleLogoutClick} 
+            isDirty={isDirty} 
+            onOpenNotifications={handleOpenAlerts}
+            unreadCount={unreadCount}
+          />
           <Outlet />
         </div>
       </main>
 
-      {/* Mobile Bottom Nav (Secondary Navigation) */}
+      {/* Mobile Bottom Nav */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 flex justify-around items-center p-2 z-50 pb-safe transition-colors duration-300">
-        <NavItem to="/" icon={<LayoutDashboard size={20} />} label="Dash" />
+        <NavItem to="/" icon={<LayoutDashboard size={20} />} label={t('sidebar.active_statement')} />
         <NavItem to="/auctions" icon={<Gavel size={20} />} label="Aste" />
-        <NavItem to="/garage" icon={<Car size={20} />} label="Garage" />
+        <NavItem to="/garage" icon={<PiggyBank size={20} />} label="Fondi" />
         <NavItem to="/cashflow" icon={<WalletCards size={20} />} label="Flusso" />
       </nav>
     </div>
@@ -141,46 +168,82 @@ const Layout = () => {
 
 // --- Sidebar Components ---
 
-const SidebarContent = ({ onItemClick, onOpenConfig }: { onItemClick?: () => void, onOpenConfig: () => void }) => {
-  const { financials, activeYear, configuration, status } = useFinance();
+const SidebarContent = ({ onItemClick, onOpenConfig, onOpenStrategy }: { onItemClick?: () => void, onOpenConfig: () => void, onOpenStrategy: () => void }) => {
+  const { financials, activeYear, configuration, status, viewMonth, setViewMonth, switchLanguage } = useFinance();
+  const { t, i18n } = useTranslation();
   
-  // v1.7.0 Dynamic Total
-  let totalNetWorth = financials.carFundBalance;
-  if(financials.assetBalances) {
-      Object.values(financials.assetBalances).forEach(v => totalNetWorth += v);
-  }
+  let totalNetWorth = 0;
+  if(financials.assetBalances) Object.values(financials.assetBalances).forEach(v => totalNetWorth += v);
+  if(financials.fundBalances) Object.values(financials.fundBalances).forEach(v => totalNetWorth += v);
   
-  const w168Progress = (financials.carFundBalance / 2000) * 100; // Visualization cap
-  const monthlyProgress = calculateMonthlyProgress(financials, configuration);
+  const monthlyProgress = calculateMonthlyProgress(financials, configuration, viewMonth);
+  const annualProgress = calculateAnnualProgress(financials, configuration);
+
+  const monthNames = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+
+  const handlePrevMonth = () => setViewMonth(Math.max(0, viewMonth - 1));
+  const handleNextMonth = () => setViewMonth(Math.min(11, viewMonth + 1));
 
   return (
     <div className="flex flex-col h-full p-4 space-y-6">
       {/* Logo Area */}
-      <div className="hidden md:flex items-center gap-2 mb-2">
-         <span className="text-2xl">🔐</span>
-         <span className="font-bold text-lg tracking-tight text-emerald-600 dark:text-emerald-500">VaultFlow</span>
+      <div className="hidden md:flex items-center justify-center md:justify-start mb-2 pl-2">
+         <VaultFlowLogo size={32} />
       </div>
       
-      {/* Active Statement Indicator (Sidebar) */}
-      <div className="hidden md:block">
-          <div className="flex justify-between items-center mb-1">
-             <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Rendiconto attivo</div>
+      {/* TEMPORAL CONTROL PANEL */}
+      <div className="hidden md:block space-y-4">
+          <div className="flex justify-between items-center">
+             <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                 <Calendar size={10} /> {t('sidebar.temporal_panel')}
+             </div>
              {status === StatementStatus.FINALIZED && <Lock size={10} className="text-emerald-500" />}
           </div>
-          <div className={`px-3 py-1.5 border rounded-lg text-sm font-bold flex items-center justify-between ${status === StatementStatus.FINALIZED ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'}`}>
-              Anno {activeYear}
-              <div className={`w-2 h-2 rounded-full ${status === StatementStatus.FINALIZED ? 'bg-emerald-500' : 'bg-blue-500 animate-pulse'}`}></div>
-          </div>
           
-          {/* Monthly Completion Bar */}
-          <div className="mt-3">
-             <div className="flex justify-between text-[10px] text-slate-400 mb-1">
-                <span>Completamento Mensile</span>
-                <span>{monthlyProgress}%</span>
+          {/* Annual Progress */}
+          <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700/50">
+             <div className="flex justify-between text-[10px] font-bold text-slate-400 mb-1">
+                 <span>{t('common.year')} {activeYear}</span>
+                 <span className="text-emerald-500">{annualProgress}%</span>
+             </div>
+             <div className="w-full h-1 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div 
+                   className="h-full bg-emerald-500 transition-all duration-700"
+                   style={{ width: `${annualProgress}%` }}
+                ></div>
+             </div>
+          </div>
+
+          {/* Month Switcher */}
+          <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              <button 
+                onClick={handlePrevMonth}
+                disabled={viewMonth === 0}
+                className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-30 transition-colors"
+              >
+                  <ChevronLeft size={16} />
+              </button>
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 w-24 text-center select-none">
+                  {monthNames[viewMonth]}
+              </span>
+              <button 
+                onClick={handleNextMonth}
+                disabled={viewMonth === 11}
+                className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-30 transition-colors"
+              >
+                  <ChevronRight size={16} />
+              </button>
+          </div>
+
+          {/* Monthly Completion Bar - Clickable for Strategy */}
+          <div className="group cursor-pointer" onClick={onOpenStrategy}>
+             <div className="flex justify-between text-[10px] text-slate-400 mb-1 group-hover:text-emerald-500 transition-colors">
+                <span>{t('sidebar.monthly_progress')}</span>
+                <span className="font-mono">{monthlyProgress}%</span>
              </div>
              <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                 <div 
-                   className="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-700"
+                   className="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-700 group-hover:from-emerald-400 group-hover:to-emerald-600"
                    style={{ width: `${monthlyProgress}%` }}
                 ></div>
              </div>
@@ -190,10 +253,10 @@ const SidebarContent = ({ onItemClick, onOpenConfig }: { onItemClick?: () => voi
       {/* 1. Net Worth Overview Widget */}
       <div className="bg-slate-100 dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 transition-colors duration-300">
         <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs uppercase font-bold mb-1">
-          <TrendingUp size={12} /> Patrimonio Netto
+          <TrendingUp size={12} /> {t('sidebar.net_worth')}
         </div>
         <div className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-          {formatCurrency(totalNetWorth)}
+          {formatCurrency(totalNetWorth, i18n.language)}
         </div>
         <div className="flex gap-1 mt-2">
            <div className="h-1 flex-1 bg-emerald-500 rounded-full"></div>
@@ -204,36 +267,19 @@ const SidebarContent = ({ onItemClick, onOpenConfig }: { onItemClick?: () => voi
 
       {/* 2. Primary Navigation */}
       <nav className="space-y-1">
-        <SidebarLink to="/" icon={<LayoutDashboard size={18} />} label="Rendiconto Attivo" onClick={onItemClick} />
-        <SidebarLink to="/auctions" icon={<Gavel size={18} />} label="Auction Manager" onClick={onItemClick} />
-        <SidebarLink to="/garage" icon={<Car size={18} />} label="Garage & W168" onClick={onItemClick} />
-        <SidebarLink to="/cashflow" icon={<WalletCards size={18} />} label="Cash Flow Bridge" onClick={onItemClick} />
+        <SidebarLink to="/" icon={<LayoutDashboard size={18} />} label={t('sidebar.active_statement')} onClick={onItemClick} />
+        <SidebarLink to="/auctions" icon={<Gavel size={18} />} label={t('sidebar.auction_manager')} onClick={onItemClick} />
+        <SidebarLink to="/garage" icon={<PiggyBank size={18} />} label={t('sidebar.funds_goals')} onClick={onItemClick} />
+        <SidebarLink to="/cashflow" icon={<WalletCards size={18} />} label={t('sidebar.cash_flow')} onClick={onItemClick} />
         
         <button 
           onClick={() => { if(onItemClick) onItemClick(); onOpenConfig(); }}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/50"
         >
             <Settings size={18} />
-            Configurazione
+            {t('sidebar.configuration')}
         </button>
       </nav>
-
-      <hr className="border-slate-200 dark:border-slate-800" />
-
-      {/* 3. W168 Maintenance Progress Bar */}
-      <div className="space-y-2">
-        <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span className="font-medium">{configuration.profile.vehicle.modelName}</span>
-          <span>{formatCurrency(financials.carFundBalance)}</span>
-        </div>
-        <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
-          <div 
-            className="bg-orange-500 h-full rounded-full transition-all duration-500" 
-            style={{ width: `${Math.min(w168Progress, 100)}%` }}
-          />
-        </div>
-        <p className="text-[10px] text-slate-400 dark:text-slate-500 text-right">Target safe: € 2.000</p>
-      </div>
 
       <hr className="border-slate-200 dark:border-slate-800" />
 
@@ -242,8 +288,24 @@ const SidebarContent = ({ onItemClick, onOpenConfig }: { onItemClick?: () => voi
         <QuickBidWidget />
       </div>
 
-      <div className="mt-auto pt-4 text-[10px] text-slate-400 dark:text-slate-600 text-center">
-        v1.7.0 - VaultFlow Dynamic
+      <div className="mt-auto pt-4 space-y-4">
+        {/* Language Switcher */}
+        <div className="flex justify-center gap-2">
+             <button 
+                onClick={() => switchLanguage('it')}
+                className={`text-xs px-2 py-1 rounded-lg transition-colors font-bold ${i18n.language === 'it' ? 'bg-slate-200 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
+             >
+                 IT
+             </button>
+             <span className="text-slate-300 dark:text-slate-700">|</span>
+             <button 
+                onClick={() => switchLanguage('en')}
+                className={`text-xs px-2 py-1 rounded-lg transition-colors font-bold ${i18n.language === 'en' ? 'bg-slate-200 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}
+             >
+                 EN
+             </button>
+        </div>
+        <AppFooter />
       </div>
     </div>
   );
@@ -252,11 +314,12 @@ const SidebarContent = ({ onItemClick, onOpenConfig }: { onItemClick?: () => voi
 const QuickBidWidget = () => {
   const [val, setVal] = useState<number | ''>('');
   const result = val ? calculateAuctionBreakdown(Number(val)) : null;
+  const { t, i18n } = useTranslation();
 
   return (
     <div>
       <div className="flex items-center gap-2 text-orange-500 dark:text-orange-400 text-xs font-bold mb-3">
-        <Calculator size={12} /> QUICK BID CALC
+        <Calculator size={12} /> {t('sidebar.quick_bid')}
       </div>
       <input 
         type="number" 
@@ -269,15 +332,15 @@ const QuickBidWidget = () => {
         <div className="space-y-1 text-xs">
           <div className="flex justify-between text-slate-500 dark:text-slate-400">
             <span>Diritti (15%)</span>
-            <span>{formatCurrency(result.buyersPremium)}</span>
+            <span>{formatCurrency(result.buyersPremium, i18n.language)}</span>
           </div>
           <div className="flex justify-between text-slate-500 dark:text-slate-400">
             <span>Fissi</span>
-            <span>{formatCurrency(result.fixedFee)}</span>
+            <span>{formatCurrency(result.fixedFee, i18n.language)}</span>
           </div>
           <div className="flex justify-between text-slate-900 dark:text-white font-bold pt-1 border-t border-slate-200 dark:border-slate-800 mt-1">
             <span>TOTALE</span>
-            <span className="text-orange-500 dark:text-orange-400">{formatCurrency(result.totalCost)}</span>
+            <span className="text-orange-500 dark:text-orange-400">{formatCurrency(result.totalCost, i18n.language)}</span>
           </div>
         </div>
       )}
@@ -302,12 +365,26 @@ const SidebarLink = ({ to, icon, label, onClick }: any) => (
   </NavLink>
 );
 
-const Header = ({ onLogout, isDirty }: { onLogout: () => void, isDirty: boolean }) => {
-    const { activeYear, availableYears, changeYear, createNewYear, deleteYear, finalizeYear, status, notifications } = useFinance();
-    const [dropdownOpen, setDropdownOpen] = useState(false);
-    const [notifOpen, setNotifOpen] = useState(false);
+const NavItem = ({ to, icon, label }: any) => (
+  <NavLink
+    to={to}
+    className={({ isActive }) =>
+      `flex flex-col items-center gap-1 p-2 rounded-xl transition-all ${
+        isActive 
+          ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20' 
+          : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
+      }`
+    }
+  >
+    {icon}
+    <span className="text-[10px] font-medium">{label}</span>
+  </NavLink>
+);
 
-    const unreadCount = notifications.filter(n => !n.isRead).length;
+const Header = ({ onLogout, isDirty, onOpenNotifications, unreadCount }: { onLogout: () => void, isDirty: boolean, onOpenNotifications: () => void, unreadCount: number }) => {
+    const { activeYear, availableYears, changeYear, createNewYear, deleteYear, finalizeYear, status } = useFinance();
+    const [dropdownOpen, setDropdownOpen] = useState(false);
+    const { t } = useTranslation();
 
     const handleYearChange = (year: number) => {
         changeYear(year);
@@ -331,10 +408,10 @@ const Header = ({ onLogout, isDirty }: { onLogout: () => void, isDirty: boolean 
     };
 
     return (
-        <header className="hidden md:flex items-center justify-between mb-2">
+        <header className="hidden md:flex items-center justify-between mb-8">
             <div className="flex items-center gap-4">
                 <div className="flex items-center gap-3">
-                   <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Rendiconto Attivo</h2>
+                   <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{t('sidebar.active_statement')}</h2>
                    <div className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
                        status === StatementStatus.FINALIZED ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : 
                        status === StatementStatus.CONFIGURED ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' : 
@@ -350,7 +427,7 @@ const Header = ({ onLogout, isDirty }: { onLogout: () => void, isDirty: boolean 
                         onClick={() => setDropdownOpen(!dropdownOpen)}
                         className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                     >
-                        <span>Anno {activeYear}</span>
+                        <span>{t('common.year')} {activeYear}</span>
                         <ChevronDown size={14} />
                     </button>
 
@@ -363,7 +440,7 @@ const Header = ({ onLogout, isDirty }: { onLogout: () => void, isDirty: boolean 
                                         onClick={() => handleYearChange(year)}
                                         className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between ${year === activeYear ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'}`}
                                     >
-                                        Anno {year}
+                                        {t('common.year')} {year}
                                         {year === activeYear && <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>}
                                     </button>
                                 ))}
@@ -407,7 +484,7 @@ const Header = ({ onLogout, isDirty }: { onLogout: () => void, isDirty: boolean 
                 <ThemeToggle />
                 <div className="relative">
                     <button 
-                        onClick={() => setNotifOpen(!notifOpen)}
+                        onClick={onOpenNotifications}
                         className="bg-white dark:bg-slate-900 p-2 rounded-full border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white text-slate-500 dark:text-slate-400 transition-colors duration-300 relative"
                     >
                         <Bell size={18} />
@@ -422,7 +499,7 @@ const Header = ({ onLogout, isDirty }: { onLogout: () => void, isDirty: boolean 
                 {/* LOGOUT BUTTON */}
                 <button 
                     onClick={onLogout}
-                    className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-900/30 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 px-3 py-1.5 rounded-lg transition-all text-xs font-bold border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 relative"
+                    className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-900/30 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 px-3 py-2 rounded-lg transition-all text-xs font-bold border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 relative"
                     title="Termina Sessione"
                 >
                     <LogOut size={14} />
@@ -433,27 +510,10 @@ const Header = ({ onLogout, isDirty }: { onLogout: () => void, isDirty: boolean 
                 </button>
 
             </div>
-
-            <div className="h-8 w-8 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 flex items-center justify-center text-xs font-bold text-white shadow-md">
-                JD
-            </div>
+            
             </div>
         </header>
     );
 };
-
-const NavItem = ({ to, icon, label }: { to: string; icon: React.ReactNode; label: string }) => (
-  <NavLink
-    to={to}
-    className={({ isActive }) =>
-      `flex flex-col items-center gap-1 p-2 rounded-xl transition-all duration-200 ${
-        isActive ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-400/10' : 'text-slate-500 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'
-      }`
-    }
-  >
-    {icon}
-    <span className="text-[10px] font-medium tracking-wide">{label}</span>
-  </NavLink>
-);
 
 export default Layout;
