@@ -15,6 +15,7 @@ export const normalizeToMonthly = (amount: number, frequency: Frequency): number
   switch (frequency) {
     case 'MONTHLY': return amount;
     case 'QUARTERLY': return amount / 3;
+    case 'BIANNUAL': return amount / 6;
     case 'ANNUAL': return amount / 12;
     case 'BIENNIAL': return amount / 24;
     default: return amount;

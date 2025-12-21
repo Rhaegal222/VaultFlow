@@ -49,6 +49,10 @@ interface FinanceContextType {
   // Localization
   switchLanguage: (lang: 'it' | 'en') => void;
 
+  // Asset Transactions
+  recordAssetTransaction: (assetId: string, amount: number, type: 'DEPOSIT' | 'WITHDRAW' | 'SET', description: string) => void;
+  updateAssetRate: (assetId: string, newRate: number) => void;
+
   isFirstRun: boolean;
 }
 
@@ -125,6 +129,21 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
         if (!newYear.financials.monthlyTasks) newYear.financials.monthlyTasks = {};
         // Migration V2.9: Ensure language exists
         if (!newYear.configuration.language) newYear.configuration.language = 'it';
+        // Migration V3.1: Ensure budgetCategories exists
+        if (!newYear.configuration.profile?.lifestyle?.budgetCategories) {
+            newYear.configuration = {
+                ...newYear.configuration,
+                profile: {
+                    ...newYear.configuration.profile,
+                    lifestyle: {
+                        ...newYear.configuration.profile?.lifestyle,
+                        budgetCategories: [],
+                        subscriptions: newYear.configuration.profile?.lifestyle?.subscriptions || [],
+                        dailyBudget: newYear.configuration.profile?.lifestyle?.dailyBudget || 0
+                    }
+                }
+            };
+        }
         newYearsData[year] = newYear;
     });
     return newYearsData;
@@ -306,8 +325,8 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
     if (prevData) {
       const prevFin = prevData.financials;
       let totalPrev = 0;
-      if (prevFin.assetBalances) Object.values(prevFin.assetBalances).forEach(v => totalPrev += v);
-      if (prevFin.fundBalances) Object.values(prevFin.fundBalances).forEach(v => totalPrev += v);
+      if (prevFin.assetBalances) Object.values(prevFin.assetBalances).forEach((v: number) => totalPrev += v);
+      if (prevFin.fundBalances) Object.values(prevFin.fundBalances).forEach((v: number) => totalPrev += v);
 
       newYearData = {
         financials: { ...prevFin, monthlyTasks: {} },
@@ -383,6 +402,80 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
     setIsDirty(true);
   };
 
+  // --- Asset Transaction Functions ---
+  const recordAssetTransaction = (assetId: string, amount: number, type: 'DEPOSIT' | 'WITHDRAW' | 'SET', description: string) => {
+    updateYearsData(activeYear, (prev) => {
+      const currentBalance = prev.financials.assetBalances[assetId] || 0;
+      let newBalance: number;
+      let transactionAmount: number;
+      let transactionType: 'INCOME' | 'EXPENSE';
+
+      if (type === 'DEPOSIT') {
+        newBalance = Math.round((currentBalance + amount) * 100) / 100;
+        transactionAmount = amount;
+        transactionType = 'INCOME';
+      } else if (type === 'WITHDRAW') {
+        newBalance = Math.round((currentBalance - amount) * 100) / 100;
+        transactionAmount = -amount;
+        transactionType = 'EXPENSE';
+      } else {
+        // SET - just set the balance directly
+        newBalance = Math.round(amount * 100) / 100;
+        transactionAmount = newBalance - currentBalance;
+        transactionType = transactionAmount >= 0 ? 'INCOME' : 'EXPENSE';
+      }
+
+      const asset = prev.configuration.assets.find(a => a.id === assetId);
+      const newTransaction: Transaction = {
+        id: crypto.randomUUID(),
+        date: new Date().toISOString(),
+        amount: Math.abs(transactionAmount),
+        description: description || (type === 'DEPOSIT' ? 'Deposito' : type === 'WITHDRAW' ? 'Prelievo' : 'Rettifica saldo'),
+        type: transactionType,
+        category: asset?.name || 'Asset'
+      };
+
+      return {
+        ...prev,
+        financials: {
+          ...prev.financials,
+          assetBalances: {
+            ...prev.financials.assetBalances,
+            [assetId]: newBalance
+          }
+        },
+        transactions: [newTransaction, ...prev.transactions]
+      };
+    });
+    addNotification('MILESTONE', t('assetModal.transaction_recorded'), description);
+  };
+
+  const updateAssetRate = (assetId: string, newRate: number) => {
+    updateYearsData(activeYear, (prev) => {
+      const updatedAssets = prev.configuration.assets.map(a => {
+        if (a.id === assetId) {
+          return {
+            ...a,
+            interestConfig: {
+              ...a.interestConfig,
+              annualRate: newRate,
+              enabled: newRate > 0
+            }
+          };
+        }
+        return a;
+      });
+      return {
+        ...prev,
+        configuration: {
+          ...prev.configuration,
+          assets: updatedAssets
+        }
+      };
+    });
+    addNotification('TIP', t('assetModal.rate_updated'), `${newRate}%`);
+  };
+
   return (
     <FinanceContext.Provider value={{ 
       sessionActive,
@@ -420,7 +513,9 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
       addNotification,
       markNotificationRead,
       clearNotifications,
-      switchLanguage
+      switchLanguage,
+      recordAssetTransaction,
+      updateAssetRate
     }}>
       {children}
     </FinanceContext.Provider>

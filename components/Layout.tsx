@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Gavel, PiggyBank, WalletCards, Search, Bell, Menu, X, Calculator, TrendingUp, Settings, ChevronDown, Plus, Lock, Unlock, Trash2, LogOut, Download, AlertTriangle, ChevronLeft, ChevronRight, Calendar, Globe, Car, Building2, Coins, ReceiptEuro } from 'lucide-react';
+import { LayoutDashboard, Gavel, PiggyBank, WalletCards, Search, Bell, Menu, X, Calculator, TrendingUp, Settings, ChevronDown, Plus, Lock, Unlock, Trash2, LogOut, Download, AlertTriangle, ChevronLeft, ChevronRight, Calendar, Globe, Car, Building2, Coins, ReceiptEuro, Save } from 'lucide-react';
 import { useFinance } from '../context/FinanceContext';
 import { formatCurrency, calculateMonthlyProgress, calculateAnnualProgress, getSystemInsights } from '../services/financeService';
 import { StatementStatus } from '../types';
@@ -19,7 +19,7 @@ const Layout = () => {
   const [notificationCenterOpen, setNotificationCenterOpen] = useState(false);
   const [activeNotifTab, setActiveNotifTab] = useState<'ALERTS' | 'STRATEGY'>('ALERTS');
   
-  const { isFirstRun, isDirty, endSession, exportSession, notifications, financials, configuration, transactions } = useFinance();
+  const { isFirstRun, isDirty, setDirty, endSession, exportSession, notifications, financials, configuration, transactions } = useFinance();
   const { t } = useTranslation();
 
   const systemInsights = getSystemInsights({
@@ -65,6 +65,20 @@ const Layout = () => {
       setTimeout(() => {
           endSession();
       }, 1000);
+  };
+
+  const handleSaveOnly = () => {
+      const data = exportSession();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `VaultFlow_BACKUP_${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      // Reset dirty flag after successful export
+      setDirty(false);
   };
   
   return (
@@ -146,7 +160,8 @@ const Layout = () => {
       <main className="flex-1 md:ml-64 flex flex-col items-center w-full transition-all duration-300">
         <div className="w-full max-w-7xl mx-auto p-4 md:p-8 mt-16 md:mt-0 space-y-8">
           <Header 
-            onLogout={handleLogoutClick} 
+            onLogout={handleLogoutClick}
+            onSave={handleSaveOnly}
             isDirty={isDirty} 
             onOpenNotifications={handleOpenAlerts}
             unreadCount={unreadCount}
@@ -157,10 +172,10 @@ const Layout = () => {
 
       {/* Mobile Bottom Nav */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 flex justify-around items-center p-2 z-50 pb-safe transition-colors duration-300">
-        <NavItem to="/" icon={<LayoutDashboard size={20} />} label="Dash" />
-        <NavItem to="/assets" icon={<Building2 size={20} />} label="Asset" />
-        <NavItem to="/funds" icon={<PiggyBank size={20} />} label="Fondi" />
-        <NavItem to="/garage" icon={<Car size={20} />} label="Garage" />
+        <NavItem to="/" icon={<LayoutDashboard size={20} />} label={t('nav.dash')} />
+        <NavItem to="/assets" icon={<Building2 size={20} />} label={t('nav.asset')} />
+        <NavItem to="/funds" icon={<PiggyBank size={20} />} label={t('nav.funds')} />
+        <NavItem to="/garage" icon={<Car size={20} />} label={t('nav.garage')} />
       </nav>
     </div>
   );
@@ -173,8 +188,8 @@ const SidebarContent = ({ onItemClick, onOpenConfig, onOpenStrategy }: { onItemC
   const { t, i18n } = useTranslation();
   
   let totalNetWorth = 0;
-  if(financials.assetBalances) Object.values(financials.assetBalances).forEach(v => totalNetWorth += v);
-  if(financials.fundBalances) Object.values(financials.fundBalances).forEach(v => totalNetWorth += v);
+  if(financials.assetBalances) Object.values(financials.assetBalances).forEach((v: number) => totalNetWorth += v);
+  if(financials.fundBalances) Object.values(financials.fundBalances).forEach((v: number) => totalNetWorth += v);
   
   const monthlyProgress = calculateMonthlyProgress(financials, configuration, viewMonth);
   const annualProgress = calculateAnnualProgress(financials, configuration);
@@ -261,6 +276,7 @@ const SidebarContent = ({ onItemClick, onOpenConfig, onOpenStrategy }: { onItemC
             </div>
             <div className="space-y-1">
                 <SidebarLink to="/" icon={<LayoutDashboard size={18} />} label={t('sidebar.active_statement')} onClick={onItemClick} />
+                <SidebarLink to="/strategy" icon={<TrendingUp size={18} />} label={t('sidebar.strategy')} onClick={onItemClick} />
             </div>
         </div>
 
@@ -359,7 +375,7 @@ const NavItem = ({ to, icon, label }: any) => (
   </NavLink>
 );
 
-const Header = ({ onLogout, isDirty, onOpenNotifications, unreadCount }: { onLogout: () => void, isDirty: boolean, onOpenNotifications: () => void, unreadCount: number }) => {
+const Header = ({ onLogout, onSave, isDirty, onOpenNotifications, unreadCount }: { onLogout: () => void, onSave: () => void, isDirty: boolean, onOpenNotifications: () => void, unreadCount: number }) => {
     const { activeYear, availableYears, changeYear, createNewYear, deleteYear, finalizeYear, status } = useFinance();
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const { t } = useTranslation();
@@ -427,7 +443,7 @@ const Header = ({ onLogout, isDirty, onOpenNotifications, unreadCount }: { onLog
                                     onClick={handleCreateNextYear}
                                     className="w-full text-left px-4 py-2 text-sm text-emerald-600 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium flex items-center gap-2"
                                 >
-                                    <Plus size={14} /> Nuovo Anno {activeYear + 1}
+                                    <Plus size={14} /> {t('header.new_year', { year: activeYear + 1 })}
                                 </button>
                                 
                                 <div className="h-px bg-slate-200 dark:bg-slate-700 my-1"></div>
@@ -437,14 +453,14 @@ const Header = ({ onLogout, isDirty, onOpenNotifications, unreadCount }: { onLog
                                     disabled={status === StatementStatus.FINALIZED}
                                     className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    {status === StatementStatus.FINALIZED ? <Lock size={14} /> : <Unlock size={14} />} Finalizza Anno
+                                    {status === StatementStatus.FINALIZED ? <Lock size={14} /> : <Unlock size={14} />} {t('header.finalize_year')}
                                 </button>
                                 
                                 <button 
                                     onClick={handleDelete}
                                     className="w-full text-left px-4 py-2 text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 flex items-center gap-2"
                                 >
-                                    <Trash2 size={14} /> Elimina Rendiconto
+                                    <Trash2 size={14} /> {t('header.delete_statement')}
                                 </button>
                              </div>
                         </div>
@@ -474,14 +490,24 @@ const Header = ({ onLogout, isDirty, onOpenNotifications, unreadCount }: { onLog
 
                 <div className="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-1"></div>
                 
-                {/* LOGOUT BUTTON */}
+                {/* SAVE & LOGOUT BUTTONS */}
+                <button 
+                    onClick={onSave}
+                    disabled={!isDirty}
+                    className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-200 dark:disabled:bg-slate-800 text-white disabled:text-slate-400 px-3 py-2 rounded-lg transition-all text-xs font-bold disabled:cursor-not-allowed"
+                    title={t('header.save')}
+                >
+                    <Save size={14} />
+                    {t('header.save')}
+                </button>
+
                 <button 
                     onClick={onLogout}
                     className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-900/30 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 px-3 py-2 rounded-lg transition-all text-xs font-bold border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 relative"
-                    title="Termina Sessione"
+                    title={t('header.end_session')}
                 >
                     <LogOut size={14} />
-                    Exit
+                    {t('header.exit')}
                     {isDirty && (
                         <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-orange-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse"></span>
                     )}

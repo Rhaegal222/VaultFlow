@@ -25,6 +25,7 @@ export const resources = {
         group_system: "Sistema",
 
         active_statement: "Rendiconto Attivo",
+        strategy: "Strategia Mensile",
         assets_accounts: "Asset & Conti",
         funds_goals: "Fondi & Obiettivi",
         lifestyle: "Costi Fissi & Lifestyle",
@@ -39,6 +40,20 @@ export const resources = {
             exit_nosave: "Esci senza salvare",
             cancel: "Annulla"
         }
+      },
+      nav: {
+        dash: "Dash",
+        asset: "Asset",
+        funds: "Fondi",
+        garage: "Garage"
+      },
+      header: {
+        new_year: "Nuovo Anno {{year}}",
+        finalize_year: "Finalizza Anno",
+        delete_statement: "Elimina Rendiconto",
+        end_session: "Termina Sessione",
+        exit: "Esci",
+        save: "Salva"
       },
       dashboard: {
           liquidity: "Liquidità Totale",
@@ -63,10 +78,12 @@ export const resources = {
           title: "Fondi & Obiettivi",
           subtitle: "Sinking Funds e Risparmi",
           target: "Obiettivo",
-          monthly: "Mensile",
           current: "Attuale",
           allocation: "Allocazione",
-          add_fund: "Aggiungi Fondo"
+          add_fund: "Aggiungi Fondo",
+          allocate_monthly: "Accantona Mensile",
+          up_to_date: "Tutto aggiornato",
+          future_date_warning: "Non puoi accantonare in anticipo"
       },
       garage: {
           title: "Garage Vault",
@@ -74,6 +91,10 @@ export const resources = {
           add_vehicle: "Aggiungi Veicolo",
           sync_fund: "Sincronizza Fondo",
           sync_done: "Sincronizzato",
+          sync_completed: "Sincronizzazione completata! Il fondo è stato aggiornato con i costi del veicolo.",
+          new_vehicle: "Nuovo Veicolo",
+          save_vehicle: "Salva Veicolo",
+          vehicle_name_placeholder: "Nome Veicolo (es. Mercedes W168)",
           costs: {
               tax: "Bollo",
               insurance: "Assicurazione",
@@ -81,7 +102,8 @@ export const resources = {
               maintenance: "Manutenzione"
           },
           total_annual: "Costo Annuale",
-          monthly_impact: "Impatto Mensile"
+          monthly_impact: "Impatto Mensile",
+          no_vehicles: "Nessun veicolo nel Garage."
       },
       notifications: {
           title: "Centro Operativo",
@@ -126,7 +148,12 @@ export const resources = {
           step_5: "Bonifico Surplus (Investimenti)",
           step_5_desc: "Eccedenza verso Investimenti/PAC.",
           step_5_action: "Bonifica eccedenza",
-          step_5_empty: "Nessun surplus disponibile."
+          step_5_empty: "Nessun surplus disponibile.",
+          incomplete_config: "Configurazione incompleta",
+          configure_to_generate: "Configura entrate e fondi per generare la strategia.",
+          checklist_desc: "Checklist operativa mensile per garantire l'allocazione perfetta del capitale.",
+          progress_status: "Stato Avanzamento",
+          requires_transfer: "Richiede Bonifico"
       },
       defaults: {
           new_asset: "Nuovo Asset",
@@ -139,7 +166,7 @@ export const resources = {
       },
       config: {
         title: "Configuratore",
-        steps: { assets: "Asset", income: "Entrate", precision: "Precisione" },
+        steps: { assets: "Asset", income: "Entrate", lifestyle: "Lifestyle", funds: "Fondi" },
         assets: {
           title: "Asset & Conti",
           add: "Aggiungi Asset",
@@ -159,17 +186,21 @@ export const resources = {
             from: "Dal",
             to: "Al"
         },
-        precision: {
-            funds_title: "Fondi (Dettagliati)",
-            add_fund: "Nuovo Fondo",
-            car_template: "Template Auto",
+        lifestyle: {
+            title: "Lifestyle & Spese Fisse",
             subs_title: "Abbonamenti & Costi Fissi",
             add_sub: "Aggiungi Servizio",
             daily_budget: "Budget Variabile Giornaliero",
-            month_total: "Totale Mese",
+            variable_monthly_est: "Totale Mensile Variabile"
+        },
+        funds: {
+            title: "Fondi (Dettagliati)",
+            add_fund: "Nuovo Fondo",
+            car_template: "Template Auto",
+            funds_title: "Fondi & Obiettivi",
             current_balance: "Saldo Attuale Fondo",
             add_item: "Aggiungi Voce",
-            variable_monthly_est: "Totale Mensile Variabile"
+            month_total: "Totale Mese"
         },
         actions: {
             reset: "Reset App",
@@ -182,7 +213,79 @@ export const resources = {
       },
       common: {
           year: "Anno",
-          month_names: ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"]
+          month_names: ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"],
+          optional: "opzionale",
+          confirm: "Conferma",
+          cancel: "Annulla",
+          close: "Chiudi",
+          edit: "Modifica",
+          delete: "Elimina"
+      },
+      assetModal: {
+          current_balance: "Saldo Attuale",
+          tab_history: "Storico",
+          tab_deposit: "Entrata",
+          tab_withdraw: "Uscita",
+          tab_set: "Imposta",
+          tab_rate: "Tasso",
+          amount: "Importo",
+          description: "Descrizione",
+          description_placeholder: "es. Stipendio Dicembre",
+          preview: "Anteprima",
+          current_rate: "Tasso Attuale",
+          new_rate_placeholder: "Nuovo tasso annuo",
+          deposit_default: "Deposito",
+          withdraw_default: "Prelievo",
+          set_default: "Rettifica saldo",
+          transaction_recorded: "Transazione Registrata",
+          rate_updated: "Tasso Aggiornato",
+          info_deposit: "Registra un'entrata su questo asset. Il saldo verrà incrementato.",
+          info_withdraw: "Registra un'uscita da questo asset. Il saldo verrà decrementato.",
+          info_set: "Imposta direttamente il nuovo saldo dell'asset.",
+          info_rate: "Modifica il tasso di interesse annuo per questo asset.",
+          info_history: "Visualizza le ultime transazioni registrate su questo asset.",
+          no_transactions: "Nessuna transazione registrata per questo asset."
+      },
+      fundModal: {
+          configure_template: "Configura template fondo",
+          info_text: "Inserisci gli importi per ogni voce. Seleziona la frequenza di pagamento per un calcolo corretto dell'accantonamento mensile.",
+          amount: "Importo",
+          frequency: "Frequenza",
+          annual_total: "Costo Annuale",
+          monthly_allocation: "Accantonamento Mensile",
+          add_fund: "Aggiungi Fondo"
+      },
+      vehicleModal: {
+          add_title: "Aggiungi Veicolo",
+          edit_title: "Modifica Veicolo",
+          subtitle: "Configura i costi del veicolo",
+          name: "Nome Veicolo",
+          name_placeholder: "es. Mercedes W168",
+          annual: "Annuale",
+          biennial: "Biennale",
+          annual_cost: "Costo Annuale",
+          monthly_impact: "Impatto Mensile",
+          save: "Salva Modifiche",
+          add: "Aggiungi Veicolo",
+          confirm_delete: "Sei sicuro di voler eliminare questo veicolo?"
+      },
+      fundEditModal: {
+          add_title: "Nuovo Fondo",
+          edit_title: "Modifica Fondo",
+          subtitle: "Configura obiettivo e voci di allocazione",
+          name: "Nome Fondo",
+          name_placeholder: "es. Fondo Emergenza",
+          target: "Importo Obiettivo",
+          items: "Voci di Allocazione",
+          add_item: "Aggiungi Voce",
+          no_items: "Nessuna voce configurata.",
+          amount: "Importo",
+          frequency: "Frequenza",
+          annual_total: "Costo Annuale",
+          monthly_total: "Accantonamento Mensile",
+          save: "Salva Modifiche",
+          add: "Crea Fondo",
+          confirm_delete: "Sei sicuro di voler eliminare questo fondo?"
       }
     }
   },
@@ -212,6 +315,7 @@ export const resources = {
         group_system: "System",
 
         active_statement: "Active Statement",
+        strategy: "Monthly Strategy",
         assets_accounts: "Assets & Accounts",
         funds_goals: "Funds & Goals",
         lifestyle: "Lifestyle & Fixed",
@@ -226,6 +330,20 @@ export const resources = {
             exit_nosave: "Exit without saving",
             cancel: "Cancel"
         }
+      },
+      nav: {
+        dash: "Dash",
+        asset: "Asset",
+        funds: "Funds",
+        garage: "Garage"
+      },
+      header: {
+        new_year: "New Year {{year}}",
+        finalize_year: "Finalize Year",
+        delete_statement: "Delete Statement",
+        end_session: "End Session",
+        exit: "Exit",
+        save: "Save"
       },
       dashboard: {
           liquidity: "Total Liquidity",
@@ -253,7 +371,10 @@ export const resources = {
           monthly: "Monthly",
           current: "Current",
           allocation: "Allocation",
-          add_fund: "Add Fund"
+          add_fund: "Add Fund",
+          allocate_monthly: "Allocate Monthly",
+          up_to_date: "Up to date",
+          future_date_warning: "Cannot allocate in advance"
       },
       garage: {
           title: "Garage Vault",
@@ -261,6 +382,10 @@ export const resources = {
           add_vehicle: "Add Vehicle",
           sync_fund: "Sync Fund",
           sync_done: "Synced",
+          sync_completed: "Sync complete! The fund has been updated with the vehicle costs.",
+          new_vehicle: "New Vehicle",
+          save_vehicle: "Save Vehicle",
+          vehicle_name_placeholder: "Vehicle Name (e.g. Mercedes W168)",
           costs: {
               tax: "Tax",
               insurance: "Insurance",
@@ -268,7 +393,8 @@ export const resources = {
               maintenance: "Maintenance"
           },
           total_annual: "Annual Cost",
-          monthly_impact: "Monthly Impact"
+          monthly_impact: "Monthly Impact",
+          no_vehicles: "No vehicles in the Garage."
       },
       notifications: {
           title: "Operations Center",
@@ -313,7 +439,12 @@ export const resources = {
           step_5: "Surplus Transfer (Investments)",
           step_5_desc: "Excess to Investments/PAC.",
           step_5_action: "Transfer Surplus",
-          step_5_empty: "No surplus available."
+          step_5_empty: "No surplus available.",
+          incomplete_config: "Incomplete Configuration",
+          configure_to_generate: "Configure income and funds to generate the strategy.",
+          checklist_desc: "Monthly operational checklist for perfect capital allocation.",
+          progress_status: "Progress Status",
+          requires_transfer: "Requires Transfer"
       },
       defaults: {
           new_asset: "New Asset",
@@ -326,7 +457,7 @@ export const resources = {
       },
       config: {
         title: "Configurator",
-        steps: { assets: "Assets", income: "Income", precision: "Precision" },
+        steps: { assets: "Assets", income: "Income", lifestyle: "Lifestyle", funds: "Funds" },
         assets: {
           title: "Assets & Accounts",
           add: "Add Asset",
@@ -346,17 +477,21 @@ export const resources = {
             from: "From",
             to: "To"
         },
-        precision: {
-            funds_title: "Funds (Detailed)",
-            add_fund: "New Fund",
-            car_template: "Car Template",
+        lifestyle: {
+            title: "Lifestyle & Fixed Costs",
             subs_title: "Subscriptions & Fixed Costs",
             add_sub: "Add Service",
             daily_budget: "Daily Variable Budget",
-            month_total: "Month Total",
+            variable_monthly_est: "Variable Monthly Total"
+        },
+        funds: {
+            title: "Funds (Detailed)",
+            add_fund: "New Fund",
+            car_template: "Car Template",
+            funds_title: "Funds & Goals",
             current_balance: "Current Fund Balance",
             add_item: "Add Item",
-            variable_monthly_est: "Variable Monthly Total"
+            month_total: "Month Total"
         },
         actions: {
             reset: "Reset App",
@@ -369,7 +504,79 @@ export const resources = {
       },
       common: {
           year: "Year",
-          month_names: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+          month_names: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+          optional: "optional",
+          confirm: "Confirm",
+          cancel: "Cancel",
+          close: "Close",
+          edit: "Edit",
+          delete: "Delete"
+      },
+      assetModal: {
+          current_balance: "Current Balance",
+          tab_history: "History",
+          tab_deposit: "Deposit",
+          tab_withdraw: "Withdraw",
+          tab_set: "Set",
+          tab_rate: "Rate",
+          amount: "Amount",
+          description: "Description",
+          description_placeholder: "e.g. December Salary",
+          preview: "Preview",
+          current_rate: "Current Rate",
+          new_rate_placeholder: "New annual rate",
+          deposit_default: "Deposit",
+          withdraw_default: "Withdrawal",
+          set_default: "Balance adjustment",
+          transaction_recorded: "Transaction Recorded",
+          rate_updated: "Rate Updated",
+          info_deposit: "Record an income on this asset. The balance will be increased.",
+          info_withdraw: "Record an expense from this asset. The balance will be decreased.",
+          info_set: "Set the new asset balance directly.",
+          info_rate: "Change the annual interest rate for this asset.",
+          info_history: "View the latest transactions recorded on this asset.",
+          no_transactions: "No transactions recorded for this asset."
+      },
+      fundModal: {
+          configure_template: "Configure fund template",
+          info_text: "Enter the amounts for each item. Select the payment frequency to correctly calculate the monthly allocation.",
+          amount: "Amount",
+          frequency: "Frequency",
+          annual_total: "Annual Cost",
+          monthly_allocation: "Monthly Allocation",
+          add_fund: "Add Fund"
+      },
+      vehicleModal: {
+          add_title: "Add Vehicle",
+          edit_title: "Edit Vehicle",
+          subtitle: "Configure vehicle costs",
+          name: "Vehicle Name",
+          name_placeholder: "e.g. Mercedes W168",
+          annual: "Annual",
+          biennial: "Biennial",
+          annual_cost: "Annual Cost",
+          monthly_impact: "Monthly Impact",
+          save: "Save Changes",
+          add: "Add Vehicle",
+          confirm_delete: "Are you sure you want to delete this vehicle?"
+      },
+      fundEditModal: {
+          add_title: "New Fund",
+          edit_title: "Edit Fund",
+          subtitle: "Configure target and allocation items",
+          name: "Fund Name",
+          name_placeholder: "e.g. Emergency Fund",
+          target: "Target Amount",
+          items: "Allocation Items",
+          add_item: "Add Item",
+          no_items: "No items configured.",
+          amount: "Amount",
+          frequency: "Frequency",
+          annual_total: "Annual Cost",
+          monthly_total: "Monthly Allocation",
+          save: "Save Changes",
+          add: "Create Fund",
+          confirm_delete: "Are you sure you want to delete this fund?"
       }
     }
   }

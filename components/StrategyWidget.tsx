@@ -2,9 +2,11 @@ import React from 'react';
 import { useFinance } from '../context/FinanceContext';
 import { getMonthlyStrategyTasks, formatCurrency } from '../services/financeService';
 import { CheckCircle2, Circle, ArrowRight, ListTodo, ClipboardCheck } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const StrategyWidget = () => {
   const { financials, configuration, toggleTask } = useFinance();
+  const { t } = useTranslation();
   const tasks = getMonthlyStrategyTasks(financials, configuration);
   const completedCount = tasks.filter(t => t.isCompleted).length;
   const progress = tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0;
@@ -18,8 +20,8 @@ const StrategyWidget = () => {
              <div className="p-3 bg-slate-200 dark:bg-slate-800 rounded-full inline-block mb-3">
                  <ClipboardCheck className="text-slate-400" size={24} />
              </div>
-             <p className="text-slate-500 font-medium">Configurazione incompleta</p>
-             <p className="text-xs text-slate-400 mt-1">Configura entrate e fondi per generare la strategia.</p>
+             <p className="text-slate-500 font-medium">{t('strategy.incomplete_config')}</p>
+             <p className="text-xs text-slate-400 mt-1">{t('strategy.configure_to_generate')}</p>
         </div>
       );
   }
@@ -33,16 +35,16 @@ const StrategyWidget = () => {
              <div className="p-2 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg text-emerald-600 dark:text-emerald-400">
                 <ListTodo size={20} />
              </div>
-             <h2 className="text-lg font-bold text-slate-800 dark:text-white">Bancomat Inverso</h2>
+             <h2 className="text-lg font-bold text-slate-800 dark:text-white">{t('dashboard.strategy_title')}</h2>
          </div>
          <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 leading-relaxed">
-             Checklist operativa mensile per garantire l'allocazione perfetta del capitale.
+             {t('strategy.checklist_desc')}
          </p>
          
          {/* Progress Indicator */}
          <div>
              <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
-                 <span>Stato Avanzamento</span>
+                 <span>{t('strategy.progress_status')}</span>
                  <span>{Math.round(progress)}%</span>
              </div>
              <div className="h-2 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -87,7 +89,7 @@ const StrategyWidget = () => {
                         </div>
                         {task.actionType === 'TRANSFER' && !task.isCompleted && (
                             <div className="mt-2 flex items-center gap-1 text-[10px] font-bold text-orange-500 uppercase tracking-wide">
-                                <ArrowRight size={12} /> Richiede Bonifico
+                                <ArrowRight size={12} /> {t('strategy.requires_transfer')}
                             </div>
                         )}
                     </div>

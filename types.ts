@@ -12,7 +12,7 @@ export enum StatementStatus {
   FINALIZED = 'FINALIZZATO'
 }
 
-export type Frequency = 'MONTHLY' | 'QUARTERLY' | 'ANNUAL' | 'BIENNIAL';
+export type Frequency = 'MONTHLY' | 'QUARTERLY' | 'BIANNUAL' | 'ANNUAL' | 'BIENNIAL';
 
 export interface Notification {
   id: string;
@@ -55,6 +55,7 @@ export interface SinkingFund {
   targetAmount?: number;
   currentBalance: number;
   linkedVehicleId?: string; // V3.0: Link to garage
+  lastAllocated?: string; // Format: YYYY-MM
 }
 
 export interface SubscriptionItem {
@@ -67,9 +68,17 @@ export interface SubscriptionItem {
   frequency: Frequency;
 }
 
+export interface BudgetCategory {
+  id: string;
+  name: string;
+  weeklyBudget: number;
+  icon: string;
+}
+
 export interface LifestyleConfig {
   subscriptions: SubscriptionItem[];
-  dailyBudget: number;
+  budgetCategories: BudgetCategory[];
+  dailyBudget: number; // Kept for backwards compatibility
 }
 
 // --- V3.0 SPECIALIST MODULES ---
@@ -81,8 +90,10 @@ export interface Vehicle {
   costs: {
     tax: number; // Bollo
     insurance: number; // Assicurazione
+    insuranceFreq?: Frequency; // Frequenza pagamento assicurazione
     inspection: number; // Revisione (Biennale solitamente)
     maintenance: number; // Tagliando/Imprevisti
+    maintenanceFreq?: Frequency; // Frequenza manutenzione
   };
 }
 
@@ -157,6 +168,30 @@ export interface StrategyTask {
   targetAmount?: number;
   actionType: 'CHECK' | 'TRANSFER';
   isCompleted: boolean;
+}
+
+// --- CUSTOM STRATEGY TEMPLATES ---
+
+export type AmountSourceType = 'FIXED' | 'INCOME' | 'FUNDS' | 'LIFESTYLE' | 'SURPLUS' | 'CUSTOM';
+
+export interface StrategyStepTemplate {
+  id: string;
+  order: number;
+  label: string;
+  description: string;
+  actionType: 'CHECK' | 'TRANSFER' | 'REVIEW';
+  amountSource: AmountSourceType;
+  fixedAmount?: number;
+  customFormula?: string;
+}
+
+export interface StrategyTemplate {
+  id: string;
+  name: string;
+  description: string;
+  isDefault: boolean;
+  isEditable: boolean;
+  steps: StrategyStepTemplate[];
 }
 
 export interface Transaction {

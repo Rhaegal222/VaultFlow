@@ -58,13 +58,13 @@ const LandingGate = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full animate-in fade-in slide-in-from-bottom-8 duration-700 delay-150">
             
             {/* OPTION A: UPLOAD */}
-            <div className="group relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-3xl shadow-xl hover:shadow-2xl hover:border-emerald-500/50 dark:hover:border-emerald-500/50 transition-all duration-300">
+            <div className="group relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-3xl shadow-xl hover:shadow-2xl hover:border-emerald-500/50 dark:hover:border-emerald-500/50 transition-all duration-300 flex flex-col">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-100 dark:bg-slate-800 p-3 rounded-full border border-slate-200 dark:border-slate-700">
                     <Upload className="text-emerald-500 w-6 h-6" />
                 </div>
                 
                 <h3 className="text-xl font-bold text-slate-800 dark:text-white mt-4 mb-2">{t('landing.upload_title')}</h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">
+                <p className="text-sm text-slate-500 dark:text-slate-400 flex-1">
                     {t('landing.upload_desc')}
                 </p>
 
@@ -78,7 +78,7 @@ const LandingGate = () => {
                 
                 <button 
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full py-4 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 transition-all flex items-center justify-center gap-2 group-hover:scale-[1.02]"
+                    className="w-full py-4 mt-6 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 transition-all flex items-center justify-center gap-2 group-hover:scale-[1.02]"
                 >
                     <FileJson size={20} /> {t('landing.upload_btn')}
                 </button>
@@ -91,19 +91,19 @@ const LandingGate = () => {
             </div>
 
             {/* OPTION B: NEW */}
-            <div className="group relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-3xl shadow-xl hover:shadow-2xl hover:border-cyan-500/50 dark:hover:border-cyan-500/50 transition-all duration-300">
+            <div className="group relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-3xl shadow-xl hover:shadow-2xl hover:border-cyan-500/50 dark:hover:border-cyan-500/50 transition-all duration-300 flex flex-col">
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-100 dark:bg-slate-800 p-3 rounded-full border border-slate-200 dark:border-slate-700">
                     <Play className="text-cyan-500 w-6 h-6 ml-1" />
                 </div>
 
                 <h3 className="text-xl font-bold text-slate-800 dark:text-white mt-4 mb-2">{t('landing.new_title')}</h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">
+                <p className="text-sm text-slate-500 dark:text-slate-400 flex-1">
                     {t('landing.new_desc')}
                 </p>
 
                 <button 
                     onClick={startSession}
-                    className="w-full py-4 bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 font-bold rounded-xl shadow-lg shadow-slate-900/20 transition-all flex items-center justify-center gap-2 group-hover:scale-[1.02]"
+                    className="w-full py-4 mt-6 bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 font-bold rounded-xl shadow-lg shadow-slate-900/20 transition-all flex items-center justify-center gap-2 group-hover:scale-[1.02]"
                 >
                     {t('landing.new_btn')} <Play size={16} />
                 </button>

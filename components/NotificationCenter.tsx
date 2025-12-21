@@ -22,9 +22,14 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
     markNotificationRead,
     clearNotifications,
     toggleTask,
-    activeYear
+    activeYear,
+    viewMonth
   } = useFinance();
   const { t, i18n } = useTranslation();
+
+  // Get localized month name
+  const monthNames = t('common.month_names', { returnObjects: true }) as string[];
+  const currentMonthName = monthNames?.[viewMonth] || '';
 
   const [activeTab, setActiveTab] = useState<'ALERTS' | 'STRATEGY'>(initialTab);
 
@@ -99,7 +104,7 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({ isOpen, onClose
                 <div className="space-y-4 animate-in fade-in slide-in-from-left-4 duration-300">
                     <div className="bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-800/30 p-3 rounded-xl">
                         <h4 className="text-xs font-bold text-blue-700 dark:text-blue-300 mb-1 flex items-center gap-2">
-                            <ListTodo size={14}/> {t('notifications.protocol.title')}
+                            <ListTodo size={14}/> {t('notifications.protocol.title')} - {currentMonthName} {activeYear}
                         </h4>
                         <p className="text-[11px] text-blue-600/80 dark:text-blue-400/80 leading-snug">
                             {t('notifications.protocol.desc')}

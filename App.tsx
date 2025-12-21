@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Garage from './pages/Garage';
 import Assets from './pages/Assets';
 import Funds from './pages/Funds';
+import Strategy from './pages/Strategy';
 import LandingGate from './pages/LandingGate';
 import { FinanceProvider, useFinance } from './context/FinanceContext';
 
@@ -30,6 +31,7 @@ function App() {
             <Route path="assets" element={<Assets />} />
             <Route path="funds" element={<Funds />} />
             <Route path="garage" element={<Garage />} />
+            <Route path="strategy" element={<Strategy />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

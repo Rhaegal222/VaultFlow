@@ -1,13 +1,35 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useFinance } from '../context/FinanceContext';
 import { formatCurrency } from '../services/financeService';
 import { Building2, Wallet, TrendingUp, Landmark, Percent } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Card from '../components/ui/Card';
+import AssetTransactionModal from '../components/modals/AssetTransactionModal';
+import { AssetAccount } from '../types';
 
 const Assets = () => {
-  const { configuration, financials } = useFinance();
+  const { configuration, financials, transactions, recordAssetTransaction, updateAssetRate } = useFinance();
   const { t, i18n } = useTranslation();
+  const [selectedAsset, setSelectedAsset] = useState<AssetAccount | null>(null);
+  const [showModal, setShowModal] = useState(false);
+
+  const handleAssetClick = (asset: AssetAccount) => {
+    setSelectedAsset(asset);
+    setShowModal(true);
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setSelectedAsset(null);
+  };
+
+  const handleTransaction = (assetId: string, amount: number, type: 'DEPOSIT' | 'WITHDRAW' | 'SET', description: string) => {
+    recordAssetTransaction(assetId, amount, type, description);
+  };
+
+  const handleRateChange = (assetId: string, newRate: number) => {
+    updateAssetRate(assetId, newRate);
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -46,7 +68,11 @@ const Assets = () => {
               const projectedYear = balance * (1 + interestRate / 100);
 
               return (
-                  <Card key={asset.id} className="flex flex-col md:flex-row items-center gap-6 relative overflow-hidden">
+                  <Card 
+                    key={asset.id} 
+                    className="flex flex-col md:flex-row items-center gap-6 relative overflow-hidden cursor-pointer hover:border-emerald-500/50 hover:shadow-lg transition-all"
+                    onClick={() => handleAssetClick(asset)}
+                  >
                       {/* Decoration for interest bearing assets */}
                       {interestRate > 0 && (
                           <div className="absolute top-0 right-0 p-12 bg-gradient-to-bl from-emerald-500/5 to-transparent rounded-bl-full pointer-events-none"></div>
@@ -97,6 +123,17 @@ const Assets = () => {
               );
           })}
       </div>
+
+      {/* Asset Transaction Modal */}
+      <AssetTransactionModal
+        isOpen={showModal}
+        onClose={handleCloseModal}
+        asset={selectedAsset}
+        currentBalance={selectedAsset ? (financials.assetBalances[selectedAsset.id] || 0) : 0}
+        onTransaction={handleTransaction}
+        onRateChange={handleRateChange}
+        transactions={transactions}
+      />
     </div>
   );
 };
