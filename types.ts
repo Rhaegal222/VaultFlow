@@ -86,6 +86,24 @@ export interface Vehicle {
   };
 }
 
+export enum AuctionPlatform {
+  IVG = 'IVG',
+  GOBID = 'Gobid',
+  ASTE_GIUDIZIARIE = 'Aste Giudiziarie'
+}
+
+export interface AuctionItem {
+  id: string;
+  name: string;
+  platform: AuctionPlatform;
+  basePrice: number;
+  estimatedHammerPrice: number;
+  bidEndTime: string;
+  status: 'WATCHING' | 'BIDDING' | 'WON' | 'LOST';
+  ibanType: 'CAPARRA' | 'SALDO';
+  notes: string;
+}
+
 export interface UserProfile {
   lifestyle: LifestyleConfig;
   vehicles: Vehicle[];
@@ -165,6 +183,7 @@ export interface ProtocolData {
   activeYear: number;
   yearsData: Record<number, YearlyData>;
   notifications: Notification[];
+  auctions: AuctionItem[];
 }
 
 export interface ConfigExportData {

@@ -17,10 +17,11 @@ export const StepAssets: React.FC<StepAssetsProps> = ({ assets, balances, onUpda
   const addAsset = () => {
       const newAsset: AssetAccount = {
           id: crypto.randomUUID(),
-          name: 'Nuovo Asset',
+          name: t('defaults.new_asset'),
           type: AssetType.LIQUIDITY,
           trackingEnabled: true,
-          interestConfig: { enabled: false, annualRate: 0 }
+          interestConfig: { enabled: false, annualRate: 0, isCompound: false },
+          balance: 0
       };
       onUpdateAssets([...assets, newAsset]);
       onUpdateBalances({...balances, [newAsset.id]: 0});

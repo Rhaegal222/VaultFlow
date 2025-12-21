@@ -2,6 +2,7 @@ import React from 'react';
 import Card from '../../ui/Card';
 import { LucideIcon } from 'lucide-react';
 import { formatCurrency } from '../../../services/financeService';
+import { useTranslation } from 'react-i18next';
 
 interface StatCardProps {
   title: string;
@@ -11,6 +12,7 @@ interface StatCardProps {
 }
 
 const StatCard: React.FC<StatCardProps> = ({ title, value, icon: Icon, colorClass }) => {
+  const { i18n } = useTranslation();
   return (
     <Card className="flex items-center gap-4 hover:shadow-md transition-shadow">
       <div className={`p-3 rounded-xl ${colorClass} bg-opacity-20 dark:bg-opacity-20`}>
@@ -21,7 +23,7 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, icon: Icon, colorClas
           {title}
         </p>
         <h2 className="text-xl font-bold text-slate-900 dark:text-white leading-none">
-          {formatCurrency(value)}
+          {formatCurrency(value, i18n.language)}
         </h2>
       </div>
     </Card>

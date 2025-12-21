@@ -145,7 +145,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({ isOpen, onClose
           name: 'Nuovo Asset',
           type: AssetType.LIQUIDITY,
           trackingEnabled: true,
-          interestConfig: { enabled: false, annualRate: 0 }
+          interestConfig: { enabled: false, annualRate: 0, isCompound: false }
       };
       setLocalAssets([...localAssets, newAsset]);
       setAssetBalances({...assetBalances, [newAsset.id]: 0});

@@ -16,7 +16,7 @@ export const StepIncome: React.FC<StepIncomeProps> = ({ income, onUpdateIncome }
   const addIncome = () => {
       const newInc: IncomeSource = {
           id: crypto.randomUUID(),
-          label: 'Nuova Entrata',
+          label: t('defaults.new_income'),
           expectedAmount: 0,
           frequency: 'MONTHLY',
           isStandard: true,

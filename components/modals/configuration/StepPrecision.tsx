@@ -25,8 +25,8 @@ export const StepPrecision: React.FC<StepPrecisionProps> = ({
   const addFund = () => {
       const newFund: SinkingFund = {
           id: crypto.randomUUID(),
-          name: 'Nuovo Fondo',
-          items: [{id: crypto.randomUUID(), label: 'Voce Base', monthlyAllocation: 0, nominalAmount: 0, frequency: 'MONTHLY', isEssential: true}],
+          name: t('defaults.new_fund'),
+          items: [{id: crypto.randomUUID(), label: t('defaults.new_item'), monthlyAllocation: 0, nominalAmount: 0, frequency: 'MONTHLY', isEssential: true}],
           targetAmount: 0,
           currentBalance: 0
       };
@@ -60,7 +60,7 @@ export const StepPrecision: React.FC<StepPrecisionProps> = ({
           if (f.id === fundId) {
               return {
                   ...f,
-                  items: [...f.items, {id: crypto.randomUUID(), label: 'Nuova voce', monthlyAllocation: 0, nominalAmount: 0, frequency: 'MONTHLY', isEssential: true}]
+                  items: [...f.items, {id: crypto.randomUUID(), label: t('defaults.new_item'), monthlyAllocation: 0, nominalAmount: 0, frequency: 'MONTHLY', isEssential: true}]
               };
           }
           return f;
@@ -115,7 +115,7 @@ export const StepPrecision: React.FC<StepPrecisionProps> = ({
   const addSubscription = () => {
       const newSub: SubscriptionItem = {
           id: crypto.randomUUID(),
-          name: 'Nuovo Servizio',
+          name: t('defaults.new_service'),
           cost: 0,
           isShared: false,
           frequency: 'MONTHLY'

@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
-import { AppConfiguration, FinancialState, AssetType, StrategyStep } from '../types';
+import { AppConfiguration, FinancialState, StrategyStep } from '../types';
 import { useFinance } from '../context/FinanceContext';
 import { getMonthlyStrategyTasks } from '../services/financeService';
+import { useTranslation } from 'react-i18next';
 
 export const useStrategy = (config: AppConfiguration, financials: FinancialState) => {
   const { viewMonth } = useFinance();
+  const { t } = useTranslation();
   
   const strategySteps: StrategyStep[] = useMemo(() => {
     // We use the same central service function but map it to UI StrategySteps if extra info needed
@@ -19,29 +21,29 @@ export const useStrategy = (config: AppConfiguration, financials: FinancialState
 
         switch(task.step) {
             case 1: 
-                description = 'Verifica accredito flussi di reddito.';
-                if (task.actionType === 'CHECK' && !task.isCompleted) actionRequired = 'Verifica';
+                description = t('strategy.step_1_desc');
+                if (task.actionType === 'CHECK' && !task.isCompleted) actionRequired = t('strategy.step_1_action');
                 break;
             case 2:
-                description = 'Accantonamento quote fondi e obiettivi.';
-                if (!task.isCompleted) actionRequired = 'Esegui bonifici';
+                description = t('strategy.step_2_desc');
+                if (!task.isCompleted) actionRequired = t('strategy.step_2_action');
                 break;
             case 3:
-                description = 'Copertura abbonamenti e budget spese.';
+                description = t('strategy.step_3_desc');
                 break;
             case 4:
-                description = 'Verifica consistenza portafoglio.';
+                description = t('strategy.step_4_desc');
                 break;
             case 5:
-                description = 'Eccedenza verso Investimenti/PAC.';
-                if (task.targetAmount && task.targetAmount > 0 && !task.isCompleted) actionRequired = 'Bonifica eccedenza';
-                else if (task.targetAmount === 0) description = 'Nessun surplus disponibile.';
+                description = t('strategy.step_5_desc');
+                if (task.targetAmount && task.targetAmount > 0 && !task.isCompleted) actionRequired = t('strategy.step_5_action');
+                else if (task.targetAmount === 0) description = t('strategy.step_5_empty');
                 break;
         }
 
         return {
             id: task.step, // UI expects number ID for steps 1-5
-            label: task.label,
+            label: task.label, // Label is already localized in financeService if generated dynamically
             description,
             status: task.isCompleted ? 'COMPLETED' : 'PENDING',
             targetAmount: task.targetAmount || 0,
@@ -49,7 +51,7 @@ export const useStrategy = (config: AppConfiguration, financials: FinancialState
             actionRequired
         };
     });
-  }, [config, financials, viewMonth]);
+  }, [config, financials, viewMonth, t]);
 
   return { strategySteps };
 };

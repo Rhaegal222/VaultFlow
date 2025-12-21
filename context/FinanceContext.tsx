@@ -61,7 +61,7 @@ interface FinanceProviderProps {
 export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) => {
   const currentSystemYear = new Date().getFullYear();
   const currentSystemMonth = new Date().getMonth();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   
   // Stateless Memory
   const [sessionActive, setSessionActive] = useState(false);
@@ -104,8 +104,8 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
       {
         id: 'welcome-fresh',
         type: 'TIP',
-        title: 'Benvenuto in VaultFlow',
-        message: 'Configura i tuoi asset e le tue entrate per iniziare.',
+        title: t('defaults.welcome_title'),
+        message: t('defaults.welcome_msg'),
         isRead: false,
         timestamp: Date.now()
       }
@@ -113,7 +113,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({ children }) =>
     setIsFirstRun(true);
     setSessionActive(true);
     setIsDirty(false);
-  }, [currentSystemYear, currentSystemMonth, i18n.language]);
+  }, [currentSystemYear, currentSystemMonth, i18n.language, t]);
 
   // --- Migration Engine ---
   const migrateLegacyData = (legacyData: any): Record<number, YearlyData> => {

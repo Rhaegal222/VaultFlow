@@ -188,3 +188,23 @@ export const getSystemInsights = (currentData: YearlyData, isDirty: boolean): No
 
   return insights;
 };
+
+export const calculateAuctionBreakdown = (hammerPrice: number) => {
+    // Standard IVG rates (approximate for generic use)
+    const buyersPremiumRate = 0.10; // 10%
+    const vatRate = 0.22; // 22%
+    
+    const buyersPremium = hammerPrice * buyersPremiumRate;
+    const vatOnPremium = buyersPremium * vatRate;
+    const fixedFee = 0; // sometimes exists
+    
+    const totalCost = hammerPrice + buyersPremium + vatOnPremium + fixedFee;
+    
+    return {
+        hammerPrice,
+        buyersPremium: buyersPremium + vatOnPremium, // Gross premium
+        fixedFee,
+        totalCost,
+        balanceToPay: totalCost
+    };
+};

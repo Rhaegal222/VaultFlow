@@ -109,11 +109,33 @@ export const resources = {
       strategy: {
           step_1: "Verifica Accredito Entrate",
           step_1_setup: "Configura Fonti di Reddito",
+          step_1_desc: "Verifica accredito flussi di reddito.",
+          step_1_action: "Verifica",
+          
           step_2: "Accantonamento Fondi Speciali",
           step_2_setup: "Configura Obiettivi/Fondi",
+          step_2_desc: "Accantonamento quote fondi e obiettivi.",
+          step_2_action: "Esegui bonifici",
+
           step_3: "Segregazione Budget Vita & Costi",
+          step_3_desc: "Copertura abbonamenti e budget spese.",
+
           step_4: "Reintegro Cassa Fisica (Cash)",
-          step_5: "Bonifico Surplus (Investimenti)"
+          step_4_desc: "Verifica consistenza portafoglio.",
+
+          step_5: "Bonifico Surplus (Investimenti)",
+          step_5_desc: "Eccedenza verso Investimenti/PAC.",
+          step_5_action: "Bonifica eccedenza",
+          step_5_empty: "Nessun surplus disponibile."
+      },
+      defaults: {
+          new_asset: "Nuovo Asset",
+          new_income: "Nuova Entrata",
+          new_fund: "Nuovo Fondo",
+          new_item: "Nuova Voce",
+          new_service: "Nuovo Servizio",
+          welcome_title: "Benvenuto in VaultFlow",
+          welcome_msg: "Configura i tuoi asset e le tue entrate per iniziare."
       },
       config: {
         title: "Configuratore",
@@ -274,11 +296,33 @@ export const resources = {
       strategy: {
           step_1: "Income Verification",
           step_1_setup: "Configure Income Sources",
+          step_1_desc: "Verify income arrival.",
+          step_1_action: "Verify",
+          
           step_2: "Sinking Funds Allocation",
           step_2_setup: "Configure Funds/Goals",
+          step_2_desc: "Allocate quotas to funds.",
+          step_2_action: "Execute Transfers",
+
           step_3: "Lifestyle & Fixed Costs Segregation",
+          step_3_desc: "Cover subscriptions and daily budget.",
+
           step_4: "Physical Cash Reintegration",
-          step_5: "Surplus Transfer (Investments)"
+          step_4_desc: "Verify wallet consistency.",
+
+          step_5: "Surplus Transfer (Investments)",
+          step_5_desc: "Excess to Investments/PAC.",
+          step_5_action: "Transfer Surplus",
+          step_5_empty: "No surplus available."
+      },
+      defaults: {
+          new_asset: "New Asset",
+          new_income: "New Income",
+          new_fund: "New Fund",
+          new_item: "New Item",
+          new_service: "New Service",
+          welcome_title: "Welcome to VaultFlow",
+          welcome_msg: "Configure your assets and income to get started."
       },
       config: {
         title: "Configurator",
