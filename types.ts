@@ -3,6 +3,7 @@ export enum AssetType {
   INVESTMENT = "INVESTMENT",
   PHYSICAL = "PHYSICAL",
   CRYPTO = "CRYPTO",
+  PIGGY_BANK = "PIGGY_BANK",
 }
 
 export enum StatementStatus {
@@ -12,6 +13,7 @@ export enum StatementStatus {
 }
 
 export type Frequency =
+  | "WEEKLY"
   | "MONTHLY"
   | "QUARTERLY"
   | "BIANNUAL"
@@ -68,6 +70,7 @@ export interface SinkingFund {
   currentBalance: number;
   linkedVehicleId?: string; // V3.0: Link to garage
   lastAllocated?: string; // Format: YYYY-MM
+  deadline?: string; // ISO Date for "Goal with Deadline"
 }
 
 export interface SubscriptionItem {
@@ -83,7 +86,8 @@ export interface SubscriptionItem {
 export interface BudgetCategory {
   id: string;
   name: string;
-  weeklyBudget: number;
+  amount: number;
+  frequency: Frequency;
   icon: string;
 }
 
@@ -148,6 +152,7 @@ export interface AssetAccount {
 export interface AppConfiguration {
   currentYear: number;
   language: "it" | "en";
+  currency: string;
   incomeSources: IncomeSource[];
   assets: AssetAccount[];
   sinkingFunds: SinkingFund[];
@@ -185,6 +190,15 @@ export interface Strategy {
   name: string;
   description?: string;
   steps: StrategyStep[];
+}
+
+export interface StrategyTask {
+  id: string;
+  step: number;
+  label: string;
+  targetAmount: number;
+  actionType: "CHECK" | "TRANSFER";
+  isCompleted: boolean;
 }
 
 export interface Transaction {

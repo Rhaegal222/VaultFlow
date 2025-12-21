@@ -18,79 +18,71 @@ export const DEFAULT_SINKING_FUNDS = [];
 
 // Default Budget Categories
 export const DEFAULT_BUDGET_CATEGORIES: BudgetCategory[] = [
-  { id: "groceries", name: "Spesa Alimentare", weeklyBudget: 0, icon: "🛒" },
+  {
+    id: "groceries",
+    name: "Spesa Alimentare",
+    amount: 0,
+    frequency: "WEEKLY",
+    icon: "🛒",
+  },
   {
     id: "entertainment",
     name: "Svago & Intrattenimento",
-    weeklyBudget: 0,
+    amount: 0,
+    frequency: "WEEKLY",
     icon: "🎬",
   },
   {
     id: "transport",
     name: "Carburante & Trasporti",
-    weeklyBudget: 0,
+    amount: 0,
+    frequency: "WEEKLY",
     icon: "🚗",
   },
-  { id: "clothing", name: "Abbigliamento", weeklyBudget: 0, icon: "👕" },
-  { id: "dining", name: "Ristoranti & Bar", weeklyBudget: 0, icon: "🍽️" },
-  { id: "misc", name: "Varie", weeklyBudget: 0, icon: "⚡" },
+  {
+    id: "clothing",
+    name: "Abbigliamento",
+    amount: 0,
+    frequency: "WEEKLY",
+    icon: "👕",
+  },
+  {
+    id: "dining",
+    name: "Ristoranti & Bar",
+    amount: 0,
+    frequency: "WEEKLY",
+    icon: "🍽️",
+  },
+  { id: "misc", name: "Varie", amount: 0, frequency: "WEEKLY", icon: "⚡" },
 ];
 
 // Fund Templates for dropdown
+// Fund Templates
 export const FUND_TEMPLATES = {
-  car_deposit: {
-    id: "car_deposit",
-    name: "Anticipo Auto",
-    icon: "🚘",
+  goal: {
+    id: "goal",
+    name: "Obiettivo Generico",
+    icon: "🎯",
     items: [
       {
-        label: "Acconto",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "MONTHLY" as const,
-      },
-      {
-        label: "Passaggio Proprietà",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "MONTHLY" as const,
-      },
-      {
-        label: "Prima Assicurazione",
+        label: "Risparmio",
         monthlyAllocation: 0,
         nominalAmount: 0,
         frequency: "MONTHLY" as const,
       },
     ],
   },
-  car_maintenance: {
-    id: "car_maintenance",
-    name: "Manutenzione Auto",
-    icon: "🔧",
+  goal_deadline: {
+    id: "goal_deadline",
+    name: "Obiettivo con Scadenza",
+    icon: "⏳",
+    description: "Calcolo automatico rata in base alla data.",
     items: [
       {
-        label: "Bollo",
+        label: "Risparmio",
         monthlyAllocation: 0,
         nominalAmount: 0,
-        frequency: "ANNUAL" as const,
-      },
-      {
-        label: "Assicurazione",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "ANNUAL" as const,
-      },
-      {
-        label: "Revisione",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "BIENNIAL" as const,
-      },
-      {
-        label: "Tagliando",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "ANNUAL" as const,
+        frequency: "MONTHLY" as const,
       },
     ],
   },
@@ -125,73 +117,31 @@ export const FUND_TEMPLATES = {
       },
     ],
   },
+  // Keeping others as hidden/legacy or specific suggestions can be done,
+  // but for the dropdown "Create from Template" these 3 are the key ones requests.
+  car_deposit: {
+    id: "car_deposit",
+    name: "Anticipo Auto",
+    icon: "🚘",
+    items: [
+      {
+        label: "Acconto",
+        monthlyAllocation: 0,
+        nominalAmount: 0,
+        frequency: "MONTHLY" as const,
+      },
+    ],
+  },
   emergency: {
     id: "emergency",
     name: "Fondo Emergenze",
     icon: "🛡️",
     items: [
       {
-        label: "Emergenze (6 mesi spese)",
+        label: "Emergenze",
         monthlyAllocation: 0,
         nominalAmount: 0,
         frequency: "MONTHLY" as const,
-      },
-    ],
-  },
-  tech: {
-    id: "tech",
-    name: "Acquisto Tech",
-    icon: "💻",
-    items: [
-      {
-        label: "Dispositivo",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "MONTHLY" as const,
-      },
-      {
-        label: "Accessori",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "MONTHLY" as const,
-      },
-    ],
-  },
-  home: {
-    id: "home",
-    name: "Casa",
-    icon: "🏠",
-    items: [
-      {
-        label: "Manutenzione",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "ANNUAL" as const,
-      },
-      {
-        label: "Arredamento",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "MONTHLY" as const,
-      },
-    ],
-  },
-  garage: {
-    id: "garage",
-    name: "Garage / Box",
-    icon: "🅿️",
-    items: [
-      {
-        label: "Affitto",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "MONTHLY" as const,
-      },
-      {
-        label: "Spese Condominiali",
-        monthlyAllocation: 0,
-        nominalAmount: 0,
-        frequency: "ANNUAL" as const,
       },
     ],
   },
@@ -263,6 +213,7 @@ export const DEFAULT_STRATEGIES: any[] = [
 export const DEFAULT_CONFIG: AppConfiguration = {
   currentYear: new Date().getFullYear(),
   language: "it",
+  currency: "EUR",
   incomeSources: [],
   assets: [],
   sinkingFunds: [],

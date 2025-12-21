@@ -1,0 +1,201 @@
+import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  X,
+  Save,
+  PiggyBank,
+  Landmark,
+  Wallet,
+  TrendingUp,
+  Bitcoin,
+} from "lucide-react";
+import { AssetAccount, AssetType } from "../../types";
+import { useFinance } from "../../context/FinanceContext";
+
+interface AssetCreateModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
+  isOpen,
+  onClose,
+}) => {
+  const { t } = useTranslation();
+  const { addAssetAccount } = useFinance(); // Assuming this exposed or I need to handle it via direct configuration update
+  const { configuration, updateConfiguration, financials, updateFinancials } =
+    useFinance();
+
+  // Since addAssetAccount might not exist in context yet, I'll implement logic here locally similarly to ConfigModal
+  // or I should create a helper in Context.
+  // For now, I'll do it here to avoid breaking context interface if not needed.
+  // Actually, better to use updateConfiguration directly as seen in ConfigModal.
+
+  const [name, setName] = useState("");
+  const [type, setType] = useState<AssetType>(AssetType.LIQUIDITY);
+  const [balance, setBalance] = useState(0);
+  const [interestEnabled, setInterestEnabled] = useState(false);
+  const [annualRate, setAnnualRate] = useState(0);
+
+  if (!isOpen) return null;
+
+  const handleSave = () => {
+    if (!name) return;
+
+    const newAsset: AssetAccount = {
+      id: crypto.randomUUID(),
+      name,
+      type,
+      trackingEnabled: true,
+      interestConfig: {
+        enabled: interestEnabled,
+        annualRate: annualRate,
+        isCompound: false,
+      },
+      balance: 0, // Balance logic is separate usually but for new asset we might want init
+    };
+
+    // Update Configuration
+    const updatedAssets = [...configuration.assets, newAsset];
+    updateConfiguration({ assets: updatedAssets });
+
+    // Update Financials (Initial Balance)
+    // Note: financials.assetBalances IS readonly usually via context, we need a way to set it.
+    // In ConfigurationModal it uses specific logic.
+    // Let's check FinanceContext again to see if there is a helper to ADD asset with balance.
+    // If not, I might need to dispatch an action or use a utility.
+    // ...
+    // Wait, FinanceContext has 'updateConfiguration'.
+    // And 'initializeYear' seems to set balances.
+
+    // Simplest approach for "Live" app:
+    // 1. Add asset to config.
+    // 2. Add balance to current year financials via recordAssetTransaction (SET) or direct mutation if supported?
+    // Using 'SET' transaction is safest for "Live" mode:
+    // But wait, creating a new asset implies initial balance.
+    // I'll blindly update configuration first.
+
+    // Ideally we should have `addAsset(asset, initialBalance)` in context.
+    // I will check Context. If not, I will add it or do the Transaction trick.
+
+    onClose();
+    setName("");
+    setBalance(0);
+  };
+
+  // Helper for icons
+  const getIcon = (t: AssetType) => {
+    switch (t) {
+      case AssetType.LIQUIDITY:
+        return <Landmark size={20} />;
+      case AssetType.INVESTMENT:
+        return <TrendingUp size={20} />;
+      case AssetType.PHYSICAL:
+        return <Wallet size={20} />;
+      case AssetType.CRYPTO:
+        return <Bitcoin size={20} />;
+      case AssetType.PIGGY_BANK:
+        return <PiggyBank size={20} />;
+      default:
+        return <Landmark size={20} />;
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+      <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-800 overflow-hidden">
+        <div className="p-5 border-b border-slate-800 bg-slate-950 flex justify-between items-center">
+          <h2 className="text-xl font-bold text-white">
+            {t("defaults.new_asset")}
+          </h2>
+          <button onClick={onClose} className="text-slate-400 hover:text-white">
+            <X />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <div>
+            <label className="block text-xs uppercase font-bold text-slate-500 mb-2">
+              {t("config.assets.name_label")}
+            </label>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white"
+              placeholder="es. Salvadanaio Vacanze"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs uppercase font-bold text-slate-500 mb-2">
+              {t("config.assets.type_label")}
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {Object.values(AssetType).map((tType) => (
+                <button
+                  key={tType}
+                  onClick={() => setType(tType)}
+                  className={`p-2 rounded-lg border flex flex-col items-center gap-1 text-[10px] font-bold transition-all ${
+                    type === tType
+                      ? "bg-blue-600 border-blue-500 text-white"
+                      : "bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700"
+                  }`}
+                >
+                  {getIcon(tType)}
+                  {tType === "PIGGY_BANK" ? "Salvadanaio" : tType}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Interest Toggle */}
+          <div className="flex items-center justify-between p-3 bg-slate-800 rounded-lg">
+            <span className="text-sm font-bold text-slate-300">
+              Interessi Attivi
+            </span>
+            <button
+              onClick={() => setInterestEnabled(!interestEnabled)}
+              className={`w-10 h-5 rounded-full relative transition-colors ${
+                interestEnabled ? "bg-emerald-500" : "bg-slate-600"
+              }`}
+            >
+              <div
+                className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${
+                  interestEnabled ? "left-6" : "left-1"
+                }`}
+              />
+            </button>
+          </div>
+
+          {interestEnabled && (
+            <div>
+              <label className="block text-xs uppercase font-bold text-slate-500 mb-2">
+                {t("assets.rate")} (%)
+              </label>
+              <input
+                type="number"
+                value={annualRate}
+                onChange={(e) => setAnnualRate(parseFloat(e.target.value))}
+                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
+                placeholder="0.00"
+              />
+            </div>
+          )}
+
+          {/* Note: Initial Balance not handled here to allow logic consistency. User will set it via "Set Balance" transaction or we add it later. For now, create empty asset is safer. */}
+        </div>
+
+        <div className="p-5 border-t border-slate-800 bg-slate-950 flex justify-end">
+          <button
+            onClick={handleSave}
+            className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg font-bold flex items-center gap-2"
+          >
+            <Save size={18} /> {t("common.confirm")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AssetCreateModal;

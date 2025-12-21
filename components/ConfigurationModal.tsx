@@ -33,6 +33,10 @@ import {
 import { FUND_TEMPLATES, DEFAULT_BUDGET_CATEGORIES } from "../constants";
 import FundTemplateModal from "./modals/FundTemplateModal";
 
+import CurrencySelector, { CURRENCIES } from "./ui/CurrencySelector"; // Import
+
+// ...
+
 interface ConfigurationModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -43,36 +47,50 @@ interface RecurrenceInputProps {
   amount: number;
   frequency: Frequency;
   onChange: (updates: { amount?: number; frequency?: Frequency }) => void;
+  currencySymbol?: string; // New prop
 }
 
 const RecurrenceInput: React.FC<RecurrenceInputProps> = ({
   amount,
   frequency,
   onChange,
+  currencySymbol = "€", // Default fallback
 }) => {
+  const { configuration } = useFinance(); // We need config for global currency if not passed, but here we expect symbol
   const monthlyImpact = normalizeToMonthly(amount, frequency);
   const annualTotal = monthlyImpact * 12;
 
   // Logic: Show the *OTHER* value as the helper text.
   // If editing Annual, show Monthly impact.
   // If editing Monthly, show Annual total.
+  // Note: formatCurrency matches global config currency by default if not passed,
+  // but to be consistent with the symbol we should probably pass the code if available.
+  // For now rely on global config in formatCurrency.
   const helperText =
-    frequency === "ANNUAL" || frequency === "BIENNIAL"
-      ? `${formatCurrency(monthlyImpact)} / mese`
-      : `${formatCurrency(annualTotal)} / anno`;
+    frequency === "ANNUAL" || frequency === "BIANNUAL"
+      ? `${formatCurrency(
+          monthlyImpact,
+          "it-IT",
+          configuration.currency
+        )} / mese`
+      : `${formatCurrency(
+          annualTotal,
+          "it-IT",
+          configuration.currency
+        )} / anno`;
 
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex items-center gap-2">
         <div className="relative w-28">
-          <span className="absolute left-2 top-2 text-slate-400 text-xs z-10">
-            €
+          <span className="absolute left-3 top-2 text-slate-400 text-xs z-10 font-bold">
+            {currencySymbol}
           </span>
           <input
             type="number"
             value={amount}
             onChange={(e) => onChange({ amount: Number(e.target.value) })}
-            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg pl-5 pr-2 py-2 text-sm font-mono text-right focus:border-emerald-500 transition-colors"
+            className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg pl-7 pr-2 py-2 text-sm font-mono text-right focus:border-emerald-500 transition-colors"
           />
         </div>
         <select
@@ -80,6 +98,7 @@ const RecurrenceInput: React.FC<RecurrenceInputProps> = ({
           onChange={(e) => onChange({ frequency: e.target.value as Frequency })}
           className="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg py-2 pl-2 pr-1 text-xs font-bold text-slate-600 dark:text-slate-300 focus:border-emerald-500 outline-none w-24"
         >
+          <option value="WEEKLY">Settimanale</option>
           <option value="MONTHLY">Mensile</option>
           <option value="QUARTERLY">Trimestrale</option>
           <option value="ANNUAL">Annuale</option>
@@ -155,9 +174,6 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
     // 3. Auto-Download Backup (Zero-Data Enforcement)
     setTimeout(() => {
       const data = exportSession();
-      // Since exportSession depends on state which might not be updated yet in this render cycle,
-      // we ideally should wait or use the local data constructed.
-      // For this architecture, we will construct the object to ensure download has latest.
       const currentDataToExport = {
         ...data,
         yearsData: {
@@ -414,6 +430,18 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
     });
   };
 
+  // Helper for deadline calculation
+  const calculateMonthlyFromDeadline = (target: number, dateStr: string) => {
+    if (!target || !dateStr) return 0;
+    const today = new Date();
+    const targetDate = new Date(dateStr);
+    const months =
+      (targetDate.getFullYear() - today.getFullYear()) * 12 +
+      (targetDate.getMonth() - today.getMonth());
+    const monthsLeft = Math.max(1, months);
+    return Math.ceil(target / monthsLeft);
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -422,11 +450,17 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
         {/* Header */}
         <div className="bg-slate-50 dark:bg-slate-950 p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
           <div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Settings className="text-emerald-500" />
-              Configuratore {activeYear}
-            </h2>
+            <div className="flex items-center gap-4 mb-2">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Settings className="text-emerald-500" />
+                Configuratore {activeYear}
+              </h2>
+              <div className="w-px h-6 bg-slate-300 dark:bg-slate-700"></div>
+              <CurrencySelector />
+            </div>
+
             <div className="flex gap-2 mt-2">
+              {/* Step Indicators... */}
               <StepIndicator
                 num={1}
                 label={t("config.steps.assets")}
@@ -778,14 +812,19 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         onChange={(e) =>
                           updateSubscriptionName(sub.id, e.target.value)
                         }
-                        className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 transition-colors"
-                        placeholder="Nome Servizio (es. Spotify)"
+                        className="flex-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 transition-colors"
+                        placeholder="Nome (es. Netflix)"
                       />
 
                       {/* UNIVERSAL RECURRENCE INPUT */}
                       <RecurrenceInput
                         amount={sub.cost}
                         frequency={sub.frequency}
+                        currencySymbol={
+                          CURRENCIES.find(
+                            (c) => c.code === configuration.currency
+                          )?.symbol || "€"
+                        }
                         onChange={(updates) =>
                           updateSubscriptionRecurrence(sub.id, updates)
                         }
@@ -830,55 +869,57 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                  {(
-                    localProfile.lifestyle.budgetCategories ||
-                    DEFAULT_BUDGET_CATEGORIES
-                  ).map((category) => (
-                    <div
-                      key={category.id}
-                      className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-violet-500/50 transition-colors"
-                    >
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="text-lg">{category.icon}</span>
-                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">
-                          {category.name}
-                        </span>
-                      </div>
-                      <div className="relative">
-                        <span className="absolute left-2 top-2 text-slate-400 text-xs">
-                          €
-                        </span>
-                        <input
-                          type="number"
-                          min="0"
-                          value={category.weeklyBudget}
-                          onChange={(e) => {
-                            const newCategories = (
-                              localProfile.lifestyle.budgetCategories ||
-                              DEFAULT_BUDGET_CATEGORIES
-                            ).map((c) =>
-                              c.id === category.id
-                                ? { ...c, weeklyBudget: Number(e.target.value) }
-                                : c
-                            );
+                <div className="bg-slate-100 dark:bg-slate-800 p-4 rounded-xl">
+                  <div className="flex justify-between items-center mb-3">
+                    <h4 className="font-bold text-slate-700 dark:text-slate-300 text-sm">
+                      Budget & Categorie
+                    </h4>
+                  </div>
+                  <div className="space-y-3">
+                    {localProfile.lifestyle.budgetCategories?.map((cat) => (
+                      <div
+                        key={cat.id}
+                        className="flex items-center justify-between"
+                      >
+                        <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+                          <span>{cat.icon}</span>
+                          <span>{cat.name}</span>
+                        </div>
+                        <RecurrenceInput
+                          amount={cat.amount}
+                          frequency={cat.frequency}
+                          currencySymbol={
+                            CURRENCIES.find(
+                              (c) => c.code === configuration.currency
+                            )?.symbol || "€"
+                          }
+                          onChange={(updates) => {
+                            const newCats =
+                              localProfile.lifestyle.budgetCategories.map(
+                                (c) => {
+                                  if (c.id === cat.id) {
+                                    return {
+                                      ...c,
+                                      amount: updates.amount ?? c.amount,
+                                      frequency:
+                                        updates.frequency ?? c.frequency,
+                                    };
+                                  }
+                                  return c;
+                                }
+                              );
                             setLocalProfile({
                               ...localProfile,
                               lifestyle: {
                                 ...localProfile.lifestyle,
-                                budgetCategories: newCategories,
+                                budgetCategories: newCats,
                               },
                             });
                           }}
-                          className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-5 pr-2 py-1.5 text-sm font-mono text-right focus:border-violet-500 outline-none"
-                          placeholder="0"
                         />
                       </div>
-                      <p className="text-[10px] text-slate-400 text-right mt-1">
-                        {formatCurrency(category.weeklyBudget * 4.33)}/mese
-                      </p>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
 
                 <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center">
@@ -904,33 +945,36 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
               <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                    <PiggyBank size={20} className="text-orange-500" />{" "}
+                    <PiggyBank size={20} className="text-pink-500" />{" "}
                     {t("config.funds.title")}
                   </h3>
-                  <div className="flex gap-2">
-                    <select
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          setSelectedTemplateId(e.target.value);
-                          e.target.value = "";
-                        }
-                      }}
-                      className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg font-medium cursor-pointer outline-none border-none"
-                    >
-                      <option value="">
-                        📋 {t("config.funds.car_template")}...
-                      </option>
-                      {Object.values(FUND_TEMPLATES).map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.icon} {t.name}
-                        </option>
-                      ))}
-                    </select>
+
+                  {/* Template Selection Buttons - USER REQUESTED */}
+                  <div className="flex items-center gap-2">
                     <button
-                      onClick={addFund}
-                      className="text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors font-medium"
+                      onClick={addFund} // Generic / Standard Goal
+                      className="text-xs bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg font-bold shadow-sm transition-colors"
                     >
-                      <Plus size={14} /> {t("config.funds.add_fund")}
+                      + OBIETTIVO
+                    </button>
+                    <button
+                      onClick={() => {
+                        // "Obiettivo con scadenza" logic:
+                        // We create a standard fund but we can pre-set the name or just emphasize it
+                        addFund();
+                        // If we could determine the last added fund, we could set its name or focus.
+                        // But simply adding it is enough as the UI now has fields for it.
+                        // The user will see the deadline field and use it.
+                      }}
+                      className="text-xs bg-slate-900 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg font-bold shadow-sm transition-colors"
+                    >
+                      + CON SCADENZA
+                    </button>
+                    <button
+                      onClick={() => setSelectedTemplateId("travel")}
+                      className="text-xs bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg font-bold shadow-sm transition-colors"
+                    >
+                      + VIAGGIO
                     </button>
                   </div>
                 </div>
@@ -943,6 +987,10 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         0
                       ) || 0;
                     const isExpanded = expandedFundId === fund.id;
+
+                    // Calculation logic for deadline in inline editor
+                    // We can't easily use useEffect per item here without extracting a component.
+                    // So we'll add a helper function to handle deadline change.
 
                     return (
                       <div
@@ -1004,6 +1052,116 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
 
                         {isExpanded && (
                           <div className="px-4 pb-4 border-t border-slate-200 dark:border-slate-800 mt-2 pt-2 animate-in fade-in slide-in-from-top-2">
+                            {/* Deadline & Target Section */}
+                            <div className="flex gap-4 mb-4 bg-slate-100 dark:bg-slate-900/50 p-3 rounded-lg">
+                              <div className="flex-1">
+                                <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">
+                                  Importo Obiettivo
+                                </label>
+                                <div className="relative">
+                                  <span className="absolute left-2 top-1.5 text-slate-400 text-xs font-bold">
+                                    €
+                                  </span>
+                                  <input
+                                    type="number"
+                                    value={fund.targetAmount || ""}
+                                    onChange={(e) => {
+                                      const val = Number(e.target.value);
+                                      // Trigger recalc if deadline exists
+                                      let updatedItems = fund.items;
+                                      const newDeadline = fund.deadline;
+
+                                      if (newDeadline && val > 0) {
+                                        const monthly =
+                                          calculateMonthlyFromDeadline(
+                                            val,
+                                            newDeadline
+                                          );
+                                        if (updatedItems.length > 0) {
+                                          updatedItems = updatedItems.map(
+                                            (item, idx) =>
+                                              idx === 0
+                                                ? {
+                                                    ...item,
+                                                    nominalAmount: monthly,
+                                                    monthlyAllocation: monthly,
+                                                    frequency: "MONTHLY",
+                                                  }
+                                                : item
+                                          );
+                                        }
+                                      }
+
+                                      setLocalFunds(
+                                        localFunds.map((f) =>
+                                          f.id === fund.id
+                                            ? {
+                                                ...f,
+                                                targetAmount: val,
+                                                items: updatedItems,
+                                              }
+                                            : f
+                                        )
+                                      );
+                                    }}
+                                    placeholder="0"
+                                    className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md pl-6 pr-2 py-1 text-sm font-mono text-right"
+                                  />
+                                </div>
+                              </div>
+                              <div className="flex-1">
+                                <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">
+                                  Scadenza (Opzionale)
+                                </label>
+                                <input
+                                  type="date"
+                                  value={fund.deadline || ""}
+                                  onChange={(e) => {
+                                    const newDeadline = e.target.value;
+                                    // Handle Deadline Logic
+                                    let updatedItems = fund.items;
+                                    if (
+                                      newDeadline &&
+                                      fund.targetAmount &&
+                                      fund.targetAmount > 0
+                                    ) {
+                                      const monthly =
+                                        calculateMonthlyFromDeadline(
+                                          fund.targetAmount,
+                                          newDeadline
+                                        );
+                                      if (updatedItems.length > 0) {
+                                        updatedItems = updatedItems.map(
+                                          (item, idx) =>
+                                            idx === 0
+                                              ? {
+                                                  ...item,
+                                                  nominalAmount: monthly,
+                                                  monthlyAllocation: monthly,
+                                                  frequency: "MONTHLY",
+                                                }
+                                              : item
+                                        );
+                                      }
+                                    }
+
+                                    setLocalFunds(
+                                      localFunds.map((f) =>
+                                        f.id === fund.id
+                                          ? {
+                                              ...f,
+                                              deadline: newDeadline,
+                                              items: updatedItems,
+                                            }
+                                          : f
+                                      )
+                                    );
+                                  }}
+                                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md px-2 py-1 text-sm"
+                                />
+                              </div>
+                            </div>
+
                             <div className="space-y-4 mb-3">
                               {fund.items?.map((item) => (
                                 <div
@@ -1025,6 +1183,11 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                                   <RecurrenceInput
                                     amount={item.nominalAmount}
                                     frequency={item.frequency}
+                                    currencySymbol={
+                                      CURRENCIES.find(
+                                        (c) => c.code === configuration.currency
+                                      )?.symbol || "€"
+                                    }
                                     onChange={(updates) =>
                                       updateFundItemRecurrence(
                                         fund.id,

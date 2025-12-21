@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { X, Plus, Trash2, ArrowRight, Save } from "lucide-react";
 import { Strategy, StrategyStep, StepType, AmountSource } from "../../types";
+import { useFinance } from "../../context/FinanceContext";
 
 interface StrategyEditorProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
   onSave,
 }) => {
   const { t } = useTranslation();
+  const { configuration } = useFinance();
   const [name, setName] = useState("");
   const [steps, setSteps] = useState<StrategyStep[]>([]);
 
@@ -119,12 +121,58 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
             {steps.map((step, index) => (
               <div
                 key={step.id}
-                className="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-4 relative group"
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/plain", index.toString());
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const draggedIdx = Number(
+                    e.dataTransfer.getData("text/plain")
+                  );
+                  if (draggedIdx === index) return;
+
+                  const newSteps = [...steps];
+                  const [draggedStep] = newSteps.splice(draggedIdx, 1);
+                  newSteps.splice(index, 0, draggedStep);
+                  setSteps(newSteps);
+                }}
+                className="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-4 transition-all hover:border-slate-600 cursor-move"
               >
-                <div className="absolute right-4 top-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex justify-between items-center border-b border-slate-700/50 pb-2 mb-2">
+                  <div className="flex items-center gap-2 text-slate-500">
+                    <div className="p-1 rounded hover:bg-slate-700 cursor-grab active:cursor-grabbing">
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <circle cx="9" cy="12" r="1" />
+                        <circle cx="9" cy="5" r="1" />
+                        <circle cx="9" cy="19" r="1" />
+                        <circle cx="15" cy="12" r="1" />
+                        <circle cx="15" cy="5" r="1" />
+                        <circle cx="15" cy="19" r="1" />
+                      </svg>
+                    </div>
+                    <span className="text-xs font-bold uppercase tracking-wider">
+                      Passaggio {index + 1}
+                    </span>
+                  </div>
                   <button
                     onClick={() => handleDeleteStep(step.id)}
-                    className="text-red-500 hover:text-red-400"
+                    className="text-slate-500 hover:text-rose-500 transition-colors p-1 hover:bg-slate-700 rounded"
+                    title={t("common.delete")}
                   >
                     <Trash2 size={16} />
                   </button>
@@ -209,15 +257,20 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
                         <span className="text-slate-500">
                           {t("strategy.editor.to_label")}:
                         </span>
-                        <input
-                          type="text"
+                        <select
                           value={step.flow.toAccountId || ""}
                           onChange={(e) =>
                             updateFlow(step.id, { toAccountId: e.target.value })
                           }
-                          className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-xs flex-1"
-                          placeholder="Target Asset ID"
-                        />
+                          className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-xs flex-1 max-w-[200px]"
+                        >
+                          <option value="">-- Select Asset --</option>
+                          {configuration.assets.map((asset) => (
+                            <option key={asset.id} value={asset.id}>
+                              {asset.name}
+                            </option>
+                          ))}
+                        </select>
                       </>
                     )}
                   </div>

@@ -9,7 +9,7 @@ import { Strategy as StrategyType } from "../types";
 
 const Strategy = () => {
   const { t, i18n } = useTranslation();
-  const { activeStrategy, strategies, getStepAmount, executeStep } =
+  const { activeStrategy, strategies, getStepAmount, executeStep, undoStep } =
     useStrategy();
   const { updateConfiguration, configuration } = useFinance();
   const [isEditorOpen, setIsEditorOpen] = useState(false);
@@ -109,7 +109,11 @@ const Strategy = () => {
               >
                 {/* Status Icon */}
                 <button
-                  onClick={() => executeStep(activeStrategy.id, step.id)}
+                  onClick={() =>
+                    step.isCompleted
+                      ? undoStep(activeStrategy.id, step.id)
+                      : executeStep(activeStrategy.id, step.id)
+                  }
                   className="shrink-0"
                 >
                   {step.isCompleted ? (
