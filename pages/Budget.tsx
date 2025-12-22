@@ -248,9 +248,6 @@ const Budget = () => {
                 <Plus size={20} />
               </button>
             </div>
-            <p className="text-[10px] text-slate-400 mt-2 text-center">
-              {t("budget.weekly_budget")}
-            </p>
           </div>
         </ConfigurationCard>
 

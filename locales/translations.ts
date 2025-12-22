@@ -138,7 +138,7 @@ export const resources = {
       budget: {
         title: "Budget Operativo",
         subtitle: "Gestisci le tue spese ricorrenti e il budget vita.",
-        variable_costs: "Spese Variabili (Settimanali)",
+        variable_costs: "Spese Variabili",
         fixed_costs: "Abbonamenti & Costi Fissi",
         weekly_budget: "Budget Settimanale",
         monthly_projection: "Proiezione Mensile",

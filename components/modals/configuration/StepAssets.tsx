@@ -1,7 +1,7 @@
 import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { AssetAccount, AssetType } from "../../../types";
-import { InfoBox, Select } from "./UIComponents";
+import { InfoBox, Select, InputCurrency } from "./UIComponents";
 import { useTranslation } from "react-i18next";
 
 interface StepAssetsProps {
@@ -97,19 +97,15 @@ export const StepAssets: React.FC<StepAssetsProps> = ({
             </div>
 
             <div className="w-full md:w-32">
-              <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">
-                {t("config.assets.balance_label")}
-              </label>
-              <input
-                type="number"
+              <InputCurrency
+                label={t("config.assets.balance_label")}
                 value={balances[asset.id] || 0}
-                onChange={(e) =>
+                onChange={(v: number) =>
                   onUpdateBalances({
                     ...balances,
-                    [asset.id]: Number(e.target.value),
+                    [asset.id]: v,
                   })
                 }
-                className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-3 py-2 text-sm font-mono text-right"
               />
             </div>
 

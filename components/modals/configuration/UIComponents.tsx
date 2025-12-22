@@ -51,8 +51,10 @@ export const InputCurrency = ({
       <input
         type={type}
         className={`w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-2 ${
-          type === "number" ? "pl-8 pr-4" : "px-4"
-        } text-slate-900 dark:text-white focus:ring-1 focus:ring-emerald-500 outline-none transition-colors font-medium text-sm`}
+          type === "number"
+            ? "pl-8 pr-4 font-mono text-right"
+            : "px-4 font-medium"
+        } text-slate-900 dark:text-white focus:ring-1 focus:ring-emerald-500 outline-none transition-colors text-sm`}
         value={value}
         onChange={(e) =>
           onChange(type === "number" ? Number(e.target.value) : e.target.value)

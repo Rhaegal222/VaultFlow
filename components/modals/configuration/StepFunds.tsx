@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { SinkingFund, Frequency } from "../../../types";
 import { RecurrenceInput } from "./RecurrenceInput";
-import { InfoBox, Select } from "./UIComponents";
+import { InfoBox, Select, InputCurrency } from "./UIComponents";
 import { FUND_TEMPLATES } from "../../../constants";
 import {
   formatCurrency,
@@ -329,22 +329,17 @@ export const StepFunds: React.FC<StepFundsProps> = ({
                       <label className="text-[10px] uppercase font-bold text-slate-400">
                         {t("config.funds.current_balance")}
                       </label>
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs">
-                          €
-                        </span>
-                        <input
-                          type="number"
-                          value={fundBalances[fund.id] || 0}
-                          onChange={(e) =>
-                            onUpdateFundBalances({
-                              ...fundBalances,
-                              [fund.id]: Number(e.target.value),
-                            })
-                          }
-                          className="w-32 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg pl-7 pr-3 py-1.5 text-sm font-mono text-right text-slate-900 dark:text-white focus:border-emerald-500 outline-none transition-colors h-[32px]"
-                        />
-                      </div>
+                      <InputCurrency
+                        value={fundBalances[fund.id] || 0}
+                        onChange={(v: number) =>
+                          onUpdateFundBalances({
+                            ...fundBalances,
+                            [fund.id]: v,
+                          })
+                        }
+                        hideLabel={true}
+                        className="w-32"
+                      />
                     </div>
                   </div>
                 </div>
