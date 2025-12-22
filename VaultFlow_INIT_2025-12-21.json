@@ -1,0 +1,302 @@
+{
+  "meta": {
+    "version": "2.9.0",
+    "timestamp": 1766363825040
+  },
+  "activeYear": 2025,
+  "yearsData": {
+    "2025": {
+      "financials": {
+        "assetBalances": {
+          "866bc9c5-1b4f-429c-a842-e0cb67a58e25": 0,
+          "7faba27b-5068-470b-8f39-7d1d44948eec": 3800,
+          "bea3052c-d474-4d35-ad3e-59473ef919dc": 1100,
+          "47ba8b5a-58d9-4871-ad3d-3c024bc52b4b": 8500,
+          "691f3863-1a60-472f-9abe-314d5efd6cb2": 112.74
+        },
+        "fundBalances": {
+          "066e8fea-51a3-44e9-9599-fc722090eaff": 0
+        },
+        "monthlyTasks": {
+          "STEP_1": true,
+          "STEP_2": true,
+          "STEP_3": true,
+          "STEP_4": true,
+          "STEP_5": true,
+          "11_STEP_2": false,
+          "11_STEP_1": false,
+          "11_STEP_3": false,
+          "11_STEP_4": false,
+          "11_STEP_5": false
+        }
+      },
+      "configuration": {
+        "currentYear": 2025,
+        "incomeSources": [
+          {
+            "id": "2b8e3191-5832-40f1-a448-884f98889162",
+            "label": "Stipendio Mensile",
+            "expectedAmount": 1383.6,
+            "frequency": "MONTHLY",
+            "isStandard": true,
+            "arrivalConfig": {
+              "dayStart": 14,
+              "dayEnd": 18
+            }
+          },
+          {
+            "id": "7ed7ae23-0454-4db6-a7df-cf1896761ea8",
+            "label": "INVCIV",
+            "expectedAmount": 346.33,
+            "frequency": "MONTHLY",
+            "isStandard": true
+          }
+        ],
+        "assets": [
+          {
+            "id": "866bc9c5-1b4f-429c-a842-e0cb67a58e25",
+            "name": "BancoPosta",
+            "type": "LIQUIDITY",
+            "trackingEnabled": true,
+            "interestConfig": {
+              "enabled": false,
+              "annualRate": 0
+            }
+          },
+          {
+            "id": "7faba27b-5068-470b-8f39-7d1d44948eec",
+            "name": "Trade Republic Saldo",
+            "type": "LIQUIDITY",
+            "trackingEnabled": true,
+            "interestConfig": {
+              "enabled": true,
+              "annualRate": 0.00197
+            }
+          },
+          {
+            "id": "bea3052c-d474-4d35-ad3e-59473ef919dc",
+            "name": "Trade Republic Investimenti",
+            "type": "INVESTMENT",
+            "trackingEnabled": true,
+            "interestConfig": {
+              "enabled": true,
+              "annualRate": 0.005
+            }
+          },
+          {
+            "id": "47ba8b5a-58d9-4871-ad3d-3c024bc52b4b",
+            "name": "Cassa Fisica",
+            "type": "PHYSICAL",
+            "trackingEnabled": true,
+            "interestConfig": {
+              "enabled": false,
+              "annualRate": 0
+            }
+          },
+          {
+            "id": "691f3863-1a60-472f-9abe-314d5efd6cb2",
+            "name": "ByBit",
+            "type": "CRYPTO",
+            "trackingEnabled": true,
+            "interestConfig": {
+              "enabled": false,
+              "annualRate": 0,
+              "isCompound": false
+            },
+            "balance": 0
+          },
+          {
+            "id": "87a10741-a1a1-43de-bbae-d07d4536b98b",
+            "name": "Manutenzione Mercedes W168",
+            "type": "PIGGY_BANK",
+            "trackingEnabled": true,
+            "interestConfig": {
+              "enabled": false,
+              "annualRate": 0,
+              "isCompound": false
+            },
+            "balance": 0
+          }
+        ],
+        "sinkingFunds": [
+          {
+            "id": "066e8fea-51a3-44e9-9599-fc722090eaff",
+            "name": "Garage: Mercedes W168",
+            "icon": "Target",
+            "currentBalance": 0,
+            "targetAmount": 1059.42,
+            "items": [
+              {
+                "id": "bf7553b8-6225-47e6-b609-ca439cd5d6dc",
+                "label": "Bollo",
+                "nominalAmount": 185.31,
+                "frequency": "ANNUAL",
+                "monthlyAllocation": 15.4425,
+                "isEssential": true
+              },
+              {
+                "id": "bcc543d1-d289-4738-be47-62d5ccc96ab1",
+                "label": "Assicurazione",
+                "nominalAmount": 744.11,
+                "frequency": "ANNUAL",
+                "monthlyAllocation": 62.009166666666665,
+                "isEssential": true
+              },
+              {
+                "id": "179d247b-5f8b-42ea-a49f-b280dfa348b4",
+                "label": "Revisione",
+                "nominalAmount": 80,
+                "frequency": "BIENNIAL",
+                "monthlyAllocation": 3.3333333333333335,
+                "isEssential": true
+              },
+              {
+                "id": "26dd370a-1b94-4c80-acbe-7b7e140b3d84",
+                "label": "Manutenzione",
+                "nominalAmount": 50,
+                "frequency": "MONTHLY",
+                "monthlyAllocation": 50,
+                "isEssential": false
+              }
+            ],
+            "linkedVehicleId": "6e1e74d4-fed9-497c-8840-11dcfee779ce",
+            "linkedAssetId": "87a10741-a1a1-43de-bbae-d07d4536b98b"
+          }
+        ],
+        "profile": {
+          "lifestyle": {
+            "subscriptions": [
+              {
+                "id": "9206cbcf-807a-4fff-8149-fc794dc1785d",
+                "name": "Spotify",
+                "cost": 3.5,
+                "isShared": false,
+                "frequency": "MONTHLY"
+              },
+              {
+                "id": "095205a4-f781-497e-a381-06f0f9acda5b",
+                "name": "Amazon Prime",
+                "cost": 25,
+                "isShared": false,
+                "frequency": "ANNUAL"
+              },
+              {
+                "id": "17380f53-34e5-4a7c-a6c8-f0e7c641747c",
+                "name": "Fastweb Mobile",
+                "cost": 10,
+                "isShared": false,
+                "frequency": "MONTHLY"
+              }
+            ],
+            "dailyBudget": 440,
+            "budgetCategories": []
+          },
+          "vehicles": [
+            {
+              "id": "6e1e74d4-fed9-497c-8840-11dcfee779ce",
+              "name": "Mercedes W168",
+              "costs": {
+                "tax": 185.31,
+                "insurance": 744.11,
+                "insuranceFreq": "ANNUAL",
+                "inspection": 80,
+                "maintenance": 50,
+                "maintenanceFreq": "MONTHLY"
+              }
+            }
+          ]
+        },
+        "lastYearNetWorth": 13400,
+        "language": "it",
+        "strategies": [
+          {
+            "id": "inverse_atm",
+            "name": "Bancomat Inverso",
+            "description": "Protocollo automatico di allocazione del reddito.",
+            "steps": [
+              {
+                "id": "step_income_verify",
+                "order": 1,
+                "label": "Verifica Accredito Entrate",
+                "description": "Verifica accredito flussi di reddito.",
+                "type": "CHECK",
+                "flow": {
+                  "amountSource": "TOTAL_INCOME"
+                },
+                "isCompleted": true
+              },
+              {
+                "id": "step_funds",
+                "order": 2,
+                "label": "Accantonamento Fondi Speciali",
+                "description": "Accantonamento quote fondi e obiettivi.",
+                "type": "TRANSFER",
+                "flow": {
+                  "amountSource": "SINKING_FUNDS"
+                },
+                "isCompleted": false
+              },
+              {
+                "id": "step_lifestyle",
+                "order": 3,
+                "label": "Segregazione Budget Vita & Costi",
+                "description": "Copertura abbonamenti e budget spese.",
+                "type": "TRANSFER",
+                "flow": {
+                  "amountSource": "LIFESTYLE"
+                },
+                "isCompleted": false
+              },
+              {
+                "id": "step_cash",
+                "order": 4,
+                "label": "Reintegro Cassa Fisica (Cash)",
+                "description": "Verifica consistenza portafoglio.",
+                "type": "CHECK",
+                "flow": {
+                  "amountSource": "CUSTOM",
+                  "customAmount": 0
+                },
+                "isCompleted": false
+              },
+              {
+                "id": "step_surplus",
+                "order": 5,
+                "label": "Bonifico Surplus (Investimenti)",
+                "description": "Eccedenza verso Investimenti/PAC.",
+                "type": "TRANSFER",
+                "flow": {
+                  "amountSource": "SURPLUS"
+                },
+                "isCompleted": false
+              }
+            ]
+          }
+        ],
+        "activeStrategyId": "inverse_atm"
+      },
+      "transactions": [
+        {
+          "id": "89585d55-6d9f-4654-ad60-e1e0dfb9104a",
+          "date": "2025-12-21T22:24:54.209Z",
+          "amount": 112.74,
+          "description": "Rettifica saldo",
+          "type": "SET",
+          "category": "ByBit"
+        }
+      ],
+      "isFinalized": false
+    }
+  },
+  "auctions": [],
+  "notifications": [
+    {
+      "id": "d5825965-53a4-4231-93b5-e3b019ed95c9",
+      "type": "MILESTONE",
+      "title": "Transazione Registrata",
+      "message": "Rettifica saldo",
+      "isRead": true,
+      "timestamp": 1766355894209
+    }
+  ]
+}
