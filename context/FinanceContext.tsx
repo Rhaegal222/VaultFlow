@@ -171,22 +171,18 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       if (!newYear.configuration.language)
         newYear.configuration.language = "it";
       // Migration V3.1: Ensure budgetCategories exists
-      if (!newYear.configuration.profile?.lifestyle?.budgetCategories) {
-        newYear.configuration = {
-          ...newYear.configuration,
-          profile: {
-            ...newYear.configuration.profile,
-            lifestyle: {
-              ...newYear.configuration.profile?.lifestyle,
-              budgetCategories: [],
-              subscriptions:
-                newYear.configuration.profile?.lifestyle?.subscriptions || [],
-              dailyBudget:
-                newYear.configuration.profile?.lifestyle?.dailyBudget || 0,
-            },
+      newYear.configuration = {
+        ...newYear.configuration,
+        profile: {
+          ...newYear.configuration.profile,
+          lifestyle: {
+            ...newYear.configuration.profile?.lifestyle,
+            budgetCategories: [],
+            subscriptions:
+              newYear.configuration.profile?.lifestyle?.subscriptions || [],
           },
-        };
-      }
+        },
+      };
       // Migration V3.2.0: Strategy Engine
       if (!newYear.configuration.strategies) {
         newYear.configuration.strategies = DEFAULT_STRATEGIES;

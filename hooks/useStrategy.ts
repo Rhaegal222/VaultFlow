@@ -42,18 +42,12 @@ export const useStrategy = () => {
 
         const variableTotal = profile.lifestyle.budgetCategories.reduce(
           (acc, cat) => {
-            // Weekly * 52 / 12 for monthly average
-            return acc + (cat.weeklyBudget * 52) / 12;
+            return acc + normalizeToMonthly(cat.amount, cat.frequency);
           },
           0
         );
 
-        // Include legacy daily budget if present (though deprecated)
-        const legacyDaily = profile.lifestyle.dailyBudget
-          ? profile.lifestyle.dailyBudget * 30
-          : 0;
-
-        return subsTotal + variableTotal + legacyDaily;
+        return subsTotal + variableTotal;
 
       case "SURPLUS":
         const income = calculateAmount("TOTAL_INCOME");

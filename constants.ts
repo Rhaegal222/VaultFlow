@@ -151,7 +151,6 @@ export const FUND_TEMPLATES = {
 export const DEFAULT_LIFESTYLE = {
   subscriptions: [],
   budgetCategories: DEFAULT_BUDGET_CATEGORIES,
-  dailyBudget: 0,
 };
 
 // Default Strategies (V3.2.0)

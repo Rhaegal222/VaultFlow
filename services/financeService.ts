@@ -169,20 +169,12 @@ export const getMonthlyStrategyTasks = (
     const totalFunds = calculateTotalSinkingFunds(config);
 
     // 3. Lifestyle (New Logic V3.0)
-    // Check if using new Budget Categories
-    let variableCosts = 0;
-    if (
-      config.profile.lifestyle.budgetCategories &&
-      config.profile.lifestyle.budgetCategories.length > 0
-    ) {
-      variableCosts = config.profile.lifestyle.budgetCategories.reduce(
-        (acc, cat) => acc + normalizeToMonthly(cat.amount, cat.frequency),
-        0
-      );
-    } else {
-      // Legacy fallback
-      variableCosts = (config.profile.lifestyle.dailyBudget || 0) * 30;
-    }
+    const variableCosts = (
+      config.profile.lifestyle.budgetCategories || []
+    ).reduce(
+      (acc, cat) => acc + normalizeToMonthly(cat.amount, cat.frequency),
+      0
+    );
 
     const totalSubs = calculateTotalSubscriptions(config);
     const totalVehicles = calculateTotalVehicles(config);

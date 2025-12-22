@@ -50,6 +50,7 @@ import { useTranslation } from "react-i18next";
 const Layout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
+  const [configStep, setConfigStep] = useState<number | undefined>(undefined);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [notificationCenterOpen, setNotificationCenterOpen] = useState(false);
   const [activeNotifTab, setActiveNotifTab] = useState<"ALERTS" | "STRATEGY">(
@@ -82,9 +83,19 @@ const Layout = () => {
   const unreadCount =
     notifications.filter((n) => !n.isRead).length + systemInsights.length;
 
+  const handleOpenConfig = (step?: number) => {
+    setConfigStep(step);
+    setConfigOpen(true);
+  };
+
+  const handleCloseConfig = () => {
+    setConfigOpen(false);
+    setConfigStep(undefined);
+  };
+
   React.useEffect(() => {
     if (isFirstRun) {
-      setConfigOpen(true);
+      handleOpenConfig(1);
     }
   }, [isFirstRun]);
 
@@ -156,7 +167,8 @@ const Layout = () => {
 
       <ConfigurationModal
         isOpen={configOpen}
-        onClose={() => setConfigOpen(false)}
+        onClose={handleCloseConfig}
+        initialStep={configStep}
       />
 
       {logoutModalOpen && (
@@ -198,7 +210,7 @@ const Layout = () => {
       {/* Desktop Sidebar (w-64) */}
       <aside className="hidden md:flex w-64 flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 fixed inset-y-0 left-0 z-40 overflow-y-auto custom-scrollbar transition-colors duration-300">
         <SidebarContent
-          onOpenConfig={() => setConfigOpen(true)}
+          onOpenConfig={handleOpenConfig}
           onOpenStrategy={handleOpenStrategy}
         />
       </aside>
@@ -231,7 +243,7 @@ const Layout = () => {
         <div className="md:hidden fixed inset-0 z-40 bg-white dark:bg-slate-950 pt-20 px-4">
           <SidebarContent
             onItemClick={() => setMobileMenuOpen(false)}
-            onOpenConfig={() => setConfigOpen(true)}
+            onOpenConfig={handleOpenConfig}
             onOpenStrategy={handleOpenStrategy}
           />
         </div>
@@ -247,7 +259,7 @@ const Layout = () => {
             onOpenNotifications={handleOpenAlerts}
             unreadCount={unreadCount}
           />
-          <Outlet />
+          <Outlet context={{ onOpenConfig: handleOpenConfig }} />
         </div>
       </main>
 
@@ -291,7 +303,7 @@ const SidebarContent = ({
   onOpenStrategy,
 }: {
   onItemClick?: () => void;
-  onOpenConfig: () => void;
+  onOpenConfig: (step?: number) => void;
   onOpenStrategy: () => void;
 }) => {
   const {
@@ -341,6 +353,27 @@ const SidebarContent = ({
       viewMonth
     ] || monthNames[viewMonth];
 
+  const [monthSelectorOpen, setMonthSelectorOpen] = useState(false);
+  const selectorRef = React.useRef<HTMLDivElement>(null);
+
+  // Click outside handler
+  React.useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        selectorRef.current &&
+        !selectorRef.current.contains(event.target as Node)
+      ) {
+        setMonthSelectorOpen(false);
+      }
+    };
+    if (monthSelectorOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [monthSelectorOpen]);
+
   const handlePrevMonth = () => setViewMonth(Math.max(0, viewMonth - 1));
   const handleNextMonth = () => setViewMonth(Math.min(11, viewMonth + 1));
 
@@ -379,24 +412,59 @@ const SidebarContent = ({
         </div>
 
         {/* Month Switcher */}
-        <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
-          <button
-            onClick={handlePrevMonth}
-            disabled={viewMonth === 0}
-            className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-30 transition-colors"
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-200 w-24 text-center select-none">
-            {localizedMonthName}
-          </span>
-          <button
-            onClick={handleNextMonth}
-            disabled={viewMonth === 11}
-            className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-30 transition-colors"
-          >
-            <ChevronRight size={16} />
-          </button>
+        <div className="relative" ref={selectorRef}>
+          <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+            <button
+              onClick={handlePrevMonth}
+              disabled={viewMonth === 0}
+              className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-30 transition-colors"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              onClick={() => setMonthSelectorOpen(!monthSelectorOpen)}
+              className="text-xs font-bold text-slate-700 dark:text-slate-200 flex-1 py-1 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors select-none"
+            >
+              {localizedMonthName}
+            </button>
+            <button
+              onClick={handleNextMonth}
+              disabled={viewMonth === 11}
+              className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-30 transition-colors"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+
+          {/* Month Selector Dropdown */}
+          {monthSelectorOpen && (
+            <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100 p-2 grid grid-cols-3 gap-1">
+              {monthNames.map((_, idx) => {
+                const name =
+                  (
+                    t("common.month_names", {
+                      returnObjects: true,
+                    }) as string[]
+                  )?.[idx]?.substring(0, 3) || monthNames[idx].substring(0, 3);
+                return (
+                  <button
+                    key={idx}
+                    onClick={() => {
+                      setViewMonth(idx);
+                      setMonthSelectorOpen(false);
+                    }}
+                    className={`text-[10px] font-bold py-2 rounded-lg transition-all ${
+                      idx === viewMonth
+                        ? "bg-emerald-500 text-white"
+                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Monthly Completion Bar - Clickable for Strategy */}

@@ -27,11 +27,13 @@ import { useTranslation } from "react-i18next";
 interface ConfigurationModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialStep?: number;
 }
 
 const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
   isOpen,
   onClose,
+  initialStep,
 }) => {
   const {
     configuration,
@@ -69,9 +71,9 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
 
       setAssetBalances(financials.assetBalances || {});
       setFundBalances(financials.fundBalances || {});
-      setStep(1);
+      setStep(initialStep || 1);
     }
-  }, [isOpen, financials, configuration]);
+  }, [isOpen, financials, configuration, initialStep]);
 
   const handleSave = () => {
     // 1. Update Core Data

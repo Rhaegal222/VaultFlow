@@ -97,7 +97,6 @@ export interface BudgetCategory {
 export interface LifestyleConfig {
   subscriptions: SubscriptionItem[];
   budgetCategories: BudgetCategory[];
-  dailyBudget: number; // Kept for backwards compatibility
 }
 
 // --- V3.0 SPECIALIST MODULES ---

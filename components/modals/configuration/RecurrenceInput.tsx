@@ -5,7 +5,7 @@ import {
 } from "../../../services/financeService";
 import { Frequency } from "../../../types";
 import { useTranslation } from "react-i18next";
-import { SelectFrequency } from "./UIComponents";
+import { SelectFrequency, InputCurrency } from "./UIComponents";
 
 interface RecurrenceInputProps {
   amount: number;
@@ -18,7 +18,6 @@ export const RecurrenceInput: React.FC<RecurrenceInputProps> = ({
   amount,
   frequency,
   onChange,
-  currencySymbol = "€",
 }) => {
   const { t } = useTranslation();
   const monthlyImpact = normalizeToMonthly(amount, frequency);
@@ -35,17 +34,12 @@ export const RecurrenceInput: React.FC<RecurrenceInputProps> = ({
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex items-center gap-2 w-full">
-        <div className="relative w-28">
-          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs">
-            {currencySymbol}
-          </span>
-          <input
-            type="number"
-            value={amount}
-            onChange={(e) => onChange({ amount: Number(e.target.value) })}
-            className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg pl-6 pr-2 py-2 text-sm font-mono text-right text-slate-900 dark:text-white focus:border-emerald-500 transition-colors outline-none"
-          />
-        </div>
+        <InputCurrency
+          value={amount}
+          onChange={(v: number) => onChange({ amount: v })}
+          hideLabel={true}
+          className="w-28"
+        />
         <SelectFrequency
           value={frequency}
           onChange={(v: Frequency) => onChange({ frequency: v })}
