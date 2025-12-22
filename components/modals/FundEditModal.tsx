@@ -190,7 +190,7 @@ const FundEditModal: React.FC<FundEditModalProps> = ({
                   }}
                   className="w-full appearance-none bg-slate-900 border border-slate-700 hover:border-emerald-500/50 rounded-lg pl-4 pr-10 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500/50 outline-none cursor-pointer transition-all shadow-sm"
                 >
-                  <option value="">✨ Seleziona un template veloce...</option>
+                  <option value="">Template</option>
                   {Object.values(FUND_TEMPLATES).map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}

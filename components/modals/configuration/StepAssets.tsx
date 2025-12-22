@@ -1,7 +1,7 @@
 import React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { AssetAccount, AssetType } from "../../../types";
-import { InfoBox } from "./UIComponents";
+import { InfoBox, Select } from "./UIComponents";
 import { useTranslation } from "react-i18next";
 
 interface StepAssetsProps {
@@ -82,20 +82,18 @@ export const StepAssets: React.FC<StepAssetsProps> = ({
               />
             </div>
 
-            <div className="w-full md:w-32">
-              <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">
-                {t("config.assets.type_label")}
-              </label>
-              <select
+            <div className="w-full md:w-40">
+              <Select
+                label={t("config.assets.type_label")}
                 value={asset.type}
-                onChange={(e) => updateAsset(asset.id, "type", e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-3 py-2 text-sm"
-              >
-                <option value={AssetType.LIQUIDITY}>Liquidità</option>
-                <option value={AssetType.INVESTMENT}>Investimento</option>
-                <option value={AssetType.PHYSICAL}>Fisico</option>
-                <option value={AssetType.CRYPTO}>Crypto</option>
-              </select>
+                onChange={(v: AssetType) => updateAsset(asset.id, "type", v)}
+                options={[
+                  { value: AssetType.LIQUIDITY, label: "Liquidità" },
+                  { value: AssetType.INVESTMENT, label: "Investimento" },
+                  { value: AssetType.PHYSICAL, label: "Fisico" },
+                  { value: AssetType.CRYPTO, label: "Crypto" },
+                ]}
+              />
             </div>
 
             <div className="w-full md:w-32">

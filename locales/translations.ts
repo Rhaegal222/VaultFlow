@@ -269,8 +269,9 @@ export const resources = {
         },
         funds: {
           title: "Fondi & Obiettivi",
+          info: "Definisci i tuoi obiettivi di risparmio o accantonamenti periodici per spese future.",
           add_fund: "Nuovo Fondo",
-          car_template: "Template Auto",
+          select_template: "Template",
           current_balance: "Saldo Attuale Fondo",
           add_item: "Aggiungi Voce",
           month_total: "Totale Mese",
@@ -643,9 +644,10 @@ export const resources = {
           variable_monthly_est: "Variable Monthly Total",
         },
         funds: {
-          title: "Funds & Goals",
+          title: "Sinking Funds & Goals",
+          info: "Define your saving goals or periodic allocations for future expenses.",
           add_fund: "New Fund",
-          car_template: "Car Template",
+          select_template: "Template",
           current_balance: "Current Fund Balance",
           add_item: "Add Item",
           month_total: "Month Total",

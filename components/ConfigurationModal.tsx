@@ -981,7 +981,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                         }}
                         className="appearance-none pl-3 pr-8 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 shadow-sm outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                       >
-                        <option value="">✨ Da Template...</option>
+                        <option value="">Template</option>
                         {Object.values(FUND_TEMPLATES).map((t) => (
                           <option key={t.id} value={t.id}>
                             {t.icon} {t.name}

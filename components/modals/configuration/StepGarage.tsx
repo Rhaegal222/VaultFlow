@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Car, Plus, Trash2, ChevronDown, ChevronRight } from "lucide-react";
 import { UserProfile, Vehicle } from "../../../types";
-import { InputCurrency, InfoBox } from "./UIComponents";
+import { InputCurrency, InfoBox, SelectFrequency } from "./UIComponents";
 import { useTranslation } from "react-i18next";
 import {
   formatCurrency,
@@ -86,6 +86,8 @@ export const StepGarage: React.FC<StepGarageProps> = ({
           <Plus size={14} /> {t("config.garage.add_vehicle")}
         </button>
       </div>
+
+      <InfoBox>{t("config.garage.info")}</InfoBox>
 
       {(!profile.vehicles || profile.vehicles.length === 0) && (
         <div className="text-center py-10 text-slate-400 italic bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-800 shadow-inner">
@@ -176,43 +178,48 @@ export const StepGarage: React.FC<StepGarageProps> = ({
               {/* Card Body (Expandable) */}
               {isExpanded && (
                 <div className="px-6 pb-6 pt-4 border-t border-slate-200 dark:border-slate-800 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <InputCurrency
                       label={t("garage.costs.tax")}
                       value={vehicle.costs.tax}
                       onChange={(v) => updateVehicleCost(vehicle.id, "tax", v)}
                     />
 
-                    <div className="space-y-1.5">
-                      <InputCurrency
-                        label={t("garage.costs.insurance")}
-                        value={vehicle.costs.insurance}
-                        onChange={(v) =>
-                          updateVehicleCost(vehicle.id, "insurance", v)
-                        }
-                      />
-                      <select
-                        value={vehicle.costs.insuranceFreq || "ANNUAL"}
-                        onChange={(e) =>
-                          updateVehicleCost(
-                            vehicle.id,
-                            "insuranceFreq",
-                            e.target.value as Frequency
-                          )
-                        }
-                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-[10px] font-bold text-slate-600 dark:text-slate-400 outline-none focus:border-emerald-500 transition-colors"
-                      >
-                        <option value="MONTHLY">
-                          {t("frequency.monthly")}
-                        </option>
-                        <option value="QUARTERLY">
-                          {t("frequency.quarterly")}
-                        </option>
-                        <option value="BIANNUAL">
-                          {t("frequency.biannual")}
-                        </option>
-                        <option value="ANNUAL">{t("frequency.annual")}</option>
-                      </select>
+                    {/* Insurance Row */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">
+                        {t("garage.costs.insurance")}
+                      </label>
+                      <div className="flex gap-2 items-center">
+                        <InputCurrency
+                          label=""
+                          hideLabel={true}
+                          value={vehicle.costs.insurance}
+                          onChange={(v) =>
+                            updateVehicleCost(vehicle.id, "insurance", v)
+                          }
+                          className="w-[60%]"
+                        />
+                        <SelectFrequency
+                          value={vehicle.costs.insuranceFreq || "ANNUAL"}
+                          onChange={(v: Frequency) =>
+                            updateVehicleCost(vehicle.id, "insuranceFreq", v)
+                          }
+                          options={[
+                            { value: "MONTHLY", label: t("frequency.monthly") },
+                            {
+                              value: "QUARTERLY",
+                              label: t("frequency.quarterly"),
+                            },
+                            {
+                              value: "BIANNUAL",
+                              label: t("frequency.biannual"),
+                            },
+                            { value: "ANNUAL", label: t("frequency.annual") },
+                          ]}
+                          className="flex-1"
+                        />
+                      </div>
                     </div>
 
                     <InputCurrency
@@ -223,30 +230,33 @@ export const StepGarage: React.FC<StepGarageProps> = ({
                       }
                     />
 
-                    <div className="space-y-1.5">
-                      <InputCurrency
-                        label={t("garage.costs.maintenance")}
-                        value={vehicle.costs.maintenance}
-                        onChange={(v) =>
-                          updateVehicleCost(vehicle.id, "maintenance", v)
-                        }
-                      />
-                      <select
-                        value={vehicle.costs.maintenanceFreq || "ANNUAL"}
-                        onChange={(e) =>
-                          updateVehicleCost(
-                            vehicle.id,
-                            "maintenanceFreq",
-                            e.target.value as Frequency
-                          )
-                        }
-                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5 text-[10px] font-bold text-slate-600 dark:text-slate-400 outline-none focus:border-emerald-500 transition-colors"
-                      >
-                        <option value="MONTHLY">
-                          {t("frequency.monthly")}
-                        </option>
-                        <option value="ANNUAL">{t("frequency.annual")}</option>
-                      </select>
+                    {/* Maintenance Row */}
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">
+                        {t("garage.costs.maintenance")}
+                      </label>
+                      <div className="flex gap-2 items-center">
+                        <InputCurrency
+                          label=""
+                          hideLabel={true}
+                          value={vehicle.costs.maintenance}
+                          onChange={(v) =>
+                            updateVehicleCost(vehicle.id, "maintenance", v)
+                          }
+                          className="w-[60%]"
+                        />
+                        <SelectFrequency
+                          value={vehicle.costs.maintenanceFreq || "ANNUAL"}
+                          onChange={(v: Frequency) =>
+                            updateVehicleCost(vehicle.id, "maintenanceFreq", v)
+                          }
+                          options={[
+                            { value: "MONTHLY", label: t("frequency.monthly") },
+                            { value: "ANNUAL", label: t("frequency.annual") },
+                          ]}
+                          className="flex-1"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -275,8 +285,6 @@ export const StepGarage: React.FC<StepGarageProps> = ({
           );
         })}
       </div>
-
-      <InfoBox>{t("config.garage.info")}</InfoBox>
     </div>
   );
 };
