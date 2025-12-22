@@ -78,7 +78,6 @@ export const resources = {
         balance: "Saldo",
         projected: "Proiettato (1a)",
         monthly_yield: "Rendimento Mensile",
-        weekly_target: "Target Settimanale",
       },
       funds: {
         title: "Fondi & Obiettivi",
@@ -488,7 +487,6 @@ export const resources = {
         balance: "Balance",
         projected: "Projected (1y)",
         monthly_yield: "Monthly Yield",
-        weekly_target: "Weekly Target",
       },
       funds: {
         title: "Funds & Goals",

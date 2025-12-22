@@ -16,6 +16,7 @@ import Card from "../components/ui/Card";
 import AssetTransactionModal from "../components/modals/AssetTransactionModal";
 import AssetCreateModal from "../components/modals/AssetCreateModal";
 import AssetEditModal from "../components/modals/AssetEditModal";
+import ActionButton from "../components/ui/ActionButton";
 import { AssetAccount, AssetType } from "../types";
 
 const Assets = () => {
@@ -79,12 +80,13 @@ const Assets = () => {
           </div>
         </div>
 
-        <button
+        <ActionButton
           onClick={() => setShowCreateModal(true)}
-          className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 transition-colors shadow-lg shadow-emerald-500/20"
-        >
-          <Plus size={18} /> {t("config.assets.add")}
-        </button>
+          label={t("config.assets.add")}
+          icon={<Plus size={18} />}
+          color="emerald"
+          size="sm"
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-4">
@@ -156,18 +158,7 @@ const Assets = () => {
                     </p>
                   </div>
                 </div>
-              ) : (
-                (asset.type === "PHYSICAL" || asset.type === "PIGGY_BANK") && (
-                  <div className="text-center md:text-right px-4 border-l border-slate-200 dark:border-slate-800">
-                    <p className="text-[10px] text-slate-500 uppercase font-bold">
-                      {t("assets.weekly_target")}
-                    </p>
-                    <p className="text-amber-500 font-mono font-bold">
-                      100,00 €
-                    </p>
-                  </div>
-                )
-              )}
+              ) : null}
 
               <div className="flex items-center gap-4 pl-4 border-l border-slate-200 dark:border-slate-800">
                 <div className="text-center md:text-right min-w-[120px]">

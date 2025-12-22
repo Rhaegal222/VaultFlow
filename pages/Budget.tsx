@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useOutletContext } from "react-router-dom";
 import { Plus, ShoppingBasket, CalendarClock, Wallet } from "lucide-react";
 import { ConfigurationCard } from "../components/ui/ConfigurationCard";
+import ActionButton from "../components/ui/ActionButton";
 import { formatCurrency, normalizeToMonthly } from "../services/financeService";
 import CategoryModal from "../components/modals/CategoryModal";
 import SubscriptionModal from "../components/modals/SubscriptionModal";
@@ -195,12 +196,13 @@ const Budget = () => {
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               {t("budget.estimated_variable")}
             </span>
-            <button
+            <ActionButton
               onClick={handleOpenAddCategory}
-              className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 shadow-md shadow-blue-500/10 transition-all active:scale-95"
-            >
-              <Plus size={18} /> {t("budget.add_category")}
-            </button>
+              label={t("budget.add_category")}
+              icon={<Plus size={18} />}
+              color="blue"
+              size="md"
+            />
           </div>
 
           <div className="space-y-3">
@@ -268,12 +270,13 @@ const Budget = () => {
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               {t("budget.recurring_fixed")}
             </span>
-            <button
+            <ActionButton
               onClick={handleOpenAddSubscription}
-              className="bg-purple-600 hover:bg-purple-500 text-white px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-2 shadow-md shadow-purple-500/10 transition-all active:scale-95"
-            >
-              <Plus size={18} /> {t("budget.add_subscription")}
-            </button>
+              label={t("budget.add_subscription")}
+              icon={<Plus size={18} />}
+              color="purple"
+              size="md"
+            />
           </div>
 
           <div className="space-y-3">
