@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { Vehicle, SinkingFund, Frequency } from "../types";
 import Card from "../components/ui/Card";
 import { ConfigurationCard } from "../components/ui/ConfigurationCard";
+import ActionButton from "../components/ui/ActionButton";
 import VehicleModal from "../components/modals/VehicleModal";
 
 // Icon imports for costs
@@ -237,12 +238,13 @@ const Garage = () => {
             </p>
           </div>
         </div>
-        <button
+        <ActionButton
           onClick={handleOpenAddModal}
-          className="bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:opacity-90 transition-opacity"
-        >
-          <Plus size={16} /> {t("garage.add_vehicle")}
-        </button>
+          label={t("garage.add_vehicle")}
+          icon={<Plus size={16} />}
+          color="slate"
+          size="sm"
+        />
       </div>
 
       {/* Vehicles Grid */}
