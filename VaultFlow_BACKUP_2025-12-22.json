@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "2.9.0",
-    "timestamp": 1766365122821
+    "timestamp": 1766365406836
   },
   "activeYear": 2025,
   "yearsData": {
@@ -295,7 +295,7 @@
       "type": "TIP",
       "title": "Tasso Aggiornato",
       "message": "0.5%",
-      "isRead": false,
+      "isRead": true,
       "timestamp": 1766365116877
     },
     {
@@ -303,7 +303,7 @@
       "type": "TIP",
       "title": "Tasso Aggiornato",
       "message": "0.1973333%",
-      "isRead": false,
+      "isRead": true,
       "timestamp": 1766365104258
     }
   ]
