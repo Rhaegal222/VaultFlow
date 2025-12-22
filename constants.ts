@@ -2,8 +2,8 @@ import { AppConfiguration, BudgetCategory } from "./types";
 
 export const APP_METADATA = {
   NAME: "VaultFlow",
-  VERSION: "3.0.0",
-  CODENAME: "Efficient Core",
+  VERSION: "0.2.0-alpha",
+  CODENAME: "Aurora Alpha",
   YEAR: new Date().getFullYear(),
   COPYRIGHT: "Protocollo 2026",
 };

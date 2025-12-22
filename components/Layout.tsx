@@ -493,7 +493,7 @@ const SidebarContent = ({
             <SidebarLink
               to="/"
               icon={<LayoutDashboard size={18} />}
-              label={t("sidebar.active_statement")}
+              label={t("sidebar.dashboard")}
               onClick={onItemClick}
             />
             <SidebarLink

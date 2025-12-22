@@ -7,6 +7,7 @@ import {
   formatCurrency,
   normalizeToMonthly,
 } from "../../services/financeService";
+import ModalFooter from "../ui/ModalFooter";
 
 interface VehicleModalProps {
   isOpen: boolean;
@@ -313,53 +314,21 @@ const VehicleModal: React.FC<VehicleModalProps> = ({
         </div>
 
         {/* Summary & Footer */}
-        <div className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
-          {/* Summary */}
-          <div className="flex justify-between items-center mb-4 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-200 dark:border-purple-800">
-            <div>
-              <p className="text-[10px] uppercase font-bold text-purple-600 dark:text-purple-400">
-                {t("vehicleModal.annual_cost")}
-              </p>
-              <p className="font-mono font-bold text-lg text-purple-700 dark:text-purple-300">
-                {formatCurrency(totalAnnual, i18n.language)}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-[10px] uppercase font-bold text-purple-600 dark:text-purple-400">
-                {t("vehicleModal.monthly_impact")}
-              </p>
-              <p className="font-mono font-bold text-lg text-purple-700 dark:text-purple-300">
-                {formatCurrency(totalMonthly, i18n.language)}
-              </p>
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div className="flex gap-3">
-            {isEditing && onDelete && (
-              <button
-                onClick={handleDelete}
-                className="p-3 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-xl hover:bg-rose-200 dark:hover:bg-rose-900/50 transition-colors"
-                title={t("common.delete")}
-              >
-                <Trash2 size={18} />
-              </button>
-            )}
-            <button
-              onClick={onClose}
-              className="flex-1 py-3 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl font-bold text-sm hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
-            >
-              {t("common.cancel")}
-            </button>
-            <button
-              onClick={handleSave}
-              disabled={!name.trim()}
-              className="flex-1 py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-purple-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isEditing ? t("vehicleModal.save") : t("vehicleModal.add")}
-            </button>
-          </div>
-        </div>
+        <ModalFooter
+          onSave={handleSave}
+          onCancel={onClose}
+          onDelete={onDelete ? handleDelete : undefined}
+          isEditing={isEditing}
+          isSaveDisabled={!name.trim()}
+          themeColor="purple"
+          saveLabel={isEditing ? t("vehicleModal.save") : t("vehicleModal.add")}
+          summary={{
+            leftLabel: t("vehicleModal.annual_cost"),
+            leftValue: formatCurrency(totalAnnual, i18n.language),
+            rightLabel: t("vehicleModal.monthly_impact"),
+            rightValue: formatCurrency(totalMonthly, i18n.language),
+          }}
+        />
       </div>
     </div>
   );

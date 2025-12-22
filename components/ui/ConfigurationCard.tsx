@@ -11,6 +11,7 @@ interface ConfigurationCardProps {
   className?: string;
   onDelete?: () => void;
   headerAction?: React.ReactNode;
+  onClick?: () => void;
 }
 
 export const ConfigurationCard: React.FC<ConfigurationCardProps> = ({
@@ -24,10 +25,14 @@ export const ConfigurationCard: React.FC<ConfigurationCardProps> = ({
   className = "",
   onDelete,
   headerAction,
+  onClick,
 }) => {
   return (
     <div
-      className={`bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm ${className}`}
+      onClick={onClick}
+      className={`bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm ${
+        onClick ? "cursor-pointer" : ""
+      } ${className}`}
     >
       <div className="flex justify-between items-start">
         <div className="flex items-start gap-4">

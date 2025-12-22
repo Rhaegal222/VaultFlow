@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { AssetAccount, AssetType } from "../../types";
 import { useFinance } from "../../context/FinanceContext";
+import ModalFooter from "../ui/ModalFooter";
+import { formatCurrency } from "../../services/financeService";
 
 interface AssetEditModalProps {
   isOpen: boolean;
@@ -24,7 +26,7 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
   onClose,
   asset,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const {
     updateConfiguration,
     recordAssetTransaction,
@@ -117,12 +119,14 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
       <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-800 overflow-hidden">
-        <div className="p-5 border-b border-slate-800 bg-slate-950 flex justify-between items-center">
-          <h2 className="text-xl font-bold text-white">
-            {t("defaults.new_asset")}
-          </h2>{" "}
-          {/* Reusing New Asset title or maybe 'Edit Asset' if translated */}
-          <button onClick={onClose} className="text-slate-400 hover:text-white">
+        <div className="p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex justify-between items-center">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            {t("defaults.edit_asset")}
+          </h2>
+          <button
+            onClick={onClose}
+            className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
+          >
             <X />
           </button>
         </div>
@@ -135,7 +139,7 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white"
+              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50"
             />
           </div>
 
@@ -170,7 +174,7 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
               type="number"
               value={balance}
               onChange={(e) => setBalance(parseFloat(e.target.value))}
-              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-right"
+              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white font-mono text-right focus:outline-none focus:ring-2 focus:ring-blue-500/50"
             />
           </div>
 
@@ -202,26 +206,26 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
                 type="number"
                 value={annualRate}
                 onChange={(e) => setAnnualRate(parseFloat(e.target.value))}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono"
+                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/50"
               />
             </div>
           )}
         </div>
 
-        <div className="p-5 border-t border-slate-800 bg-slate-950 flex justify-between items-center">
-          <button
-            onClick={handleDelete}
-            className="text-rose-500 hover:text-rose-400 p-2"
-          >
-            <Trash2 size={20} />
-          </button>
-          <button
-            onClick={handleSave}
-            className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg font-bold flex items-center gap-2"
-          >
-            <Save size={18} /> {t("common.confirm")}
-          </button>
-        </div>
+        <ModalFooter
+          onSave={handleSave}
+          onCancel={onClose}
+          onDelete={handleDelete}
+          isEditing={true}
+          isSaveDisabled={!name}
+          themeColor="blue"
+          summary={{
+            leftLabel: t("assets.balance"),
+            leftValue: formatCurrency(balance, i18n.language),
+            rightLabel: interestEnabled ? t("assets.rate") : "",
+            rightValue: interestEnabled ? `${annualRate}%` : "",
+          }}
+        />
       </div>
     </div>
   );

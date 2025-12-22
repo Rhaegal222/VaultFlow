@@ -1,7 +1,0 @@
-context/FinanceContext.tsx(586,9): error TS1117: An object literal cannot have multiple properties with the same name.
-src/components/ConfigurationModal.tsx(3,28): error TS2307: Cannot find module '../context/FinanceContext' or its corresponding type declarations.
-src/components/ConfigurationModal.tsx(6,31): error TS2307: Cannot find module './modals/configuration/UIComponents' or its corresponding type declarations.
-src/components/ConfigurationModal.tsx(8,28): error TS2307: Cannot find module './modals/configuration/StepIncome' or its corresponding type declarations.
-src/components/ConfigurationModal.tsx(9,31): error TS2307: Cannot find module './modals/configuration/StepPrecision' or its corresponding type declarations.
-src/components/modals/configuration/StepAssets.tsx(5,25): error TS2307: Cannot find module './UIComponents' or its corresponding type declarations.
-src/services/financeService.ts(3,18): error TS2307: Cannot find module '../core/i18n' or its corresponding type declarations.
