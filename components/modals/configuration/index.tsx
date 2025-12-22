@@ -16,7 +16,13 @@ import {
   SinkingFund,
   ConfigExportData,
 } from "../../../types";
-import { StepIndicator } from "./UIComponents";
+import {
+  InfoBox,
+  InputCurrency,
+  Select,
+  SelectFrequency,
+} from "./UIComponents";
+import Stepper from "../../ui/Stepper";
 import { StepAssets } from "./StepAssets";
 import { StepIncome } from "./StepIncome";
 import { StepBudget } from "./StepBudget";
@@ -205,44 +211,23 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="bg-slate-50 dark:bg-slate-950 p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
-          <div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <div className="bg-slate-50 dark:bg-slate-950 px-6 pt-5 pb-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-start shrink-0">
+          <div className="flex-1">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
               <Settings className="text-emerald-500" />
               {t("config.title")} {activeYear}
             </h2>
-            <div className="flex gap-2 mt-2">
-              <StepIndicator
-                num={1}
-                label={t("config.steps.assets")}
-                active={step === 1}
-                done={step > 1}
-              />
-              <StepIndicator
-                num={2}
-                label={t("config.steps.income")}
-                active={step === 2}
-                done={step > 2}
-              />
-              <StepIndicator
-                num={3}
-                label={t("config.steps.budget")}
-                active={step === 3}
-                done={step > 3}
-              />
-              <StepIndicator
-                num={4}
-                label={t("config.steps.garage")}
-                active={step === 4}
-                done={step > 4}
-              />
-              <StepIndicator
-                num={5}
-                label={t("config.steps.funds")}
-                active={step === 5}
-                done={step > 5}
-              />
-            </div>
+            <Stepper
+              steps={[
+                { num: 1, label: t("config.steps.assets") },
+                { num: 2, label: t("config.steps.income") },
+                { num: 3, label: t("config.steps.budget") },
+                { num: 4, label: t("config.steps.garage") },
+                { num: 5, label: t("config.steps.funds") },
+              ]}
+              currentStep={step}
+              onStepClick={(s) => setStep(s)}
+            />
           </div>
           <button
             onClick={onClose}

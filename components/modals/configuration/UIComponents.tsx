@@ -11,22 +11,52 @@ export const InfoBox = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
-export const StepIndicator = ({ num, label, active, done }: any) => (
-  <div
-    className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-colors ${
-      active
-        ? "bg-emerald-500 text-white"
-        : done
-        ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
-        : "bg-slate-200 dark:bg-slate-800 text-slate-500"
-    }`}
-  >
-    <span className="w-4 h-4 rounded-full bg-black/20 flex items-center justify-center text-[9px]">
-      {done ? <CheckCircle2 size={10} /> : num}
-    </span>
-    {label}
-  </div>
-);
+interface StepIndicatorProps {
+  num: number;
+  label: string;
+  active: boolean;
+  done: boolean;
+  onClick?: () => void;
+}
+
+export const StepIndicator: React.FC<StepIndicatorProps> = ({
+  num,
+  label,
+  active,
+  done,
+  onClick,
+}) => {
+  const baseClasses =
+    "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all";
+
+  const stateClasses = active
+    ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/20"
+    : done
+    ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400"
+    : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400";
+
+  const cursorClass = onClick ? "cursor-pointer hover:opacity-80" : "";
+
+  return (
+    <div
+      onClick={onClick}
+      className={`${baseClasses} ${stateClasses} ${cursorClass}`}
+    >
+      <span
+        className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+          active
+            ? "bg-white/20 text-white"
+            : done
+            ? "bg-emerald-200 dark:bg-emerald-800 text-emerald-700 dark:text-emerald-300"
+            : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400"
+        }`}
+      >
+        {done ? <CheckCircle2 size={12} /> : num}
+      </span>
+      <span className="whitespace-nowrap">{label}</span>
+    </div>
+  );
+};
 
 export const InputCurrency = ({
   label,
