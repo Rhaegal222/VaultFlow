@@ -11,6 +11,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import Card from "../components/ui/Card";
+import { ConfigurationCard } from "../components/ui/ConfigurationCard";
 import { formatCurrency, normalizeToMonthly } from "../services/financeService";
 import { BudgetCategory, SubscriptionItem, Frequency } from "../types";
 import { CURRENCIES } from "../components/ui/CurrencySelector";
@@ -140,22 +141,22 @@ const Budget = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* VARIABLE COSTS */}
-        <Card className="p-6 space-y-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-blue-500/10 rounded-xl">
-              <ShoppingBasket className="text-blue-500" size={24} />
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-800 dark:text-white">
-                {t("budget.variable_costs")}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {formatCurrency(totalVariableMonthly, i18n.language, currency)}{" "}
-                / mese
-              </p>
-            </div>
-          </div>
-
+        <ConfigurationCard
+          icon={<ShoppingBasket className="text-blue-500" size={24} />}
+          title={t("budget.variable_costs")}
+          subtitle={`${formatCurrency(
+            totalVariableMonthly,
+            i18n.language,
+            currency
+          )} / ${t("frequency.monthly")}`}
+          topRightValue={formatCurrency(
+            totalVariableMonthly,
+            i18n.language,
+            currency
+          )}
+          topRightLabel={t("budget.total_monthly")}
+          topRightValueClassName="text-emerald-900 dark:text-emerald-400"
+        >
           <div className="space-y-4">
             {(lifestyle.budgetCategories || []).map((cat) => (
               <div
@@ -186,7 +187,9 @@ const Budget = () => {
                         currency
                       )}
                     </p>
-                    <p className="text-[9px] text-slate-400">/ mese</p>
+                    <p className="text-[9px] text-slate-400">
+                      / {t("frequency.monthly").toLowerCase()}
+                    </p>
                   </div>
                   <button
                     onClick={() => removeCategory(cat.id)}
@@ -249,25 +252,25 @@ const Budget = () => {
               {t("budget.weekly_budget")}
             </p>
           </div>
-        </Card>
+        </ConfigurationCard>
 
         {/* SUBSCRIPTIONS */}
-        <Card className="p-6 space-y-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 bg-purple-500/10 rounded-xl">
-              <CalendarClock className="text-purple-500" size={24} />
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-800 dark:text-white">
-                {t("budget.fixed_costs")}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {formatCurrency(totalSubsMonthly, i18n.language, currency)} /
-                mese
-              </p>
-            </div>
-          </div>
-
+        <ConfigurationCard
+          icon={<CalendarClock className="text-purple-500" size={24} />}
+          title={t("budget.fixed_costs")}
+          subtitle={`${formatCurrency(
+            totalSubsMonthly,
+            i18n.language,
+            currency
+          )} / ${t("frequency.monthly")}`}
+          topRightValue={formatCurrency(
+            totalSubsMonthly,
+            i18n.language,
+            currency
+          )}
+          topRightLabel={t("budget.total_monthly")}
+          topRightValueClassName="text-emerald-900 dark:text-emerald-400"
+        >
           <div className="space-y-4">
             {(lifestyle.subscriptions || []).map((sub) => (
               <div
@@ -283,7 +286,7 @@ const Budget = () => {
                       {sub.name}
                     </p>
                     <p className="text-[10px] text-slate-500 uppercase">
-                      {sub.frequency}
+                      {getFrequencyLabel(sub.frequency)}
                     </p>
                   </div>
                 </div>
@@ -332,8 +335,8 @@ const Budget = () => {
                   setNewSubFrequency(e.target.value as Frequency)
                 }
               >
-                <option value="MONTHLY">Mese</option>
-                <option value="ANNUAL">Anno</option>
+                <option value="MONTHLY">{t("frequency.monthly")}</option>
+                <option value="ANNUAL">{t("frequency.annual")}</option>
               </select>
               <button
                 onClick={addSubscription}
@@ -344,7 +347,7 @@ const Budget = () => {
               </button>
             </div>
           </div>
-        </Card>
+        </ConfigurationCard>
       </div>
     </div>
   );

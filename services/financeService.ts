@@ -26,6 +26,8 @@ export const normalizeToMonthly = (
   switch (frequency) {
     case "WEEKLY":
       return (amount * 52) / 12;
+    case "BIWEEKLY":
+      return (amount * 26) / 12;
     case "MONTHLY":
       return amount;
     case "QUARTERLY":
@@ -61,6 +63,34 @@ export const calculateTotalSubscriptions = (
   if (!config.profile.lifestyle.subscriptions) return 0;
   return config.profile.lifestyle.subscriptions.reduce((sum, sub) => {
     return sum + normalizeToMonthly(sub.cost, sub.frequency);
+  }, 0);
+};
+
+// V3.1: Garage Impact Calculation
+export const calculateTotalVehicles = (config: AppConfiguration): number => {
+  if (!config.profile.vehicles) return 0;
+  return config.profile.vehicles.reduce((sum, v) => {
+    const taxMonthly = normalizeToMonthly(v.costs.tax || 0, "ANNUAL");
+    const insuranceMonthly = normalizeToMonthly(
+      v.costs.insurance || 0,
+      v.costs.insuranceFreq || "ANNUAL"
+    );
+    const inspectionMonthly = normalizeToMonthly(
+      v.costs.inspection || 0,
+      "BIENNIAL"
+    );
+    const maintenanceMonthly = normalizeToMonthly(
+      v.costs.maintenance || 0,
+      v.costs.maintenanceFreq || "ANNUAL"
+    );
+
+    return (
+      sum +
+      taxMonthly +
+      insuranceMonthly +
+      inspectionMonthly +
+      maintenanceMonthly
+    );
   }, 0);
 };
 
@@ -155,7 +185,8 @@ export const getMonthlyStrategyTasks = (
     }
 
     const totalSubs = calculateTotalSubscriptions(config);
-    const totalLifestyle = variableCosts + totalSubs;
+    const totalVehicles = calculateTotalVehicles(config);
+    const totalLifestyle = variableCosts + totalSubs + totalVehicles;
 
     switch (source) {
       case "TOTAL_INCOME":

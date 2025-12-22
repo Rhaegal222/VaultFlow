@@ -14,6 +14,7 @@ export enum StatementStatus {
 
 export type Frequency =
   | "WEEKLY"
+  | "BIWEEKLY"
   | "MONTHLY"
   | "QUARTERLY"
   | "BIANNUAL"
@@ -65,10 +66,12 @@ export interface FundSubItem {
 export interface SinkingFund {
   id: string;
   name: string;
+  icon?: string; // New icon field
   items: FundSubItem[];
   targetAmount?: number;
   currentBalance: number;
   linkedVehicleId?: string; // V3.0: Link to garage
+  linkedAssetId?: string; // V3.2: Link to real asset (Piggy bank)
   lastAllocated?: string; // Format: YYYY-MM
   deadline?: string; // ISO Date for "Goal with Deadline"
 }

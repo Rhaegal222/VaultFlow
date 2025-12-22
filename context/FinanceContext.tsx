@@ -579,10 +579,6 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       const newTransaction: Transaction = {
         id: crypto.randomUUID(),
         date: new Date().toISOString(),
-        amount: Math.abs(amount), // For SET, amount is the target value, but transaction log usually wants Delta?
-        // Wait, line 432: amount: Math.abs(transactionAmount).
-        // For SET, transactionAmount was delta.
-        // For TRANSFER, amount is amount.
         amount: type === "SET" ? Math.abs(transactionAmount) : Math.abs(amount),
         description:
           description ||

@@ -87,18 +87,47 @@ export const useStrategy = () => {
     const amount = getStepAmount(step);
 
     // Execute Transaction if it's a TRANSFER or EXPENSE/INCOME
-    if (
-      step.type === "TRANSFER" &&
-      step.flow.fromAccountId &&
-      step.flow.toAccountId
-    ) {
-      recordAssetTransaction(
-        step.flow.fromAccountId,
-        amount,
-        "TRANSFER",
-        step.label,
-        step.flow.toAccountId
-      );
+    // Execute Transaction if it's a TRANSFER or EXPENSE/INCOME
+    if (step.type === "TRANSFER") {
+      // 1. Special Handling for SINKING_FUNDS (Multi-destination)
+      if (step.flow.amountSource === "SINKING_FUNDS") {
+        // Determine Source Account (Fallback to first LIQUIDITY asset if not set)
+        const sourceAccountId =
+          step.flow.fromAccountId ||
+          configuration.assets.find((a) => a.type === "LIQUIDITY")?.id ||
+          configuration.assets[0]?.id;
+
+        if (sourceAccountId) {
+          sinkingFunds.forEach((fund) => {
+            // If fund has a linked logical asset, transfer allocation
+            if (fund.linkedAssetId) {
+              const monthlyAllocation = fund.items.reduce(
+                (sum, item) => sum + item.monthlyAllocation,
+                0
+              );
+              if (monthlyAllocation > 0) {
+                recordAssetTransaction(
+                  sourceAccountId,
+                  monthlyAllocation,
+                  "TRANSFER",
+                  `Versamento Obiettivo: ${fund.name}`,
+                  fund.linkedAssetId
+                );
+              }
+            }
+          });
+        }
+      }
+      // 2. Standard Handling (Single Destination)
+      else if (step.flow.fromAccountId && step.flow.toAccountId) {
+        recordAssetTransaction(
+          step.flow.fromAccountId,
+          amount,
+          "TRANSFER",
+          step.label,
+          step.flow.toAccountId
+        );
+      }
     }
     // TODO: Handle INCOME/EXPENSE types if needed (e.g. external income check)
     // For now we assume TRANSFER is the main action

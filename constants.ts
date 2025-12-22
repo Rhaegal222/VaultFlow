@@ -62,7 +62,7 @@ export const FUND_TEMPLATES = {
   goal: {
     id: "goal",
     name: "Obiettivo Generico",
-    icon: "🎯",
+    icon: "Target",
     items: [
       {
         label: "Risparmio",
@@ -75,7 +75,7 @@ export const FUND_TEMPLATES = {
   goal_deadline: {
     id: "goal_deadline",
     name: "Obiettivo con Scadenza",
-    icon: "⏳",
+    icon: "Hourglass",
     description: "Calcolo automatico rata in base alla data.",
     items: [
       {
@@ -89,7 +89,7 @@ export const FUND_TEMPLATES = {
   travel: {
     id: "travel",
     name: "Viaggio",
-    icon: "✈️",
+    icon: "Plane",
     items: [
       {
         label: "Volo/Trasporto",
@@ -122,7 +122,7 @@ export const FUND_TEMPLATES = {
   car_deposit: {
     id: "car_deposit",
     name: "Anticipo Auto",
-    icon: "🚘",
+    icon: "Car",
     items: [
       {
         label: "Acconto",
@@ -135,7 +135,7 @@ export const FUND_TEMPLATES = {
   emergency: {
     id: "emergency",
     name: "Fondo Emergenze",
-    icon: "🛡️",
+    icon: "Shield",
     items: [
       {
         label: "Emergenze",

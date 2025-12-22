@@ -1,5 +1,17 @@
-import React, { useState, useEffect } from "react";
-import { Trash2, PiggyBank, Plus, X } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
+import {
+  Trash2,
+  PiggyBank,
+  Plus,
+  X,
+  ChevronDown,
+  Target,
+  Hourglass,
+  Plane,
+  Car,
+  Shield,
+  LucideIcon,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SinkingFund, FundSubItem, Frequency } from "../../types";
 import {
@@ -8,6 +20,8 @@ import {
 } from "../../services/financeService";
 import { CURRENCIES } from "../ui/CurrencySelector";
 import { useFinance } from "../../context/FinanceContext";
+import { FUND_TEMPLATES } from "../../constants";
+import { RecurrenceInput } from "./configuration/RecurrenceInput";
 
 interface FundEditModalProps {
   isOpen: boolean;
@@ -17,17 +31,13 @@ interface FundEditModalProps {
   onDelete?: (fundId: string) => void;
 }
 
-const FREQUENCY_OPTIONS: {
-  value: Frequency;
-  label: string;
-  labelEn: string;
-}[] = [
-  { value: "MONTHLY", label: "Mensile", labelEn: "Monthly" },
-  { value: "QUARTERLY", label: "Trimestrale", labelEn: "Quarterly" },
-  { value: "BIANNUAL", label: "Semestrale", labelEn: "Semi-annual" },
-  { value: "ANNUAL", label: "Annuale", labelEn: "Annual" },
-  { value: "BIENNIAL", label: "Biennale", labelEn: "Biennial" },
-];
+const ICON_MAP: Record<string, LucideIcon> = {
+  Target,
+  Hourglass,
+  Plane,
+  Car,
+  Shield,
+};
 
 const FundEditModal: React.FC<FundEditModalProps> = ({
   isOpen,
@@ -43,156 +53,81 @@ const FundEditModal: React.FC<FundEditModalProps> = ({
   const isEditing = !!fund;
 
   const [name, setName] = useState("");
-  const [targetAmount, setTargetAmount] = useState<number>(0);
+  const [iconName, setIconName] = useState("Target");
+  const [linkedAssetId, setLinkedAssetId] = useState("");
   const [items, setItems] = useState<FundSubItem[]>([]);
-  const [deadline, setDeadline] = useState<string>("");
 
   useEffect(() => {
     if (isOpen) {
       if (fund) {
         setName(fund.name);
-        setTargetAmount(fund.targetAmount || 0);
+        setIconName(fund.icon || "Target");
+        setLinkedAssetId(fund.linkedAssetId || "");
         setItems(fund.items.map((item) => ({ ...item })));
-        setDeadline(fund.deadline || "");
       } else {
         setName("");
-        setTargetAmount(0);
+        setIconName("Target");
+        setLinkedAssetId("");
         setItems([]);
-        setDeadline("");
       }
     }
   }, [isOpen, fund]);
 
-  // Auto-calculate monthly allocation based on deadline
-  const calculateWithDeadline = (target: number, dateStr: string) => {
-    if (!target || !dateStr) return 0;
-    const today = new Date();
-    const targetDate = new Date(dateStr);
+  // Calculate totals
+  // Target = Sum of all items' nominal amounts (assuming items represent parts of the goal)
+  const totalTargetAmount = useMemo(() => {
+    return items.reduce((acc, item) => acc + (item.nominalAmount || 0), 0);
+  }, [items]);
 
-    // Month difference
-    const months =
-      (targetDate.getFullYear() - today.getFullYear()) * 12 +
-      (targetDate.getMonth() - today.getMonth());
+  // Monthly Allocation = Sum of all items' normalized monthly costs
+  const totalMonthlyAllocation = useMemo(() => {
+    return items.reduce((acc, item) => {
+      return acc + normalizeToMonthly(item.nominalAmount || 0, item.frequency);
+    }, 0);
+  }, [items]);
 
-    // Minimal 1 month to avoid divide by zero or negative
-    const monthsLeft = Math.max(1, months);
-
-    return Math.ceil(target / monthsLeft);
-  };
-
-  useEffect(() => {
-    if (deadline && targetAmount > 0) {
-      // Logic: If deadline is set, we assume the user wants the system to help calculate.
-      // We will update the FIRST item (usually "Risparmio" or "Allocation") to match the required flow.
-      const monthlyNeeded = calculateWithDeadline(targetAmount, deadline);
-
-      if (items.length > 0) {
-        // Update first item
-        const firstItem = items[0];
-        // Only update if it differs significantly to avoid loops, though useEffect deps handle this.
-        // We set allocation directly.
-        // For simple funds ("Obiettivo con scadenza"), normally there is 1 item.
-        const newItems = items.map((item, idx) => {
-          if (idx === 0) {
-            // If frequency is MONTHLY, nominal = monthly allocation
-            // If ANNUAL, nominal = allocation * 12 ??
-            // Let's assume MONTHLY frequency for deadline-based goals usually.
-            // We'll just update nominalAmount assuming it is MONTHLY.
-            // If user changed frequency to ANNUAL, we multiply by 12.
-            let multiplier = 1;
-            if (item.frequency === "ANNUAL") multiplier = 12;
-            if (item.frequency === "WEEKLY") multiplier = 0.25; // Approx
-
-            return {
-              ...item,
-              nominalAmount: Number((monthlyNeeded * multiplier).toFixed(2)),
-              monthlyAllocation: monthlyNeeded,
-            };
-          }
-          return item;
-        });
-        setItems(newItems);
-      } else {
-        // If no items, add one
-        setItems([
-          {
-            id: crypto.randomUUID(),
-            label: t("defaults.new_item"),
-            nominalAmount: monthlyNeeded,
-            monthlyAllocation: monthlyNeeded,
-            frequency: "MONTHLY",
-            isEssential: true,
-          },
-        ]);
-      }
-    }
-  }, [deadline, targetAmount]); // Removed items to avoid loop (we update items inside) - actually careful here.
-  // If we update items, calculating monthlyNeeded triggers? No.
-  // But updating items triggers nothing here.
-  // Wait, if I change deadline, I update items.
-  // If I change targetAmount, I update items.
-  // Perfect.
-
-  if (!isOpen) return null;
-
-  const addItem = () => {
-    setItems([
-      ...items,
-      {
-        id: crypto.randomUUID(),
-        label: t("defaults.new_item"),
-        nominalAmount: 0,
-        monthlyAllocation: 0,
-        frequency: "MONTHLY",
-        isEssential: true,
-      },
-    ]);
-  };
-
-  const removeItem = (itemId: string) => {
-    setItems(items.filter((i) => i.id !== itemId));
-  };
-
-  const updateItem = (itemId: string, field: keyof FundSubItem, value: any) => {
-    setItems(
-      items.map((item) => {
-        if (item.id === itemId) {
-          const updated = { ...item, [field]: value };
-          // Recalculate monthlyAllocation when amount or frequency changes
-          if (field === "nominalAmount" || field === "frequency") {
-            const amount =
-              field === "nominalAmount" ? value : item.nominalAmount;
-            const freq = field === "frequency" ? value : item.frequency;
-            // Use standard calculation, or override if deadline exists?
-            // If user manually changes item, we respect it, possibly breaking the deadline math.
-            // That's fine, user control is priority.
-            updated.monthlyAllocation =
-              Math.round(normalizeToMonthly(amount, freq) * 100) / 100;
-          }
-          return updated;
-        }
-        return item;
-      })
+  const handleTemplateSelect = (templateId: string) => {
+    const template = Object.values(FUND_TEMPLATES).find(
+      (t) => t.id === templateId
     );
-  };
+    if (!template) return;
 
-  const totalMonthly = items.reduce(
-    (sum, item) => sum + (item.monthlyAllocation || 0),
-    0
-  );
-  const totalAnnual = totalMonthly * 12;
+    setName(template.name);
+    setIconName(template.icon);
+
+    // Initialize items from template
+    const newItems: FundSubItem[] = (template.items || []).map((tItem) => ({
+      id: crypto.randomUUID(),
+      label: tItem.label || "",
+      nominalAmount: 0,
+      frequency: "MONTHLY",
+      monthlyAllocation: 0,
+      isEssential: true,
+    }));
+
+    setItems(newItems);
+  };
 
   const handleSave = () => {
-    if (!name.trim()) return;
+    if (!name) return;
 
     const savedFund: SinkingFund = {
       id: fund?.id || crypto.randomUUID(),
       name: name.trim(),
-      targetAmount,
+      icon: iconName,
       currentBalance: fund?.currentBalance || 0,
-      items,
-      deadline: deadline || undefined, // Save deadline
+      targetAmount: totalTargetAmount,
+      items: items.map((item) => ({
+        ...item,
+        monthlyAllocation: normalizeToMonthly(
+          item.nominalAmount,
+          item.frequency
+        ),
+      })),
       linkedVehicleId: fund?.linkedVehicleId,
+      linkedAssetId: linkedAssetId || undefined,
+      // Date removed as requested
+      // deadline: undefined
     };
 
     onSave(savedFund);
@@ -206,246 +141,264 @@ const FundEditModal: React.FC<FundEditModalProps> = ({
     }
   };
 
+  const IconComponent = ICON_MAP[iconName] || Target;
+
+  if (!isOpen) return null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="bg-slate-50 dark:bg-slate-950 p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-500/10 rounded-lg">
-              <PiggyBank className="text-blue-500" size={20} />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                {isEditing
-                  ? t("fundEditModal.edit_title")
-                  : t("fundEditModal.add_title")}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {t("fundEditModal.subtitle")}
-              </p>
-            </div>
+        <div className="p-6 border-b border-slate-800 flex justify-between items-center bg-slate-900 sticky top-0 z-10">
+          <div>
+            <h2 className="text-xl font-bold text-white flex items-center gap-3">
+              <span className="p-2 bg-slate-800 rounded-xl text-blue-500 border border-slate-700/50">
+                <IconComponent size={24} />
+              </span>
+              {fund ? "Modifica Obiettivo" : "Nuovo Obiettivo"}
+            </h2>
+            <p className="text-slate-400 text-sm mt-1">
+              Configura il tuo obiettivo e le voci di risparmio
+            </p>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors text-2xl"
+            className="text-slate-400 hover:text-white transition-colors p-2 hover:bg-slate-800 rounded-full"
           >
-            &times;
+            <X size={24} />
           </button>
         </div>
 
-        {/* Body */}
-        <div className="p-5 overflow-y-auto custom-scrollbar flex-1 space-y-4">
-          {/* Fund Name */}
-          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-            <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-              {t("fundEditModal.name")}
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t("fundEditModal.name_placeholder")}
-              className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-4 py-3 text-slate-900 dark:text-white focus:border-blue-500 outline-none font-medium"
-            />
-          </div>
-
-          {/* Target Amount */}
-          {/* Target Amount & Deadline Row */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-              <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-                {t("fundEditModal.target")}
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-2.5 text-slate-400">
-                  {currencySymbol}
-                </span>
-                <input
-                  type="number"
-                  min="0"
-                  value={targetAmount || ""}
-                  onChange={(e) => setTargetAmount(Number(e.target.value))}
-                  placeholder="0"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-8 pr-4 py-2 font-mono text-right focus:border-blue-500 outline-none"
+        {/* Scrollable Body */}
+        <div className="p-6 overflow-y-auto custom-scrollbar space-y-8">
+          {/* Template Selection - Only if creating new */}
+          {!fund && (
+            <div className="bg-gradient-to-r from-slate-800 to-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="p-1.5 bg-emerald-500/10 rounded-lg text-emerald-400">
+                  <Target size={14} />
+                </div>
+                <label className="text-xs uppercase font-bold text-slate-300 tracking-wider">
+                  Parti da un modello
+                </label>
+              </div>
+              <div className="relative group">
+                <select
+                  onChange={(e) => {
+                    if (e.target.value) handleTemplateSelect(e.target.value);
+                    e.target.value = "";
+                  }}
+                  className="w-full appearance-none bg-slate-900 border border-slate-700 hover:border-emerald-500/50 rounded-lg pl-4 pr-10 py-3 text-sm text-white focus:ring-2 focus:ring-emerald-500/50 outline-none cursor-pointer transition-all shadow-sm"
+                >
+                  <option value="">✨ Seleziona un template veloce...</option>
+                  {Object.values(FUND_TEMPLATES).map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none group-hover:text-emerald-500 transition-colors"
+                  size={16}
                 />
               </div>
             </div>
+          )}
 
-            <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-              <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-                Scadenza (Opzionale)
+          {/* Linked Asset Selection */}
+          <div className="bg-slate-800/30 p-4 rounded-xl border border-slate-700/50">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="p-1.5 bg-blue-500/10 rounded-lg text-blue-400">
+                <PiggyBank size={14} />
+              </div>
+              <label className="text-xs uppercase font-bold text-slate-300 tracking-wider">
+                Collega a Conto Reale (Opzionale)
               </label>
-              <input
-                type="date"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none"
+            </div>
+            <p className="text-xs text-slate-500 mb-3">
+              Se colleghi un asset, i versamenti verso questo obiettivo
+              sposteranno denaro dal conto principale a questo asset.
+            </p>
+            <div className="relative group">
+              <select
+                value={linkedAssetId}
+                onChange={(e) => setLinkedAssetId(e.target.value)}
+                className="w-full appearance-none bg-slate-900 border border-slate-700 hover:border-blue-500/50 rounded-lg pl-4 pr-10 py-3 text-sm text-white focus:ring-2 focus:ring-blue-500/50 outline-none cursor-pointer transition-all shadow-sm"
+              >
+                <option value="">Nessun collegamento (Solo Virtuale)</option>
+                {configuration.assets
+                  .filter(
+                    (a) => a.type === "PIGGY_BANK" || a.type === "LIQUIDITY"
+                  )
+                  .map((asset) => (
+                    <option key={asset.id} value={asset.id}>
+                      {asset.name} (
+                      {formatCurrency(asset.balance, configuration.currency)})
+                    </option>
+                  ))}
+              </select>
+              <ChevronDown
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none group-hover:text-blue-500 transition-colors"
+                size={16}
               />
             </div>
           </div>
 
-          {/* Items Section */}
-          <div className="space-y-3">
-            <div className="flex justify-between items-center">
-              <label className="text-[10px] uppercase font-bold text-slate-400">
-                {t("fundEditModal.items")}
+          {/* Name Input */}
+          <div className="space-y-2">
+            <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider ml-1">
+              Nome Obiettivo
+            </label>
+            <div className="relative">
+              <input
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-5 py-4 text-xl font-bold text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all shadow-sm"
+                placeholder="es. Fondo Emergenza, Viaggio in Giappone..."
+              />
+            </div>
+          </div>
+
+          {/* Items List */}
+          <div>
+            <div className="flex justify-between items-center mb-4">
+              <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider ml-1">
+                Voci di Allocazione
               </label>
               <button
-                onClick={addItem}
-                className="text-xs text-blue-500 hover:text-blue-400 font-bold flex items-center gap-1"
+                onClick={() => {
+                  const newItem: FundSubItem = {
+                    id: crypto.randomUUID(),
+                    label: "",
+                    nominalAmount: 0,
+                    frequency: "MONTHLY",
+                    monthlyAllocation: 0,
+                    isEssential: true,
+                  };
+                  setItems([...items, newItem]);
+                }}
+                className="text-xs bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg font-bold shadow-lg shadow-blue-900/20 transition-all flex items-center gap-1.5 active:scale-95 transform"
               >
-                <Plus size={14} /> {t("fundEditModal.add_item")}
+                <Plus size={14} strokeWidth={3} /> AGGIUNGI VOCE
               </button>
             </div>
 
-            {items.length === 0 && (
-              <p className="text-center text-slate-400 text-sm py-4">
-                {t("fundEditModal.no_items")}
-              </p>
-            )}
-
-            {items.map((item, index) => (
-              <div
-                key={item.id}
-                className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3"
-              >
-                <div className="flex justify-between items-center">
-                  <input
-                    type="text"
-                    value={item.label}
-                    onChange={(e) =>
-                      updateItem(item.id, "label", e.target.value)
-                    }
-                    className="bg-transparent font-bold text-slate-800 dark:text-white outline-none border-b border-transparent focus:border-blue-500 flex-1"
-                  />
-                  <button
-                    onClick={() => removeItem(item.id)}
-                    className="text-rose-500 hover:text-rose-400 p-1"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+            <div className="space-y-3">
+              {items.length === 0 && (
+                <div className="text-center py-12 px-4 text-slate-500 border-2 border-dashed border-slate-800 rounded-2xl bg-slate-900/50">
+                  <PiggyBank size={48} className="mx-auto mb-3 opacity-20" />
+                  <p className="font-medium mb-1">Nessuna voce configurata</p>
+                  <p className="text-xs text-slate-600">
+                    Aggiungi voci per calcolare il tuo obiettivo
+                  </p>
                 </div>
+              )}
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[10px] uppercase text-slate-400 block mb-1">
-                      {t("fundEditModal.amount")}
-                    </label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-2 text-slate-400 text-sm">
-                        {currencySymbol}
-                      </span>
+              {items.map((item, index) => (
+                <div
+                  key={item.id}
+                  className="bg-slate-800/40 p-5 rounded-2xl border border-slate-800 hover:border-slate-700 transition-colors group relative"
+                >
+                  <button
+                    onClick={() =>
+                      setItems(items.filter((i) => i.id !== item.id))
+                    }
+                    className="absolute top-4 right-4 text-slate-600 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition-all p-1 hover:bg-rose-500/10 rounded-lg"
+                    title="Rimuovi voce"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+
+                  <div className="flex flex-col gap-4">
+                    <div className="w-full pr-8">
+                      <label className="text-[10px] uppercase font-bold text-slate-500 mb-1.5 block">
+                        Descrizione Voce
+                      </label>
                       <input
-                        type="number"
-                        min="0"
-                        value={item.nominalAmount || ""}
-                        onChange={(e) =>
-                          updateItem(
-                            item.id,
-                            "nominalAmount",
-                            Number(e.target.value)
-                          )
-                        }
-                        className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-8 pr-4 py-2 font-mono text-right text-sm focus:border-blue-500 outline-none"
+                        value={item.label}
+                        onChange={(e) => {
+                          const newItems = [...items];
+                          newItems[index].label = e.target.value;
+                          setItems(newItems);
+                        }}
+                        placeholder="es. Volo Aereo, Hotel..."
+                        className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white font-medium focus:border-blue-500 outline-none transition-colors placeholder-slate-600"
+                      />
+                    </div>
+
+                    <div className="bg-slate-900/50 rounded-xl p-3 border border-slate-800/50">
+                      <RecurrenceInput
+                        amount={item.nominalAmount}
+                        frequency={item.frequency}
+                        currencySymbol={currencySymbol}
+                        onChange={(updates) => {
+                          const newItems = [...items];
+                          if (updates.amount !== undefined)
+                            newItems[index].nominalAmount = updates.amount;
+                          if (updates.frequency !== undefined)
+                            newItems[index].frequency = updates.frequency;
+                          setItems(newItems);
+                        }}
                       />
                     </div>
                   </div>
-                  <div>
-                    <label className="text-[10px] uppercase text-slate-400 block mb-1">
-                      {t("fundEditModal.frequency")}
-                    </label>
-                    <select
-                      value={item.frequency}
-                      onChange={(e) =>
-                        updateItem(
-                          item.id,
-                          "frequency",
-                          e.target.value as Frequency
-                        )
-                      }
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none"
-                    >
-                      {FREQUENCY_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {i18n.language === "en" ? opt.labelEn : opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
                 </div>
-
-                {item.nominalAmount > 0 && (
-                  <p className="text-xs text-slate-400 text-right">
-                    ={" "}
-                    <span className="font-mono text-blue-500">
-                      {formatCurrency(
-                        item.monthlyAllocation,
-                        i18n.language,
-                        configuration.currency
-                      )}
-                    </span>
-                    /mese
-                  </p>
-                )}
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Summary & Footer */}
-        <div className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
-          {/* Summary */}
-          <div className="flex justify-between items-center mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-            <div>
-              <p className="text-[10px] uppercase font-bold text-blue-600 dark:text-blue-400">
-                {t("fundEditModal.annual_total")}
+        {/* Footer with Stats */}
+        <div className="p-6 bg-slate-900 border-t border-slate-800 shrink-0 sticky bottom-0 z-10">
+          <div className="grid grid-cols-2 gap-4 mb-6">
+            <div className="bg-slate-800/50 rounded-2xl p-4 border border-slate-800 flex flex-col justify-center">
+              <p className="text-[10px] uppercase font-bold text-slate-500 mb-1">
+                Totale Obiettivo
               </p>
-              <p className="font-mono font-bold text-lg text-blue-700 dark:text-blue-300">
-                {formatCurrency(
-                  totalAnnual,
-                  i18n.language,
-                  configuration.currency
-                )}
-              </p>
+              <div className="flex items-baseline gap-1">
+                <p className="text-2xl font-mono font-bold text-white tracking-tight">
+                  {formatCurrency(totalTargetAmount, configuration.currency)}
+                </p>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-[10px] uppercase font-bold text-blue-600 dark:text-blue-400">
-                {t("fundEditModal.monthly_total")}
+            <div className="bg-blue-900/20 rounded-2xl p-4 border border-blue-500/30 flex flex-col justify-center relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-20 h-20 bg-blue-500/10 blur-2xl rounded-full -mr-10 -mt-10 pointer-events-none"></div>
+              <p className="text-[10px] uppercase font-bold text-blue-400 mb-1 relative z-10">
+                Accantonamento Mensile
               </p>
-              <p className="font-mono font-bold text-lg text-blue-700 dark:text-blue-300">
-                {formatCurrency(
-                  totalMonthly,
-                  i18n.language,
-                  configuration.currency
-                )}
+              <p className="text-2xl font-mono font-bold text-blue-100 relative z-10 tracking-tight">
+                {formatCurrency(totalMonthlyAllocation, configuration.currency)}
               </p>
             </div>
           </div>
 
-          {/* Actions */}
-          <div className="flex gap-3">
+          <div className="flex gap-4">
             {isEditing && onDelete && (
               <button
                 onClick={handleDelete}
-                className="p-3 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-xl hover:bg-rose-200 dark:hover:bg-rose-900/50 transition-colors"
-                title={t("common.delete")}
+                className="px-5 py-3.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 rounded-xl font-bold transition-colors border border-rose-500/20 hover:border-rose-500/40"
+                title="Elimina Obiettivo"
               >
-                <Trash2 size={18} />
+                <Trash2 size={20} />
               </button>
             )}
             <button
               onClick={onClose}
-              className="flex-1 py-3 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl font-bold text-sm hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+              className="flex-1 py-3.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl transition-colors border border-slate-700"
             >
-              {t("common.cancel")}
+              Annulla
             </button>
             <button
               onClick={handleSave}
-              disabled={!name.trim()}
-              className="flex-1 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-blue-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={!name}
+              className={`flex-[2] py-3.5 font-bold rounded-xl transition-all shadow-lg text-white flex items-center justify-center gap-2 ${
+                !name
+                  ? "bg-slate-800 text-slate-500 cursor-not-allowed shadow-none border border-slate-700"
+                  : "bg-blue-600 hover:bg-blue-500 shadow-blue-900/30 hover:shadow-blue-900/50 hover:scale-[1.02] transform"
+              }`}
             >
-              {isEditing ? t("fundEditModal.save") : t("fundEditModal.add")}
+              {isEditing ? "Salva Modifiche" : "Crea Obiettivo"}
             </button>
           </div>
         </div>
