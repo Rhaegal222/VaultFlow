@@ -54,32 +54,32 @@ const ResponsiveGridLayout = WidthProvider(Responsive);
 
 // Default layout configuration
 const defaultLayouts = {
-  // sm (Phone)
+  // sm (Phone) - single column
   sm: [
-    { i: "assets", x: 0, y: 0, w: 1, h: 6 },
-    { i: "strategy", x: 0, y: 6, w: 1, h: 6 },
-    { i: "funds", x: 0, y: 12, w: 1, h: 3 },
-    { i: "budget", x: 0, y: 15, w: 1, h: 3 },
-    { i: "garage", x: 0, y: 18, w: 1, h: 3 },
-    { i: "debt", x: 0, y: 21, w: 1, h: 3 },
+    { i: "assets", x: 0, y: 0, w: 1, h: 2, minW: 1, minH: 2, maxH: 2 },
+    { i: "strategy", x: 0, y: 2, w: 1, h: 4, minW: 1, minH: 2 },
+    { i: "funds", x: 0, y: 6, w: 1, h: 2, minW: 1, minH: 2 },
+    { i: "budget", x: 0, y: 8, w: 1, h: 2, minW: 1, minH: 2 },
+    { i: "garage", x: 0, y: 10, w: 1, h: 2, minW: 1, minH: 2 },
+    { i: "debt", x: 0, y: 12, w: 1, h: 2, minW: 1, minH: 2 },
   ],
-  // md (Tablet)
+  // md (Tablet) - 2 columns
   md: [
-    { i: "assets", x: 0, y: 0, w: 2, h: 2 },
-    { i: "strategy", x: 0, y: 2, w: 1, h: 6 },
-    { i: "funds", x: 1, y: 2, w: 1, h: 3 },
-    { i: "budget", x: 1, y: 5, w: 1, h: 3 },
-    { i: "garage", x: 0, y: 8, w: 1, h: 3 },
-    { i: "debt", x: 1, y: 8, w: 1, h: 3 },
+    { i: "assets", x: 0, y: 0, w: 2, h: 2, minW: 2, minH: 2, maxH: 2 },
+    { i: "strategy", x: 0, y: 2, w: 1, h: 4, minW: 1, minH: 2 },
+    { i: "funds", x: 1, y: 2, w: 1, h: 2, minW: 1, minH: 2 },
+    { i: "budget", x: 1, y: 4, w: 1, h: 2, minW: 1, minH: 2 },
+    { i: "garage", x: 0, y: 6, w: 1, h: 2, minW: 1, minH: 2 },
+    { i: "debt", x: 1, y: 6, w: 1, h: 2, minW: 1, minH: 2 },
   ],
-  // lg (Desktop)
+  // lg (Desktop) - 3 columns
   lg: [
-    { i: "assets", x: 0, y: 0, w: 3, h: 2 },
-    { i: "strategy", x: 0, y: 2, w: 1, h: 6 },
-    { i: "funds", x: 1, y: 2, w: 1, h: 3 },
-    { i: "budget", x: 2, y: 2, w: 1, h: 3 },
-    { i: "garage", x: 1, y: 5, w: 1, h: 3 },
-    { i: "debt", x: 2, y: 5, w: 1, h: 3 },
+    { i: "assets", x: 0, y: 0, w: 3, h: 2, minW: 2, minH: 2, maxH: 2 },
+    { i: "strategy", x: 0, y: 2, w: 1, h: 4, minW: 1, minH: 2 },
+    { i: "funds", x: 1, y: 2, w: 1, h: 2, minW: 1, minH: 2 },
+    { i: "budget", x: 2, y: 2, w: 1, h: 2, minW: 1, minH: 2 },
+    { i: "garage", x: 1, y: 4, w: 1, h: 2, minW: 1, minH: 2 },
+    { i: "debt", x: 2, y: 4, w: 1, h: 2, minW: 1, minH: 2 },
   ],
 };
 
@@ -145,12 +145,13 @@ const DashboardGrid: React.FC<DashboardGridProps> = ({ children }) => {
         layouts={layouts}
         breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
         cols={{ lg: 3, md: 2, sm: 1, xs: 1, xxs: 1 }}
-        rowHeight={60}
+        rowHeight={50}
         onLayoutChange={onLayoutChange}
         isDraggable={isDraggable}
         isResizable={true}
         draggableHandle=".grid-drag-handle"
-        margin={[24, 24]}
+        margin={[16, 16]}
+        containerPadding={[0, 0]}
       >
         {/* 
             We map over the keys of our DEFAULT layout (lg) to ensure we render all expected items.

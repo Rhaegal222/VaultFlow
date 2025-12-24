@@ -52,11 +52,11 @@ const FundsWidget = () => {
       metric={formatCurrency(totalAllocated, i18n.language)}
       metricLabel={t("common.current", "Attuale")}
     >
-      <div className="flex flex-col justify-center h-full space-y-6">
+      <div className="flex flex-col justify-end h-full mt-1 gap-2">
         {/* Target Info */}
-        <div className="flex justify-between items-center text-sm">
-          <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <Target size={14} /> {t("common.target", "Obiettivo")}
+        <div className="flex justify-between items-center text-xs">
+          <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
+            <Target size={12} /> {t("common.target", "Obiettivo")}
           </span>
           <span className="font-bold text-slate-700 dark:text-slate-300">
             {formatCurrency(totalTarget, i18n.language)}
@@ -64,16 +64,16 @@ const FundsWidget = () => {
         </div>
 
         {/* Progress Bar */}
-        <div className="space-y-2">
-          <div className="flex justify-between text-xs font-medium text-slate-500">
+        <div className="space-y-1">
+          <div className="flex justify-between text-[10px] font-medium text-slate-500">
             <span>{t("common.progress", "Completamento")}</span>
             <span>{Math.round(progress)}%</span>
           </div>
-          <div className="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-pink-500 to-rose-500 shadow-[0_0_10px_rgba(236,72,153,0.3)] transition-all duration-1000"
+              className="h-full bg-gradient-to-r from-pink-500 to-rose-500 transition-all duration-1000"
               style={{ width: `${clampedProgress}%` }}
-            ></div>
+            />
           </div>
         </div>
       </div>

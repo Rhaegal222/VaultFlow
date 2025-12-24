@@ -52,7 +52,7 @@ const WidgetCard: React.FC<WidgetCardProps> = ({
   return (
     <div
       className={cn(
-        "bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white shadow-sm dark:shadow-xl border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-all duration-300 h-full flex flex-col",
+        "bg-white dark:bg-slate-900 rounded-2xl p-4 text-slate-900 dark:text-white shadow-sm dark:shadow-xl border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-all duration-300 h-full flex flex-col",
         className
       )}
     >
@@ -65,49 +65,53 @@ const WidgetCard: React.FC<WidgetCardProps> = ({
       />
 
       {/* Header */}
-      <div className="flex justify-between items-start mb-6 relative z-10 shrink-0">
-        <div className="flex items-start gap-3">
-          {icon && (
-            <div
-              className={cn(
-                "p-2 rounded-lg flex items-center justify-center mt-1",
-                iconClassName
+      <div className="relative z-10 shrink-0 mb-4">
+        <div className="flex justify-between items-start">
+          <div className="flex items-center gap-3">
+            {icon && (
+              <div
+                className={cn(
+                  "w-12 h-12 rounded-xl flex items-center justify-center shrink-0",
+                  iconClassName
+                )}
+              >
+                {icon}
+              </div>
+            )}
+            <div>
+              <h3 className="font-bold text-lg text-slate-800 dark:text-white">
+                {title}
+              </h3>
+              {subtitle && (
+                <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                  {subtitle}
+                </p>
               )}
-            >
-              {icon}
+            </div>
+          </div>
+
+          {metric && (
+            <div className="text-right">
+              {metricLabel && (
+                <p className="text-[10px] uppercase font-bold text-slate-400 mb-1">
+                  {metricLabel}
+                </p>
+              )}
+              <span className="text-2xl font-bold text-slate-800 dark:text-white">
+                {metric}
+              </span>
             </div>
           )}
-          <div>
-            <h3 className="font-bold text-lg text-slate-800 dark:text-white">
-              {title}
-            </h3>
-            {subtitle && (
-              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                {subtitle}
-              </p>
-            )}
-            {detailsLink && (
-              <Link
-                to={detailsLink}
-                className="text-xs font-bold text-emerald-500 hover:text-emerald-400 flex items-center gap-1 mt-1"
-              >
-                {t("common.details", "Dettagli")} <ArrowRight size={14} />
-              </Link>
-            )}
-          </div>
         </div>
 
-        {metric && (
-          <div className="text-right">
-            {metricLabel && (
-              <p className="text-[10px] uppercase font-bold text-slate-400 mb-1">
-                {metricLabel}
-              </p>
-            )}
-            <span className="text-2xl font-bold text-slate-800 dark:text-white">
-              {metric}
-            </span>
-          </div>
+        {/* Details Link */}
+        {detailsLink && (
+          <Link
+            to={detailsLink}
+            className="text-xs font-bold text-emerald-500 hover:text-emerald-400 flex items-center gap-1 mt-2"
+          >
+            {t("common.details", "Dettagli")} <ArrowRight size={14} />
+          </Link>
         )}
       </div>
 

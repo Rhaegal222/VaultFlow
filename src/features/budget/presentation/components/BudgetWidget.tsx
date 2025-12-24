@@ -30,22 +30,22 @@ const BudgetWidget = () => {
       metric={formatCurrency(totalMonthly, i18n.language)}
       metricLabel={t("dashboard.total_monthly_cost", "Costo Mensile Totale")}
     >
-      <div className="flex-1 space-y-4 pt-2">
-        {/* Breakdown */}
-        <div className="grid grid-cols-2 gap-4 text-center h-full">
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 flex flex-col justify-center">
-            <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">
+      <div className="flex flex-col justify-end h-full mt-1">
+        {/* Compact Breakdown */}
+        <div className="grid grid-cols-2 gap-2 text-center">
+          <div className="py-1.5 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+            <span className="text-[9px] text-slate-400 uppercase font-bold block">
               {t("dashboard.fixed", "Fissi")}
             </span>
-            <span className="font-bold text-slate-700 dark:text-slate-300">
+            <span className="font-bold text-sm text-slate-700 dark:text-slate-300">
               {formatCurrency(totalSubsMonthly, i18n.language)}
             </span>
           </div>
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 flex flex-col justify-center">
-            <span className="text-[10px] text-slate-400 uppercase font-bold block mb-1">
+          <div className="py-1.5 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+            <span className="text-[9px] text-slate-400 uppercase font-bold block">
               {t("dashboard.variable", "Variabili")}
             </span>
-            <span className="font-bold text-slate-700 dark:text-slate-300">
+            <span className="font-bold text-sm text-slate-700 dark:text-slate-300">
               {formatCurrency(totalVariableMonthly, i18n.language)}
             </span>
           </div>

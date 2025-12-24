@@ -47,28 +47,30 @@ const StrategyCard: React.FC = () => {
 
   if (!activeStrategy) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white shadow-sm dark:shadow-xl border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-all duration-300">
+      <div className="h-full bg-white dark:bg-slate-900 rounded-2xl p-4 text-slate-900 dark:text-white shadow-sm dark:shadow-xl border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-all duration-300 flex flex-col">
         <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 dark:bg-blue-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-        <div className="flex flex-col items-center justify-center py-8 text-center relative z-10">
-          <div className="w-16 h-16 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 mb-4">
-            <ArrowRightLeft size={28} />
+        <div className="flex-1 flex items-center justify-center relative z-10">
+          <div className="flex flex-col items-center text-center">
+            <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 mb-2">
+              <ArrowRightLeft size={20} />
+            </div>
+            <h3 className="text-base font-bold text-slate-800 dark:text-white mb-1">
+              {t("strategy.empty_title", "Nessuna Strategia")}
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2 max-w-[180px] line-clamp-2">
+              {t(
+                "strategy.empty_desc",
+                "Crea la tua prima strategia per organizzare il flusso mensile del tuo reddito."
+              )}
+            </p>
+            <a
+              href="/strategy"
+              className="px-3 py-1.5 bg-blue-600 text-white rounded-lg font-bold text-xs hover:bg-blue-500 transition-colors flex items-center gap-1"
+            >
+              <ArrowRight size={14} />
+              {t("strategy.create_first", "Crea Strategia")}
+            </a>
           </div>
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-2">
-            {t("strategy.empty_title", "Nessuna Strategia")}
-          </h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mb-4 max-w-xs">
-            {t(
-              "strategy.empty_desc",
-              "Crea la tua prima strategia per organizzare il flusso mensile del tuo reddito."
-            )}
-          </p>
-          <a
-            href="/strategy"
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg font-bold text-sm hover:bg-blue-500 transition-colors flex items-center gap-2"
-          >
-            <ArrowRight size={16} />
-            {t("strategy.create_first", "Crea Strategia")}
-          </a>
         </div>
       </div>
     );
@@ -129,7 +131,7 @@ const StrategyCard: React.FC = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white shadow-sm dark:shadow-xl border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-all duration-300">
+    <div className="h-full bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white shadow-sm dark:shadow-xl border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-all duration-300 flex flex-col">
       {/* Background Glow */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 dark:bg-blue-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
