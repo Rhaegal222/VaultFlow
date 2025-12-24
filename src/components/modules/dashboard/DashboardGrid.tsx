@@ -1,39 +1,82 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 // @ts-ignore
-import { Responsive, WidthProvider } from "react-grid-layout";
+import { Responsive } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
 
-// Wrap ResponsiveGridLayout with WidthProvider to automatically handle width
+// Custom WidthProvider implementation since it's missing from RGL v2 ESM exports
+const WidthProvider = (ComposedComponent: any) => {
+  return (props: any) => {
+    const [width, setWidth] = useState(1200);
+    const elementRef = useRef<HTMLDivElement>(null);
+    const mountedRef = useRef(false);
+
+    useEffect(() => {
+      mountedRef.current = true;
+      const element = elementRef.current;
+
+      if (!element) return;
+
+      const resizeObserver = new ResizeObserver((entries) => {
+        if (!mountedRef.current) return;
+        for (const entry of entries) {
+          setWidth(entry.contentRect.width);
+        }
+      });
+
+      resizeObserver.observe(element);
+
+      // Initial measurement
+      setWidth(element.offsetWidth);
+
+      return () => {
+        mountedRef.current = false;
+        resizeObserver.disconnect();
+      };
+    }, []);
+
+    return (
+      <div ref={elementRef} className={props.className} style={props.style}>
+        <ComposedComponent
+          {...props}
+          width={width}
+          onWidthChange={props.onWidthChange}
+        />
+      </div>
+    );
+  };
+};
+
+// Wrap ResponsiveGridLayout with our custom WidthProvider
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
 // Default layout configuration
 const defaultLayouts = {
   lg: [
-    { i: "assets", x: 0, y: 0, w: 3, h: 2, minW: 3, maxW: 3 }, // Header - full width
-    { i: "strategy", x: 0, y: 2, w: 2, h: 4, minW: 1, minH: 3 }, // Strategy - big block
-    { i: "funds", x: 2, y: 2, w: 1, h: 2, minW: 1, minH: 2 }, // Funds
-    { i: "budget", x: 2, y: 4, w: 1, h: 2, minW: 1, minH: 2 }, // Budget
-    { i: "garage", x: 0, y: 6, w: 1, h: 2, minW: 1, minH: 2 }, // Garage
-    { i: "placeholder", x: 1, y: 6, w: 1, h: 2, minW: 1, minH: 2 }, // Placeholder
+    { i: "assets", x: 0, y: 0, w: 3, h: 2, minW: 3, maxW: 3 }, // Header (h=2 -> ~144px)
+    { i: "strategy", x: 0, y: 2, w: 2, h: 6, minW: 1, minH: 3 }, // Strategy (h=6 -> ~480px)
+    { i: "funds", x: 2, y: 2, w: 1, h: 3, minW: 1, minH: 2 }, // Funds (h=3 -> ~228px)
+    { i: "budget", x: 2, y: 5, w: 1, h: 3, minW: 1, minH: 2 }, // Budget (h=3 -> ~228px)
+    { i: "garage", x: 0, y: 8, w: 1, h: 3, minW: 1, minH: 2 }, // Garage
+    { i: "placeholder", x: 1, y: 8, w: 1, h: 3, minW: 1, minH: 2 }, // Placeholder
   ],
   md: [
     { i: "assets", x: 0, y: 0, w: 2, h: 2 },
-    { i: "strategy", x: 0, y: 2, w: 2, h: 4 },
-    { i: "funds", x: 0, y: 6, w: 1, h: 2 },
-    { i: "budget", x: 1, y: 6, w: 1, h: 2 },
-    { i: "garage", x: 0, y: 8, w: 1, h: 2 },
-    { i: "placeholder", x: 1, y: 8, w: 1, h: 2 },
+    { i: "strategy", x: 0, y: 2, w: 2, h: 6 },
+    { i: "funds", x: 0, y: 8, w: 1, h: 3 },
+    { i: "budget", x: 1, y: 8, w: 1, h: 3 },
+    { i: "garage", x: 0, y: 11, w: 1, h: 3 },
+    { i: "placeholder", x: 1, y: 11, w: 1, h: 3 },
   ],
   sm: [
-    { i: "assets", x: 0, y: 0, w: 1, h: 2 },
-    { i: "strategy", x: 0, y: 2, w: 1, h: 4 },
-    { i: "funds", x: 0, y: 6, w: 1, h: 2 },
-    { i: "budget", x: 0, y: 8, w: 1, h: 2 },
-    { i: "garage", x: 0, y: 10, w: 1, h: 2 },
-    { i: "placeholder", x: 0, y: 12, w: 1, h: 2 },
+    { i: "assets", x: 0, y: 0, w: 1, h: 6 }, // Stacked cards need more height
+    { i: "strategy", x: 0, y: 6, w: 1, h: 6 },
+    { i: "funds", x: 0, y: 12, w: 1, h: 3 },
+    { i: "budget", x: 0, y: 15, w: 1, h: 3 },
+    { i: "garage", x: 0, y: 18, w: 1, h: 3 },
+    { i: "placeholder", x: 0, y: 21, w: 1, h: 3 },
   ],
 };
 
@@ -68,7 +111,7 @@ const DashboardGrid: React.FC<DashboardGridProps> = ({ children }) => {
   const handleResetLayout = () => {
     setLayouts(defaultLayouts);
     localStorage.removeItem("dashboard_layout");
-    window.location.reload(); // Force reload to ensure clean state or just rely on state update
+    // No reload to avoid session loss in memory-only mode
   };
 
   // Create a map of children by key for easy access
@@ -99,7 +142,7 @@ const DashboardGrid: React.FC<DashboardGridProps> = ({ children }) => {
         layouts={layouts}
         breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }}
         cols={{ lg: 3, md: 2, sm: 1, xs: 1, xxs: 1 }}
-        rowHeight={100}
+        rowHeight={60}
         onLayoutChange={onLayoutChange}
         isDraggable={isDraggable}
         isResizable={true}

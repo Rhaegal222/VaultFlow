@@ -167,12 +167,12 @@ const Layout = () => {
       document.body.removeChild(link);
 
       setPasswordModalOpen(false);
-      setDirty(false);
       addNotification(
         "MILESTONE",
         t("crypto.modal_title_encrypt"),
         `File crittografato scaricato.`
       );
+      setDirty(false);
 
       if (pendingSaveAction === "SAVE_EXIT") {
         setTimeout(() => {
@@ -254,6 +254,7 @@ const Layout = () => {
         <SidebarContent
           onOpenConfig={handleOpenConfig}
           onOpenStrategy={handleOpenStrategy}
+          onItemClick={() => {}}
         />
       </aside>
 
