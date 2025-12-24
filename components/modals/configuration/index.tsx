@@ -22,6 +22,7 @@ import {
   Select,
   SelectFrequency,
 } from "./UIComponents";
+import { Button } from "../../ui";
 import Stepper from "../../ui/Stepper";
 import { StepAssets } from "./StepAssets";
 import { StepIncome } from "./StepIncome";
@@ -229,12 +230,12 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
               onStepClick={(s) => setStep(s)}
             />
           </div>
-          <button
+          <Button
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
-          >
-            &times;
-          </button>
+            variant="ghost"
+            icon={<span className="text-2xl">&times;</span>}
+            className="text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors h-auto w-auto p-1"
+          />
         </div>
 
         {/* Scrollable Content */}
@@ -281,12 +282,15 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
           <div className="flex items-center gap-3 w-full md:w-auto">
             {!isFirstRun && (
               <>
-                <button
+                <Button
                   onClick={resetData}
-                  className="text-xs text-rose-500 hover:text-rose-600 flex items-center gap-1 font-medium transition-colors px-2 py-1 hover:bg-rose-50 dark:hover:bg-rose-900/10 rounded"
+                  variant="ghost"
+                  size="sm"
+                  icon={<RotateCcw size={12} />}
+                  className="text-white bg-rose-500 hover:bg-rose-600 dark:bg-rose-600 dark:hover:bg-rose-500 text-xs px-2 py-1 h-auto"
                 >
-                  <RotateCcw size={12} /> {t("config.actions.reset")}
-                </button>
+                  {t("config.actions.reset")}
+                </Button>
                 <div className="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1 hidden md:block"></div>
               </>
             )}
@@ -299,45 +303,58 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
               className="hidden"
               onChange={handleImportConfig}
             />
-            <button
+            <Button
               onClick={() => fileInputRef.current?.click()}
-              className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1 font-medium px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded transition-colors"
+              variant="ghost"
+              size="sm"
+              icon={<FileUp size={14} />}
+              className="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 text-xs px-2 py-1 h-auto"
               title="Importa Preset Configurazione"
             >
-              <FileUp size={14} /> {t("config.actions.import")}
-            </button>
-            <button
+              {t("config.actions.import")}
+            </Button>
+            <Button
               onClick={handleExportConfig}
-              className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1 font-medium px-2 py-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded transition-colors"
+              variant="ghost"
+              size="sm"
+              icon={<FileDown size={14} />}
+              className="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 text-xs px-2 py-1 h-auto"
               title="Esporta Preset Configurazione"
             >
-              <FileDown size={14} /> {t("config.actions.export")}
-            </button>
+              {t("config.actions.export")}
+            </Button>
           </div>
 
           <div className="flex gap-3 ml-auto w-full md:w-auto justify-end">
             {step > 1 && (
-              <button
+              <Button
                 onClick={() => setStep(step - 1)}
-                className="px-4 py-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-medium transition-colors"
+                variant="ghost"
+                className="px-4 py-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-medium"
               >
                 {t("config.actions.back")}
-              </button>
+              </Button>
             )}
             {step < 5 ? (
-              <button
+              <Button
                 onClick={() => setStep(step + 1)}
-                className="px-6 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-lg font-bold flex items-center gap-2 hover:opacity-90 transition-opacity"
+                variant="primary"
+                className="bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition-opacity"
               >
-                {t("config.actions.next")} <ArrowRight size={16} />
-              </button>
+                <div className="flex items-center gap-2">
+                  {t("config.actions.next")} <ArrowRight size={16} />
+                </div>
+              </Button>
             ) : (
-              <button
+              <Button
                 onClick={handleSave}
-                className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold shadow-lg shadow-emerald-500/20 flex items-center gap-2 hover:scale-[1.02] transition-transform"
+                variant="primary"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/20"
               >
-                <Save size={16} /> {t("config.actions.save")}
-              </button>
+                <div className="flex items-center gap-2">
+                  <Save size={16} /> {t("config.actions.save")}
+                </div>
+              </Button>
             )}
           </div>
         </div>

@@ -12,6 +12,7 @@ import {
 import { AssetAccount, AssetType } from "../../types";
 import { useFinance } from "../../context/FinanceContext";
 import ModalFooter from "../ui/ModalFooter";
+import { Button } from "../ui";
 
 interface AssetCreateModalProps {
   isOpen: boolean;
@@ -109,12 +110,12 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">
             {t("defaults.new_asset")}
           </h2>
-          <button
+          <Button
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white"
-          >
-            <X />
-          </button>
+            variant="ghost"
+            icon={<X size={24} />}
+            className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white w-auto h-auto p-0"
+          />
         </div>
 
         <div className="p-6 space-y-4">
@@ -136,18 +137,19 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
             </label>
             <div className="grid grid-cols-3 gap-2">
               {Object.values(AssetType).map((tType) => (
-                <button
+                <Button
                   key={tType}
                   onClick={() => setType(tType)}
-                  className={`p-2 rounded-lg border flex flex-col items-center gap-1 text-[10px] font-bold transition-all ${
+                  variant="ghost"
+                  className={`p-2 rounded-lg border flex flex-col items-center gap-1 text-[10px] font-bold transition-all h-auto ${
                     type === tType
-                      ? "bg-blue-600 border-blue-500 text-white"
-                      : "bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700"
+                      ? "bg-blue-600 border-blue-500 text-white hover:bg-blue-500 hover:text-white"
+                      : "bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700 hover:text-slate-300"
                   }`}
                 >
                   {getIcon(tType)}
                   {tType === "PIGGY_BANK" ? "Salvadanaio" : tType}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

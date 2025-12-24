@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { BudgetCategory, Frequency } from "../../types";
 import { RecurrenceInput } from "./configuration/RecurrenceInput";
 import ModalFooter from "../ui/ModalFooter";
+import { Button } from "../ui";
 import {
   normalizeToMonthly,
   formatCurrency,
@@ -81,12 +82,12 @@ const CategoryModal: React.FC<CategoryModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <Button
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors text-2xl"
-          >
-            &times;
-          </button>
+            variant="ghost"
+            icon={<X size={24} />}
+            className="text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors w-auto h-auto p-0"
+          />
         </div>
 
         {/* Body */}

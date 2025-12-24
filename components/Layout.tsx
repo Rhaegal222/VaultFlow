@@ -43,9 +43,11 @@ import ConfigurationModal from "./modals/configuration";
 import ThemeToggle from "./ThemeToggle";
 import NotificationToast from "./NotificationToast";
 import NotificationCenter from "./NotificationCenter";
+import { Button } from "./ui";
 import AppFooter from "./ui/AppFooter";
 import { VaultFlowLogo, VaultFlowIcon } from "./icons/BrandIcons";
 import { useTranslation } from "react-i18next";
+import PasswordModal from "./modals/PasswordModal";
 
 const Layout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -57,6 +59,16 @@ const Layout = () => {
     "ALERTS"
   );
 
+  // Encryption state
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [passwordModalMode, setPasswordModalMode] = useState<
+    "ENCRYPT" | "DECRYPT"
+  >("ENCRYPT");
+  const [isEncrypting, setIsEncrypting] = useState(false);
+  const [pendingSaveAction, setPendingSaveAction] = useState<
+    "SAVE" | "SAVE_EXIT" | null
+  >(null);
+
   const {
     isFirstRun,
     isDirty,
@@ -67,6 +79,7 @@ const Layout = () => {
     financials,
     configuration,
     transactions,
+    addNotification,
   } = useFinance();
   const { t } = useTranslation();
 
@@ -76,6 +89,7 @@ const Layout = () => {
       configuration,
       transactions,
       isFinalized: false,
+      months: {},
     },
     isDirty
   );
@@ -117,41 +131,60 @@ const Layout = () => {
     setNotificationCenterOpen(true);
   };
 
+  // Open password modal for save
   const handleSaveAndExit = () => {
-    const data = exportSession();
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `VaultFlow_BACKUP_${new Date()
-      .toISOString()
-      .slice(0, 10)}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => {
-      endSession();
-    }, 1000);
+    setPendingSaveAction("SAVE_EXIT");
+    setPasswordModalMode("ENCRYPT");
+    setPasswordModalOpen(true);
   };
 
   const handleSaveOnly = () => {
-    const data = exportSession();
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `VaultFlow_BACKUP_${new Date()
-      .toISOString()
-      .slice(0, 10)}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    // Reset dirty flag after successful export
-    setDirty(false);
+    setPendingSaveAction("SAVE");
+    setPasswordModalMode("ENCRYPT");
+    setPasswordModalOpen(true);
+  };
+
+  // Perform encrypted save
+  const handlePasswordConfirm = async (password: string) => {
+    setIsEncrypting(true);
+    try {
+      const data = exportSession();
+      const { encryptData } = await import("../services/cryptoService");
+      const encryptedContent = await encryptData(data, password);
+
+      const blob = new Blob([encryptedContent], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `VaultFlow_${new Date()
+        .toISOString()
+        .slice(0, 10)}.vaultflow`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setPasswordModalOpen(false);
+      setDirty(false);
+      addNotification(
+        "MILESTONE",
+        t("crypto.modal_title_encrypt"),
+        `File crittografato scaricato.`
+      );
+
+      if (pendingSaveAction === "SAVE_EXIT") {
+        setTimeout(() => {
+          endSession();
+        }, 500);
+      }
+    } catch (error) {
+      console.error("Encryption failed:", error);
+      addNotification("ALERT", "Errore", "Crittografia fallita.");
+    } finally {
+      setIsEncrypting(false);
+      setPendingSaveAction(null);
+    }
   };
 
   return (
@@ -169,6 +202,14 @@ const Layout = () => {
         isOpen={configOpen}
         onClose={handleCloseConfig}
         initialStep={configStep}
+      />
+
+      <PasswordModal
+        isOpen={passwordModalOpen}
+        onClose={() => setPasswordModalOpen(false)}
+        onConfirm={handlePasswordConfirm}
+        mode={passwordModalMode}
+        isLoading={isEncrypting}
       />
 
       {logoutModalOpen && (

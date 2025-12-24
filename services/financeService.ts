@@ -3,11 +3,126 @@ import {
   AppConfiguration,
   AssetType,
   YearlyData,
+  MonthlyData,
+  StrategyStepProgress,
   Notification,
   StrategyTask,
   Frequency,
 } from "../types";
 import i18n from "../core/i18n";
+
+/**
+ * Creates an empty MonthlyData structure with initial balances
+ */
+export function createEmptyMonth(
+  monthIndex: number,
+  initialBalances: {
+    assets: Record<string, number>;
+    funds: Record<string, number>;
+  }
+): MonthlyData {
+  return {
+    monthIndex,
+    status: "OPEN",
+    endingBalances: {
+      assets: { ...initialBalances.assets },
+      funds: { ...initialBalances.funds },
+    },
+    strategyProgress: [],
+    transactions: [],
+  };
+}
+
+/**
+ * Calculates initial balances for a target month using carry-over logic.
+ * - Month M starts with ending balances from Month M-1
+ * - January starts with December of previous year (or zeros if no previous year)
+ */
+export function calculateInitialBalances(
+  targetMonth: number,
+  yearData: YearlyData,
+  previousYearData?: YearlyData
+): { assets: Record<string, number>; funds: Record<string, number> } {
+  // Default empty balances
+  const emptyBalances = {
+    assets: {} as Record<string, number>,
+    funds: {} as Record<string, number>,
+  };
+
+  if (targetMonth === 0) {
+    // January: get from December of previous year
+    if (previousYearData?.months?.[11]) {
+      return {
+        assets: { ...previousYearData.months[11].endingBalances.assets },
+        funds: { ...previousYearData.months[11].endingBalances.funds },
+      };
+    }
+    // No previous year - use configuration defaults or zeros
+    return emptyBalances;
+  }
+
+  // Other months: get from previous month
+  const prevMonth = yearData.months?.[targetMonth - 1];
+  if (prevMonth) {
+    return {
+      assets: { ...prevMonth.endingBalances.assets },
+      funds: { ...prevMonth.endingBalances.funds },
+    };
+  }
+
+  return emptyBalances;
+}
+
+/**
+ * Applies monthly interest to assets configured with interest rates.
+ * Returns a map of assetId -> interest amount applied.
+ */
+export function applyMonthlyInterest(
+  monthData: MonthlyData,
+  config: AppConfiguration
+): Record<string, number> {
+  const interestApplied: Record<string, number> = {};
+
+  config.assets.forEach((asset) => {
+    if (asset.interestConfig.enabled && asset.interestConfig.annualRate > 0) {
+      const balance = monthData.endingBalances.assets[asset.id] || 0;
+      const monthlyRate = asset.interestConfig.annualRate / 100 / 12;
+      const interest = balance * monthlyRate;
+
+      if (interest > 0) {
+        interestApplied[asset.id] = interest;
+        monthData.endingBalances.assets[asset.id] = balance + interest;
+      }
+    }
+  });
+
+  return interestApplied;
+}
+
+/**
+ * Initializes all 12 months for a year with carry-over logic
+ */
+export function initializeYearMonths(
+  config: AppConfiguration,
+  initialBalances: {
+    assets: Record<string, number>;
+    funds: Record<string, number>;
+  }
+): Record<number, MonthlyData> {
+  const months: Record<number, MonthlyData> = {};
+  let currentBalances = { ...initialBalances };
+
+  for (let m = 0; m < 12; m++) {
+    months[m] = createEmptyMonth(m, currentBalances);
+    // Each subsequent month starts with previous month's ending balances
+    currentBalances = {
+      assets: { ...months[m].endingBalances.assets },
+      funds: { ...months[m].endingBalances.funds },
+    };
+  }
+
+  return months;
+}
 
 export const isUrgentDeadline = (isoDateString: string): boolean => {
   const now = new Date();

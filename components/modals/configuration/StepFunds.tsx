@@ -17,6 +17,7 @@ import {
   normalizeToMonthly,
 } from "../../../services/financeService";
 import { useTranslation } from "react-i18next";
+import { Button } from "../../ui";
 
 interface StepFundsProps {
   funds: SinkingFund[];
@@ -193,12 +194,14 @@ export const StepFunds: React.FC<StepFundsProps> = ({
           className="w-64"
         />
 
-        <button
+        <Button
           onClick={addFund}
-          className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors font-medium shadow-sm"
+          size="sm"
+          className="bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-900/10"
+          icon={<Plus size={14} />}
         >
-          <Plus size={14} /> {t("config.funds.add_fund")}
-        </button>
+          {t("config.funds.add_fund")}
+        </Button>
       </div>
 
       <InfoBox>{t("config.funds.info")}</InfoBox>
@@ -250,16 +253,16 @@ export const StepFunds: React.FC<StepFundsProps> = ({
                     {formatCurrency(totalAlloc, i18n.language)}
                   </p>
                 </div>
-                <button
+                <Button
                   onClick={(e) => {
                     e.stopPropagation();
                     removeFund(fund.id);
                   }}
-                  className="text-slate-300 hover:text-rose-500 transition-colors p-2"
+                  variant="ghost"
+                  icon={<Trash2 size={16} />}
+                  className="text-slate-300 hover:text-rose-500 transition-colors p-2 h-auto w-auto"
                   title={t("common.delete")}
-                >
-                  <Trash2 size={16} />
-                </button>
+                />
               </div>
 
               {/* Expanded Sub-items */}
@@ -306,23 +309,26 @@ export const StepFunds: React.FC<StepFundsProps> = ({
                             />
                           </div>
                         </div>
-                        <button
+                        <Button
                           onClick={() => removeFundItem(fund.id, item.id)}
-                          className="text-slate-300 hover:text-rose-500 transition-colors mt-6 p-2"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                          variant="ghost"
+                          icon={<Trash2 size={14} />}
+                          className="text-slate-300 hover:text-rose-500 transition-colors mt-6 p-2 h-auto w-auto"
+                        />
                       </div>
                     ))}
                   </div>
 
                   <div className="flex justify-between items-center bg-slate-100 dark:bg-slate-800/20 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
-                    <button
+                    <Button
                       onClick={() => addFundItem(fund.id)}
-                      className="text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 flex items-center gap-1.5 font-bold uppercase tracking-wider transition-colors"
+                      variant="ghost"
+                      size="sm"
+                      icon={<Plus size={14} />}
+                      className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 font-bold uppercase tracking-wider transition-colors h-auto p-1"
                     >
-                      <Plus size={14} /> {t("config.funds.add_item")}
-                    </button>
+                      {t("config.funds.add_item")}
+                    </Button>
 
                     {/* Current Balance Input */}
                     <div className="flex items-center gap-3">

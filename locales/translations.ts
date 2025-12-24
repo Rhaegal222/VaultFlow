@@ -7,7 +7,7 @@ export const resources = {
           "La cassaforte digitale che progetta il tuo futuro.\nPiattaforma stateless. Nessun database. I tuoi dati, il tuo file.",
         upload_title: "Carica Vault",
         upload_desc:
-          "Riprendi da dove hai lasciato caricando il tuo file .json personale.",
+          "Riprendi da dove hai lasciato caricando il tuo file .json personale o trascinalo qui.",
         upload_btn: "Seleziona File",
         new_title: "Inizia da Zero",
         new_desc:
@@ -89,6 +89,30 @@ export const resources = {
         allocate_monthly: "Accantona Mensile",
         up_to_date: "Tutto aggiornato",
         future_date_warning: "Non puoi accantonare in anticipo",
+        monthly: "mese",
+        no_funds: "Nessun fondo configurato.",
+      },
+      fundModal: {
+        new_title: "Nuovo Obiettivo",
+        edit_title: "Modifica Obiettivo",
+        description: "Configura il tuo obiettivo e le voci di risparmio",
+        name_label: "Nome Obiettivo",
+        items_label: "Voci di Allocazione",
+        add_item: "Aggiungi Voce",
+        item_desc: "Descrizione Voce",
+        template_label: "Parti da un modello",
+        linked_asset_label: "Collega a Conto Reale (Opzionale)",
+        linked_asset_desc:
+          "Se colleghi un asset, i versamenti verso questo obiettivo sposteranno denaro dal conto principale a questo asset.",
+        no_link: "Nessun collegamento (Solo Virtuale)",
+        no_items: "Nessuna voce configurata",
+        no_items_hint: "Aggiungi voci per calcolare il tuo obiettivo",
+        total_target: "Totale Obiettivo",
+        monthly_alloc: "Accantonamento Mensile",
+        save: "Crea Obiettivo",
+        save_edit: "Salva Modifiche",
+        cancel: "Annulla",
+        confirm_delete: "Sei sicuro di voler eliminare questo obiettivo?",
       },
       garage: {
         title: "Garage",
@@ -190,6 +214,7 @@ export const resources = {
         incomplete_config: "Configurazione incompleta",
         configure_to_generate:
           "Configura entrate e fondi per generare la strategia.",
+        checklist_title: "Protocollo",
         checklist_desc:
           "Checklist operativa mensile per garantire l'allocazione perfetta del capitale.",
         progress_status: "Stato Avanzamento",
@@ -224,7 +249,11 @@ export const resources = {
           verify: "Verifica",
           create_new: "Crea Strategia",
           reset_month: "Reset Mese",
+          blocked: "Completa step precedenti",
         },
+        month_finalized_title: "Mese Finalizzato",
+        month_finalized_desc:
+          "Questo mese è in sola lettura. Non puoi modificare gli step.",
       },
       defaults: {
         new_asset: "Nuovo Asset",
@@ -365,16 +394,6 @@ export const resources = {
           "Visualizza le ultime transazioni registrate su questo asset.",
         no_transactions: "Nessuna transazione registrata per questo asset.",
       },
-      fundModal: {
-        configure_template: "Configura template fondo",
-        info_text:
-          "Inserisci gli importi per ogni voce. Seleziona la frequenza di pagamento per un calcolo corretto dell'accantonamento mensile.",
-        amount: "Importo",
-        frequency: "Frequenza",
-        annual_total: "Costo Annuale",
-        monthly_allocation: "Accantonamento Mensile",
-        add_fund: "Aggiungi Fondo",
-      },
       vehicleModal: {
         add_title: "Aggiungi Veicolo",
         edit_title: "Modifica Veicolo",
@@ -407,6 +426,27 @@ export const resources = {
         add: "Crea Fondo",
         confirm_delete: "Sei sicuro di voler eliminare questo fondo?",
       },
+      crypto: {
+        modal_title_encrypt: "Proteggi con Password",
+        modal_title_decrypt: "Inserisci Password",
+        password_label: "Password",
+        confirm_label: "Conferma Password",
+        placeholder_encrypt: "Scegli una password sicura",
+        placeholder_decrypt: "Inserisci la password del vault",
+        placeholder_confirm: "Ripeti la password",
+        btn_encrypt: "Salva Crittografato",
+        btn_decrypt: "Sblocca Vault",
+        error_mismatch: "Le password non corrispondono.",
+        error_wrong_password: "Password errata. Riprova.",
+        error_too_short: "La password deve essere almeno 4 caratteri.",
+        error_decryption_failed: "Impossibile decifrare il file.",
+        strength_weak: "Debole",
+        strength_medium: "Media",
+        strength_strong: "Forte",
+        legacy_warning_title: "File Legacy Rilevato",
+        legacy_warning_msg:
+          "Questo file non è crittografato. Al prossimo salvataggio verrà protetto con password.",
+      },
     },
   },
   en: {
@@ -417,7 +457,7 @@ export const resources = {
           "The digital vault designing your future.\nStateless platform. No database. Your data, your file.",
         upload_title: "Load Vault",
         upload_desc:
-          "Pick up where you left off by loading your personal .json file.",
+          "Pick up where you left off by loading your personal .json file or drag it here.",
         upload_btn: "Select File",
         new_title: "Start Fresh",
         new_desc:
@@ -569,6 +609,7 @@ export const resources = {
         incomplete_config: "Incomplete Configuration",
         configure_to_generate:
           "Configure income and funds to generate the strategy.",
+        checklist_title: "Protocol",
         checklist_desc:
           "Monthly operational checklist for perfect capital allocation.",
         progress_status: "Progress Status",
@@ -603,7 +644,11 @@ export const resources = {
           verify: "Verify",
           create_new: "Create Strategy",
           reset_month: "Reset Month",
+          blocked: "Complete previous steps",
         },
+        month_finalized_title: "Month Finalized",
+        month_finalized_desc:
+          "This month is read-only. You cannot modify steps.",
       },
       defaults: {
         new_asset: "New Asset",
@@ -815,6 +860,27 @@ export const resources = {
         save: "Save Changes",
         add: "Create Fund",
         confirm_delete: "Are you sure you want to delete this fund?",
+      },
+      crypto: {
+        modal_title_encrypt: "Protect with Password",
+        modal_title_decrypt: "Enter Password",
+        password_label: "Password",
+        confirm_label: "Confirm Password",
+        placeholder_encrypt: "Choose a secure password",
+        placeholder_decrypt: "Enter the vault password",
+        placeholder_confirm: "Repeat the password",
+        btn_encrypt: "Save Encrypted",
+        btn_decrypt: "Unlock Vault",
+        error_mismatch: "Passwords do not match.",
+        error_wrong_password: "Wrong password. Try again.",
+        error_too_short: "Password must be at least 4 characters.",
+        error_decryption_failed: "Failed to decrypt file.",
+        strength_weak: "Weak",
+        strength_medium: "Medium",
+        strength_strong: "Strong",
+        legacy_warning_title: "Legacy File Detected",
+        legacy_warning_msg:
+          "This file is not encrypted. The next save will be password-protected.",
       },
     },
   },

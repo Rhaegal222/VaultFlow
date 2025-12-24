@@ -5,7 +5,7 @@ export const APP_METADATA = {
   VERSION: "0.2.0-alpha",
   CODENAME: "Aurora Alpha",
   YEAR: new Date().getFullYear(),
-  COPYRIGHT: "Protocollo 2026",
+  COPYRIGHT: "VaultFlow 2026",
 };
 
 export const DEFAULT_ASSETS = [];

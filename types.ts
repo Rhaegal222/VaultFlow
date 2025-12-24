@@ -214,11 +214,42 @@ export interface Transaction {
   toAssetId?: string;
 }
 
-export interface YearlyData {
-  financials: FinancialState;
-  configuration: AppConfiguration;
+export type MonthStatus = "OPEN" | "FINALIZED";
+
+export interface StrategyStepProgress {
+  stepId: string;
+  isCompleted: boolean;
+  completedAt?: number; // timestamp
+}
+
+export interface MonthlyData {
+  monthIndex: number; // 0-11
+  status: MonthStatus;
+
+  // Saldi a FINE mese (dopo tutte le operazioni)
+  endingBalances: {
+    assets: Record<string, number>;
+    funds: Record<string, number>;
+  };
+
+  // Progresso strategia per questo mese
+  strategyProgress: StrategyStepProgress[];
+
+  // Transazioni eseguite in questo mese
   transactions: Transaction[];
+
+  // Interessi applicati questo mese (per audit)
+  interestApplied?: Record<string, number>;
+}
+
+export interface YearlyData {
+  configuration: AppConfiguration;
+  months: Record<number, MonthlyData>; // 0-11
   isFinalized: boolean;
+
+  // LEGACY (deprecated, kept for migration)
+  financials?: FinancialState;
+  transactions?: Transaction[];
 }
 
 export interface ProtocolData {

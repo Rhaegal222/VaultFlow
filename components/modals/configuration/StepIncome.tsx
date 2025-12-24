@@ -5,6 +5,7 @@ import { InfoBox } from "./UIComponents";
 import { formatCurrency } from "../../../services/financeService";
 import { useTranslation } from "react-i18next";
 import { RecurrenceInput } from "./RecurrenceInput";
+import { Button } from "../../ui";
 
 interface StepIncomeProps {
   income: IncomeSource[];
@@ -41,12 +42,14 @@ export const StepIncome: React.FC<StepIncomeProps> = ({
   return (
     <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
       <div className="flex justify-between items-center">
-        <button
+        <Button
           onClick={addIncome}
-          className="ml-auto text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg flex items-center gap-1"
+          size="sm"
+          className="ml-auto bg-emerald-600 hover:bg-emerald-500 text-white"
+          icon={<Plus size={14} />}
         >
-          <Plus size={14} /> {t("config.income.add")}
-        </button>
+          {t("config.income.add")}
+        </Button>
       </div>
 
       <InfoBox>{t("config.income.info")}</InfoBox>
@@ -132,12 +135,12 @@ export const StepIncome: React.FC<StepIncomeProps> = ({
             />
 
             {/* Delete button: mt-0.5 to align with input height */}
-            <button
+            <Button
               onClick={() => removeIncome(inc.id)}
-              className="p-2 text-slate-300 hover:text-rose-500 transition-colors mt-0.5"
-            >
-              <Trash2 size={18} />
-            </button>
+              variant="ghost"
+              icon={<Trash2 size={18} />}
+              className="mt-0.5 text-slate-300 hover:text-rose-500 transition-colors h-auto w-auto p-2"
+            />
           </div>
         ))}
       </div>

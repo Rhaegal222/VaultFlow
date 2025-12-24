@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../ui";
+import ModalFooter from "../ui/ModalFooter";
 import { X, Plus, Trash2, ArrowRight, Save } from "lucide-react";
 import { Strategy, StrategyStep, StepType, AmountSource } from "../../types";
 import { useFinance } from "../../context/FinanceContext";
@@ -85,9 +87,12 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
               ? t("strategy.editor.title_edit")
               : t("strategy.editor.title_new")}
           </h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-white">
-            <X />
-          </button>
+          <Button
+            onClick={onClose}
+            variant="ghost"
+            icon={<X size={24} />}
+            className="text-slate-400 hover:text-white w-auto h-auto p-2 rounded-full hover:bg-slate-800"
+          />
         </div>
 
         {/* Body */}
@@ -110,12 +115,15 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
               <label className="text-xs uppercase font-bold text-slate-500">
                 {t("strategy.editor.steps_label")}
               </label>
-              <button
+              <Button
                 onClick={handleAddStep}
-                className="flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300"
+                variant="ghost"
+                size="sm"
+                icon={<Plus size={16} />}
+                className="text-blue-400 hover:text-blue-300"
               >
-                <Plus size={16} /> {t("strategy.editor.add_step")}
-              </button>
+                {t("strategy.editor.add_step")}
+              </Button>
             </div>
 
             {steps.map((step, index) => (
@@ -169,13 +177,13 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
                       Passaggio {index + 1}
                     </span>
                   </div>
-                  <button
+                  <Button
                     onClick={() => handleDeleteStep(step.id)}
-                    className="text-slate-500 hover:text-rose-500 transition-colors p-1 hover:bg-slate-700 rounded"
-                    title={t("common.delete")}
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                    variant="ghost"
+                    size="sm"
+                    icon={<Trash2 size={16} />}
+                    className="text-slate-500 hover:text-rose-500 hover:bg-slate-700 p-1 h-auto w-auto"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -281,20 +289,14 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-5 border-t border-slate-800 bg-slate-950 flex justify-end gap-3">
-          <button
-            onClick={onClose}
-            className="px-5 py-2 text-slate-400 hover:text-white transition-colors"
-          >
-            {t("strategy.editor.cancel")}
-          </button>
-          <button
-            onClick={handleSave}
-            className="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg font-bold flex items-center gap-2"
-          >
-            <Save size={18} /> {t("strategy.editor.save")}
-          </button>
-        </div>
+        <ModalFooter
+          onCancel={onClose}
+          onSave={handleSave}
+          isEditing={true}
+          saveLabel={t("strategy.editor.save")}
+          cancelLabel={t("strategy.editor.cancel")}
+          themeColor="emerald"
+        />
       </div>
     </div>
   );

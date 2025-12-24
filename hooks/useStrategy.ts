@@ -1,13 +1,36 @@
-import { useMemo } from "react";
+import { useMemo, useCallback } from "react";
 import { useFinance } from "../context/FinanceContext";
-import { Strategy, StrategyStep, AmountSource } from "../types";
-import { normalizeToMonthly } from "../services/financeService";
+import {
+  Strategy,
+  StrategyStep,
+  AmountSource,
+  StrategyStepProgress,
+} from "../types";
+import {
+  normalizeToMonthly,
+  calculateTotalVehicles,
+} from "../services/financeService";
+
+// Utility: Round to 2 decimals for currency display
+const roundCurrency = (amount: number): number =>
+  Math.round(amount * 100) / 100;
 
 export const useStrategy = () => {
-  const { configuration, updateConfiguration, recordAssetTransaction } =
-    useFinance();
+  const {
+    configuration,
+    viewMonth,
+    activeYear,
+    toggleTask,
+    recordAssetTransaction,
+    addNotification,
+  } = useFinance();
+
+  // Access current year data to read monthly progress
   const { strategies, activeStrategyId, incomeSources, sinkingFunds, profile } =
     configuration;
+
+  // Get current month's strategy progress from context
+  // This is now handled by FinanceContext's derived financials
 
   const activeStrategy = useMemo(() => {
     return (
@@ -17,154 +40,227 @@ export const useStrategy = () => {
     );
   }, [strategies, activeStrategyId]);
 
-  const calculateAmount = (source: AmountSource): number => {
-    switch (source) {
-      case "TOTAL_INCOME":
-        return incomeSources.reduce((acc, source) => {
-          return (
-            acc + normalizeToMonthly(source.expectedAmount, source.frequency)
-          );
-        }, 0);
+  const getStepProgress = useCallback(
+    (stepId: string): StrategyStepProgress | undefined => {
+      // This reads from the financials which is derived from currentMonthData
+      // We need to access the raw months data - for now use toggleTask approach
+      return undefined; // Will be checked via isStepCompleted
+    },
+    []
+  );
 
-      case "SINKING_FUNDS":
-        return sinkingFunds.reduce((acc, fund) => {
-          const fundTotal = fund.items.reduce(
-            (sum, item) => sum + item.monthlyAllocation,
+  // Calculate amount for a given source (with currency rounding)
+  const calculateAmount = useCallback(
+    (source: AmountSource): number => {
+      let amount = 0;
+
+      switch (source) {
+        case "TOTAL_INCOME":
+          amount = incomeSources.reduce((acc, src) => {
+            return acc + normalizeToMonthly(src.expectedAmount, src.frequency);
+          }, 0);
+          break;
+
+        case "SINKING_FUNDS":
+          amount = sinkingFunds.reduce((acc, fund) => {
+            const fundTotal = fund.items.reduce(
+              (sum, item) => sum + item.monthlyAllocation,
+              0
+            );
+            return acc + fundTotal;
+          }, 0);
+          break;
+
+        case "LIFESTYLE":
+          const subsTotal = profile.lifestyle.subscriptions.reduce(
+            (acc, sub) => acc + normalizeToMonthly(sub.cost, sub.frequency),
             0
           );
-          return acc + fundTotal;
-        }, 0);
+          const variableTotal = profile.lifestyle.budgetCategories.reduce(
+            (acc, cat) => acc + normalizeToMonthly(cat.amount, cat.frequency),
+            0
+          );
+          // V3.1: Include vehicle costs from Garage module
+          const vehicleCosts = calculateTotalVehicles(configuration);
+          amount = subsTotal + variableTotal + vehicleCosts;
+          break;
 
-      case "LIFESTYLE":
-        const subsTotal = profile.lifestyle.subscriptions.reduce((acc, sub) => {
-          return acc + normalizeToMonthly(sub.cost, sub.frequency);
-        }, 0);
+        case "SURPLUS":
+          const income = calculateAmount("TOTAL_INCOME");
+          const funds = calculateAmount("SINKING_FUNDS");
+          const lifestyle = calculateAmount("LIFESTYLE");
+          amount = Math.max(0, income - funds - lifestyle);
+          break;
 
-        const variableTotal = profile.lifestyle.budgetCategories.reduce(
-          (acc, cat) => {
-            return acc + normalizeToMonthly(cat.amount, cat.frequency);
-          },
-          0
+        case "CUSTOM":
+          amount = 0; // Should use step.customAmount
+          break;
+
+        default:
+          amount = 0;
+      }
+
+      return roundCurrency(amount);
+    },
+    [incomeSources, sinkingFunds, profile, configuration]
+  );
+
+  // Get step amount with currency rounding
+  const getStepAmount = useCallback(
+    (step: StrategyStep): number => {
+      if (step.flow.amountSource === "CUSTOM") {
+        return roundCurrency(step.flow.customAmount || 0);
+      }
+      return calculateAmount(step.flow.amountSource);
+    },
+    [calculateAmount]
+  );
+
+  const isStepCompleted = useCallback(
+    (stepId: string): boolean => {
+      // Use the toggleTask key format: "monthIndex_stepId"
+      const taskKey = `${viewMonth}_${stepId}`;
+      // This is checked via the FinanceContext's derived financials.monthlyTasks
+      // For now, we'll pass this check to the component level
+      return false; // Will be overridden by component checking financials
+    },
+    [viewMonth]
+  );
+
+  const canExecuteStep = useCallback(
+    (
+      stepOrder: number,
+      checkProgress: (stepId: string) => boolean
+    ): boolean => {
+      if (!activeStrategy) return false;
+
+      // All previous steps must be completed
+      const previousSteps = activeStrategy.steps.filter(
+        (s) => s.order < stepOrder
+      );
+      return previousSteps.every((s) => checkProgress(s.id));
+    },
+    [activeStrategy]
+  );
+
+  // Execute a strategy step
+  const executeStep = useCallback(
+    (
+      strategyId: string,
+      stepId: string,
+      checkProgress?: (stepId: string) => boolean
+    ) => {
+      const strategy = strategies.find((s) => s.id === strategyId);
+      if (!strategy) return;
+
+      const step = strategy.steps.find((s) => s.id === stepId);
+      if (!step) return;
+
+      if (checkProgress && !canExecuteStep(step.order, checkProgress)) {
+        addNotification(
+          "ALERT",
+          "Step Bloccato",
+          "Completa gli step precedenti prima di procedere."
         );
+        return;
+      }
 
-        return subsTotal + variableTotal;
+      const amount = getStepAmount(step);
 
-      case "SURPLUS":
-        const income = calculateAmount("TOTAL_INCOME");
-        const funds = calculateAmount("SINKING_FUNDS");
-        const lifestyle = calculateAmount("LIFESTYLE");
-        const surplus = income - (funds + lifestyle);
-        return Math.max(0, surplus); // Surplus cannot be negative
+      // Execute Transaction if it's a TRANSFER
+      if (step.type === "TRANSFER") {
+        // 1. Special Handling for SINKING_FUNDS (Multi-destination)
+        if (step.flow.amountSource === "SINKING_FUNDS") {
+          const sourceAccountId =
+            step.flow.fromAccountId ||
+            configuration.assets.find((a) => a.type === "LIQUIDITY")?.id ||
+            configuration.assets[0]?.id;
 
-      case "CUSTOM":
-        return 0; // Should use step.customAmount
-
-      default:
-        return 0;
-    }
-  };
-
-  const getStepAmount = (step: StrategyStep): number => {
-    if (step.flow.amountSource === "CUSTOM") {
-      return step.flow.customAmount || 0;
-    }
-    return calculateAmount(step.flow.amountSource);
-  };
-
-  const executeStep = (strategyId: string, stepId: string) => {
-    const strategy = strategies.find((s) => s.id === strategyId);
-    if (!strategy) return;
-
-    const step = strategy.steps.find((s) => s.id === stepId);
-    if (!step || step.isCompleted) return;
-
-    const amount = getStepAmount(step);
-
-    // Execute Transaction if it's a TRANSFER or EXPENSE/INCOME
-    // Execute Transaction if it's a TRANSFER or EXPENSE/INCOME
-    if (step.type === "TRANSFER") {
-      // 1. Special Handling for SINKING_FUNDS (Multi-destination)
-      if (step.flow.amountSource === "SINKING_FUNDS") {
-        // Determine Source Account (Fallback to first LIQUIDITY asset if not set)
-        const sourceAccountId =
-          step.flow.fromAccountId ||
-          configuration.assets.find((a) => a.type === "LIQUIDITY")?.id ||
-          configuration.assets[0]?.id;
-
-        if (sourceAccountId) {
-          sinkingFunds.forEach((fund) => {
-            // If fund has a linked logical asset, transfer allocation
-            if (fund.linkedAssetId) {
-              const monthlyAllocation = fund.items.reduce(
-                (sum, item) => sum + item.monthlyAllocation,
-                0
-              );
-              if (monthlyAllocation > 0) {
-                recordAssetTransaction(
-                  sourceAccountId,
-                  monthlyAllocation,
-                  "TRANSFER",
-                  `Versamento Obiettivo: ${fund.name}`,
-                  fund.linkedAssetId
+          if (sourceAccountId) {
+            let transferCount = 0;
+            sinkingFunds.forEach((fund) => {
+              if (fund.linkedAssetId) {
+                const monthlyAllocation = roundCurrency(
+                  fund.items.reduce(
+                    (sum, item) => sum + item.monthlyAllocation,
+                    0
+                  )
                 );
+                if (monthlyAllocation > 0) {
+                  recordAssetTransaction(
+                    sourceAccountId,
+                    monthlyAllocation,
+                    "TRANSFER",
+                    `Versamento: ${fund.name}`,
+                    fund.linkedAssetId
+                  );
+                  transferCount++;
+                }
               }
+            });
+
+            if (transferCount > 0) {
+              addNotification(
+                "MILESTONE",
+                "Fondi Allocati",
+                `${transferCount} trasferimenti eseguiti verso i fondi obiettivo.`
+              );
             }
-          });
+          }
+        }
+        // 2. Standard Handling (Single Destination)
+        else if (step.flow.fromAccountId && step.flow.toAccountId) {
+          recordAssetTransaction(
+            step.flow.fromAccountId,
+            amount,
+            "TRANSFER",
+            step.label,
+            step.flow.toAccountId
+          );
+          addNotification(
+            "MILESTONE",
+            "Trasferimento Eseguito",
+            `${step.label}: €${amount.toFixed(2)}`
+          );
         }
       }
-      // 2. Standard Handling (Single Destination)
-      else if (step.flow.fromAccountId && step.flow.toAccountId) {
-        recordAssetTransaction(
-          step.flow.fromAccountId,
-          amount,
-          "TRANSFER",
-          step.label,
-          step.flow.toAccountId
-        );
-      }
-    }
-    // TODO: Handle INCOME/EXPENSE types if needed (e.g. external income check)
-    // For now we assume TRANSFER is the main action
 
-    // Update Step Status
-    const updatedStrategies = strategies.map((s) => {
-      if (s.id === strategyId) {
-        return {
-          ...s,
-          steps: s.steps.map((st) =>
-            st.id === stepId ? { ...st, isCompleted: true } : st
-          ),
-        };
-      }
-      return s;
-    });
+      const taskKey = `${viewMonth}_${stepId}`;
+      toggleTask(taskKey);
+    },
+    [
+      strategies,
+      configuration,
+      sinkingFunds,
+      viewMonth,
+      getStepAmount,
+      canExecuteStep,
+      recordAssetTransaction,
+      toggleTask,
+      addNotification,
+    ]
+  );
 
-    updateConfiguration({ strategies: updatedStrategies });
-  };
-
-  const undoStep = (strategyId: string, stepId: string) => {
-    // For now, just uncheck. Reverting transaction is complex (need tx ID).
-    // We will just update status.
-    const updatedStrategies = strategies.map((s) => {
-      if (s.id === strategyId) {
-        return {
-          ...s,
-          steps: s.steps.map((st) =>
-            st.id === stepId ? { ...st, isCompleted: false } : st
-          ),
-        };
-      }
-      return s;
-    });
-    updateConfiguration({ strategies: updatedStrategies });
-  };
+  // Undo a step (just uncheck, no transaction reversal)
+  const undoStep = useCallback(
+    (strategyId: string, stepId: string) => {
+      const taskKey = `${viewMonth}_${stepId}`;
+      toggleTask(taskKey);
+    },
+    [viewMonth, toggleTask]
+  );
 
   return {
     activeStrategy,
     strategies,
+    viewMonth,
+    activeYear,
     calculateAmount,
     getStepAmount,
+    isStepCompleted,
+    canExecuteStep,
     executeStep,
     undoStep,
+    roundCurrency,
   };
 };

@@ -3,6 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { AssetAccount, AssetType } from "../../../types";
 import { InfoBox, Select, InputCurrency } from "./UIComponents";
 import { useTranslation } from "react-i18next";
+import { Button } from "../../ui";
 
 interface StepAssetsProps {
   assets: AssetAccount[];
@@ -48,12 +49,14 @@ export const StepAssets: React.FC<StepAssetsProps> = ({
   return (
     <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
       <div className="flex justify-between items-center">
-        <button
+        <Button
           onClick={addAsset}
-          className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 ml-auto"
+          size="sm"
+          className="ml-auto bg-emerald-600 hover:bg-emerald-500 text-white"
+          icon={<Plus size={14} />}
         >
-          <Plus size={14} /> {t("config.assets.add")}
-        </button>
+          {t("config.assets.add")}
+        </Button>
       </div>
 
       <InfoBox>{t("config.assets.info")}</InfoBox>
@@ -110,12 +113,12 @@ export const StepAssets: React.FC<StepAssetsProps> = ({
             </div>
 
             <div className="flex items-center pt-6">
-              <button
+              <Button
                 onClick={() => removeAsset(asset.id)}
-                className="text-slate-400 hover:text-rose-500 transition-colors"
-              >
-                <Trash2 size={18} />
-              </button>
+                variant="ghost"
+                icon={<Trash2 size={18} />}
+                className="text-slate-400 hover:text-rose-500 transition-colors h-auto w-auto p-1"
+              />
             </div>
           </div>
         ))}

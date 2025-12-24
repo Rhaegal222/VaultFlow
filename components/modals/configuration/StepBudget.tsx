@@ -10,6 +10,7 @@ import { RecurrenceInput } from "./RecurrenceInput";
 import { InputCurrency } from "./UIComponents";
 import { formatCurrency } from "../../../services/financeService";
 import { useTranslation } from "react-i18next";
+import { Button } from "../../ui";
 
 interface StepBudgetProps {
   profile: UserProfile;
@@ -170,12 +171,15 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
             <ShoppingBag size={20} className="text-blue-500" />{" "}
             {t("config.budget.categories_title")}
           </h3>
-          <button
+          <Button
             onClick={addCategory}
-            className="text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors font-medium"
+            variant="ghost"
+            size="sm"
+            icon={<Plus size={14} />}
+            className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 font-medium h-auto"
           >
-            <Plus size={14} /> {t("config.budget.add_category")}
-          </button>
+            {t("config.budget.add_category")}
+          </Button>
         </div>
 
         <div className="space-y-4">
@@ -196,12 +200,12 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
                 }
               />
 
-              <button
+              <Button
                 onClick={() => removeCategory(cat.id)}
-                className="p-2 text-slate-300 hover:text-rose-500 transition-colors mt-0.5"
-              >
-                <Trash2 size={16} />
-              </button>
+                variant="ghost"
+                icon={<Trash2 size={16} />}
+                className="p-2 text-slate-300 hover:text-rose-500 transition-colors mt-0.5 h-auto w-auto"
+              />
             </div>
           ))}
           {(!profile.lifestyle.budgetCategories ||
@@ -220,12 +224,15 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
             <ListPlus size={20} className="text-purple-500" />{" "}
             {t("config.budget.subs_title")}
           </h3>
-          <button
+          <Button
             onClick={addSubscription}
-            className="text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors font-medium"
+            variant="ghost"
+            size="sm"
+            icon={<Plus size={14} />}
+            className="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 font-medium h-auto"
           >
-            <Plus size={14} /> {t("config.budget.add_sub")}
-          </button>
+            {t("config.budget.add_sub")}
+          </Button>
         </div>
 
         <div className="space-y-4">
@@ -246,12 +253,12 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
                 }
               />
 
-              <button
+              <Button
                 onClick={() => removeSubscription(sub.id)}
-                className="p-2 text-slate-300 hover:text-rose-500 transition-colors mt-0.5"
-              >
-                <Trash2 size={16} />
-              </button>
+                variant="ghost"
+                icon={<Trash2 size={16} />}
+                className="p-2 text-slate-300 hover:text-rose-500 transition-colors mt-0.5 h-auto w-auto"
+              />
             </div>
           ))}
           {(!profile.lifestyle.subscriptions ||

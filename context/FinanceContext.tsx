@@ -11,6 +11,8 @@ import {
   Transaction,
   AppConfiguration,
   YearlyData,
+  MonthlyData,
+  StrategyStepProgress,
   UserProfile,
   Notification,
   StatementStatus,
@@ -21,7 +23,13 @@ import {
   FundSubItem,
 } from "../types";
 import { DEFAULT_CONFIG, DEFAULT_STRATEGIES } from "../constants";
-import { checkStatementReadiness } from "../services/financeService";
+import {
+  checkStatementReadiness,
+  createEmptyMonth,
+  calculateInitialBalances,
+  applyMonthlyInterest,
+  initializeYearMonths,
+} from "../services/financeService";
 import { useTranslation } from "react-i18next";
 
 interface FinanceContextType {
@@ -114,26 +122,31 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isFirstRun, setIsFirstRun] = useState(true);
 
-  // Helper to create default data (v2.0 structure)
   const createDefaultYearData = (
     year: number,
-    defaults: Partial<YearlyData> = {}
+    defaults: Partial<YearlyData> = {},
+    initialBalances?: {
+      assets: Record<string, number>;
+      funds: Record<string, number>;
+    }
   ): YearlyData => {
+    const config: AppConfiguration = {
+      ...DEFAULT_CONFIG,
+      currentYear: year,
+      language: i18n.language as "it" | "en",
+      ...defaults.configuration,
+    };
+
+    const balances = initialBalances || { assets: {}, funds: {} };
+    const months = defaults.months || initializeYearMonths(config, balances);
+
     return {
-      financials: {
-        assetBalances: {},
-        fundBalances: {},
-        monthlyTasks: {},
-        ...defaults.financials,
-      },
-      configuration: {
-        ...DEFAULT_CONFIG,
-        currentYear: year,
-        language: i18n.language as "it" | "en",
-        ...defaults.configuration,
-      },
-      transactions: defaults.transactions || [],
+      configuration: config,
+      months,
       isFinalized: false,
+      // Legacy fields for backward compatibility
+      financials: defaults.financials,
+      transactions: defaults.transactions,
     };
   };
 
@@ -165,8 +178,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       const year = Number(key);
       const oldYear = legacyData.yearsData[year];
       let newYear: YearlyData = { ...oldYear };
-      if (!newYear.financials.monthlyTasks)
-        newYear.financials.monthlyTasks = {};
+
       // Migration V2.9: Ensure language exists
       if (!newYear.configuration.language)
         newYear.configuration.language = "it";
@@ -183,11 +195,50 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
           },
         },
       };
-      // Migration V3.2.0: Strategy Engine
+
       if (!newYear.configuration.strategies) {
         newYear.configuration.strategies = DEFAULT_STRATEGIES;
         newYear.configuration.activeStrategyId = "inverse_atm";
       }
+
+      if (!newYear.months && newYear.financials) {
+        const legacyBalances = {
+          assets: newYear.financials.assetBalances || {},
+          funds: newYear.financials.fundBalances || {},
+        };
+
+        // Initialize all months with carry-over
+        newYear.months = {};
+        for (let m = 0; m < 12; m++) {
+          newYear.months[m] = createEmptyMonth(m, legacyBalances);
+
+          // Put legacy transactions in the current system month
+          if (m === currentSystemMonth && newYear.transactions) {
+            newYear.months[m].transactions = [...newYear.transactions];
+          }
+
+          // Convert legacy monthlyTasks to strategyProgress for each month
+          if (newYear.financials.monthlyTasks) {
+            const monthPrefix = `${m}_`;
+            const monthProgress: StrategyStepProgress[] = [];
+            Object.entries(newYear.financials.monthlyTasks).forEach(
+              ([key, isCompleted]) => {
+                if (key.startsWith(monthPrefix)) {
+                  const stepId = key.replace(monthPrefix, "");
+                  monthProgress.push({
+                    stepId,
+                    isCompleted: Boolean(isCompleted),
+                  });
+                }
+              }
+            );
+            if (monthProgress.length > 0) {
+              newYear.months[m].strategyProgress = monthProgress;
+            }
+          }
+        }
+      }
+
       newYearsData[year] = newYear;
     });
     return newYearsData;
@@ -229,7 +280,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
   const exportSession = useCallback((): ProtocolData => {
     return {
       meta: {
-        version: "2.9.0",
+        version: "0.2.0-alpha",
         timestamp: Date.now(),
       },
       activeYear,
@@ -239,12 +290,27 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     };
   }, [activeYear, yearsData, auctions, notifications]);
 
-  // Derived Accessors
+  // Derived Accessors (V3.3.0: Month-aware)
   const currentData =
     yearsData[activeYear] || createDefaultYearData(activeYear);
-  const financials = currentData.financials;
+  const currentMonthData =
+    currentData.months?.[viewMonth] ||
+    createEmptyMonth(viewMonth, { assets: {}, funds: {} });
   const configuration = currentData.configuration;
-  const transactions = currentData.transactions;
+
+  const financials: FinancialState = {
+    assetBalances: currentMonthData.endingBalances?.assets || {},
+    fundBalances: currentMonthData.endingBalances?.funds || {},
+    monthlyTasks:
+      currentMonthData.strategyProgress?.reduce((acc, sp) => {
+        acc[`${viewMonth}_${sp.stepId}`] = sp.isCompleted;
+        return acc;
+      }, {} as Record<string, boolean>) || {},
+  };
+
+  const transactions = currentMonthData.transactions || [];
+
+  const isMonthFinalized = currentMonthData.status === "FINALIZED";
 
   let status = StatementStatus.DRAFT;
   if (currentData.isFinalized) {
@@ -309,10 +375,35 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
   };
 
   const updateFinancials = (data: Partial<FinancialState>) => {
-    updateYearsData(activeYear, (prev) => ({
-      ...prev,
-      financials: { ...prev.financials, ...data },
-    }));
+    if (isMonthFinalized) {
+      addNotification("ALERT", "Modifica Negata", `Il mese è finalizzato.`);
+      return;
+    }
+
+    updateYearsData(activeYear, (prev) => {
+      const monthData = prev.months?.[viewMonth];
+      if (!monthData) return prev;
+
+      return {
+        ...prev,
+        months: {
+          ...prev.months,
+          [viewMonth]: {
+            ...monthData,
+            endingBalances: {
+              assets: {
+                ...monthData.endingBalances.assets,
+                ...data.assetBalances,
+              },
+              funds: {
+                ...monthData.endingBalances.funds,
+                ...data.fundBalances,
+              },
+            },
+          },
+        },
+      };
+    });
   };
 
   const updateConfiguration = (data: Partial<AppConfiguration>) => {
@@ -323,16 +414,56 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
   };
 
   const toggleTask = (taskId: string) => {
-    // taskId is now expected to be "MonthIndex_StepID" from the service
+    // Extract stepId (remove month prefix)
+    const parts = taskId.split("_");
+    const stepId = parts.length > 1 ? parts.slice(1).join("_") : taskId;
+
+    // Check if month is finalized
+    if (isMonthFinalized) {
+      addNotification(
+        "ALERT",
+        "Modifica Negata",
+        `Il mese è finalizzato. Non puoi modificare i task.`
+      );
+      return;
+    }
+
     updateYearsData(activeYear, (prev) => {
-      const currentTasks = prev.financials.monthlyTasks || {};
+      const monthData = prev.months?.[viewMonth];
+      if (!monthData) return prev;
+
+      const existingProgress = monthData.strategyProgress || [];
+      const existingIndex = existingProgress.findIndex(
+        (sp) => sp.stepId === stepId
+      );
+
+      let newProgress: StrategyStepProgress[];
+      if (existingIndex >= 0) {
+        // Toggle existing
+        newProgress = existingProgress.map((sp, idx) =>
+          idx === existingIndex
+            ? {
+                ...sp,
+                isCompleted: !sp.isCompleted,
+                completedAt: !sp.isCompleted ? Date.now() : undefined,
+              }
+            : sp
+        );
+      } else {
+        // Add new completed step
+        newProgress = [
+          ...existingProgress,
+          { stepId, isCompleted: true, completedAt: Date.now() },
+        ];
+      }
+
       return {
         ...prev,
-        financials: {
-          ...prev.financials,
-          monthlyTasks: {
-            ...currentTasks,
-            [taskId]: !currentTasks[taskId],
+        months: {
+          ...prev.months,
+          [viewMonth]: {
+            ...monthData,
+            strategyProgress: newProgress,
           },
         },
       };
@@ -400,26 +531,32 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     let newYearData: YearlyData;
 
     if (prevData) {
-      const prevFin = prevData.financials;
+      const decemberData = prevData.months?.[11];
+      const carryOverBalances = decemberData
+        ? {
+            assets: { ...decemberData.endingBalances.assets },
+            funds: { ...decemberData.endingBalances.funds },
+          }
+        : { assets: {}, funds: {} };
+
       let totalPrev = 0;
-      if (prevFin.assetBalances)
-        Object.values(prevFin.assetBalances).forEach(
-          (v: number) => (totalPrev += v)
-        );
-      if (prevFin.fundBalances)
-        Object.values(prevFin.fundBalances).forEach(
-          (v: number) => (totalPrev += v)
-        );
+      Object.values(carryOverBalances.assets).forEach(
+        (v: number) => (totalPrev += v)
+      );
+      Object.values(carryOverBalances.funds).forEach(
+        (v: number) => (totalPrev += v)
+      );
+
+      const newConfig: AppConfiguration = {
+        ...prevData.configuration,
+        currentYear: year,
+        lastYearNetWorth: totalPrev,
+        language: prevData.configuration.language,
+      };
 
       newYearData = {
-        financials: { ...prevFin, monthlyTasks: {} },
-        configuration: {
-          ...prevData.configuration,
-          currentYear: year,
-          lastYearNetWorth: totalPrev,
-          language: prevData.configuration.language,
-        },
-        transactions: [],
+        configuration: newConfig,
+        months: initializeYearMonths(newConfig, carryOverBalances),
         isFinalized: false,
       };
       addNotification(

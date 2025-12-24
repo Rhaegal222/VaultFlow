@@ -1,6 +1,7 @@
 import React from "react";
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import Button from "./Button";
 
 interface ModalFooterProps {
   onSave: () => void;
@@ -94,36 +95,39 @@ const ModalFooter: React.FC<ModalFooterProps> = ({
       {/* Actions */}
       <div className="flex gap-3">
         {isEditing && onDelete && (
-          <button
+          <Button
             onClick={(e) => {
               e.stopPropagation();
               onDelete();
             }}
-            className="p-3 bg-rose-100 dark:bg-rose-900/30 text-rose-600 rounded-xl hover:bg-rose-200 dark:hover:bg-rose-900/50 transition-colors"
-            title={t("common.delete")}
-          >
-            <Trash2 size={18} />
-          </button>
+            variant="danger"
+            icon={<Trash2 size={18} />}
+            size="lg"
+          />
         )}
-        <button
+        <Button
           onClick={(e) => {
             e.stopPropagation();
             onCancel();
           }}
-          className="flex-1 py-3 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl font-bold text-sm hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+          variant="ghost"
+          size="lg"
+          fullWidth
         >
           {cancelLabel || t("common.cancel")}
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={(e) => {
             e.stopPropagation();
             onSave();
           }}
           disabled={isSaveDisabled}
-          className={`flex-1 py-3 text-white rounded-xl font-bold text-sm shadow-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${colors.btn}`}
+          variant="primary"
+          size="lg"
+          fullWidth
         >
           {saveLabel || (isEditing ? t("common.save") : t("common.add"))}
-        </button>
+        </Button>
       </div>
     </div>
   );

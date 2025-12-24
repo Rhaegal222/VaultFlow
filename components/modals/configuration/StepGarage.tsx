@@ -8,6 +8,7 @@ import {
   normalizeToMonthly,
 } from "../../../services/financeService";
 import { Frequency } from "../../../types";
+import { Button } from "../../ui";
 
 interface StepGarageProps {
   profile: UserProfile;
@@ -79,12 +80,14 @@ export const StepGarage: React.FC<StepGarageProps> = ({
   return (
     <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
       <div className="flex justify-end">
-        <button
+        <Button
           onClick={addVehicle}
-          className="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors font-medium shadow-sm"
+          size="sm"
+          className="bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-900/10"
+          icon={<Plus size={14} />}
         >
-          <Plus size={14} /> {t("config.garage.add_vehicle")}
-        </button>
+          {t("config.garage.add_vehicle")}
+        </Button>
       </div>
 
       <InfoBox>{t("config.garage.info")}</InfoBox>
@@ -163,16 +166,16 @@ export const StepGarage: React.FC<StepGarageProps> = ({
                     {formatCurrency(monthlyImpact, i18n.language)}
                   </p>
                 </div>
-                <button
+                <Button
                   onClick={(e) => {
                     e.stopPropagation();
                     removeVehicle(vehicle.id);
                   }}
-                  className="text-slate-300 hover:text-rose-500 transition-colors p-2"
+                  variant="ghost"
+                  icon={<Trash2 size={16} />}
+                  className="text-slate-300 hover:text-rose-500 transition-colors p-2 h-auto w-auto"
                   title={t("common.delete")}
-                >
-                  <Trash2 size={16} />
-                </button>
+                />
               </div>
 
               {/* Card Body (Expandable) */}

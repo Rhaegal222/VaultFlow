@@ -1,5 +1,6 @@
 import React from "react";
 import { ChevronRight, Home } from "lucide-react";
+import Button from "./Button";
 
 interface BreadcrumbItem {
   label: string;
@@ -31,12 +32,13 @@ const Breadcrumb: React.FC<BreadcrumbProps> = ({
               />
             )}
             {isClickable ? (
-              <button
+              <Button
                 onClick={item.onClick}
-                className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-medium"
+                variant="ghost"
+                className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-medium p-0 h-auto hover:bg-transparent"
               >
                 {item.label}
-              </button>
+              </Button>
             ) : (
               <span
                 className={
