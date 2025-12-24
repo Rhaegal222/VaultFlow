@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Landmark,
@@ -13,6 +13,7 @@ import { AssetAccount, AssetType } from "../../domain/types";
 import { useAssets } from "../../application/useAssets";
 import { formatCurrency } from "../../../../shared/utils";
 import i18n from "../../../../core/i18n";
+import { getAssetLogo } from "../../../../services/logoService";
 
 // Load feature translations
 import { it } from "../../locales/it";
@@ -31,27 +32,31 @@ interface AssetCardProps {
 const AssetCard: React.FC<AssetCardProps> = ({ asset, onClick, onEdit }) => {
   const { t } = useTranslation();
   const { calculateSmartStats } = useAssets();
+  const [logoError, setLogoError] = useState(false);
 
   const { balance, monthlyYield, projectedYear } = calculateSmartStats(asset);
 
-  // Icon & Type Styles
-  let icon = <Landmark size={20} />;
+  // Check for logo match
+  const logoMatch = getAssetLogo(asset.name);
+
+  // Fallback Icon & Type Styles
+  let FallbackIcon = Landmark;
   let typeLabel = t("assets.liquidity");
   let typeColor = "text-blue-500 bg-blue-100 dark:bg-blue-900/30";
 
   switch (asset.type) {
     case AssetType.INVESTMENT:
-      icon = <TrendingUp size={20} />;
+      FallbackIcon = TrendingUp;
       typeLabel = t("assets.investments");
       typeColor = "text-emerald-500 bg-emerald-100 dark:bg-emerald-900/30";
       break;
     case AssetType.PHYSICAL:
-      icon = <Wallet size={20} />;
+      FallbackIcon = Wallet;
       typeLabel = t("assets.physical");
       typeColor = "text-amber-500 bg-amber-100 dark:bg-amber-900/30";
       break;
     case AssetType.PIGGY_BANK:
-      icon = <PiggyBank size={20} />;
+      FallbackIcon = PiggyBank;
       typeLabel = t("assets.piggy_bank");
       typeColor = "text-pink-500 bg-pink-100 dark:bg-pink-900/30";
       break;
@@ -62,12 +67,31 @@ const AssetCard: React.FC<AssetCardProps> = ({ asset, onClick, onEdit }) => {
 
   const interestRate = asset.interestConfig?.annualRate || 0;
 
+  // Render logo or fallback icon
+  const renderIcon = () => {
+    if (logoMatch && !logoError) {
+      return (
+        <img
+          src={logoMatch.url}
+          alt={logoMatch.name}
+          className="w-10 h-10 rounded-xl object-contain bg-white"
+          onError={() => setLogoError(true)}
+        />
+      );
+    }
+    return (
+      <div className={`p-4 rounded-2xl ${typeColor} shrink-0`}>
+        <FallbackIcon size={20} />
+      </div>
+    );
+  };
+
   return (
     <Card
       className="flex flex-col md:flex-row items-center gap-6 relative overflow-hidden cursor-pointer hover:border-emerald-500/50 hover:shadow-lg transition-all"
       onClick={() => onClick(asset)}
     >
-      <div className={`p-4 rounded-2xl ${typeColor} shrink-0`}>{icon}</div>
+      {renderIcon()}
 
       <div className="flex-1 text-center md:text-left">
         <h3 className="font-bold text-lg text-slate-800 dark:text-white">

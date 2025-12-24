@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Lock, Eye, EyeOff, ShieldCheck, AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../ui";
-import ModalFooter from "../ui/ModalFooter";
-import ModalLayout from "../ui/ModalLayout";
+import { Button, ModalFooter, ModalLayout } from "../../core/ui";
 
 interface PasswordModalProps {
   isOpen: boolean;

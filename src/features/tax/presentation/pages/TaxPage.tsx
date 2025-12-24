@@ -4,8 +4,7 @@ import { Calculator, Calendar, Receipt, Plus } from "lucide-react";
 import { useTax } from "../../application/useTax";
 import { formatCurrency } from "../../../../shared/utils";
 import TaxCalendar from "../components/TaxCalendar";
-import Button from "../../../../components/ui/Button";
-import ModalLayout from "../../../../components/ui/ModalLayout";
+import { Button, ModalLayout } from "../../../../core/ui";
 
 const TaxPage: React.FC = () => {
   const { t, i18n } = useTranslation();

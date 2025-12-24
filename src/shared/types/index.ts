@@ -153,13 +153,15 @@ export interface AssetAccount {
 
 export interface AppConfiguration {
   currentYear: number;
-  language: "it" | "en";
+  language: "it" | "en" | "de" | "es" | "fr";
+  country: string;
   currency: string;
   incomeSources: IncomeSource[];
   assets: AssetAccount[];
   sinkingFunds: SinkingFund[];
+  debts: any[];
   profile: UserProfile;
-  strategies: Strategy[]; // V3.2.0 Strategy Engine
+  strategies: Strategy[];
   activeStrategyId?: string;
   lastYearNetWorth: number;
 }

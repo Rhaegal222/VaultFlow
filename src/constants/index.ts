@@ -153,76 +153,24 @@ export const DEFAULT_LIFESTYLE = {
   budgetCategories: DEFAULT_BUDGET_CATEGORIES,
 };
 
-// Default Strategies (V3.2.0)
-export const DEFAULT_STRATEGIES: any[] = [
-  {
-    id: "inverse_atm",
-    name: "Bancomat Inverso",
-    description: "Protocollo automatico di allocazione del reddito.",
-    steps: [
-      {
-        id: "step_income_verify",
-        order: 1,
-        label: "Verifica Accredito Entrate",
-        description: "Verifica accredito flussi di reddito.",
-        type: "CHECK",
-        flow: { amountSource: "TOTAL_INCOME" },
-        isCompleted: false,
-      },
-      {
-        id: "step_funds",
-        order: 2,
-        label: "Accantonamento Fondi Speciali",
-        description: "Accantonamento quote fondi e obiettivi.",
-        type: "TRANSFER",
-        flow: { amountSource: "SINKING_FUNDS" },
-        isCompleted: false,
-      },
-      {
-        id: "step_lifestyle",
-        order: 3,
-        label: "Segregazione Budget Vita & Costi",
-        description: "Copertura abbonamenti e budget spese.",
-        type: "TRANSFER",
-        flow: { amountSource: "LIFESTYLE" },
-        isCompleted: false,
-      },
-      {
-        id: "step_cash",
-        order: 4,
-        label: "Reintegro Cassa Fisica (Cash)",
-        description: "Verifica consistenza portafoglio.",
-        type: "CHECK",
-        flow: { amountSource: "CUSTOM", customAmount: 0 },
-        isCompleted: false,
-      },
-      {
-        id: "step_surplus",
-        order: 5,
-        label: "Bonifico Surplus (Investimenti)",
-        description: "Eccedenza verso Investimenti/PAC.",
-        type: "TRANSFER",
-        flow: { amountSource: "SURPLUS" },
-        isCompleted: false,
-      },
-    ],
-  },
-];
+// Default Strategies - Empty (user creates their own)
+export const DEFAULT_STRATEGIES: any[] = [];
 
 export const DEFAULT_CONFIG: AppConfiguration = {
   currentYear: new Date().getFullYear(),
   language: "it",
+  country: "IT", // Default to Italy
   currency: "EUR",
   incomeSources: [],
   assets: [],
   sinkingFunds: [],
-  debts: [], // New field
+  debts: [],
   profile: {
     lifestyle: DEFAULT_LIFESTYLE,
     vehicles: [],
   } as any,
-  strategies: DEFAULT_STRATEGIES, // Init with Default
-  activeStrategyId: "inverse_atm",
+  strategies: [],
+  activeStrategyId: "",
   lastYearNetWorth: 0,
 };
 

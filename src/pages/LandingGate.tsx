@@ -11,7 +11,7 @@ import {
   Info,
 } from "lucide-react";
 import ThemeToggle from "../components/ThemeToggle";
-import AppFooter from "../components/ui/AppFooter";
+import { AppFooter } from "../core/ui";
 import { VaultFlowLogo, VaultFlowIcon } from "../components/icons/BrandIcons";
 import { useTranslation } from "react-i18next";
 import PasswordModal from "../components/modals/PasswordModal";

@@ -32,6 +32,7 @@ const Strategy = () => {
     isStepCompleted,
     saveStrategy,
     setActiveStrategy,
+    deleteStrategy,
   } = useStrategy();
 
   const [isEditorOpen, setIsEditorOpen] = useState(false);
@@ -190,6 +191,31 @@ const Strategy = () => {
         </div>
       </div>
 
+      {/* Empty State */}
+      {!activeStrategy && currentStrategies.length === 0 && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-12 text-center border border-slate-200 dark:border-slate-800">
+          <div className="w-20 h-20 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 mx-auto mb-6">
+            <Plus size={36} />
+          </div>
+          <h3 className="text-xl font-bold text-slate-800 dark:text-white mb-2">
+            {t("strategy.empty_title", "Nessuna Strategia")}
+          </h3>
+          <p className="text-slate-500 dark:text-slate-400 mb-6 max-w-md mx-auto">
+            {t(
+              "strategy.empty_desc",
+              "Crea la tua prima strategia per organizzare il flusso mensile del tuo reddito. Definisci i passaggi per allocare entrate, fondi e spese."
+            )}
+          </p>
+          <button
+            onClick={handleOpenCreate}
+            className="px-6 py-3 bg-blue-600 text-white rounded-xl font-bold text-sm hover:bg-blue-500 transition-colors inline-flex items-center gap-2"
+          >
+            <Plus size={18} />
+            {t("strategy.create_first", "Crea la tua Prima Strategia")}
+          </button>
+        </div>
+      )}
+
       {/* Steps List */}
       {activeStrategy && (
         <div className="grid gap-4">
@@ -310,6 +336,7 @@ const Strategy = () => {
         onClose={() => setIsEditorOpen(false)}
         initialStrategy={editorStrategy}
         onSave={handleSaveStrategy}
+        onDelete={deleteStrategy}
       />
     </div>
   );

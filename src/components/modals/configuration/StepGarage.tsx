@@ -1,14 +1,18 @@
 import React, { useState } from "react";
 import { Car, Plus, Trash2, ChevronDown, ChevronRight } from "lucide-react";
-import { UserProfile, Vehicle } from "../../../types";
-import { InputCurrency, InfoBox, SelectFrequency } from "./UIComponents";
+import { UserProfile, Vehicle, Frequency } from "../../../types";
+import {
+  Button,
+  InputCurrency,
+  InfoBox,
+  Select,
+  EmptyState,
+} from "../../../core/ui";
 import { useTranslation } from "react-i18next";
 import {
   formatCurrency,
   normalizeToMonthly,
 } from "../../../services/financeService";
-import { Frequency } from "../../../types";
-import { Button } from "../../ui";
 
 interface StepGarageProps {
   profile: UserProfile;
@@ -194,34 +198,43 @@ export const StepGarage: React.FC<StepGarageProps> = ({
                         {t("garage.costs.insurance")}
                       </label>
                       <div className="flex gap-2 items-center">
-                        <InputCurrency
-                          label=""
-                          hideLabel={true}
-                          value={vehicle.costs.insurance}
-                          onChange={(v) =>
-                            updateVehicleCost(vehicle.id, "insurance", v)
-                          }
-                          className="w-[60%]"
-                        />
-                        <SelectFrequency
-                          value={vehicle.costs.insuranceFreq || "ANNUAL"}
-                          onChange={(v: Frequency) =>
-                            updateVehicleCost(vehicle.id, "insuranceFreq", v)
-                          }
-                          options={[
-                            { value: "MONTHLY", label: t("frequency.monthly") },
-                            {
-                              value: "QUARTERLY",
-                              label: t("frequency.quarterly"),
-                            },
-                            {
-                              value: "BIANNUAL",
-                              label: t("frequency.biannual"),
-                            },
-                            { value: "ANNUAL", label: t("frequency.annual") },
-                          ]}
-                          className="flex-1"
-                        />
+                        <div className="w-[60%]">
+                          <InputCurrency
+                            value={vehicle.costs.insurance}
+                            onChange={(v) =>
+                              updateVehicleCost(vehicle.id, "insurance", v)
+                            }
+                            size="sm"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <Select
+                            value={vehicle.costs.insuranceFreq || "ANNUAL"}
+                            onChange={(e) =>
+                              updateVehicleCost(
+                                vehicle.id,
+                                "insuranceFreq",
+                                e.target.value as Frequency
+                              )
+                            }
+                            options={[
+                              {
+                                value: "MONTHLY",
+                                label: t("frequency.monthly"),
+                              },
+                              {
+                                value: "QUARTERLY",
+                                label: t("frequency.quarterly"),
+                              },
+                              {
+                                value: "BIANNUAL",
+                                label: t("frequency.biannual"),
+                              },
+                              { value: "ANNUAL", label: t("frequency.annual") },
+                            ]}
+                            size="sm"
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -239,26 +252,35 @@ export const StepGarage: React.FC<StepGarageProps> = ({
                         {t("garage.costs.maintenance")}
                       </label>
                       <div className="flex gap-2 items-center">
-                        <InputCurrency
-                          label=""
-                          hideLabel={true}
-                          value={vehicle.costs.maintenance}
-                          onChange={(v) =>
-                            updateVehicleCost(vehicle.id, "maintenance", v)
-                          }
-                          className="w-[60%]"
-                        />
-                        <SelectFrequency
-                          value={vehicle.costs.maintenanceFreq || "ANNUAL"}
-                          onChange={(v: Frequency) =>
-                            updateVehicleCost(vehicle.id, "maintenanceFreq", v)
-                          }
-                          options={[
-                            { value: "MONTHLY", label: t("frequency.monthly") },
-                            { value: "ANNUAL", label: t("frequency.annual") },
-                          ]}
-                          className="flex-1"
-                        />
+                        <div className="w-[60%]">
+                          <InputCurrency
+                            value={vehicle.costs.maintenance}
+                            onChange={(v) =>
+                              updateVehicleCost(vehicle.id, "maintenance", v)
+                            }
+                            size="sm"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <Select
+                            value={vehicle.costs.maintenanceFreq || "ANNUAL"}
+                            onChange={(e) =>
+                              updateVehicleCost(
+                                vehicle.id,
+                                "maintenanceFreq",
+                                e.target.value as Frequency
+                              )
+                            }
+                            options={[
+                              {
+                                value: "MONTHLY",
+                                label: t("frequency.monthly"),
+                              },
+                              { value: "ANNUAL", label: t("frequency.annual") },
+                            ]}
+                            size="sm"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>

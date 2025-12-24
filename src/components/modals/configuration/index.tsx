@@ -7,7 +7,6 @@ import {
   RotateCcw,
   FileDown,
   FileUp,
-  Upload,
 } from "lucide-react";
 import {
   AssetAccount,
@@ -16,19 +15,13 @@ import {
   SinkingFund,
   ConfigExportData,
 } from "../../../types";
-import {
-  InfoBox,
-  InputCurrency,
-  Select,
-  SelectFrequency,
-} from "./UIComponents";
-import { Button } from "../../ui";
-import Stepper from "../../ui/Stepper";
+import { Button, Stepper } from "../../../core/ui";
 import { StepAssets } from "./StepAssets";
 import { StepIncome } from "./StepIncome";
 import { StepBudget } from "./StepBudget";
 import { StepGarage } from "./StepGarage";
 import { StepFunds } from "./StepFunds";
+import { StepRegion } from "./StepRegion";
 import { useTranslation } from "react-i18next";
 
 interface ConfigurationModalProps {
@@ -52,7 +45,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
     updateConfiguration,
     exportSession,
   } = useFinance();
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { t } = useTranslation();
 
@@ -78,7 +71,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
 
       setAssetBalances(financials.assetBalances || {});
       setFundBalances(financials.fundBalances || {});
-      setStep(initialStep || 1);
+      setStep(initialStep ?? 0);
     }
   }, [isOpen, financials, configuration, initialStep]);
 
@@ -220,6 +213,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
             </h2>
             <Stepper
               steps={[
+                { num: 0, label: t("config.steps.region", "Regione") },
                 { num: 1, label: t("config.steps.assets") },
                 { num: 2, label: t("config.steps.income") },
                 { num: 3, label: t("config.steps.budget") },
@@ -240,6 +234,8 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
 
         {/* Scrollable Content */}
         <div className="p-6 overflow-y-auto custom-scrollbar flex-1 bg-slate-50/50 dark:bg-slate-950/50">
+          {step === 0 && <StepRegion />}
+
           {step === 1 && (
             <StepAssets
               assets={localAssets}
@@ -326,7 +322,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
           </div>
 
           <div className="flex gap-3 ml-auto w-full md:w-auto justify-end">
-            {step > 1 && (
+            {step > 0 && (
               <Button
                 onClick={() => setStep(step - 1)}
                 variant="ghost"

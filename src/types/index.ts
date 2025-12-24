@@ -159,14 +159,15 @@ import { DebtItem } from "../features/debt/domain/types"; // Import the type
 
 export interface AppConfiguration {
   currentYear: number;
-  language: "it" | "en";
+  language: "it" | "en" | "de" | "es" | "fr";
+  country: string; // ISO country code (IT, US, DE, etc.)
   currency: string;
   incomeSources: IncomeSource[];
   assets: AssetAccount[];
   sinkingFunds: SinkingFund[];
-  debts: DebtItem[]; // New field
+  debts: DebtItem[];
   profile: UserProfile;
-  strategies: Strategy[]; // V3.2.0 Strategy Engine
+  strategies: Strategy[];
   activeStrategyId?: string;
   lastYearNetWorth: number;
 }

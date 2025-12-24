@@ -305,6 +305,18 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     (data: any) => {
       try {
         const migratedYears = migrateLegacyData(data);
+
+        // Migration: Add country field if missing (old files)
+        Object.keys(migratedYears).forEach((year) => {
+          if (!migratedYears[year].configuration.country) {
+            migratedYears[year].configuration.country = "IT"; // Default to Italy
+          }
+          // Ensure debts array exists
+          if (!migratedYears[year].configuration.debts) {
+            migratedYears[year].configuration.debts = [];
+          }
+        });
+
         setYearsData(migratedYears);
         setAuctions(data.auctions || []);
         setNotifications(data.notifications || []);

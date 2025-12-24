@@ -1,0 +1,63 @@
+import React from "react";
+
+interface InputCurrencyProps {
+  label?: string;
+  value: number;
+  onChange: (value: number) => void;
+  symbol?: string;
+  placeholder?: string;
+  hint?: string;
+  size?: "sm" | "md" | "lg";
+}
+
+/**
+ * InputCurrency - Currency input with symbol prefix
+ */
+const InputCurrency: React.FC<InputCurrencyProps> = ({
+  label,
+  value,
+  onChange,
+  symbol = "€",
+  placeholder = "0",
+  hint,
+  size = "md",
+}) => {
+  const sizeStyles = {
+    sm: "py-1.5 pl-7 pr-3 text-sm",
+    md: "py-2.5 pl-8 pr-4 text-sm",
+    lg: "py-3 pl-9 pr-5 text-base",
+  };
+
+  const symbolSizes = {
+    sm: "left-2.5 text-xs",
+    md: "left-3 text-sm",
+    lg: "left-3.5 text-base",
+  };
+
+  return (
+    <div className="w-full">
+      {label && (
+        <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5 ml-1">
+          {label}
+        </label>
+      )}
+      <div className="relative">
+        <span
+          className={`absolute top-1/2 -translate-y-1/2 text-slate-500 font-medium z-10 ${symbolSizes[size]}`}
+        >
+          {symbol}
+        </span>
+        <input
+          type="number"
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          placeholder={placeholder}
+          className={`w-full bg-slate-900 border border-slate-700 rounded-xl font-mono text-right text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 hover:border-slate-600 transition-all ${sizeStyles[size]}`}
+        />
+      </div>
+      {hint && <p className="text-xs text-slate-500 mt-1 ml-1">{hint}</p>}
+    </div>
+  );
+};
+
+export default InputCurrency;

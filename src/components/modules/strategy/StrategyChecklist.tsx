@@ -2,7 +2,7 @@ import React from "react";
 import { useFinance } from "../../../context/FinanceContext";
 import { useStrategy } from "../../../hooks/useStrategy";
 import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
-import Card from "../../ui/Card";
+import { Card } from "../../../core/ui";
 import { useTranslation } from "react-i18next";
 
 const StrategyChecklist = () => {

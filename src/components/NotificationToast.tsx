@@ -1,7 +1,7 @@
 import React from "react";
 import { useFinance } from "../context/FinanceContext";
 import { X, AlertCircle, CheckCircle2, Lightbulb } from "lucide-react";
-import Button from "./ui/Button";
+import { Button } from "../core/ui";
 
 const NotificationToast = () => {
   const { notifications, markNotificationRead } = useFinance();

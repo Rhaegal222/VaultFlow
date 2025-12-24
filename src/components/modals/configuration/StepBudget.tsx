@@ -7,10 +7,9 @@ import {
   Frequency,
 } from "../../../types";
 import { RecurrenceInput } from "./RecurrenceInput";
-import { InputCurrency } from "./UIComponents";
+import { Button, Input, InfoBox, EmptyState } from "../../../core/ui";
 import { formatCurrency } from "../../../services/financeService";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../ui";
 
 interface StepBudgetProps {
   profile: UserProfile;

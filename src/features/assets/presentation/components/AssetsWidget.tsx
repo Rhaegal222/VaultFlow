@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Wallet, TrendingUp, Landmark } from "lucide-react";
 import { useAssets } from "../../application/useAssets";
 import { formatCurrency } from "../../../../shared/utils";
-import Card from "../../../../components/ui/Card";
+import { Card } from "../../../../core/ui";
 
 const AssetsWidget = () => {
   const { assets, getAssetBalance } = useAssets();

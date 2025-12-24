@@ -3,8 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, CreditCard, Trash2, Calendar } from "lucide-react";
 import { useDebt } from "../../application/useDebt";
 import { formatCurrency } from "../../../../shared/utils";
-import Button from "../../../../components/ui/Button";
-import ModalLayout from "../../../../components/ui/ModalLayout";
+import { Button, ModalLayout } from "../../../../core/ui";
 import {
   DebtItem,
   DebtType,

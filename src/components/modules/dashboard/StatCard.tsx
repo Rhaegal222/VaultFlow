@@ -1,8 +1,8 @@
-import React from 'react';
-import Card from '../../ui/Card';
-import { LucideIcon } from 'lucide-react';
-import { formatCurrency } from '../../../services/financeService';
-import { useTranslation } from 'react-i18next';
+import React from "react";
+import { Card } from "../../../core/ui";
+import { LucideIcon } from "lucide-react";
+import { formatCurrency } from "../../../services/financeService";
+import { useTranslation } from "react-i18next";
 
 interface StatCardProps {
   title: string;
@@ -11,11 +11,18 @@ interface StatCardProps {
   colorClass: string; // e.g. "text-emerald-500 bg-emerald-100"
 }
 
-const StatCard: React.FC<StatCardProps> = ({ title, value, icon: Icon, colorClass }) => {
+const StatCard: React.FC<StatCardProps> = ({
+  title,
+  value,
+  icon: Icon,
+  colorClass,
+}) => {
   const { i18n } = useTranslation();
   return (
     <Card className="flex items-center gap-4 hover:shadow-md transition-shadow">
-      <div className={`p-3 rounded-xl ${colorClass} bg-opacity-20 dark:bg-opacity-20`}>
+      <div
+        className={`p-3 rounded-xl ${colorClass} bg-opacity-20 dark:bg-opacity-20`}
+      >
         <Icon size={20} />
       </div>
       <div>

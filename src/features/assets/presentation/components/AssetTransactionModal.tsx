@@ -13,9 +13,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { AssetAccount, AssetType } from "../../domain/types";
 import { Transaction } from "../../../../shared/types";
-import { Button } from "@/components/ui";
+import { Button, ModalFooter } from "@/core/ui";
 import { formatCurrency } from "@/services/financeService";
-import ModalFooter from "@/components/ui/ModalFooter";
 
 interface AssetTransactionModalProps {
   isOpen: boolean;
@@ -48,6 +47,12 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
   const [amount, setAmount] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [newRate, setNewRate] = useState<string>("");
+
+  // Date/Time state - default to today
+  const today = new Date().toISOString().split("T")[0];
+  const now = new Date().toTimeString().slice(0, 5);
+  const [transactionDate, setTransactionDate] = useState<string>(today);
+  const [transactionTime, setTransactionTime] = useState<string>(now);
 
   if (!isOpen || !asset) return null;
 
@@ -102,6 +107,8 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
     setAmount("");
     setDescription("");
     setNewRate("");
+    setTransactionDate(today);
+    setTransactionTime(now);
     setActiveTab("HISTORY");
     onClose();
   };
@@ -295,6 +302,27 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                 />
               </div>
 
+              {/* Date & Time */}
+              <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
+                  {t("assetModal.date_time", "Data & Ora")}
+                </label>
+                <div className="flex gap-3">
+                  <input
+                    type="date"
+                    value={transactionDate}
+                    onChange={(e) => setTransactionDate(e.target.value)}
+                    className="flex-1 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-2 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 outline-none transition-colors"
+                  />
+                  <input
+                    type="time"
+                    value={transactionTime}
+                    onChange={(e) => setTransactionTime(e.target.value)}
+                    className="w-28 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-2 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 outline-none transition-colors"
+                  />
+                </div>
+              </div>
+
               {/* Preview */}
               {amount && parseFloat(amount) > 0 && (
                 <div
@@ -379,13 +407,8 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
 
         {/* Footer */}
         {activeTab === "HISTORY" ? (
-          <div className="w-full">
-            <Button
-              onClick={handleClose}
-              variant="primary"
-              fullWidth
-              className="bg-slate-700 hover:bg-slate-600"
-            >
+          <div className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
+            <Button onClick={handleClose} variant="ghost" fullWidth size="lg">
               {t("common.close")}
             </Button>
           </div>

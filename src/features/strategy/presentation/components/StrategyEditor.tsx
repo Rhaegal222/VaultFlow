@@ -16,6 +16,7 @@ interface StrategyEditorProps {
   onClose: () => void;
   initialStrategy: Strategy | null;
   onSave: (strategy: Strategy) => void;
+  onDelete?: (strategyId: string) => void;
 }
 
 const StrategyEditor: React.FC<StrategyEditorProps> = ({
@@ -23,6 +24,7 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
   onClose,
   initialStrategy,
   onSave,
+  onDelete,
 }) => {
   const { t } = useTranslation();
   const { configuration } = useFinance();
@@ -297,7 +299,24 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
         <ModalFooter
           onCancel={onClose}
           onSave={handleSave}
-          isEditing={true}
+          onDelete={
+            initialStrategy && onDelete
+              ? () => {
+                  if (
+                    window.confirm(
+                      t(
+                        "strategy.editor.confirm_delete",
+                        "Sei sicuro di voler eliminare questa strategia?"
+                      )
+                    )
+                  ) {
+                    onDelete(initialStrategy.id);
+                    onClose();
+                  }
+                }
+              : undefined
+          }
+          isEditing={!!initialStrategy}
           saveLabel={t("strategy.editor.save")}
           cancelLabel={t("strategy.editor.cancel")}
           themeColor="emerald"

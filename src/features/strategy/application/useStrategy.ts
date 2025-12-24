@@ -102,6 +102,21 @@ export const useStrategy = () => {
     updateConfiguration({ activeStrategyId: strategyId });
   };
 
+  const deleteStrategy = (strategyId: string) => {
+    const newStrategies = strategies.filter((s) => s.id !== strategyId);
+    const newActiveId =
+      activeStrategyId === strategyId
+        ? newStrategies.length > 0
+          ? newStrategies[0].id
+          : ""
+        : activeStrategyId;
+
+    updateConfiguration({
+      strategies: newStrategies,
+      activeStrategyId: newActiveId,
+    });
+  };
+
   return {
     // State / Selectors
     tasks,
@@ -123,5 +138,6 @@ export const useStrategy = () => {
     undoStep,
     saveStrategy,
     setActiveStrategy,
+    deleteStrategy,
   };
 };

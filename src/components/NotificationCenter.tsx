@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { YearlyData } from "../types";
 import { useTranslation } from "react-i18next";
-import Button from "./ui/Button";
+import { Button } from "../core/ui";
 
 interface NotificationCenterProps {
   isOpen: boolean;

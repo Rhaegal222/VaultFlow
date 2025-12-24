@@ -5,19 +5,22 @@ import {
   ChevronDown,
   ChevronRight,
   Trash2,
-  Car,
-  Sparkles,
 } from "lucide-react";
 import { SinkingFund, Frequency } from "../../../types";
 import { RecurrenceInput } from "./RecurrenceInput";
-import { InfoBox, Select, InputCurrency } from "./UIComponents";
+import {
+  Button,
+  Input,
+  Select,
+  InputCurrency,
+  InfoBox,
+} from "../../../core/ui";
 import { FUND_TEMPLATES } from "../../../constants";
 import {
   formatCurrency,
   normalizeToMonthly,
 } from "../../../services/financeService";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../ui";
 
 interface StepFundsProps {
   funds: SinkingFund[];
@@ -35,15 +38,14 @@ export const StepFunds: React.FC<StepFundsProps> = ({
   const [expandedFundId, setExpandedFundId] = useState<string | null>(null);
   const { t, i18n } = useTranslation();
 
-  // --- Funds Logic ---
   const addFund = () => {
     const newFund: SinkingFund = {
       id: crypto.randomUUID(),
-      name: t("defaults.new_fund"),
+      name: t("defaults.new_fund", "Nuovo Fondo"),
       items: [
         {
           id: crypto.randomUUID(),
-          label: t("defaults.new_item"),
+          label: t("defaults.new_item", "Nuova Voce"),
           monthlyAllocation: 0,
           nominalAmount: 0,
           frequency: "MONTHLY",
@@ -98,7 +100,7 @@ export const StepFunds: React.FC<StepFundsProps> = ({
               ...f.items,
               {
                 id: crypto.randomUUID(),
-                label: t("defaults.new_item"),
+                label: t("defaults.new_item", "Nuova Voce"),
                 monthlyAllocation: 0,
                 nominalAmount: 0,
                 frequency: "MONTHLY",
@@ -177,35 +179,55 @@ export const StepFunds: React.FC<StepFundsProps> = ({
     );
   };
 
+  const templateOptions = Object.values(FUND_TEMPLATES).map((t) => ({
+    value: t.id,
+    label: t.name,
+  }));
+
   return (
     <div className="space-y-6 animate-in slide-in-from-right-4 fade-in duration-300">
-      {/* ITEMIZED SINKING FUNDS */}
-      <div className="flex justify-end gap-2">
-        <Select
-          value=""
-          placeholder={t("config.funds.select_template")}
-          onChange={(v: string) => {
-            if (v) addFundFromTemplate(v);
-          }}
-          options={Object.values(FUND_TEMPLATES).map((t) => ({
-            value: t.id,
-            label: t.name,
-          }))}
-          className="w-64"
-        />
-
-        <Button
-          onClick={addFund}
-          size="sm"
-          className="bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-900/10"
-          icon={<Plus size={14} />}
-        >
-          {t("config.funds.add_fund")}
-        </Button>
+      {/* Header */}
+      <div className="flex justify-between items-center">
+        <div>
+          <h3 className="text-lg font-bold text-slate-800 dark:text-white">
+            {t("config.funds.title", "Fondi di Accumulo")}
+          </h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {t("config.funds.subtitle", "Risparmio per spese programmate")}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <div className="w-48">
+            <Select
+              value=""
+              placeholder={t("config.funds.select_template", "Da template...")}
+              onChange={(e) => {
+                if (e.target.value) addFundFromTemplate(e.target.value);
+              }}
+              options={templateOptions}
+              size="sm"
+            />
+          </div>
+          <Button
+            onClick={addFund}
+            variant="primary"
+            size="sm"
+            icon={<Plus size={16} />}
+            className="bg-emerald-600 hover:bg-emerald-500"
+          >
+            {t("config.funds.add_fund", "Nuovo Fondo")}
+          </Button>
+        </div>
       </div>
 
-      <InfoBox>{t("config.funds.info")}</InfoBox>
+      <InfoBox>
+        {t(
+          "config.funds.info",
+          "I fondi di accumulo ti aiutano a risparmiare per spese ricorrenti come assicurazioni, manutenzione auto, etc."
+        )}
+      </InfoBox>
 
+      {/* Funds List */}
       <div className="space-y-4">
         {funds.map((fund) => {
           const totalAlloc =
@@ -220,8 +242,8 @@ export const StepFunds: React.FC<StepFundsProps> = ({
               key={fund.id}
               className={`rounded-xl border transition-all duration-300 overflow-hidden ${
                 isExpanded
-                  ? "bg-slate-50 dark:bg-slate-950/50 border-emerald-500/30 ring-1 ring-emerald-500/30 shadow-md"
-                  : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-sm"
+                  ? "bg-slate-800/50 border-emerald-500/30 ring-1 ring-emerald-500/30"
+                  : "bg-slate-900 border-slate-800 hover:border-slate-700"
               }`}
             >
               {/* Fund Header */}
@@ -241,15 +263,15 @@ export const StepFunds: React.FC<StepFundsProps> = ({
                     value={fund.name}
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => updateFundName(fund.id, e.target.value)}
-                    className="bg-transparent font-bold text-slate-800 dark:text-white outline-none placeholder-slate-500 w-full text-base"
+                    className="bg-transparent font-bold text-white outline-none placeholder-slate-500 w-full text-base"
                     placeholder="Nome Fondo (es. Auto)"
                   />
                 </div>
-                <div className="text-right px-4 border-r border-slate-200 dark:border-slate-800 hidden sm:block">
+                <div className="text-right px-4 border-r border-slate-700 hidden sm:block">
                   <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
-                    {t("config.funds.month_total")}
+                    {t("config.funds.month_total", "Totale/mese")}
                   </p>
-                  <p className="text-emerald-600 dark:text-emerald-400 font-mono font-bold text-sm">
+                  <p className="text-emerald-400 font-mono font-bold text-sm">
                     {formatCurrency(totalAlloc, i18n.language)}
                   </p>
                 </div>
@@ -260,41 +282,36 @@ export const StepFunds: React.FC<StepFundsProps> = ({
                   }}
                   variant="ghost"
                   icon={<Trash2 size={16} />}
-                  className="text-slate-300 hover:text-rose-500 transition-colors p-2 h-auto w-auto"
-                  title={t("common.delete")}
+                  className="text-slate-500 hover:text-rose-500 p-2 h-auto w-auto"
                 />
               </div>
 
-              {/* Expanded Sub-items */}
+              {/* Expanded Items */}
               {isExpanded && (
-                <div className="px-6 pb-6 pt-4 border-t border-slate-200 dark:border-slate-800 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="px-6 pb-6 pt-4 border-t border-slate-700 animate-in fade-in slide-in-from-top-2 duration-200">
                   <div className="space-y-4 mb-6">
                     {fund.items?.map((item) => (
-                      <div
-                        key={item.id}
-                        className="flex gap-3 items-start group"
-                      >
+                      <div key={item.id} className="flex gap-3 items-start">
                         <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <Input
+                            label={t("common.description", "Descrizione")}
+                            value={item.label}
+                            onChange={(e) =>
+                              updateFundItemLabel(
+                                fund.id,
+                                item.id,
+                                e.target.value
+                              )
+                            }
+                            placeholder="es. Bollo"
+                            size="sm"
+                          />
                           <div>
-                            <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">
-                              Descrizione
-                            </label>
-                            <input
-                              value={item.label}
-                              onChange={(e) =>
-                                updateFundItemLabel(
-                                  fund.id,
-                                  item.id,
-                                  e.target.value
-                                )
-                              }
-                              className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-3 py-2 text-sm font-medium text-slate-900 dark:text-white focus:border-emerald-500 transition-colors outline-none h-[38px]"
-                              placeholder="Voce (es. Bollo)"
-                            />
-                          </div>
-                          <div>
-                            <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">
-                              Costo & Frequenza
+                            <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5 ml-1">
+                              {t(
+                                "config.funds.cost_frequency",
+                                "Costo & Frequenza"
+                              )}
                             </label>
                             <RecurrenceInput
                               amount={item.nominalAmount}
@@ -313,39 +330,39 @@ export const StepFunds: React.FC<StepFundsProps> = ({
                           onClick={() => removeFundItem(fund.id, item.id)}
                           variant="ghost"
                           icon={<Trash2 size={14} />}
-                          className="text-slate-300 hover:text-rose-500 transition-colors mt-6 p-2 h-auto w-auto"
+                          className="text-slate-500 hover:text-rose-500 mt-6 p-2 h-auto w-auto"
                         />
                       </div>
                     ))}
                   </div>
 
-                  <div className="flex justify-between items-center bg-slate-100 dark:bg-slate-800/20 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
+                  <div className="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg border border-slate-700">
                     <Button
                       onClick={() => addFundItem(fund.id)}
                       variant="ghost"
                       size="sm"
                       icon={<Plus size={14} />}
-                      className="text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 font-bold uppercase tracking-wider transition-colors h-auto p-1"
+                      className="text-emerald-400 hover:text-emerald-300 font-bold uppercase tracking-wider h-auto p-1"
                     >
-                      {t("config.funds.add_item")}
+                      {t("config.funds.add_item", "Aggiungi Voce")}
                     </Button>
 
-                    {/* Current Balance Input */}
                     <div className="flex items-center gap-3">
                       <label className="text-[10px] uppercase font-bold text-slate-400">
-                        {t("config.funds.current_balance")}
+                        {t("config.funds.current_balance", "Saldo Attuale")}
                       </label>
-                      <InputCurrency
-                        value={fundBalances[fund.id] || 0}
-                        onChange={(v: number) =>
-                          onUpdateFundBalances({
-                            ...fundBalances,
-                            [fund.id]: v,
-                          })
-                        }
-                        hideLabel={true}
-                        className="w-32"
-                      />
+                      <div className="w-32">
+                        <InputCurrency
+                          value={fundBalances[fund.id] || 0}
+                          onChange={(v) =>
+                            onUpdateFundBalances({
+                              ...fundBalances,
+                              [fund.id]: v,
+                            })
+                          }
+                          size="sm"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
