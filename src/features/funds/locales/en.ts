@@ -1,0 +1,16 @@
+export const en = {
+  title: "Sinking Funds",
+  allocate_monthly: "Allocate Monthly",
+  up_to_date: "Up to Date",
+  target: "Target",
+  monthly: "mo",
+  allocation: "Allocation",
+  future_date_warning: "Cannot allocate for future months",
+  no_funds: "No funds configured.",
+  add_fund: "Add Fund",
+  filter_all: "All",
+  filter_allocated: "Allocated",
+  filter_to_allocate: "To Allocate",
+  total_allocated: "Total Allocated",
+  remaining: "Remaining",
+};

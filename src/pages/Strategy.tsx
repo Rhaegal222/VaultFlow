@@ -1,0 +1,318 @@
+import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  Settings,
+  CheckCircle2,
+  Circle,
+  ArrowRight,
+  Plus,
+  Lock,
+  Eye,
+  ArrowRightLeft,
+  AlertCircle,
+} from "lucide-react";
+import { useStrategy } from "../features/strategy/application/useStrategy";
+import StrategyEditor from "../features/strategy/presentation/components/StrategyEditor";
+import { formatCurrency } from "../services/financeService";
+import { Strategy as StrategyType } from "../types";
+
+const Strategy = () => {
+  const { t, i18n } = useTranslation();
+
+  // Use Feature Hook Exclusively
+  const {
+    activeStrategy,
+    strategies,
+    getStepAmount,
+    executeStep,
+    undoStep,
+    canExecuteStep,
+    viewMonth,
+    activeYear,
+    isStepCompleted,
+    saveStrategy,
+    setActiveStrategy,
+  } = useStrategy();
+
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [editorStrategy, setEditorStrategy] = useState<StrategyType | null>(
+    null
+  );
+
+  // Local helper wrapping the hook's selector
+  const checkProgress = (stepId: string) => isStepCompleted(stepId);
+
+  // Ideally 'isMonthFinalized' should come from useStrategy/useFinance wrapper
+  // For now keeping it false as in original (it was hardcoded false/derived from context which allows readonly)
+  // Let's assume useStrategy exposes it or we are ok with current 'false' default for this file if context logic was removed?
+  // Original file: const isMonthFinalized = false; Wait, let me check the original file content again.
+  // Line 45: const isMonthFinalized = false;
+  // Ah, it was hardcoded to false in the previous view.
+  // However, StrategyWidget might have had logic?
+  // Let's keep it false or TODO: expose from hook.
+  const isMonthFinalized = false;
+
+  const handleStrategyChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setActiveStrategy(e.target.value);
+  };
+
+  const handleOpenCreate = () => {
+    setEditorStrategy(null);
+    setIsEditorOpen(true);
+  };
+
+  const handleOpenEdit = () => {
+    setEditorStrategy(activeStrategy);
+    setIsEditorOpen(true);
+  };
+
+  const handleSaveStrategy = (updatedStrategy: any) => {
+    saveStrategy(updatedStrategy);
+  };
+
+  const handleToggleStep = (stepId: string, completed: boolean) => {
+    if (isMonthFinalized) return;
+
+    if (completed) {
+      undoStep(activeStrategy!.id, stepId);
+    } else {
+      executeStep(activeStrategy!.id, stepId, checkProgress);
+    }
+  };
+
+  const currentStrategies = strategies || [];
+
+  // Calculate progress (Logic moved to hook, but for UI feedback we re-calculate or reuse hook's 'progress'?)
+  // Hook provides 'progress' (percentage).
+  // Original page calculated it manually.
+  // Let's use the manual calc here for 'completedCount' display if needed, or rely on hook.
+  // Original code computed 'progressPercent' locally.
+  const completedCount = activeStrategy
+    ? activeStrategy.steps.filter((s) => isStepCompleted(s.id)).length
+    : 0;
+  const totalCount = activeStrategy ? activeStrategy.steps.length : 0;
+  const progressPercent =
+    totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+  // Month name
+  const monthName = new Date(activeYear, viewMonth).toLocaleString(
+    i18n.language,
+    { month: "long" }
+  );
+  const capitalizedMonth =
+    monthName.charAt(0).toUpperCase() + monthName.slice(1);
+
+  // Step type badge
+  const getStepBadge = (type: string) => {
+    switch (type) {
+      case "CHECK":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+            <Eye size={10} /> {t("strategy.editor.types.CHECK")}
+          </span>
+        );
+      case "TRANSFER":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
+            <ArrowRightLeft size={10} /> {t("strategy.editor.types.TRANSFER")}
+          </span>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
+      {/* Read-Only Banner */}
+      {isMonthFinalized && (
+        <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex items-center gap-3">
+          <Lock className="text-amber-600 dark:text-amber-400" size={20} />
+          <div>
+            <p className="font-bold text-amber-800 dark:text-amber-300">
+              {t("strategy.month_finalized_title") || "Mese Finalizzato"}
+            </p>
+            <p className="text-sm text-amber-600 dark:text-amber-400">
+              {t("strategy.month_finalized_desc") ||
+                "Questo mese è in sola lettura. Non puoi modificare gli step."}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h2 className="text-xl font-bold text-slate-800 dark:text-white">
+            {activeStrategy
+              ? activeStrategy.name
+              : t("strategy.editor.title_new")}
+          </h2>
+          <p className="text-slate-500 dark:text-slate-400 text-sm">
+            {t("strategy.checklist_title")} {capitalizedMonth} {activeYear} —{" "}
+            <span className="font-bold text-emerald-600 dark:text-emerald-400">
+              {progressPercent}%
+            </span>{" "}
+            {t("common.complete") || "completato"}
+          </p>
+        </div>
+
+        <div className="flex gap-3 w-full md:w-auto">
+          {/* Strategy Selector */}
+          <select
+            value={activeStrategy?.id || ""}
+            onChange={handleStrategyChange}
+            disabled={isMonthFinalized}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg p-2.5 outline-none focus:border-blue-500 disabled:opacity-50"
+          >
+            {currentStrategies.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+
+          <button
+            onClick={handleOpenCreate}
+            disabled={isMonthFinalized}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Plus size={16} /> {t("strategy.actions.create_new")}
+          </button>
+
+          <button
+            onClick={handleOpenEdit}
+            disabled={!activeStrategy || isMonthFinalized}
+            className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Settings size={16} /> {t("common.edit")}
+          </button>
+        </div>
+      </div>
+
+      {/* Steps List */}
+      {activeStrategy && (
+        <div className="grid gap-4">
+          {activeStrategy.steps.map((step, index) => {
+            const amount = getStepAmount(step);
+            const completed = isStepCompleted(step.id);
+            const canExecute = canExecuteStep(step.order, checkProgress);
+            const isBlocked = !completed && !canExecute;
+            const isTransfer = step.type === "TRANSFER";
+
+            return (
+              <div
+                key={step.id}
+                className={`p-5 rounded-xl border flex items-center gap-5 transition-all ${
+                  completed
+                    ? "bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800"
+                    : isBlocked
+                    ? "bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-60"
+                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+                }`}
+              >
+                {/* Status Icon */}
+                <button
+                  onClick={() => handleToggleStep(step.id, completed)}
+                  disabled={isMonthFinalized || isBlocked}
+                  className="shrink-0 disabled:cursor-not-allowed"
+                >
+                  {completed ? (
+                    <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 flex items-center justify-center">
+                      <CheckCircle2 size={24} />
+                    </div>
+                  ) : isBlocked ? (
+                    <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
+                      <Lock size={20} />
+                    </div>
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                      <Circle size={24} />
+                    </div>
+                  )}
+                </button>
+
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <h4
+                      className={`font-bold text-lg ${
+                        completed
+                          ? "text-emerald-900 dark:text-emerald-400 line-through"
+                          : isBlocked
+                          ? "text-slate-400 dark:text-slate-500"
+                          : "text-slate-800 dark:text-white"
+                      }`}
+                    >
+                      {step.label}
+                    </h4>
+                    {getStepBadge(step.type)}
+                  </div>
+                  <p
+                    className={`text-sm ${
+                      completed || isBlocked
+                        ? "text-slate-400 dark:text-slate-500"
+                        : "text-slate-500 dark:text-slate-400"
+                    }`}
+                  >
+                    {step.description}
+                  </p>
+
+                  {/* Chip for Amount Source */}
+                  <div className="mt-2 inline-flex items-center gap-2 px-2 py-1 bg-slate-100 dark:bg-slate-800 rounded text-xs font-mono text-slate-500">
+                    <span className="uppercase">
+                      {t(`strategy.editor.sources.${step.flow.amountSource}`) ||
+                        step.flow.amountSource}
+                    </span>
+                    {step.flow.toAccountId && (
+                      <>
+                        <ArrowRight size={10} />
+                        <span>{step.flow.toAccountId}</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="text-right">
+                  <div
+                    className={`text-2xl font-mono font-bold ${
+                      completed
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : isBlocked
+                        ? "text-slate-300 dark:text-slate-600"
+                        : "text-slate-800 dark:text-white"
+                    }`}
+                  >
+                    {formatCurrency(amount, i18n.language)}
+                  </div>
+                  {!completed && !isBlocked && !isMonthFinalized && (
+                    <button
+                      onClick={() => handleToggleStep(step.id, false)}
+                      className={`mt-2 text-xs font-bold uppercase tracking-wider ${
+                        isTransfer
+                          ? "text-amber-600 dark:text-amber-500 hover:text-amber-500 dark:hover:text-amber-400"
+                          : "text-blue-500 hover:text-blue-400"
+                      }`}
+                    >
+                      {isTransfer
+                        ? t("strategy.actions.execute")
+                        : t("strategy.actions.verify")}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <StrategyEditor
+        isOpen={isEditorOpen}
+        onClose={() => setIsEditorOpen(false)}
+        initialStrategy={editorStrategy}
+        onSave={handleSaveStrategy}
+      />
+    </div>
+  );
+};
+
+export default Strategy;

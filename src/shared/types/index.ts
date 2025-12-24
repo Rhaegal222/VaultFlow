@@ -1,0 +1,279 @@
+export enum AssetType {
+  LIQUIDITY = "LIQUIDITY",
+  INVESTMENT = "INVESTMENT",
+  PHYSICAL = "PHYSICAL",
+  CRYPTO = "CRYPTO",
+  PIGGY_BANK = "PIGGY_BANK",
+}
+
+export enum StatementStatus {
+  DRAFT = "BOZZA",
+  CONFIGURED = "CONFIGURATO",
+  FINALIZED = "FINALIZZATO",
+}
+
+export type Frequency =
+  | "WEEKLY"
+  | "BIWEEKLY"
+  | "MONTHLY"
+  | "QUARTERLY"
+  | "BIANNUAL"
+  | "ANNUAL"
+  | "BIENNIAL";
+
+export type AmountSource =
+  | "TOTAL_INCOME"
+  | "SINKING_FUNDS"
+  | "LIFESTYLE"
+  | "SURPLUS"
+  | "CUSTOM";
+export type StepType = "INCOME" | "EXPENSE" | "TRANSFER" | "CHECK";
+
+export interface Notification {
+  id: string;
+  type: "ALERT" | "TIP" | "MILESTONE" | "TASK";
+  title: string;
+  message: string;
+  isRead: boolean;
+  timestamp: number;
+}
+
+// --- V3.0 ASSET LOGIC ---
+
+export interface IncomeSource {
+  id: string;
+  label: string;
+  expectedAmount: number;
+  arrivalConfig?: {
+    type: "fixed_date" | "date_range";
+    dayStart: number;
+    dayEnd?: number;
+  };
+  isReceived: boolean;
+  isStandard: boolean;
+  frequency: Frequency;
+}
+
+export interface FundSubItem {
+  id: string;
+  label: string;
+  monthlyAllocation: number;
+  nominalAmount: number;
+  frequency: Frequency;
+  isEssential: boolean;
+}
+
+export interface SinkingFund {
+  id: string;
+  name: string;
+  icon?: string; // New icon field
+  items: FundSubItem[];
+  targetAmount?: number;
+  currentBalance: number;
+  linkedVehicleId?: string; // V3.0: Link to garage
+  linkedAssetId?: string; // V3.2: Link to real asset (Piggy bank)
+  lastAllocated?: string; // Format: YYYY-MM
+  deadline?: string; // ISO Date for "Goal with Deadline"
+}
+
+export interface SubscriptionItem {
+  id: string;
+  name: string;
+  cost: number;
+  isShared: boolean;
+  renewalDay?: number;
+  isPaid?: boolean;
+  frequency: Frequency;
+}
+
+export interface BudgetCategory {
+  id: string;
+  name: string;
+  amount: number;
+  frequency: Frequency;
+  icon: string;
+}
+
+export interface LifestyleConfig {
+  subscriptions: SubscriptionItem[];
+  budgetCategories: BudgetCategory[];
+}
+
+// --- V3.0 SPECIALIST MODULES ---
+
+export interface Vehicle {
+  id: string;
+  name: string; // e.g. Mercedes W168
+  plate?: string;
+  costs: {
+    tax: number; // Bollo
+    insurance: number; // Assicurazione
+    insuranceFreq?: Frequency; // Frequenza pagamento assicurazione
+    inspection: number; // Revisione (Biennale solitamente)
+    maintenance: number; // Tagliando/Imprevisti
+    maintenanceFreq?: Frequency; // Frequenza manutenzione
+  };
+}
+
+export enum AuctionPlatform {
+  IVG = "IVG",
+  GOBID = "Gobid",
+  ASTE_GIUDIZIARIE = "Aste Giudiziarie",
+}
+
+export interface AuctionItem {
+  id: string;
+  name: string;
+  platform: AuctionPlatform;
+  basePrice: number;
+  estimatedHammerPrice: number;
+  bidEndTime: string;
+  status: "WATCHING" | "BIDDING" | "WON" | "LOST";
+  ibanType: "CAPARRA" | "SALDO";
+  notes: string;
+}
+
+export interface UserProfile {
+  lifestyle: LifestyleConfig;
+  vehicles: Vehicle[];
+}
+
+export interface AssetAccount {
+  id: string;
+  name: string;
+  type: AssetType;
+  trackingEnabled: boolean;
+  interestConfig: {
+    enabled: boolean;
+    annualRate: number; // Netto (es. 0.5%)
+    isCompound: boolean;
+  };
+  balance: number; // Moved directly here for V3.0 simplicity in listings
+}
+
+export interface AppConfiguration {
+  currentYear: number;
+  language: "it" | "en";
+  currency: string;
+  incomeSources: IncomeSource[];
+  assets: AssetAccount[];
+  sinkingFunds: SinkingFund[];
+  profile: UserProfile;
+  strategies: Strategy[]; // V3.2.0 Strategy Engine
+  activeStrategyId?: string;
+  lastYearNetWorth: number;
+}
+
+export interface FinancialState {
+  assetBalances: Record<string, number>; // Kept for history/separation
+  fundBalances: Record<string, number>;
+  monthlyTasks: Record<string, boolean>;
+}
+
+// --- STRATEGY ENGINE ---
+
+export interface StrategyStep {
+  id: string;
+  order: number;
+  label: string;
+  description: string;
+  type: StepType;
+  flow: {
+    fromAccountId?: string;
+    toAccountId?: string;
+    amountSource: AmountSource;
+    customAmount?: number;
+  };
+  isCompleted: boolean;
+}
+
+export interface Strategy {
+  id: string;
+  name: string;
+  description?: string;
+  steps: StrategyStep[];
+}
+
+export interface StrategyTask {
+  id: string;
+  step: number;
+  label: string;
+  targetAmount: number;
+  actionType: "CHECK" | "TRANSFER";
+  isCompleted: boolean;
+}
+
+export interface Transaction {
+  id: string;
+  date: string;
+  amount: number;
+  description: string;
+  type: "INCOME" | "EXPENSE" | "TRANSFER" | "SET";
+  category: string;
+  fromAssetId?: string;
+  toAssetId?: string;
+}
+
+export type MonthStatus = "OPEN" | "FINALIZED";
+
+export interface StrategyStepProgress {
+  stepId: string;
+  isCompleted: boolean;
+  completedAt?: number; // timestamp
+}
+
+export interface MonthlyData {
+  monthIndex: number; // 0-11
+  status: MonthStatus;
+
+  // Saldi a FINE mese (dopo tutte le operazioni)
+  endingBalances: {
+    assets: Record<string, number>;
+    funds: Record<string, number>;
+  };
+
+  // Progresso strategia per questo mese
+  strategyProgress: StrategyStepProgress[];
+
+  // Transazioni eseguite in questo mese
+  transactions: Transaction[];
+
+  // Interessi applicati questo mese (per audit)
+  interestApplied?: Record<string, number>;
+}
+
+export interface YearlyData {
+  configuration: AppConfiguration;
+  months: Record<number, MonthlyData>; // 0-11
+  isFinalized: boolean;
+
+  /** Year-global cumulative balances - persist across all months */
+  globalBalances: {
+    funds: Record<string, number>;
+    assets: Record<string, number>;
+  };
+
+  // LEGACY (deprecated, kept for migration)
+  financials?: FinancialState;
+  transactions?: Transaction[];
+}
+
+export interface ProtocolData {
+  meta: {
+    version: string;
+    timestamp: number;
+  };
+  activeYear: number;
+  yearsData: Record<number, YearlyData>;
+  notifications: Notification[];
+  auctions: AuctionItem[];
+}
+
+export interface ConfigExportData {
+  meta: {
+    type: "CONFIG_ONLY";
+    version: string;
+    timestamp: number;
+  };
+  data: Partial<AppConfiguration>;
+}
