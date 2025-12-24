@@ -54,6 +54,7 @@ interface StrategyStep {
     toAccountId?: string; // Asset destinazione (per TRANSFER)
     amountSource: AmountSource; // Fonte calcolo importo
     customAmount?: number; // Importo fisso (se CUSTOM)
+    incomeSourceId?: string; // ID Entrata collegata (se INCOME_SOURCE)
   };
   isCompleted: boolean; // Stato completamento
 }
@@ -61,13 +62,14 @@ interface StrategyStep {
 
 ### `AmountSource` (Enum)
 
-| Valore          | Descrizione            | Calcolo                                    |
-| --------------- | ---------------------- | ------------------------------------------ |
-| `TOTAL_INCOME`  | Totale entrate mensili | Somma `incomeSources` normalizzati         |
-| `SINKING_FUNDS` | Quote fondi obiettivo  | Somma `monthlyAllocation` di tutti i fondi |
-| `LIFESTYLE`     | Costi lifestyle        | Abbonamenti + Budget variabile + Veicoli   |
-| `SURPLUS`       | Eccedenza disponibile  | Income - Funds - Lifestyle                 |
-| `CUSTOM`        | Importo personalizzato | Usa `customAmount` fisso                   |
+| Valore          | Descrizione            | Calcolo                                     |
+| --------------- | ---------------------- | ------------------------------------------- |
+| `TOTAL_INCOME`  | Totale entrate mensili | Somma `incomeSources` normalizzati          |
+| `SINKING_FUNDS` | Quote fondi obiettivo  | Somma `monthlyAllocation` di tutti i fondi  |
+| `LIFESTYLE`     | Costi lifestyle        | Abbonamenti + Budget variabile + Veicoli    |
+| `SURPLUS`       | Eccedenza disponibile  | Income - Funds - Lifestyle                  |
+| `CUSTOM`        | Importo personalizzato | Usa `customAmount` fisso                    |
+| `INCOME_SOURCE` | Entrata specifica      | Usa `expectedAmount` dell'entrata collegata |
 
 ---
 
@@ -280,3 +282,76 @@ strategy: {
 3. **SURPLUS Ultimo**: Lo step surplus deve sempre essere alla fine
 4. **Link Asset**: Per TRANSFER, configurare sempre `toAccountId`
 5. **Monthly Reset**: Gli step si resettano ad ogni nuovo mese
+
+---
+
+## Import/Export - File .valueflow
+
+Il modulo supporta l'import di strategie tramite **drag-and-drop** di file `.valueflow`.
+
+### Formato File
+
+I file `.valueflow` sono file JSON con la seguente struttura:
+
+```json
+{
+  "version": "1.0",
+  "type": "strategy",
+  "data": {
+    "name": "Nome Strategia",
+    "description": "Descrizione opzionale",
+    "steps": [
+      {
+        "label": "Nome Step",
+        "description": "Descrizione step",
+        "type": "INCOME | EXPENSE | TRANSFER | CHECK",
+        "flow": {
+          "fromAccountId": null,
+          "toAccountId": null,
+          "fundId": null,
+          "amountSource": "CUSTOM | TOTAL_INCOME | SINKING_FUNDS | LIFESTYLE | SURPLUS",
+          "customAmount": 0
+        },
+        "scheduledDate": "2024-12-24"
+      }
+    ]
+  }
+}
+```
+
+### Campi
+
+| Campo                | Tipo   | Descrizione                          |
+| -------------------- | ------ | ------------------------------------ |
+| `version`            | string | Versione formato (attualmente "1.0") |
+| `type`               | string | Tipo file, deve essere "strategy"    |
+| `data.name`          | string | Nome strategia (obbligatorio)        |
+| `data.description`   | string | Descrizione opzionale                |
+| `data.steps[]`       | array  | Lista step ordinati                  |
+| `step.label`         | string | Etichetta step (obbligatorio)        |
+| `step.type`          | enum   | INCOME, EXPENSE, TRANSFER, CHECK     |
+| `step.flow`          | object | Configurazione flusso finanziario    |
+| `step.scheduledDate` | string | Data ISO (opzionale, null = oggi)    |
+
+> **Note:**
+>
+> - Gli ID asset/fund sono `null` nel file. L'utente li assegna dopo l'import.
+> - Gli UUID per strategy e step vengono generati automaticamente all'import.
+
+### Come Importare
+
+1. Trascina un file `.valueflow` sulla pagina Strategia
+2. Un overlay confermerà il riconoscimento del file
+3. L'editor si aprirà con la strategia importata
+4. Assegna gli asset/fondi mancanti
+5. Salva la strategia
+
+### Funzioni Domain Layer
+
+```typescript
+// Parsing
+parseValueflowFile(content: string): Strategy | null
+
+// Export
+createValueflowFile(strategy: Strategy): string
+```

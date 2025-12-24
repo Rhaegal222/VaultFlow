@@ -6,6 +6,7 @@ export enum AssetType {
   PHYSICAL = "PHYSICAL",
   CRYPTO = "CRYPTO",
   PIGGY_BANK = "PIGGY_BANK",
+  ALLOCATION = "ALLOCATION",
 }
 
 export interface AssetInterestConfig {
@@ -38,7 +39,8 @@ export interface Transaction {
 export const AssetTypeLabels: Record<AssetType, string> = {
   [AssetType.LIQUIDITY]: "Liquidità",
   [AssetType.INVESTMENT]: "Investimento",
-  [AssetType.PHYSICAL]: "Asset Fisico",
+  [AssetType.PHYSICAL]: "Fisico",
   [AssetType.CRYPTO]: "Criptovaluta",
   [AssetType.PIGGY_BANK]: "Salvadanaio",
+  [AssetType.ALLOCATION]: "Accantonamento",
 };

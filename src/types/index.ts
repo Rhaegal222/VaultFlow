@@ -4,6 +4,7 @@ export enum AssetType {
   PHYSICAL = "PHYSICAL",
   CRYPTO = "CRYPTO",
   PIGGY_BANK = "PIGGY_BANK",
+  ALLOCATION = "ALLOCATION",
 }
 
 export enum StatementStatus {
@@ -26,8 +27,17 @@ export type AmountSource =
   | "SINKING_FUNDS"
   | "LIFESTYLE"
   | "SURPLUS"
-  | "CUSTOM";
+  | "CUSTOM"
+  | "INCOME_SOURCE";
 export type StepType = "INCOME" | "EXPENSE" | "TRANSFER" | "CHECK";
+
+// Alert Types (Step-based)
+export type {
+  AlertSeverity,
+  StepAlertConfig,
+  StepAlertType,
+  StepAlertResult,
+} from "../features/strategy/domain/alertTypes";
 
 export interface Notification {
   id: string;
@@ -52,6 +62,7 @@ export interface IncomeSource {
   isReceived: boolean;
   isStandard: boolean;
   frequency: Frequency;
+  depositAssetId?: string;
 }
 
 export interface FundSubItem {
@@ -191,6 +202,7 @@ export interface StrategyStep {
     toAccountId?: string;
     amountSource: AmountSource;
     customAmount?: number;
+    incomeSourceId?: string;
   };
   isCompleted: boolean;
 }

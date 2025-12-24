@@ -9,11 +9,13 @@ import {
   TrendingUp,
   Bitcoin,
   Trash2,
+  ClipboardList,
 } from "lucide-react";
 import {
   AssetAccount,
   AssetType,
   AssetInterestConfig,
+  AssetTypeLabels,
   Transaction,
 } from "../../domain/types";
 import { useFinance } from "@context/FinanceContext";
@@ -117,6 +119,8 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
         return <Bitcoin size={20} />;
       case AssetType.PIGGY_BANK:
         return <PiggyBank size={20} />;
+      case AssetType.ALLOCATION:
+        return <ClipboardList size={20} />;
       default:
         return <Landmark size={20} />;
     }
@@ -166,7 +170,7 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
                   }`}
                 >
                   {getIcon(tType)}
-                  {tType === "PIGGY_BANK" ? "Salvadanaio" : tType}
+                  {AssetTypeLabels[tType] || tType}
                 </Button>
               ))}
             </div>

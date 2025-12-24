@@ -5,11 +5,13 @@ import {
   TrendingUp,
   Wallet,
   PiggyBank,
+  Bitcoin,
+  ClipboardList,
   Percent,
   Settings,
 } from "lucide-react";
 import Card from "../../../../core/ui/Card";
-import { AssetAccount, AssetType } from "../../domain/types";
+import { AssetAccount, AssetType, AssetTypeLabels } from "../../domain/types";
 import { useAssets } from "../../application/useAssets";
 import { formatCurrency } from "../../../../shared/utils";
 import i18n from "../../../../core/i18n";
@@ -41,27 +43,33 @@ const AssetCard: React.FC<AssetCardProps> = ({ asset, onClick, onEdit }) => {
 
   // Fallback Icon & Type Styles
   let FallbackIcon = Landmark;
-  let typeLabel = t("assets.liquidity");
+  let typeLabel = AssetTypeLabels[asset.type] || t("assets.liquidity");
   let typeColor = "text-blue-500 bg-blue-100 dark:bg-blue-900/30";
 
   switch (asset.type) {
+    case AssetType.LIQUIDITY:
+      FallbackIcon = Landmark;
+      typeColor = "text-blue-500 bg-blue-100 dark:bg-blue-900/30";
+      break;
     case AssetType.INVESTMENT:
       FallbackIcon = TrendingUp;
-      typeLabel = t("assets.investments");
       typeColor = "text-emerald-500 bg-emerald-100 dark:bg-emerald-900/30";
       break;
     case AssetType.PHYSICAL:
       FallbackIcon = Wallet;
-      typeLabel = t("assets.physical");
       typeColor = "text-amber-500 bg-amber-100 dark:bg-amber-900/30";
       break;
     case AssetType.PIGGY_BANK:
       FallbackIcon = PiggyBank;
-      typeLabel = t("assets.piggy_bank");
       typeColor = "text-pink-500 bg-pink-100 dark:bg-pink-900/30";
       break;
     case AssetType.CRYPTO:
-      typeLabel = t("assets.crypto");
+      FallbackIcon = Bitcoin;
+      typeColor = "text-orange-500 bg-orange-100 dark:bg-orange-900/30";
+      break;
+    case AssetType.ALLOCATION:
+      FallbackIcon = ClipboardList;
+      typeColor = "text-purple-500 bg-purple-100 dark:bg-purple-900/30";
       break;
   }
 

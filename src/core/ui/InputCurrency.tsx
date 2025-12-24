@@ -8,6 +8,7 @@ interface InputCurrencyProps {
   placeholder?: string;
   hint?: string;
   size?: "sm" | "md" | "lg";
+  disabled?: boolean;
 }
 
 /**
@@ -21,6 +22,7 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
   placeholder = "0",
   hint,
   size = "md",
+  disabled = false,
 }) => {
   const sizeStyles = {
     sm: "py-1.5 pl-7 pr-3 text-sm",
@@ -35,7 +37,9 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
   };
 
   return (
-    <div className="w-full">
+    <div
+      className={`w-full ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
+    >
       {label && (
         <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5 ml-1">
           {label}
@@ -50,9 +54,16 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
         <input
           type="number"
           value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
+          onChange={(e) => !disabled && onChange(Number(e.target.value))}
           placeholder={placeholder}
-          className={`w-full bg-slate-900 border border-slate-700 rounded-xl font-mono text-right text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 hover:border-slate-600 transition-all ${sizeStyles[size]}`}
+          disabled={disabled}
+          className={`w-full bg-slate-900 border border-slate-700 rounded-xl font-mono text-right text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 hover:border-slate-600 transition-all ${
+            sizeStyles[size]
+          } ${
+            disabled
+              ? "bg-slate-800 border-slate-800 text-slate-400 cursor-not-allowed"
+              : ""
+          }`}
         />
       </div>
       {hint && <p className="text-xs text-slate-500 mt-1 ml-1">{hint}</p>}

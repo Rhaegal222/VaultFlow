@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   CheckCircle2,
@@ -63,13 +64,13 @@ const StrategyCard: React.FC = () => {
                 "Crea la tua prima strategia per organizzare il flusso mensile del tuo reddito."
               )}
             </p>
-            <a
-              href="/strategy"
+            <Link
+              to="/strategy"
               className="px-3 py-1.5 bg-blue-600 text-white rounded-lg font-bold text-xs hover:bg-blue-500 transition-colors flex items-center gap-1"
             >
               <ArrowRight size={14} />
               {t("strategy.create_first", "Crea Strategia")}
-            </a>
+            </Link>
           </div>
         </div>
       </div>

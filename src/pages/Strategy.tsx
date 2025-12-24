@@ -12,12 +12,16 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useStrategy } from "../features/strategy/application/useStrategy";
+import { useFinance } from "@context/FinanceContext";
+import { parseValueflowFile } from "../features/strategy/domain/strategyImport";
 import StrategyEditor from "../features/strategy/presentation/components/StrategyEditor";
+import StrategyAlerts from "../features/strategy/presentation/components/StrategyAlerts";
 import { formatCurrency } from "../services/financeService";
 import { Strategy as StrategyType } from "../types";
 
 const Strategy = () => {
   const { t, i18n } = useTranslation();
+  const { configuration } = useFinance();
 
   // Use Feature Hook Exclusively
   const {
@@ -33,12 +37,14 @@ const Strategy = () => {
     saveStrategy,
     setActiveStrategy,
     deleteStrategy,
+    activeAlerts,
   } = useStrategy();
 
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editorStrategy, setEditorStrategy] = useState<StrategyType | null>(
     null
   );
+  const [isDragOver, setIsDragOver] = useState(false);
 
   // Local helper wrapping the hook's selector
   const checkProgress = (stepId: string) => isStepCompleted(stepId);
@@ -78,6 +84,53 @@ const Strategy = () => {
       undoStep(activeStrategy!.id, stepId);
     } else {
       executeStep(activeStrategy!.id, stepId, checkProgress);
+    }
+  };
+
+  // Drag-and-drop .valueflow import
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer.types.includes("Files")) {
+      setIsDragOver(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    const strategyFile = files.find(
+      (f) => f.name.endsWith(".valueflow") || f.name.endsWith(".json")
+    );
+
+    if (!strategyFile) {
+      console.warn("No .valueflow or .json file found in drop");
+      return;
+    }
+
+    try {
+      const content = await strategyFile.text();
+      const strategy = parseValueflowFile(content);
+
+      if (strategy) {
+        // Open editor with imported strategy
+        setEditorStrategy(strategy);
+        setIsEditorOpen(true);
+      } else {
+        alert(t("strategy.import_error", "File .valueflow non valido"));
+      }
+    } catch (error) {
+      console.error("Error reading .valueflow file:", error);
+      alert(t("strategy.import_error", "Errore durante l'importazione"));
     }
   };
 
@@ -124,7 +177,27 @@ const Strategy = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-20">
+    <div
+      className="space-y-6 animate-in fade-in duration-500 pb-20 relative"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {/* Drag-and-drop overlay */}
+      {isDragOver && (
+        <div className="fixed inset-0 z-50 bg-blue-500/20 backdrop-blur-sm flex items-center justify-center pointer-events-none">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-2xl border-4 border-dashed border-blue-500 text-center">
+            <div className="text-4xl mb-4">📥</div>
+            <p className="text-xl font-bold text-slate-800 dark:text-white">
+              {t("strategy.drop_here", "Rilascia qui il file .valueflow")}
+            </p>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
+              {t("strategy.drop_hint", "Per importare una strategia")}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Read-Only Banner */}
       {isMonthFinalized && (
         <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex items-center gap-3">
@@ -159,19 +232,21 @@ const Strategy = () => {
         </div>
 
         <div className="flex gap-3 w-full md:w-auto">
-          {/* Strategy Selector */}
-          <select
-            value={activeStrategy?.id || ""}
-            onChange={handleStrategyChange}
-            disabled={isMonthFinalized}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg p-2.5 outline-none focus:border-blue-500 disabled:opacity-50"
-          >
-            {currentStrategies.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          {/* Strategy Selector - only show if there are strategies */}
+          {currentStrategies.length > 0 && (
+            <select
+              value={activeStrategy?.id || ""}
+              onChange={handleStrategyChange}
+              disabled={isMonthFinalized}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg p-2.5 outline-none focus:border-blue-500 disabled:opacity-50"
+            >
+              {currentStrategies.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           <button
             onClick={handleOpenCreate}
@@ -190,6 +265,11 @@ const Strategy = () => {
           </button>
         </div>
       </div>
+
+      {/* Active Alerts */}
+      {activeAlerts && activeAlerts.length > 0 && (
+        <StrategyAlerts alerts={activeAlerts} />
+      )}
 
       {/* Empty State */}
       {!activeStrategy && currentStrategies.length === 0 && (
@@ -292,7 +372,11 @@ const Strategy = () => {
                     {step.flow.toAccountId && (
                       <>
                         <ArrowRight size={10} />
-                        <span>{step.flow.toAccountId}</span>
+                        <span>
+                          {configuration.assets.find(
+                            (a) => a.id === step.flow.toAccountId
+                          )?.name || step.flow.toAccountId}
+                        </span>
                       </>
                     )}
                   </div>

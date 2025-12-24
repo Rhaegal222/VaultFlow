@@ -8,12 +8,14 @@ import {
   Wallet,
   TrendingUp,
   Bitcoin,
+  ClipboardList,
 } from "lucide-react";
 import { formatCurrency, normalizeToMonthly } from "@services/financeService";
 import {
   AssetAccount,
   AssetType,
   AssetInterestConfig,
+  AssetTypeLabels,
 } from "../../domain/types";
 import { useFinance } from "@context/FinanceContext";
 import ModalFooter from "@/core/ui/ModalFooter";
@@ -102,6 +104,8 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
         return <Bitcoin size={20} />;
       case AssetType.PIGGY_BANK:
         return <PiggyBank size={20} />;
+      case AssetType.ALLOCATION:
+        return <ClipboardList size={20} />;
       default:
         return <Landmark size={20} />;
     }
@@ -152,7 +156,7 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
                   }`}
                 >
                   {getIcon(tType)}
-                  {tType === "PIGGY_BANK" ? "Salvadanaio" : tType}
+                  {AssetTypeLabels[tType] || tType}
                 </Button>
               ))}
             </div>

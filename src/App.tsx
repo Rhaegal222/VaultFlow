@@ -10,6 +10,8 @@ import Budget from "@pages/Budget";
 import DebtPage from "./features/debt/presentation/pages/DebtPage";
 import AnalyticsPage from "./features/analytics/presentation/pages/AnalyticsPage";
 import TaxPage from "./features/tax/presentation/pages/TaxPage";
+
+import IncomePage from "./features/income/presentation/pages/Income";
 import LandingGate from "@pages/LandingGate";
 import { FinanceProvider, useFinance } from "@context/FinanceContext";
 
@@ -35,14 +37,15 @@ function App() {
             }
           >
             <Route index element={<Dashboard />} />
+            <Route path="garage" element={<Garage />} />
             <Route path="assets" element={<Assets />} />
             <Route path="funds" element={<Funds />} />
-            <Route path="budget" element={<Budget />} />
-            <Route path="garage" element={<Garage />} />
             <Route path="strategy" element={<Strategy />} />
+            <Route path="budget" element={<Budget />} />
             <Route path="debt" element={<DebtPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="tax" element={<TaxPage />} />
+            <Route path="income" element={<IncomePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

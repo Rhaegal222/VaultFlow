@@ -30,6 +30,7 @@ import {
   ReceiptEuro,
   Save,
   Wallet,
+  Banknote,
 } from "lucide-react";
 import { useFinance } from "../context/FinanceContext";
 import {
@@ -577,6 +578,12 @@ const SidebarContent = ({
                 to="/funds"
                 icon={<PiggyBank size={18} />}
                 label={t("sidebar.funds_goals")}
+                onClick={onItemClick}
+              />
+              <SidebarLink
+                to="/income"
+                icon={<Banknote size={18} />}
+                label={t("income.title", "Entrate")}
                 onClick={onItemClick}
               />
               <SidebarLink

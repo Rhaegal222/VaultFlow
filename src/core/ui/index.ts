@@ -5,6 +5,8 @@ export { default as Button } from "./Button";
 export { default as Checkbox } from "./Checkbox";
 export { default as Input } from "./Input";
 export { default as Select } from "./Select";
+export { default as SelectGrouped } from "./SelectGrouped";
+export { default as Toggle } from "./Toggle";
 export { default as InputCurrency } from "./InputCurrency";
 export { default as InfoBox } from "./InfoBox";
 export { default as EmptyState } from "./EmptyState";

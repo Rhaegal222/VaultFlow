@@ -6,12 +6,15 @@
  */
 
 import { useFinance } from "@context/FinanceContext";
+import { useMemo } from "react";
 import {
   getMonthlyStrategyTasks,
   calculateMonthlyProgress,
   calculateAmountFromSource,
 } from "../domain/logic";
+import { evaluateAllStepAlerts } from "../domain/alertLogic";
 import { Strategy, StrategyStep } from "../domain/types";
+import { StepAlertResult } from "../domain/alertTypes";
 
 export const useStrategy = () => {
   // 1. ACCESS GLOBAL STORE
@@ -22,6 +25,7 @@ export const useStrategy = () => {
     activeYear,
     toggleTask: contextToggleTask,
     updateConfiguration,
+    globalBalances,
   } = useFinance();
 
   // 2. SELECT (Slice)
@@ -45,6 +49,17 @@ export const useStrategy = () => {
       step.flow.customAmount
     );
   };
+
+  // 4. EVALUATE STEP ALERTS
+  const activeAlerts: StepAlertResult[] = useMemo(() => {
+    if (!activeStrategy) return [];
+    return evaluateAllStepAlerts(
+      activeStrategy.steps,
+      configuration,
+      globalBalances,
+      viewMonth
+    );
+  }, [activeStrategy, configuration, globalBalances, viewMonth]);
 
   const isStepCompleted = (stepId: string): boolean => {
     const taskKey = `${viewMonth}_${stepId}`;
@@ -125,6 +140,7 @@ export const useStrategy = () => {
     activeYear,
     activeStrategy,
     strategies,
+    activeAlerts, // NEW: Active alerts based on conditions
 
     // Computeds
     getStepAmount,

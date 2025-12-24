@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import Button from "@/core/ui/Button";
-import ModalFooter from "@/core/ui/ModalFooter";
-import { X, Plus, Trash2, ArrowRight, Save } from "lucide-react";
+import { X, Plus, Trash2, ArrowRight } from "lucide-react";
 import {
-  Strategy,
-  StrategyStep,
-  StepType,
-  AmountSource,
-} from "../../domain/types";
+  Button,
+  Input,
+  Select,
+  SelectGrouped,
+  InputCurrency,
+  Toggle,
+  ModalFooter,
+} from "@/core/ui";
+import { Strategy, StrategyStep, StepType } from "../../domain/types";
 import { useFinance } from "@context/FinanceContext";
 
 interface StrategyEditorProps {
@@ -18,6 +20,14 @@ interface StrategyEditorProps {
   onSave: (strategy: Strategy) => void;
   onDelete?: (strategyId: string) => void;
 }
+
+// Step type options
+const STEP_TYPE_OPTIONS = [
+  { value: "INCOME", label: "Versamento" },
+  { value: "TRANSFER", label: "Trasferimento" },
+  { value: "EXPENSE", label: "Spesa" },
+  { value: "CHECK", label: "Verifica" },
+];
 
 const StrategyEditor: React.FC<StrategyEditorProps> = ({
   isOpen,
@@ -43,14 +53,31 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
 
   if (!isOpen) return null;
 
+  // Build asset options for Select
+  const assetOptions = configuration.assets.map((asset) => ({
+    value: asset.id,
+    label: asset.name,
+  }));
+
+  // Build grouped options for SelectGrouped (assets + funds)
+  const destinationGroups = [
+    {
+      label: t("common.assets", "Asset"),
+      options: configuration.assets.map((asset) => ({
+        value: `asset:${asset.id}`,
+        label: asset.name,
+      })),
+    },
+  ];
+
   const handleAddStep = () => {
     const newStep: StrategyStep = {
       id: crypto.randomUUID(),
       order: steps.length + 1,
-      label: "New Step",
+      label: t("strategy.editor.new_step", "Nuovo Passaggio"),
       description: "",
-      type: "CHECK",
-      flow: { amountSource: "TOTAL_INCOME" },
+      type: "INCOME",
+      flow: { amountSource: "CUSTOM", customAmount: 0 },
       isCompleted: false,
     };
     setSteps([...steps, newStep]);
@@ -84,6 +111,73 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
     onClose();
   };
 
+  const getDestinationValue = (step: StrategyStep): string => {
+    if (step.flow.fundId) return `fund:${step.flow.fundId}`;
+    if (step.flow.toAccountId) return `asset:${step.flow.toAccountId}`;
+    return "";
+  };
+
+  const handleDestinationChange = (stepId: string, value: string) => {
+    if (value.startsWith("asset:")) {
+      updateFlow(stepId, {
+        toAccountId: value.replace("asset:", ""),
+        fundId: undefined,
+      });
+    } else if (value.startsWith("fund:")) {
+      updateFlow(stepId, {
+        fundId: value.replace("fund:", ""),
+        toAccountId: undefined,
+      });
+    } else {
+      updateFlow(stepId, { toAccountId: undefined, fundId: undefined });
+    }
+  };
+
+  const handleIncomeSourceChange = (stepId: string, sourceId: string) => {
+    // Manual Input Case
+    if (sourceId === "manual" || !sourceId) {
+      updateFlow(stepId, {
+        incomeSourceId: undefined,
+        amountSource: "CUSTOM",
+      });
+      return;
+    }
+
+    // Specific Income Source Case
+    const source = configuration.incomeSources.find((s) => s.id === sourceId);
+    if (!source) return;
+
+    const updates: Partial<StrategyStep["flow"]> = {
+      incomeSourceId: source.id,
+      amountSource: "INCOME_SOURCE",
+      customAmount: source.expectedAmount,
+    };
+
+    // Auto-select destination if linked
+    if (source.depositAssetId) {
+      updates.toAccountId = source.depositAssetId;
+    }
+
+    updateFlow(stepId, updates);
+
+    // Auto-set Date if configured
+    if (source.arrivalConfig?.dayStart) {
+      const today = new Date();
+      // Create date for current month
+      const targetDate = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        source.arrivalConfig.dayStart,
+        12
+      );
+
+      // If today is past the target date, maybe suggest next month?
+      // For now, let's stick to current month as a starting point.
+      const dateStr = targetDate.toISOString().split("T")[0];
+      updateStep(stepId, { scheduledDate: dateStr });
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
       <div className="bg-white dark:bg-slate-900 w-full max-w-4xl h-[90vh] rounded-2xl flex flex-col overflow-hidden shadow-2xl border border-slate-800">
@@ -104,23 +198,19 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-slate-900/50">
-          <div>
-            <label className="block text-xs uppercase font-bold text-slate-500 mb-2">
-              {t("strategy.editor.name_label")}
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white focus:border-blue-500 outline-none"
-              placeholder="e.g. Bancomat Inverso"
-            />
-          </div>
+          {/* Strategy Name */}
+          <Input
+            label={t("strategy.editor.name_label", "Nome Strategia")}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Bancomat Inverso"
+          />
 
+          {/* Steps */}
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <label className="text-xs uppercase font-bold text-slate-500">
-                {t("strategy.editor.steps_label")}
+                {t("strategy.editor.steps_label", "Passaggi")}
               </label>
               <Button
                 onClick={handleAddStep}
@@ -129,169 +219,318 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
                 icon={<Plus size={16} />}
                 className="text-blue-400 hover:text-blue-300"
               >
-                {t("strategy.editor.add_step")}
+                {t("strategy.editor.add_step", "Aggiungi Passaggio")}
               </Button>
             </div>
 
-            {steps.map((step, index) => (
-              <div
-                key={step.id}
-                draggable
-                onDragStart={(e) => {
-                  e.dataTransfer.setData("text/plain", index.toString());
-                  e.dataTransfer.effectAllowed = "move";
-                }}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  e.dataTransfer.dropEffect = "move";
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const draggedIdx = Number(
-                    e.dataTransfer.getData("text/plain")
-                  );
-                  if (draggedIdx === index) return;
+            {steps.map((step, index) => {
+              // Today's date for default
+              const today = new Date().toISOString().split("T")[0];
 
-                  const newSteps = [...steps];
-                  const [draggedStep] = newSteps.splice(draggedIdx, 1);
-                  newSteps.splice(index, 0, draggedStep);
-                  setSteps(newSteps);
-                }}
-                className="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-4 transition-all hover:border-slate-600 cursor-move"
-              >
-                <div className="flex justify-between items-center border-b border-slate-700/50 pb-2 mb-2">
-                  <div className="flex items-center gap-2 text-slate-500">
-                    <div className="p-1 rounded hover:bg-slate-700 cursor-grab active:cursor-grabbing">
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <circle cx="9" cy="12" r="1" />
-                        <circle cx="9" cy="5" r="1" />
-                        <circle cx="9" cy="19" r="1" />
-                        <circle cx="15" cy="12" r="1" />
-                        <circle cx="15" cy="5" r="1" />
-                        <circle cx="15" cy="19" r="1" />
-                      </svg>
+              return (
+                <div
+                  key={step.id}
+                  draggable
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData("text/plain", index.toString());
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const draggedIdx = Number(
+                      e.dataTransfer.getData("text/plain")
+                    );
+                    if (draggedIdx === index) return;
+                    const newSteps = [...steps];
+                    const [draggedStep] = newSteps.splice(draggedIdx, 1);
+                    newSteps.splice(index, 0, draggedStep);
+                    setSteps(newSteps);
+                  }}
+                  className="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-4 transition-all hover:border-slate-600 cursor-move"
+                >
+                  {/* Step Header */}
+                  <div className="flex justify-between items-center border-b border-slate-700/50 pb-2 mb-2">
+                    <div className="flex items-center gap-2 text-slate-500">
+                      <div className="p-1 rounded hover:bg-slate-700 cursor-grab active:cursor-grabbing">
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <circle cx="9" cy="12" r="1" />
+                          <circle cx="9" cy="5" r="1" />
+                          <circle cx="9" cy="19" r="1" />
+                          <circle cx="15" cy="12" r="1" />
+                          <circle cx="15" cy="5" r="1" />
+                          <circle cx="15" cy="19" r="1" />
+                        </svg>
+                      </div>
+                      <span className="text-xs font-bold uppercase tracking-wider">
+                        {t("strategy.editor.step", "Passaggio")} {index + 1}
+                      </span>
                     </div>
-                    <span className="text-xs font-bold uppercase tracking-wider">
-                      Passaggio {index + 1}
-                    </span>
+                    <Button
+                      onClick={() => handleDeleteStep(step.id)}
+                      variant="ghost"
+                      size="sm"
+                      icon={<Trash2 size={16} />}
+                      className="text-slate-500 hover:text-rose-500 hover:bg-slate-700 p-1 h-auto w-auto"
+                    />
                   </div>
-                  <Button
-                    onClick={() => handleDeleteStep(step.id)}
-                    variant="ghost"
-                    size="sm"
-                    icon={<Trash2 size={16} />}
-                    className="text-slate-500 hover:text-rose-500 hover:bg-slate-700 p-1 h-auto w-auto"
-                  />
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    value={step.label}
-                    onChange={(e) =>
-                      updateStep(step.id, { label: e.target.value })
-                    }
-                    className="bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white font-bold"
-                    placeholder="Step Label"
-                  />
-                  <select
-                    value={step.type}
-                    onChange={(e) =>
-                      updateStep(step.id, { type: e.target.value as StepType })
-                    }
-                    className="bg-slate-900 border border-slate-700 rounded px-3 py-2 text-white"
-                  >
-                    <option value="CHECK">
-                      {t("strategy.editor.types.CHECK")}
-                    </option>
-                    <option value="TRANSFER">
-                      {t("strategy.editor.types.TRANSFER")}
-                    </option>
-                    <option value="INCOME">
-                      {t("strategy.editor.types.INCOME")}
-                    </option>
-                    <option value="EXPENSE">
-                      {t("strategy.editor.types.EXPENSE")}
-                    </option>
-                  </select>
-                </div>
-                <input
-                  type="text"
-                  value={step.description}
-                  onChange={(e) =>
-                    updateStep(step.id, { description: e.target.value })
-                  }
-                  className="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-slate-400 text-sm"
-                  placeholder={t("strategy.editor.step_desc")}
-                />
-
-                {/* Flow Config */}
-                {(step.type === "TRANSFER" || step.type === "CHECK") && (
-                  <div className="bg-slate-900/50 p-3 rounded-lg flex items-center gap-3 text-sm">
-                    <span className="text-slate-500">
-                      {t("fundModal.amount")}:
-                    </span>
-                    <select
-                      value={step.flow.amountSource}
+                  {/* Name & Type Row */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Input
+                      label={t("strategy.editor.step_label", "Etichetta")}
+                      value={step.label}
                       onChange={(e) =>
-                        updateFlow(step.id, {
-                          amountSource: e.target.value as AmountSource,
+                        updateStep(step.id, { label: e.target.value })
+                      }
+                      size="sm"
+                    />
+                    <Select
+                      label={t("strategy.editor.step_type", "Tipo")}
+                      value={step.type}
+                      onChange={(e) =>
+                        updateStep(step.id, {
+                          type: e.target.value as StepType,
                         })
                       }
-                      className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-xs"
-                    >
-                      <option value="TOTAL_INCOME">
-                        {t("strategy.editor.sources.TOTAL_INCOME")}
-                      </option>
-                      <option value="SINKING_FUNDS">
-                        {t("strategy.editor.sources.SINKING_FUNDS")}
-                      </option>
-                      <option value="LIFESTYLE">
-                        {t("strategy.editor.sources.LIFESTYLE")}
-                      </option>
-                      <option value="SURPLUS">
-                        {t("strategy.editor.sources.SURPLUS")}
-                      </option>
-                      <option value="CUSTOM">
-                        {t("strategy.editor.sources.CUSTOM")}
-                      </option>
-                    </select>
+                      options={STEP_TYPE_OPTIONS}
+                      size="sm"
+                    />
+                  </div>
 
-                    {step.type === "TRANSFER" && (
-                      <>
-                        <ArrowRight size={14} className="text-slate-500" />
-                        <span className="text-slate-500">
-                          {t("strategy.editor.to_label")}:
-                        </span>
-                        <select
-                          value={step.flow.toAccountId || ""}
+                  {/* Description */}
+                  <Input
+                    value={step.description}
+                    onChange={(e) =>
+                      updateStep(step.id, { description: e.target.value })
+                    }
+                    placeholder={t(
+                      "strategy.editor.step_desc",
+                      "Descrizione (opzionale)"
+                    )}
+                    size="sm"
+                  />
+
+                  {/* Flow Config - Different based on step type */}
+                  <div className="bg-slate-900/50 p-3 rounded-lg space-y-3">
+                    {/* INCOME: Source Selection + Destination + Amount */}
+                    {step.type === "INCOME" && (
+                      <div className="space-y-3">
+                        {/* Income Source Select */}
+                        <Select
+                          label={t(
+                            "strategy.editor.income_source",
+                            "Fonte Entrata"
+                          )}
+                          value={step.flow.incomeSourceId || "manual"}
                           onChange={(e) =>
-                            updateFlow(step.id, { toAccountId: e.target.value })
+                            handleIncomeSourceChange(step.id, e.target.value)
                           }
-                          className="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-white text-xs flex-1 max-w-[200px]"
-                        >
-                          <option value="">-- Select Asset --</option>
-                          {configuration.assets.map((asset) => (
-                            <option key={asset.id} value={asset.id}>
-                              {asset.name}
-                            </option>
-                          ))}
-                        </select>
-                      </>
+                          options={[
+                            {
+                              value: "manual",
+                              label: t("common.manual", "Manuale"),
+                            },
+                            ...configuration.incomeSources.map((source) => ({
+                              value: source.id,
+                              label: `${source.label} (${source.expectedAmount}€)`,
+                            })),
+                          ]}
+                          size="sm"
+                        />
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <Select
+                            label={t(
+                              "strategy.editor.destination",
+                              "Asset Destinazione"
+                            )}
+                            value={step.flow.toAccountId || ""}
+                            onChange={(e) =>
+                              updateFlow(step.id, {
+                                toAccountId: e.target.value || undefined,
+                              })
+                            }
+                            options={assetOptions}
+                            placeholder={`-- ${t(
+                              "common.select",
+                              "Seleziona"
+                            )} --`}
+                            size="sm"
+                          />
+                          <InputCurrency
+                            label={t("strategy.editor.amount", "Importo")}
+                            value={step.flow.customAmount || 0}
+                            onChange={(val) =>
+                              updateFlow(step.id, {
+                                customAmount: val,
+                                amountSource: step.flow.incomeSourceId
+                                  ? "INCOME_SOURCE"
+                                  : "CUSTOM",
+                              })
+                            }
+                            size="sm"
+                            disabled={!!step.flow.incomeSourceId} // Disable manual amount if linked to source? Or allow override? User usually wants precision. Let's disable to enforce sync, or allow verify. User request said "preimpostate". Let's allow edit but it detaches? No, simpler to keep readonly if source selected.
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* TRANSFER: Source Asset → Destination (Asset or Fund) + Manual Amount */}
+                    {step.type === "TRANSFER" && (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                          <Select
+                            label={t("strategy.editor.from", "Da")}
+                            value={step.flow.fromAccountId || ""}
+                            onChange={(e) =>
+                              updateFlow(step.id, {
+                                fromAccountId: e.target.value || undefined,
+                              })
+                            }
+                            options={assetOptions}
+                            placeholder={`-- ${t(
+                              "common.select",
+                              "Seleziona"
+                            )} --`}
+                            size="sm"
+                          />
+                          <div className="flex items-center justify-center pb-2">
+                            <ArrowRight size={20} className="text-slate-500" />
+                          </div>
+                          <SelectGrouped
+                            label={t("strategy.editor.to", "A")}
+                            value={getDestinationValue(step)}
+                            onChange={(e) =>
+                              handleDestinationChange(step.id, e.target.value)
+                            }
+                            groups={destinationGroups}
+                            placeholder={`-- ${t(
+                              "common.select",
+                              "Seleziona"
+                            )} --`}
+                            size="sm"
+                          />
+                        </div>
+                        <div className="max-w-xs">
+                          <InputCurrency
+                            label={t("strategy.editor.amount", "Importo")}
+                            value={step.flow.customAmount || 0}
+                            onChange={(val) =>
+                              updateFlow(step.id, {
+                                customAmount: val,
+                                amountSource: "CUSTOM",
+                              })
+                            }
+                            size="sm"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* EXPENSE: Source Asset + Manual Amount */}
+                    {step.type === "EXPENSE" && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <Select
+                          label={t("strategy.editor.from", "Da Asset")}
+                          value={step.flow.fromAccountId || ""}
+                          onChange={(e) =>
+                            updateFlow(step.id, {
+                              fromAccountId: e.target.value || undefined,
+                            })
+                          }
+                          options={assetOptions}
+                          placeholder={`-- ${t(
+                            "common.select",
+                            "Seleziona"
+                          )} --`}
+                          size="sm"
+                        />
+                        <InputCurrency
+                          label={t("strategy.editor.amount", "Importo")}
+                          value={step.flow.customAmount || 0}
+                          onChange={(val) =>
+                            updateFlow(step.id, {
+                              customAmount: val,
+                              amountSource: "CUSTOM",
+                            })
+                          }
+                          size="sm"
+                        />
+                      </div>
+                    )}
+
+                    {/* CHECK: Just select what to check */}
+                    {step.type === "CHECK" && (
+                      <div className="max-w-xs">
+                        <SelectGrouped
+                          label={t("strategy.editor.check_target", "Verifica")}
+                          value={getDestinationValue(step)}
+                          onChange={(e) =>
+                            handleDestinationChange(step.id, e.target.value)
+                          }
+                          groups={destinationGroups}
+                          placeholder={`-- ${t(
+                            "common.select",
+                            "Seleziona"
+                          )} --`}
+                          size="sm"
+                        />
+                      </div>
                     )}
                   </div>
-                )}
-              </div>
-            ))}
+
+                  {/* Date field for scheduling */}
+                  <div className="bg-slate-900/50 p-3 rounded-lg">
+                    <div className="flex items-center gap-4 min-h-[40px]">
+                      <Toggle
+                        checked={step.scheduledDate !== undefined}
+                        onChange={(checked) => {
+                          if (checked) {
+                            // Enable custom date - set to today initially
+                            updateStep(step.id, { scheduledDate: today });
+                          } else {
+                            // Disable custom date - clear it (means "today")
+                            updateStep(step.id, { scheduledDate: undefined });
+                          }
+                        }}
+                        label={t(
+                          "strategy.editor.custom_date",
+                          "Data personalizzata"
+                        )}
+                        size="sm"
+                      />
+                      {step.scheduledDate !== undefined && (
+                        <Input
+                          type="date"
+                          value={step.scheduledDate}
+                          onChange={(e) =>
+                            updateStep(step.id, {
+                              scheduledDate: e.target.value || today,
+                            })
+                          }
+                          size="sm"
+                          fullWidth={false}
+                          className="w-40"
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -317,8 +556,8 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
               : undefined
           }
           isEditing={!!initialStrategy}
-          saveLabel={t("strategy.editor.save")}
-          cancelLabel={t("strategy.editor.cancel")}
+          saveLabel={t("strategy.editor.save", "Salva Strategia")}
+          cancelLabel={t("strategy.editor.cancel", "Annulla")}
           themeColor="emerald"
         />
       </div>

@@ -5,12 +5,15 @@
  * These types define the Bancomat Inverso strategy engine
  */
 
+import { StepAlertConfig } from "./alertTypes";
+
 export type AmountSource =
   | "TOTAL_INCOME"
   | "SINKING_FUNDS"
   | "LIFESTYLE"
   | "SURPLUS"
-  | "CUSTOM";
+  | "CUSTOM"
+  | "INCOME_SOURCE";
 
 export type StepType = "INCOME" | "EXPENSE" | "TRANSFER" | "CHECK";
 
@@ -26,10 +29,14 @@ export interface StrategyStep {
   flow: {
     fromAccountId?: string;
     toAccountId?: string;
+    fundId?: string; // For operations targeting a fund
     amountSource: AmountSource;
     customAmount?: number;
+    incomeSourceId?: string; // Links to a specific Income Source
   };
+  scheduledDate?: string; // ISO date string for when this step is scheduled
   isCompleted: boolean;
+  alert?: StepAlertConfig; // Optional alert for this step
 }
 
 /**

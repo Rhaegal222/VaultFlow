@@ -6,6 +6,7 @@ import {
   TrendingUp,
   Wallet,
   Bitcoin,
+  Layers,
 } from "lucide-react";
 import { AssetAccount, AssetType } from "../../../types";
 import {
@@ -26,10 +27,11 @@ interface StepAssetsProps {
 }
 
 const ASSET_TYPE_OPTIONS = [
-  { value: AssetType.LIQUIDITY, label: "💳 Liquidità" },
-  { value: AssetType.INVESTMENT, label: "📈 Investimento" },
-  { value: AssetType.PHYSICAL, label: "🏠 Fisico" },
-  { value: AssetType.CRYPTO, label: "₿ Crypto" },
+  { value: AssetType.LIQUIDITY, label: "Liquidità" },
+  { value: AssetType.INVESTMENT, label: "Investimento" },
+  { value: AssetType.PHYSICAL, label: "Fisico" },
+  { value: AssetType.CRYPTO, label: "Crypto" },
+  { value: AssetType.ALLOCATION, label: "Accantonamento" },
 ];
 
 export const StepAssets: React.FC<StepAssetsProps> = ({
@@ -74,6 +76,8 @@ export const StepAssets: React.FC<StepAssetsProps> = ({
         return <Wallet size={20} className="text-amber-500" />;
       case AssetType.CRYPTO:
         return <Bitcoin size={20} className="text-orange-500" />;
+      case AssetType.ALLOCATION:
+        return <Layers size={20} className="text-purple-500" />;
       default:
         return <Landmark size={20} className="text-blue-500" />;
     }
