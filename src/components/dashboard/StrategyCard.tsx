@@ -95,7 +95,7 @@ const StrategyCard: React.FC = () => {
       </div>
 
       {/* Steps List */}
-      <div className="relative space-y-6 z-10">
+      <div className="relative space-y-6 z-10 max-h-[400px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700 scrollbar-track-transparent">
         {/* Vertical Line */}
         <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-slate-100 dark:bg-slate-800 -z-10" />
 

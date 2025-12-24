@@ -12,6 +12,7 @@ import AnalyticsPage from "./features/analytics/presentation/pages/AnalyticsPage
 import TaxPage from "./features/tax/presentation/pages/TaxPage";
 
 import IncomePage from "./features/income/presentation/pages/Income";
+import TransactionsPage from "./features/transactions/presentation/pages/Transactions";
 import LandingGate from "@pages/LandingGate";
 import { FinanceProvider, useFinance } from "@context/FinanceContext";
 
@@ -46,6 +47,7 @@ function App() {
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="tax" element={<TaxPage />} />
             <Route path="income" element={<IncomePage />} />
+            <Route path="transactions" element={<TransactionsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

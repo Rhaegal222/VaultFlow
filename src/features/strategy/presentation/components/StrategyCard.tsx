@@ -132,7 +132,7 @@ const StrategyCard: React.FC = () => {
   };
 
   return (
-    <div className="h-full bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white shadow-sm dark:shadow-xl border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-all duration-300 flex flex-col">
+    <div className="h-full bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white shadow-sm dark:shadow-xl border border-slate-100 dark:border-slate-800 relative overflow-x-hidden transition-all duration-300 flex flex-col">
       {/* Background Glow */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 dark:bg-blue-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
@@ -154,8 +154,8 @@ const StrategyCard: React.FC = () => {
         </div>
       </div>
 
-      {/* Steps List */}
-      <div className="relative space-y-6 z-10">
+      {/* Steps List - Scrollable */}
+      <div className="relative space-y-6 z-10 flex-1 overflow-y-auto pr-2">
         {/* Vertical Line */}
         <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-slate-100 dark:bg-slate-800 -z-10" />
 

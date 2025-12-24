@@ -1,0 +1,101 @@
+{
+  "version": "1.0",
+  "type": "strategy",
+  "data": {
+    "name": "Bancomat Inverso",
+    "description": "Protocollo di allocazione mensile ottimizzato per la gestione W168 e il raggiungimento dell'obiettivo 100k.",
+    "steps": [
+      {
+        "label": "Accredito stipendio",
+        "description": "Verifica della ricezione dello stipendio mensile sul conto principale.",
+        "type": "INCOME",
+        "flow": {
+          "fromAccountId": null,
+          "toAccountId": null,
+          "fundId": null,
+          "amountSource": "CUSTOM",
+          "customAmount": 1560.99
+        },
+        "scheduledDate": null
+      },
+      {
+        "label": "Accredito INVCIV",
+        "description": "Registrazione della pensione/entrata secondaria.",
+        "type": "INCOME",
+        "flow": {
+          "fromAccountId": null,
+          "toAccountId": null,
+          "fundId": null,
+          "amountSource": "CUSTOM",
+          "customAmount": 343.33
+        },
+        "scheduledDate": null
+      },
+      {
+        "label": "Quota mensile manutenzione automobile",
+        "description": "Accantonamento per costi fissi (100€), imprevisti (50€) e tasse/assicurazione della W168.",
+        "type": "TRANSFER",
+        "flow": {
+          "fromAccountId": null,
+          "toAccountId": null,
+          "fundId": null,
+          "amountSource": "CUSTOM",
+          "customAmount": 155.36
+        },
+        "scheduledDate": null
+      },
+      {
+        "label": "Quota per le spese mensili",
+        "description": "Budget per spese variabili e lifestyle.",
+        "type": "TRANSFER",
+        "flow": {
+          "fromAccountId": null,
+          "toAccountId": null,
+          "fundId": null,
+          "amountSource": "CUSTOM",
+          "customAmount": 500.00
+        },
+        "scheduledDate": null
+      },
+      {
+        "label": "Accantona quota per Nuova Auto",
+        "description": "Risparmio forzoso per l'obiettivo anticipo di 22.000€.",
+        "type": "TRANSFER",
+        "flow": {
+          "fromAccountId": null,
+          "toAccountId": null,
+          "fundId": null,
+          "amountSource": "CUSTOM",
+          "customAmount": 150.00
+        },
+        "scheduledDate": null
+      },
+      {
+        "label": "Trasferimento sul conto Trade Republic",
+        "description": "Spostamento del surplus di liquidità per generare interessi (0,197% mensile).",
+        "type": "TRANSFER",
+        "flow": {
+          "fromAccountId": null,
+          "toAccountId": null,
+          "fundId": null,
+          "amountSource": "SURPLUS",
+          "customAmount": 0
+        },
+        "scheduledDate": null
+      },
+      {
+        "label": "Quota per il PAC di investimento",
+        "description": "Spostamento dal saldo TR all'investimento di capitale (PAC).",
+        "type": "TRANSFER",
+        "flow": {
+          "fromAccountId": null,
+          "toAccountId": null,
+          "fundId": null,
+          "amountSource": "CUSTOM",
+          "customAmount": 300.00
+        },
+        "scheduledDate": null
+      }
+    ]
+  }
+}
