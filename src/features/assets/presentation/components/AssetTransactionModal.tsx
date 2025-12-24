@@ -401,9 +401,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                 ? "emerald"
                 : activeTab === "WITHDRAW"
                 ? "rose"
-                : activeTab === "SET"
-                ? "blue"
-                : "amber"
+                : "blue"
             }
           />
         )}

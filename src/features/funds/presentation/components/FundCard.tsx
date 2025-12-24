@@ -180,7 +180,7 @@ const FundCard: React.FC<FundCardProps> = ({
                 >
                   <span className="text-slate-600 dark:text-slate-400 flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
-                    {item.name}
+                    {item.label}
                   </span>
                   <div className="flex gap-4 font-mono font-medium">
                     <span className="text-slate-800 dark:text-slate-200">

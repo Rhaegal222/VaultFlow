@@ -424,221 +424,221 @@ const SidebarContent = ({
   const handleNextMonth = () => setViewMonth(Math.min(11, viewMonth + 1));
 
   return (
-    <div className="flex flex-col h-full p-4 space-y-6">
+    <div className="flex flex-col h-full p-4">
       {/* Logo Area */}
-      <div className="hidden md:flex items-center justify-center md:justify-start mb-2 pl-2">
+      <div className="hidden md:flex items-center justify-center md:justify-start pl-2">
         <VaultFlowLogo size={32} />
       </div>
 
-      {/* TEMPORAL CONTROL PANEL */}
-      <div className="hidden md:block space-y-4">
-        <div className="flex justify-between items-center">
-          <div className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
-            <Calendar size={10} /> {t("sidebar.temporal_panel")}
-          </div>
-          {status === StatementStatus.FINALIZED && (
-            <Lock size={10} className="text-emerald-500" />
-          )}
-        </div>
-
-        {/* Annual Progress */}
-        <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700/50">
-          <div className="flex justify-between text-[10px] font-bold text-slate-400 mb-1">
-            <span>
-              {t("common.year")} {activeYear}
-            </span>
-            <span className="text-emerald-500">{annualProgress}%</span>
-          </div>
-          <div className="w-full h-1 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-emerald-500 transition-all duration-700"
-              style={{ width: `${annualProgress}%` }}
-            ></div>
-          </div>
-        </div>
-
-        {/* Month Switcher */}
-        <div className="relative" ref={selectorRef}>
-          <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
-            <button
-              onClick={handlePrevMonth}
-              disabled={viewMonth === 0}
-              className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-30 transition-colors"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              onClick={() => setMonthSelectorOpen(!monthSelectorOpen)}
-              className="text-xs font-bold text-slate-700 dark:text-slate-200 flex-1 py-1 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors select-none"
-            >
-              {localizedMonthName}
-            </button>
-            <button
-              onClick={handleNextMonth}
-              disabled={viewMonth === 11}
-              className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-30 transition-colors"
-            >
-              <ChevronRight size={16} />
-            </button>
+      <div className="flex flex-col h-full p-4 space-y-6">
+        {/* TEMPORAL CONTROL PANEL */}
+        <div className="hidden md:block space-y-4">
+          <div className="flex justify-between items-center">
+            {status === StatementStatus.FINALIZED && (
+              <Lock size={10} className="text-emerald-500" />
+            )}
           </div>
 
-          {/* Month Selector Dropdown */}
-          {monthSelectorOpen && (
-            <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100 p-2 grid grid-cols-3 gap-1">
-              {monthNames.map((_, idx) => {
-                const name =
-                  (
-                    t("common.month_names", {
-                      returnObjects: true,
-                    }) as string[]
-                  )?.[idx]?.substring(0, 3) || monthNames[idx].substring(0, 3);
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      setViewMonth(idx);
-                      setMonthSelectorOpen(false);
-                    }}
-                    className={`text-[10px] font-bold py-2 rounded-lg transition-all ${
-                      idx === viewMonth
-                        ? "bg-emerald-500 text-white"
-                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    {name}
-                  </button>
-                );
-              })}
+          {/* Annual Progress */}
+          <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-200 dark:border-slate-700/50">
+            <div className="flex justify-between text-[10px] font-bold text-slate-400 mb-1">
+              <span>
+                {t("common.year")} {activeYear}
+              </span>
+              <span className="text-emerald-500">{annualProgress}%</span>
             </div>
-          )}
-        </div>
+            <div className="w-full h-1 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 transition-all duration-700"
+                style={{ width: `${annualProgress}%` }}
+              ></div>
+            </div>
+          </div>
 
-        {/* Monthly Completion Bar - Clickable for Strategy */}
-        <div className="group cursor-pointer" onClick={onOpenStrategy}>
-          <div className="flex justify-between text-[10px] text-slate-400 mb-1 group-hover:text-emerald-500 transition-colors">
-            <span>{t("sidebar.monthly_progress")}</span>
-            <span className="font-mono">{monthlyProgress}%</span>
-          </div>
-          <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-700 group-hover:from-emerald-400 group-hover:to-emerald-600"
-              style={{ width: `${monthlyProgress}%` }}
-            ></div>
-          </div>
-        </div>
-      </div>
+          {/* Month Switcher */}
+          <div className="relative" ref={selectorRef}>
+            <div className="flex items-center justify-between bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
+              <button
+                onClick={handlePrevMonth}
+                disabled={viewMonth === 0}
+                className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-30 transition-colors"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                onClick={() => setMonthSelectorOpen(!monthSelectorOpen)}
+                className="text-xs font-bold text-slate-700 dark:text-slate-200 flex-1 py-1 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors select-none"
+              >
+                {localizedMonthName}
+              </button>
+              <button
+                onClick={handleNextMonth}
+                disabled={viewMonth === 11}
+                className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-30 transition-colors"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
 
-      {/* 2. Primary Navigation - GROUPED V3.0 */}
-      <nav className="space-y-6 flex-1">
-        {/* GROUP 1: ANALYSIS */}
-        <div>
-          <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
-            {t("sidebar.group_analysis")}
+            {/* Month Selector Dropdown */}
+            {monthSelectorOpen && (
+              <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100 p-2 grid grid-cols-3 gap-1">
+                {monthNames.map((_, idx) => {
+                  const name =
+                    (
+                      t("common.month_names", {
+                        returnObjects: true,
+                      }) as string[]
+                    )?.[idx]?.substring(0, 3) ||
+                    monthNames[idx].substring(0, 3);
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setViewMonth(idx);
+                        setMonthSelectorOpen(false);
+                      }}
+                      className={`text-[10px] font-bold py-2 rounded-lg transition-all ${
+                        idx === viewMonth
+                          ? "bg-emerald-500 text-white"
+                          : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      {name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-          <div className="space-y-1">
-            <SidebarLink
-              to="/"
-              icon={<LayoutDashboard size={18} />}
-              label={t("sidebar.dashboard")}
-              onClick={onItemClick}
-            />
-            <SidebarLink
-              to="/strategy"
-              icon={<TrendingUp size={18} />}
-              label={t("sidebar.strategy")}
-              onClick={onItemClick}
-            />
-          </div>
-        </div>
 
-        {/* GROUP 2: MANAGEMENT */}
-        <div>
-          <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
-            {t("sidebar.group_management")}
-          </div>
-          <div className="space-y-1">
-            <SidebarLink
-              to="/assets"
-              icon={<Building2 size={18} />}
-              label={t("sidebar.assets_accounts")}
-              onClick={onItemClick}
-            />
-            <SidebarLink
-              to="/funds"
-              icon={<PiggyBank size={18} />}
-              label={t("sidebar.funds_goals")}
-              onClick={onItemClick}
-            />
-            <SidebarLink
-              to="/budget"
-              icon={<Wallet size={18} />}
-              label={t("budget.title")}
-              onClick={onItemClick}
-            />
-          </div>
-        </div>
-
-        {/* GROUP 3: SPECIALIST */}
-        <div>
-          <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
-            {t("sidebar.group_specialist")}
-          </div>
-          <div className="space-y-1">
-            <SidebarLink
-              to="/garage"
-              icon={<Car size={18} />}
-              label={t("sidebar.garage_vault")}
-              onClick={onItemClick}
-            />
+          {/* Monthly Completion Bar - Clickable for Strategy */}
+          <div className="group cursor-pointer" onClick={onOpenStrategy}>
+            <div className="flex justify-between text-[10px] text-slate-400 mb-1 group-hover:text-emerald-500 transition-colors">
+              <span>{t("sidebar.monthly_progress")}</span>
+              <span className="font-mono">{monthlyProgress}%</span>
+            </div>
+            <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-700 group-hover:from-emerald-400 group-hover:to-emerald-600"
+                style={{ width: `${monthlyProgress}%` }}
+              ></div>
+            </div>
           </div>
         </div>
 
-        {/* GROUP 4: SYSTEM */}
-        <div>
-          <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
-            {t("sidebar.group_system")}
+        {/* 2. Primary Navigation - GROUPED V3.0 */}
+        <nav className="space-y-6 flex-1">
+          {/* GROUP 1: ANALYSIS */}
+          <div>
+            <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
+              {t("sidebar.group_analysis")}
+            </div>
+            <div className="space-y-1">
+              <SidebarLink
+                to="/"
+                icon={<LayoutDashboard size={18} />}
+                label={t("sidebar.dashboard")}
+                onClick={onItemClick}
+              />
+              <SidebarLink
+                to="/strategy"
+                icon={<TrendingUp size={18} />}
+                label={t("sidebar.strategy")}
+                onClick={onItemClick}
+              />
+            </div>
           </div>
-          <div className="space-y-1">
+
+          {/* GROUP 2: MANAGEMENT */}
+          <div>
+            <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
+              {t("sidebar.group_management")}
+            </div>
+            <div className="space-y-1">
+              <SidebarLink
+                to="/assets"
+                icon={<Building2 size={18} />}
+                label={t("sidebar.assets_accounts")}
+                onClick={onItemClick}
+              />
+              <SidebarLink
+                to="/funds"
+                icon={<PiggyBank size={18} />}
+                label={t("sidebar.funds_goals")}
+                onClick={onItemClick}
+              />
+              <SidebarLink
+                to="/budget"
+                icon={<Wallet size={18} />}
+                label={t("budget.title")}
+                onClick={onItemClick}
+              />
+            </div>
+          </div>
+
+          {/* GROUP 3: SPECIALIST */}
+          <div>
+            <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
+              {t("sidebar.group_specialist")}
+            </div>
+            <div className="space-y-1">
+              <SidebarLink
+                to="/garage"
+                icon={<Car size={18} />}
+                label={t("sidebar.garage_vault")}
+                onClick={onItemClick}
+              />
+            </div>
+          </div>
+
+          {/* GROUP 4: SYSTEM */}
+          <div>
+            <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
+              {t("sidebar.group_system")}
+            </div>
+            <div className="space-y-1">
+              <button
+                onClick={() => {
+                  if (onItemClick) onItemClick();
+                  onOpenConfig();
+                }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/50"
+              >
+                <Settings size={18} />
+                {t("sidebar.configuration")}
+              </button>
+            </div>
+          </div>
+        </nav>
+
+        <div className="mt-auto pt-4 space-y-4">
+          {/* Language Switcher */}
+          <div className="flex justify-center gap-2">
             <button
-              onClick={() => {
-                if (onItemClick) onItemClick();
-                onOpenConfig();
-              }}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/50"
+              onClick={() => switchLanguage("it")}
+              className={`text-xs px-2 py-1 rounded-lg transition-colors font-bold ${
+                i18n.language === "it"
+                  ? "bg-slate-200 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400"
+                  : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+              }`}
             >
-              <Settings size={18} />
-              {t("sidebar.configuration")}
+              IT
+            </button>
+            <span className="text-slate-300 dark:text-slate-700">|</span>
+            <button
+              onClick={() => switchLanguage("en")}
+              className={`text-xs px-2 py-1 rounded-lg transition-colors font-bold ${
+                i18n.language === "en"
+                  ? "bg-slate-200 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400"
+                  : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+              }`}
+            >
+              EN
             </button>
           </div>
+          <AppFooter />
         </div>
-      </nav>
-
-      <div className="mt-auto pt-4 space-y-4">
-        {/* Language Switcher */}
-        <div className="flex justify-center gap-2">
-          <button
-            onClick={() => switchLanguage("it")}
-            className={`text-xs px-2 py-1 rounded-lg transition-colors font-bold ${
-              i18n.language === "it"
-                ? "bg-slate-200 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400"
-                : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-            }`}
-          >
-            IT
-          </button>
-          <span className="text-slate-300 dark:text-slate-700">|</span>
-          <button
-            onClick={() => switchLanguage("en")}
-            className={`text-xs px-2 py-1 rounded-lg transition-colors font-bold ${
-              i18n.language === "en"
-                ? "bg-slate-200 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400"
-                : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-            }`}
-          >
-            EN
-          </button>
-        </div>
-        <AppFooter />
       </div>
     </div>
   );

@@ -18,7 +18,6 @@ export const resources = {
         error_meta: "Formato file non valido. Manca metadati o yearsData.",
       },
       sidebar: {
-        temporal_panel: "Pannello Temporale",
         annual_progress: "Completamento Annuale",
         monthly_progress: "Completamento Mensile",
         net_worth: "Patrimonio Netto",
@@ -365,6 +364,7 @@ export const resources = {
         close: "Chiudi",
         edit: "Modifica",
         delete: "Elimina",
+        complete: "Completa",
       },
       assetModal: {
         current_balance: "Saldo Attuale",
@@ -467,7 +467,6 @@ export const resources = {
         error_meta: "Invalid file format. Missing metadata or yearsData.",
       },
       sidebar: {
-        temporal_panel: "Temporal Panel",
         annual_progress: "Annual Completion",
         monthly_progress: "Monthly Completion",
         net_worth: "Net Worth",
@@ -791,6 +790,7 @@ export const resources = {
         close: "Close",
         edit: "Edit",
         delete: "Delete",
+        complete: "Complete",
       },
       assetModal: {
         current_balance: "Current Balance",

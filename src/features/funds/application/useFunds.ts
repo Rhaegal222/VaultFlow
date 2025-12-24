@@ -29,14 +29,10 @@ export const useFunds = () => {
   const getFundBalance = (fundId: string) => fundBalances[fundId] || 0;
 
   const getFundStatus = (fund: SinkingFund) => {
-    // Allocation check depends on "Current Real Time" vs "Last Allocated Meta"
-    // Ideally we might want to check against 'viewMonth' if we want to see history,
-    // but allocation is typically a "now" action.
-    // For now, we stick to existing logic which uses current date.
-    const today = new Date();
-    const currentRealMonthStr = `${today.getFullYear()}-${String(
-      today.getMonth() + 1
-    ).padStart(2, "0")}`;
+    const currentRealMonthStr = `${activeYear}-${String(viewMonth + 1).padStart(
+      2,
+      "0"
+    )}`;
     return checkAllocationStatus(fund, currentRealMonthStr);
   };
 

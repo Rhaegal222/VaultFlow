@@ -29,7 +29,6 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const { addAssetAccount } = useFinance(); // Assuming this exposed or I need to handle it via direct configuration update
   const { configuration, updateConfiguration, financials, updateFinancials } =
     useFinance();
 

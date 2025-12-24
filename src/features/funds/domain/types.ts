@@ -7,11 +7,13 @@ export type { Frequency };
 
 export type FundSubItem = {
   id: string;
-  name: string;
-  targetAmount?: number;
-  monthlyAllocation?: number;
-  currentBalance?: number; // V3.2: Granular tracking
-  dueDate?: string; // V3.2: Optional due date for item
+  label: string; // Changed from name to label
+  nominalAmount: number; // Changed from targetAmount
+  monthlyAllocation: number;
+  frequency: Frequency;
+  isEssential: boolean;
+  currentBalance?: number;
+  dueDate?: string;
 };
 
 export interface SinkingFund {

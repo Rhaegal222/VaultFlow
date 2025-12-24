@@ -23,6 +23,7 @@
       "@constants": ["./src/constants"]
     },
     "allowImportingTsExtensions": true,
+    "esModuleInterop": true,
     "noEmit": true
   }
 }

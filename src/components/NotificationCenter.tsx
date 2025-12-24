@@ -70,6 +70,7 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({
       configuration,
       transactions,
       isFinalized: false,
+      globalBalances: { funds: {}, assets: {} },
       months: {}, // Satisfy type requirement
     }),
     [financials, configuration, transactions]

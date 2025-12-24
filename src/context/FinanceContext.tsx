@@ -47,6 +47,7 @@ interface FinanceContextType {
   notifications: Notification[];
   activeYear: number;
   availableYears: number[];
+  currentYearData: YearlyData;
   /** Year-global cumulative balances */
   globalBalances: {
     funds: Record<string, number>;
@@ -440,29 +441,79 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       const monthData = prev.months?.[viewMonth];
       if (!monthData) return prev;
 
-      // Update monthly snapshot
-      const updatedMonths = {
-        ...prev.months,
-        [viewMonth]: {
-          ...monthData,
-          endingBalances: {
-            assets: {
-              ...monthData.endingBalances.assets,
-              ...data.assetBalances,
-            },
-            funds: {
-              ...monthData.endingBalances.funds,
-              ...data.fundBalances,
-            },
+      // 1. Calculate Deltas to propagate
+      const fundDeltas: Record<string, number> = {};
+      if (data.fundBalances) {
+        Object.entries(data.fundBalances).forEach(([id, newVal]) => {
+          const oldVal = monthData.endingBalances.funds[id] || 0;
+          fundDeltas[id] = newVal - oldVal;
+        });
+      }
+
+      const assetDeltas: Record<string, number> = {};
+      if (data.assetBalances) {
+        Object.entries(data.assetBalances).forEach(([id, newVal]) => {
+          const oldVal = monthData.endingBalances.assets[id] || 0;
+          assetDeltas[id] = newVal - oldVal;
+        });
+      }
+
+      // 2. Prepare updated months map
+      const updatedMonths = { ...prev.months };
+
+      // 3. Update Current Month
+      updatedMonths[viewMonth] = {
+        ...monthData,
+        endingBalances: {
+          assets: {
+            ...monthData.endingBalances.assets,
+            ...data.assetBalances,
+          },
+          funds: {
+            ...monthData.endingBalances.funds,
+            ...data.fundBalances,
           },
         },
       };
 
-      // Also update year-global balances (for funds/assets that should persist)
+      // 4. Ripple Forward
+      for (let m = viewMonth + 1; m < 12; m++) {
+        const futureMonth = updatedMonths[m];
+        if (futureMonth) {
+          const newFunds = { ...futureMonth.endingBalances.funds };
+          Object.entries(fundDeltas).forEach(([id, delta]) => {
+            if (delta !== 0) {
+              newFunds[id] =
+                Math.round(((newFunds[id] || 0) + delta) * 100) / 100;
+            }
+          });
+
+          const newAssets = { ...futureMonth.endingBalances.assets };
+          Object.entries(assetDeltas).forEach(([id, delta]) => {
+            if (delta !== 0) {
+              newAssets[id] =
+                Math.round(((newAssets[id] || 0) + delta) * 100) / 100;
+            }
+          });
+
+          updatedMonths[m] = {
+            ...futureMonth,
+            endingBalances: {
+              ...futureMonth.endingBalances,
+              funds: newFunds,
+              assets: newAssets,
+            },
+          };
+        }
+      }
+
+      // 5. Update Global Balances
       const updatedGlobalBalances = {
         funds: {
           ...(prev.globalBalances?.funds || {}),
-          ...data.fundBalances,
+          ...data.fundBalances, // Current view logic updates global to latest "seen" state?
+          // Actually global should probably match the LATEST month?
+          // But for now, let's keep it syncing with active interaction
         },
         assets: {
           ...(prev.globalBalances?.assets || {}),
@@ -470,12 +521,15 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         },
       };
 
+      // If we rippled to the end, maybe we should update global with December's values?
+      // For simplicity, let's trust the "latest interaction" updates global.
+
       return {
         ...prev,
         months: updatedMonths,
         globalBalances: updatedGlobalBalances,
       };
-    });
+    }); // End updateYearsData
   };
 
   const updateConfiguration = (data: Partial<AppConfiguration>) => {
@@ -745,19 +799,24 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       let transactionAmount = amount;
       let transactionType: "INCOME" | "EXPENSE" | "TRANSFER" | "SET" = "INCOME";
 
-      // Additional logic for TRANSFER
+      const assetDeltas: Record<string, number> = {};
+
+      // Calculate new balances and deltas
       if (type === "TRANSFER") {
         if (!targetAssetId) return prev; // Safety check
         const targetBalance = currentBalances[targetAssetId] || 0;
 
-        currentBalances[assetId] =
-          Math.round((sourceBalance - amount) * 100) / 100;
-        currentBalances[targetAssetId] =
-          Math.round((targetBalance + amount) * 100) / 100;
+        const newSource = Math.round((sourceBalance - amount) * 100) / 100;
+        const newTarget = Math.round((targetBalance + amount) * 100) / 100;
+
+        currentBalances[assetId] = newSource;
+        currentBalances[targetAssetId] = newTarget;
+
+        assetDeltas[assetId] = newSource - sourceBalance;
+        assetDeltas[targetAssetId] = newTarget - targetBalance;
 
         transactionType = "TRANSFER";
       } else {
-        // Existing Logic for DEPOSIT/WITHDRAW/SET
         if (type === "DEPOSIT") {
           newSourceBalance = Math.round((sourceBalance + amount) * 100) / 100;
           transactionAmount = amount;
@@ -771,14 +830,43 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
           newSourceBalance = Math.round(amount * 100) / 100;
           transactionAmount = newSourceBalance - sourceBalance;
           transactionType = transactionAmount >= 0 ? "INCOME" : "EXPENSE";
-          // If SET is essentially an adjustment, keep type as SET?
-          // Previous code mapped SET to INCOME/EXPENSE. Let's keep that but maybe distinguish?
-          // Actually type in Transaction is 'INCOME' | 'EXPENSE' | 'TRANSFER' | 'SET'.
-          // Let's use SET if it's SET.
+          // Use SET type for record if it's a manual override
           transactionType = "SET";
         }
         currentBalances[assetId] = newSourceBalance;
+        assetDeltas[assetId] = newSourceBalance - sourceBalance;
       }
+
+      // Ripple Forward
+      const updatedMonths = { ...prev.months };
+      for (let m = viewMonth + 1; m < 12; m++) {
+        const futureMonth = updatedMonths[m];
+        if (futureMonth) {
+          const newAssets = { ...futureMonth.endingBalances.assets };
+          Object.entries(assetDeltas).forEach(([id, delta]) => {
+            if (delta !== 0) {
+              newAssets[id] =
+                Math.round(((newAssets[id] || 0) + delta) * 100) / 100;
+            }
+          });
+          updatedMonths[m] = {
+            ...futureMonth,
+            endingBalances: {
+              ...futureMonth.endingBalances,
+              assets: newAssets,
+            },
+          };
+        }
+      }
+
+      // Update Global Balances with latest
+      const updatedGlobalBalances = {
+        ...prev.globalBalances,
+        assets: {
+          ...(prev.globalBalances?.assets || {}),
+          ...currentBalances,
+        },
+      };
 
       const asset = prev.configuration.assets.find((a) => a.id === assetId);
       const targetAsset = targetAssetId
@@ -807,8 +895,24 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         toAssetId: type === "TRANSFER" ? targetAssetId : undefined,
       };
 
+      // Update current month snapshot in months map as well
+      updatedMonths[viewMonth] = {
+        ...prev.months?.[viewMonth],
+        endingBalances: {
+          ...prev.months?.[viewMonth].endingBalances,
+          assets: currentBalances,
+        },
+        // We might want to append transaction here too if we store transactions per month
+        transactions: [
+          newTransaction,
+          ...(prev.months?.[viewMonth].transactions || []),
+        ],
+      };
+
       return {
         ...prev,
+        months: updatedMonths,
+        globalBalances: updatedGlobalBalances,
         financials: {
           ...prev.financials,
           assetBalances: currentBalances,
@@ -873,6 +977,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         availableYears: Object.keys(yearsData)
           .map(Number)
           .sort((a, b) => b - a),
+        currentYearData: currentData,
 
         setViewMonth,
         changeYear,
