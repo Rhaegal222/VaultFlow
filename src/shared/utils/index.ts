@@ -110,3 +110,10 @@ export const calculateTotalVehicles = (config: AppConfiguration): number => {
     );
   }, 0);
 };
+
+/**
+ * ClassName Utility
+ */
+export function cn(...classes: (string | undefined | null | false)[]) {
+  return classes.filter(Boolean).join(" ");
+}

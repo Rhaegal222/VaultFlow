@@ -6,6 +6,8 @@ export interface BudgetCategory {
   amount: number;
   frequency: Frequency;
   icon: string;
+  rolloverEnabled?: boolean; // Allow unused budget to roll over
+  rolloverBalance?: number; // Accumulated rollover
 }
 
 export interface SubscriptionItem {

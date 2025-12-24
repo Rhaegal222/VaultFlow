@@ -4,12 +4,14 @@ import {
   calculateTotalVariableMonthly,
   calculateTotalSubsMonthly,
 } from "../domain/logic";
+import { useDebt } from "../../debt/application/useDebt";
 
 export const useBudget = () => {
   // 1. ACCESS
   const { configuration, updateConfiguration } = useFinance();
   const { profile } = configuration;
   const { lifestyle } = profile;
+  const { getTotalMonthlyDebtMetrics } = useDebt(); // Access debt metrics
 
   // 2. SELECT
   const categories = lifestyle.budgetCategories || [];
@@ -18,7 +20,11 @@ export const useBudget = () => {
   // 3. COMPUTE
   const totalVariableMonthly = calculateTotalVariableMonthly(categories);
   const totalSubsMonthly = calculateTotalSubsMonthly(subscriptions);
-  const totalMonthly = totalVariableMonthly + totalSubsMonthly;
+  const totalDebtMonthly = getTotalMonthlyDebtMetrics(); // Get debt total
+
+  // Total fixed = Subs + Debt
+  const totalFixedMonthly = totalSubsMonthly + totalDebtMonthly;
+  const totalMonthly = totalVariableMonthly + totalFixedMonthly;
 
   // Helper for updates
   const updateLifestyle = (updates: Partial<typeof lifestyle>) => {
@@ -65,6 +71,33 @@ export const useBudget = () => {
     updateLifestyle({ subscriptions: updated });
   };
 
+  // 5. ADVANCED BUDGETING
+
+  // Toggle rollover for a category
+  const toggleRollover = (categoryId: string) => {
+    const updated = categories.map((c) =>
+      c.id === categoryId ? { ...c, rolloverEnabled: !c.rolloverEnabled } : c
+    );
+    updateLifestyle({ budgetCategories: updated });
+  };
+
+  // Apply rollover at end of month (call from strategy or manually)
+  const applyRollover = (categoryId: string, unusedAmount: number) => {
+    const updated = categories.map((c) => {
+      if (c.id !== categoryId || !c.rolloverEnabled) return c;
+      const newBalance = (c.rolloverBalance || 0) + unusedAmount;
+      return { ...c, rolloverBalance: newBalance };
+    });
+    updateLifestyle({ budgetCategories: updated });
+  };
+
+  // Get effective budget (base + rollover)
+  const getEffectiveBudget = (categoryId: string): number => {
+    const cat = categories.find((c) => c.id === categoryId);
+    if (!cat) return 0;
+    return cat.amount + (cat.rolloverBalance || 0);
+  };
+
   return {
     // Data
     categories,
@@ -72,7 +105,8 @@ export const useBudget = () => {
 
     // Computeds
     totalVariableMonthly,
-    totalSubsMonthly,
+    totalSubsMonthly: totalFixedMonthly, // Mapping totalFixed to totalSubs for compatibility with UI which expects "Fixed Costs"
+    totalDebtMonthly,
     totalMonthly,
 
     // Actions
@@ -80,5 +114,10 @@ export const useBudget = () => {
     deleteCategory,
     saveSubscription,
     deleteSubscription,
+
+    // Advanced Budgeting
+    toggleRollover,
+    applyRollover,
+    getEffectiveBudget,
   };
 };

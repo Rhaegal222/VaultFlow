@@ -2,7 +2,7 @@ import React from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { cn } from "../../shared/utils";
+import { formatCurrency, cn } from "../../../shared/utils";
 
 interface WidgetCardProps {
   title: string;

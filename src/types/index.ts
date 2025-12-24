@@ -92,6 +92,8 @@ export interface BudgetCategory {
   amount: number;
   frequency: Frequency;
   icon: string;
+  rolloverEnabled?: boolean;
+  rolloverBalance?: number;
 }
 
 export interface LifestyleConfig {
@@ -105,6 +107,7 @@ export interface Vehicle {
   id: string;
   name: string; // e.g. Mercedes W168
   plate?: string;
+  value?: number;
   costs: {
     tax: number; // Bollo
     insurance: number; // Assicurazione
@@ -143,6 +146,7 @@ export interface AssetAccount {
   name: string;
   type: AssetType;
   trackingEnabled: boolean;
+  currency?: string; // Multi-currency support (default: base currency)
   interestConfig: {
     enabled: boolean;
     annualRate: number; // Netto (es. 0.5%)
@@ -151,6 +155,8 @@ export interface AssetAccount {
   balance: number; // Moved directly here for V3.0 simplicity in listings
 }
 
+import { DebtItem } from "../features/debt/domain/types"; // Import the type
+
 export interface AppConfiguration {
   currentYear: number;
   language: "it" | "en";
@@ -158,6 +164,7 @@ export interface AppConfiguration {
   incomeSources: IncomeSource[];
   assets: AssetAccount[];
   sinkingFunds: SinkingFund[];
+  debts: DebtItem[]; // New field
   profile: UserProfile;
   strategies: Strategy[]; // V3.2.0 Strategy Engine
   activeStrategyId?: string;

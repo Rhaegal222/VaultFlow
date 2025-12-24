@@ -216,6 +216,7 @@ export const DEFAULT_CONFIG: AppConfiguration = {
   incomeSources: [],
   assets: [],
   sinkingFunds: [],
+  debts: [], // New field
   profile: {
     lifestyle: DEFAULT_LIFESTYLE,
     vehicles: [],

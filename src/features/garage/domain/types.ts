@@ -15,5 +15,6 @@ export interface Vehicle {
   id: string;
   name: string; // e.g. Mercedes W168
   plate?: string;
+  value?: number; // Valore stimato
   costs: VehicleCost;
 }

@@ -329,6 +329,11 @@ const Layout = () => {
           label={t("budget.title")}
         />
         <NavItem
+          to="/debt"
+          icon={<ReceiptEuro size={20} />}
+          label={t("nav.debt", "Rate")}
+        />
+        <NavItem
           to="/garage"
           icon={<Car size={20} />}
           label={t("nav.garage")}
@@ -548,6 +553,12 @@ const SidebarContent = ({
                 label={t("sidebar.strategy")}
                 onClick={onItemClick}
               />
+              <SidebarLink
+                to="/analytics"
+                icon={<Calculator size={18} />}
+                label={t("analytics.title", "Analisi")}
+                onClick={onItemClick}
+              />
             </div>
           </div>
 
@@ -575,6 +586,12 @@ const SidebarContent = ({
                 label={t("budget.title")}
                 onClick={onItemClick}
               />
+              <SidebarLink
+                to="/debt"
+                icon={<ReceiptEuro size={18} />}
+                label={t("debt.title", "Gestioni Rate")}
+                onClick={onItemClick}
+              />
             </div>
           </div>
 
@@ -588,6 +605,12 @@ const SidebarContent = ({
                 to="/garage"
                 icon={<Car size={18} />}
                 label={t("sidebar.garage_vault")}
+                onClick={onItemClick}
+              />
+              <SidebarLink
+                to="/tax"
+                icon={<ReceiptEuro size={18} />}
+                label={t("tax.title", "Tax Vault")}
                 onClick={onItemClick}
               />
             </div>

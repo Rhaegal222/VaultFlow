@@ -884,4 +884,113 @@ export const resources = {
       },
     },
   },
+  // German
+  de: {
+    translation: {
+      landing: {
+        title: "VaultFlow",
+        subtitle: "Ihr digitaler Tresor für finanzielle Planung.",
+      },
+      sidebar: {
+        group_analysis: "Analyse",
+        group_management: "Verwaltung",
+        group_specialist: "Spezialist",
+        group_system: "System",
+        dashboard: "Dashboard",
+        strategy: "Monatsstrategie",
+        assets_accounts: "Vermögen & Konten",
+        funds_goals: "Fonds & Ziele",
+        garage_vault: "Garage",
+        configuration: "Konfiguration",
+      },
+      nav: {
+        dash: "Dash",
+        asset: "Vermögen",
+        funds: "Fonds",
+        garage: "Garage",
+      },
+      common: {
+        save: "Speichern",
+        cancel: "Abbrechen",
+        delete: "Löschen",
+        edit: "Bearbeiten",
+        add: "Hinzufügen",
+        name: "Name",
+        amount: "Betrag",
+      },
+    },
+  },
+  // Spanish
+  es: {
+    translation: {
+      landing: {
+        title: "VaultFlow",
+        subtitle: "Tu bóveda digital para planificación financiera.",
+      },
+      sidebar: {
+        group_analysis: "Análisis",
+        group_management: "Gestión",
+        group_specialist: "Especialista",
+        group_system: "Sistema",
+        dashboard: "Panel",
+        strategy: "Estrategia Mensual",
+        assets_accounts: "Activos y Cuentas",
+        funds_goals: "Fondos y Objetivos",
+        garage_vault: "Garaje",
+        configuration: "Configuración",
+      },
+      nav: {
+        dash: "Panel",
+        asset: "Activos",
+        funds: "Fondos",
+        garage: "Garaje",
+      },
+      common: {
+        save: "Guardar",
+        cancel: "Cancelar",
+        delete: "Eliminar",
+        edit: "Editar",
+        add: "Añadir",
+        name: "Nombre",
+        amount: "Importe",
+      },
+    },
+  },
+  // French
+  fr: {
+    translation: {
+      landing: {
+        title: "VaultFlow",
+        subtitle:
+          "Votre coffre-fort numérique pour la planification financière.",
+      },
+      sidebar: {
+        group_analysis: "Analyse",
+        group_management: "Gestion",
+        group_specialist: "Spécialiste",
+        group_system: "Système",
+        dashboard: "Tableau de bord",
+        strategy: "Stratégie Mensuelle",
+        assets_accounts: "Actifs & Comptes",
+        funds_goals: "Fonds & Objectifs",
+        garage_vault: "Garage",
+        configuration: "Configuration",
+      },
+      nav: {
+        dash: "Tableau",
+        asset: "Actifs",
+        funds: "Fonds",
+        garage: "Garage",
+      },
+      common: {
+        save: "Enregistrer",
+        cancel: "Annuler",
+        delete: "Supprimer",
+        edit: "Modifier",
+        add: "Ajouter",
+        name: "Nom",
+        amount: "Montant",
+      },
+    },
+  },
 };

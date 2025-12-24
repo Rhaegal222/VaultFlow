@@ -54,29 +54,32 @@ const ResponsiveGridLayout = WidthProvider(Responsive);
 
 // Default layout configuration
 const defaultLayouts = {
-  lg: [
-    { i: "assets", x: 0, y: 0, w: 3, h: 2, minW: 3, maxW: 3 }, // Header (h=2 -> ~144px)
-    { i: "strategy", x: 0, y: 2, w: 2, h: 6, minW: 1, minH: 3 }, // Strategy (h=6 -> ~480px)
-    { i: "funds", x: 2, y: 2, w: 1, h: 3, minW: 1, minH: 2 }, // Funds (h=3 -> ~228px)
-    { i: "budget", x: 2, y: 5, w: 1, h: 3, minW: 1, minH: 2 }, // Budget (h=3 -> ~228px)
-    { i: "garage", x: 0, y: 8, w: 1, h: 3, minW: 1, minH: 2 }, // Garage
-    { i: "placeholder", x: 1, y: 8, w: 1, h: 3, minW: 1, minH: 2 }, // Placeholder
-  ],
-  md: [
-    { i: "assets", x: 0, y: 0, w: 2, h: 2 },
-    { i: "strategy", x: 0, y: 2, w: 2, h: 6 },
-    { i: "funds", x: 0, y: 8, w: 1, h: 3 },
-    { i: "budget", x: 1, y: 8, w: 1, h: 3 },
-    { i: "garage", x: 0, y: 11, w: 1, h: 3 },
-    { i: "placeholder", x: 1, y: 11, w: 1, h: 3 },
-  ],
+  // sm (Phone)
   sm: [
-    { i: "assets", x: 0, y: 0, w: 1, h: 6 }, // Stacked cards need more height
+    { i: "assets", x: 0, y: 0, w: 1, h: 6 },
     { i: "strategy", x: 0, y: 6, w: 1, h: 6 },
     { i: "funds", x: 0, y: 12, w: 1, h: 3 },
     { i: "budget", x: 0, y: 15, w: 1, h: 3 },
     { i: "garage", x: 0, y: 18, w: 1, h: 3 },
-    { i: "placeholder", x: 0, y: 21, w: 1, h: 3 },
+    { i: "debt", x: 0, y: 21, w: 1, h: 3 },
+  ],
+  // md (Tablet)
+  md: [
+    { i: "assets", x: 0, y: 0, w: 2, h: 2 },
+    { i: "strategy", x: 0, y: 2, w: 1, h: 6 },
+    { i: "funds", x: 1, y: 2, w: 1, h: 3 },
+    { i: "budget", x: 1, y: 5, w: 1, h: 3 },
+    { i: "garage", x: 0, y: 8, w: 1, h: 3 },
+    { i: "debt", x: 1, y: 8, w: 1, h: 3 },
+  ],
+  // lg (Desktop)
+  lg: [
+    { i: "assets", x: 0, y: 0, w: 3, h: 2 },
+    { i: "strategy", x: 0, y: 2, w: 1, h: 6 },
+    { i: "funds", x: 1, y: 2, w: 1, h: 3 },
+    { i: "budget", x: 2, y: 2, w: 1, h: 3 },
+    { i: "garage", x: 1, y: 5, w: 1, h: 3 },
+    { i: "debt", x: 2, y: 5, w: 1, h: 3 },
   ],
 };
 

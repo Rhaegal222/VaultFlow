@@ -141,5 +141,11 @@ export const useGarage = () => {
     saveVehicle,
     deleteVehicle,
     syncVehicleToFund,
+
+    // Getters
+    getTotalGarageValue: () =>
+      vehicles.reduce((sum, v) => sum + (v.value || 0), 0),
+    getTotalMaintenanceCost: () =>
+      vehicles.reduce((sum, v) => sum + calculateVehicleMonthlyCost(v), 0),
   };
 };
