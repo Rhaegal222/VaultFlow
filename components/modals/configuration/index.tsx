@@ -127,7 +127,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
       link.href = url;
       link.download = `VaultFlow_INIT_${new Date()
         .toISOString()
-        .slice(0, 10)}.json`;
+        .slice(0, 10)}.vaultflow`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -154,7 +154,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
     link.href = url;
     link.download = `VaultFlow_Preset_${new Date()
       .toISOString()
-      .slice(0, 10)}.json`;
+      .slice(0, 10)}.vaultflow`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -298,7 +298,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
             {/* Import/Export Config Buttons */}
             <input
               type="file"
-              accept=".json"
+              accept=".vaultflow"
               ref={fileInputRef}
               className="hidden"
               onChange={handleImportConfig}

@@ -247,6 +247,12 @@ export interface YearlyData {
   months: Record<number, MonthlyData>; // 0-11
   isFinalized: boolean;
 
+  /** Year-global cumulative balances - persist across all months */
+  globalBalances: {
+    funds: Record<string, number>;
+    assets: Record<string, number>;
+  };
+
   // LEGACY (deprecated, kept for migration)
   financials?: FinancialState;
   transactions?: Transaction[];

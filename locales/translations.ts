@@ -7,7 +7,7 @@ export const resources = {
           "La cassaforte digitale che progetta il tuo futuro.\nPiattaforma stateless. Nessun database. I tuoi dati, il tuo file.",
         upload_title: "Carica Vault",
         upload_desc:
-          "Riprendi da dove hai lasciato caricando il tuo file .json personale o trascinalo qui.",
+          "Riprendi da dove hai lasciato caricando il tuo file personale o trascinalo qui.",
         upload_btn: "Seleziona File",
         new_title: "Inizia da Zero",
         new_desc:
@@ -137,7 +137,7 @@ export const resources = {
       },
       notifications: {
         title: "Centro Operativo",
-        tab_strategy: "Strategy",
+        tab_strategy: "Strategia",
         tab_alerts: "Notifiche",
         protocol: {
           title: "Protocollo Mensile",
@@ -151,7 +151,7 @@ export const resources = {
           history: "Cronologia",
           clear: "Cancella tutto",
           empty: "Nessuna notifica recente.",
-          security_title: "Security Alert",
+          security_title: "Avviso di Sicurezza",
           security_msg:
             "Hai modifiche non salvate. I dati andranno persi se chiudi il browser.",
           save_exit: "Salva & Esci",
@@ -457,7 +457,7 @@ export const resources = {
           "The digital vault designing your future.\nStateless platform. No database. Your data, your file.",
         upload_title: "Load Vault",
         upload_desc:
-          "Pick up where you left off by loading your personal .json file or drag it here.",
+          "Pick up where you left off by loading your personal file or drag it here.",
         upload_btn: "Select File",
         new_title: "Start Fresh",
         new_desc:

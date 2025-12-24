@@ -90,6 +90,7 @@ const Layout = () => {
       transactions,
       isFinalized: false,
       months: {},
+      globalBalances: { funds: {}, assets: {} },
     },
     isDirty
   );
@@ -355,6 +356,7 @@ const SidebarContent = ({
     viewMonth,
     setViewMonth,
     switchLanguage,
+    currentYearData,
   } = useFinance();
   const { t, i18n } = useTranslation();
 
@@ -373,7 +375,10 @@ const SidebarContent = ({
     configuration,
     viewMonth
   );
-  const annualProgress = calculateAnnualProgress(financials, configuration);
+  const annualProgress = calculateAnnualProgress(
+    currentYearData,
+    configuration
+  );
 
   const monthNames = [
     "Gennaio",

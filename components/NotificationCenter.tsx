@@ -70,6 +70,7 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({
       configuration,
       transactions,
       isFinalized: false,
+      months: {}, // Satisfy type requirement
     }),
     [financials, configuration, transactions]
   );
@@ -80,8 +81,8 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({
     [currentYearData, isDirty]
   );
   const strategyTasks = useMemo(
-    () => getMonthlyStrategyTasks(financials, configuration),
-    [financials, configuration]
+    () => getMonthlyStrategyTasks(financials, configuration, viewMonth),
+    [financials, configuration, viewMonth]
   );
 
   const allItems = [...systemInsights, ...notifications];
@@ -352,14 +353,25 @@ const NotificationCenter: React.FC<NotificationCenterProps> = ({
                           })}
                         </span>
                       </div>
-                      {!item.isRead && (
-                        <Button
-                          onClick={() => markNotificationRead(item.id)}
-                          variant="ghost"
-                          className="absolute top-2 right-2 w-2 h-2 bg-blue-500 rounded-full hover:scale-150 transition-transform p-0 min-h-0 min-w-0"
-                          title="Segna come letto"
+                      {/* Toggle switch for read/unread */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          markNotificationRead(item.id);
+                        }}
+                        className={`relative w-10 h-6 rounded-full transition-colors ${
+                          item.isRead
+                            ? "bg-slate-300 dark:bg-slate-600"
+                            : "bg-blue-500"
+                        }`}
+                        title={item.isRead ? "Già letto" : "Segna come letto"}
+                      >
+                        <span
+                          className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                            item.isRead ? "left-5" : "left-1"
+                          }`}
                         />
-                      )}
+                      </button>
                     </div>
                   ))
                 )}

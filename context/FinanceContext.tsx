@@ -47,6 +47,11 @@ interface FinanceContextType {
   notifications: Notification[];
   activeYear: number;
   availableYears: number[];
+  /** Year-global cumulative balances */
+  globalBalances: {
+    funds: Record<string, number>;
+    assets: Record<string, number>;
+  };
 
   // Session Management
   startSession: () => void;
@@ -144,6 +149,10 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       configuration: config,
       months,
       isFinalized: false,
+      globalBalances: defaults.globalBalances || {
+        funds: { ...balances.funds },
+        assets: { ...balances.assets },
+      },
       // Legacy fields for backward compatibility
       financials: defaults.financials,
       transactions: defaults.transactions,
@@ -237,6 +246,53 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
             }
           }
         }
+      }
+
+      // Migration V3.4: Ensure globalBalances exists
+      if (!newYear.globalBalances) {
+        // Compute global balances from:
+        // 1. Latest month's ending balances (if months exist)
+        // 2. Legacy financials (as fallback)
+        // 3. Fund currentBalance from configuration
+        const fundBalances: Record<string, number> = {};
+        const assetBalances: Record<string, number> = {};
+
+        // Start with fund currentBalance from config (fallback)
+        (newYear.configuration.sinkingFunds || []).forEach((fund: any) => {
+          if (fund.currentBalance) {
+            fundBalances[fund.id] = fund.currentBalance;
+          }
+        });
+
+        // Override with legacy financials if available
+        if (newYear.financials?.fundBalances) {
+          Object.assign(fundBalances, newYear.financials.fundBalances);
+        }
+        if (newYear.financials?.assetBalances) {
+          Object.assign(assetBalances, newYear.financials.assetBalances);
+        }
+
+        // Override with latest month's ending balances if available
+        if (newYear.months) {
+          // Find the latest month with data
+          for (let m = 11; m >= 0; m--) {
+            const monthData = newYear.months[m];
+            if (monthData?.endingBalances) {
+              if (monthData.endingBalances.funds) {
+                Object.assign(fundBalances, monthData.endingBalances.funds);
+              }
+              if (monthData.endingBalances.assets) {
+                Object.assign(assetBalances, monthData.endingBalances.assets);
+              }
+              break; // Use the latest month found
+            }
+          }
+        }
+
+        newYear.globalBalances = {
+          funds: fundBalances,
+          assets: assetBalances,
+        };
       }
 
       newYearsData[year] = newYear;
@@ -384,24 +440,40 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       const monthData = prev.months?.[viewMonth];
       if (!monthData) return prev;
 
-      return {
-        ...prev,
-        months: {
-          ...prev.months,
-          [viewMonth]: {
-            ...monthData,
-            endingBalances: {
-              assets: {
-                ...monthData.endingBalances.assets,
-                ...data.assetBalances,
-              },
-              funds: {
-                ...monthData.endingBalances.funds,
-                ...data.fundBalances,
-              },
+      // Update monthly snapshot
+      const updatedMonths = {
+        ...prev.months,
+        [viewMonth]: {
+          ...monthData,
+          endingBalances: {
+            assets: {
+              ...monthData.endingBalances.assets,
+              ...data.assetBalances,
+            },
+            funds: {
+              ...monthData.endingBalances.funds,
+              ...data.fundBalances,
             },
           },
         },
+      };
+
+      // Also update year-global balances (for funds/assets that should persist)
+      const updatedGlobalBalances = {
+        funds: {
+          ...(prev.globalBalances?.funds || {}),
+          ...data.fundBalances,
+        },
+        assets: {
+          ...(prev.globalBalances?.assets || {}),
+          ...data.assetBalances,
+        },
+      };
+
+      return {
+        ...prev,
+        months: updatedMonths,
+        globalBalances: updatedGlobalBalances,
       };
     });
   };
@@ -558,6 +630,10 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         configuration: newConfig,
         months: initializeYearMonths(newConfig, carryOverBalances),
         isFinalized: false,
+        globalBalances: {
+          funds: { ...carryOverBalances.funds },
+          assets: { ...carryOverBalances.assets },
+        },
       };
       addNotification(
         "TIP",
@@ -793,6 +869,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         viewMonth,
         status,
         notifications,
+        globalBalances: currentData.globalBalances || { funds: {}, assets: {} },
         availableYears: Object.keys(yearsData)
           .map(Number)
           .sort((a, b) => b - a),

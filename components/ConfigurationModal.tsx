@@ -205,7 +205,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
       link.href = url;
       link.download = `VaultFlow_INIT_${new Date()
         .toISOString()
-        .slice(0, 10)}.json`;
+        .slice(0, 10)}.vaultflow`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

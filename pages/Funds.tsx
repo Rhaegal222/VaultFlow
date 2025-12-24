@@ -8,8 +8,12 @@ import FundBentoCard from "../components/modules/finance/FundBentoCard";
 import Button from "../components/ui/Button";
 
 const Funds = () => {
-  const { configuration, financials, updateConfiguration, updateFinancials } =
-    useFinance();
+  const {
+    configuration,
+    globalBalances,
+    updateConfiguration,
+    updateFinancials,
+  } = useFinance();
   const { t } = useTranslation();
 
   // Modal State
@@ -43,7 +47,7 @@ const Funds = () => {
       updatedFunds = [...funds, fund];
       updateFinancials({
         fundBalances: {
-          ...financials.fundBalances,
+          ...globalBalances.funds,
           [fund.id]: fund.currentBalance || 0,
         },
       });
@@ -57,7 +61,7 @@ const Funds = () => {
     updateConfiguration({ sinkingFunds: updatedFunds });
 
     const { [fundId]: removed, ...remainingBalances } =
-      financials.fundBalances || {};
+      globalBalances.funds || {};
     updateFinancials({ fundBalances: remainingBalances });
   };
 
@@ -67,10 +71,10 @@ const Funds = () => {
     monthStr: string
   ) => {
     // Update Balance
-    const currentBal = financials.fundBalances[fund.id] || 0;
+    const currentBal = globalBalances.funds[fund.id] || 0;
     const newBalance = Math.round((currentBal + amount) * 100) / 100;
     updateFinancials({
-      fundBalances: { ...financials.fundBalances, [fund.id]: newBalance },
+      fundBalances: { ...globalBalances.funds, [fund.id]: newBalance },
     });
 
     // Update Fund Metadata (lastAllocated)
@@ -115,7 +119,7 @@ const Funds = () => {
               key={fund.id}
               fund={fund}
               currentBalance={
-                financials.fundBalances?.[fund.id] || fund.currentBalance || 0
+                globalBalances.funds?.[fund.id] || fund.currentBalance || 0
               }
               onEdit={handleOpenEditModal}
               onAllocate={handleAllocateFund}

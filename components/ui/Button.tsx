@@ -51,15 +51,20 @@ const Button: React.FC<ButtonProps> = ({
     lg: "px-5 py-2.5 text-sm",
   };
 
+  // Circle size mapping for perfect circles
+  const circleSizeStyles = {
+    sm: "w-8 h-8",
+    md: "w-10 h-10",
+    lg: "w-12 h-12",
+  };
+
   return (
     <button
-      className={`${baseStyles} ${variantStyles[variant]} ${sizeStyles[size]} ${
-        fullWidth ? "w-full" : ""
-      } ${
+      className={`${baseStyles} ${variantStyles[variant]} ${
         props.circle
-          ? "rounded-full aspect-square p-0 flex items-center justify-center"
-          : ""
-      } ${className}`}
+          ? `rounded-full ${circleSizeStyles[size]} !p-0`
+          : sizeStyles[size]
+      } ${fullWidth ? "w-full" : ""} ${className}`}
       disabled={disabled || loading}
       {...props}
     >

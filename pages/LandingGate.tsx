@@ -38,8 +38,8 @@ const LandingGate = () => {
     setLegacyWarning(false);
     if (!file) return;
 
-    // Accept both .json and .vaultflow files
-    if (!file.name.endsWith(".json") && !file.name.endsWith(".vaultflow")) {
+    // Accept only .vaultflow files
+    if (!file.name.endsWith(".vaultflow")) {
       setError(t("landing.error_json"));
       return;
     }
@@ -195,7 +195,7 @@ const LandingGate = () => {
 
               <input
                 type="file"
-                accept=".json,.vaultflow"
+                accept=".vaultflow"
                 ref={fileInputRef}
                 className="hidden"
                 onChange={handleFileUpload}
@@ -209,7 +209,7 @@ const LandingGate = () => {
               </button>
 
               <p className="mt-4 text-[10px] uppercase tracking-widest text-slate-400 dark:text-slate-500 font-semibold opacity-60 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
-                <Lock size={10} /> .vaultflow / .json
+                <Lock size={10} /> .vaultflow
               </p>
               {error && (
                 <div className="mt-4 p-3 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 rounded-lg flex items-start gap-2 text-left">

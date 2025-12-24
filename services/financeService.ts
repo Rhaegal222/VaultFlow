@@ -235,14 +235,28 @@ export const calculateMonthlyProgress = (
 };
 
 // V2.8: Annual Progress based on fully completed months
+// V3.4: Fixed to use YearlyData for correct cross-month calculation
 export const calculateAnnualProgress = (
-  state: FinancialState,
+  yearData: YearlyData,
   config: AppConfiguration
 ): number => {
+  if (!yearData?.months) return 0;
+
+  const activeStrategyId = config.activeStrategyId || "inverse_atm";
+  const strategies = config.strategies || [];
+  const activeStrategy = strategies.find((s) => s.id === activeStrategyId);
+  if (!activeStrategy || activeStrategy.steps.length === 0) return 0;
+
   let completedMonths = 0;
   for (let m = 0; m < 12; m++) {
-    const tasks = getMonthlyStrategyTasks(state, config, m);
-    if (tasks.length > 0 && tasks.every((t) => t.isCompleted)) {
+    const monthData = yearData.months[m];
+    if (!monthData) continue;
+
+    const progress = monthData.strategyProgress || [];
+    const completedSteps = progress.filter((sp) => sp.isCompleted).length;
+
+    // A month is "complete" if all strategy steps are done
+    if (completedSteps >= activeStrategy.steps.length) {
       completedMonths++;
     }
   }

@@ -79,7 +79,6 @@ A differenza delle app tradizionali che salvano i dati su server esterni, VaultF
 - **Crittografia AES-256-GCM** per tutti i file di salvataggio
 - Derivazione chiave con **PBKDF2** (100k iterazioni)
 - Password mai salvata in chiaro
-- Compatibilità retroattiva con file `.json` legacy
 
 ### 🌐 Multilingua
 
