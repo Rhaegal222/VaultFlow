@@ -46,6 +46,10 @@ const Transactions: React.FC = () => {
   );
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
+  const selectedAsset = configuration.assets.find(
+    (a) => a.id === selectedAssetId
+  );
+
   // Handlers
   const handleImport = (newTransactions: Transaction[]) => {
     dispatchTransactions(selectedAssetId, newTransactions as any);
@@ -119,7 +123,8 @@ const Transactions: React.FC = () => {
           (contextTransactions || []).filter(
             (tx) =>
               tx.fromAssetId === selectedAssetId ||
-              tx.toAssetId === selectedAssetId
+              tx.toAssetId === selectedAssetId ||
+              (selectedAsset && tx.category === selectedAsset.name)
           ) as any
         }
         onEdit={handleEdit}
@@ -164,6 +169,7 @@ const Transactions: React.FC = () => {
           );
         }}
         transactions={contextTransactions}
+        allowedOperations={["DEPOSIT", "WITHDRAW"]}
       />
     </div>
   );

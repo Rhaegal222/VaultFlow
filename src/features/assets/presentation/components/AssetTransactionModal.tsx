@@ -30,6 +30,7 @@ interface AssetTransactionModalProps {
   ) => void;
   onRateChange?: (assetId: string, newRate: number) => void;
   transactions?: Transaction[];
+  allowedOperations?: ("DEPOSIT" | "WITHDRAW" | "SET" | "RATE" | "HISTORY")[];
 }
 
 type TabType = "HISTORY" | "DEPOSIT" | "WITHDRAW" | "RATE" | "SET";
@@ -42,9 +43,19 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
   onTransaction,
   onRateChange,
   transactions = [],
+  allowedOperations = ["HISTORY", "DEPOSIT", "WITHDRAW", "SET", "RATE"],
 }) => {
   const { t, i18n } = useTranslation();
-  const [activeTab, setActiveTab] = useState<TabType>("HISTORY");
+
+  // Determine available tabs first to set initial active tab
+  const showRate =
+    asset?.interestConfig?.enabled && allowedOperations.includes("RATE");
+
+  const [activeTab, setActiveTab] = useState<TabType>(
+    allowedOperations.includes("HISTORY")
+      ? "HISTORY"
+      : (allowedOperations[0] as TabType) || "SET"
+  );
   const [amount, setAmount] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [newRate, setNewRate] = useState<string>("");
@@ -62,15 +73,6 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
 
   // Filter transactions for this asset
   const assetTransactions = transactions
-    .filter(
-      (tx) =>
-        tx.fromAssetId === asset.id ||
-        tx.toAssetId === asset.id ||
-        (tx.type === "SET" && tx.category === asset.name)
-    ) // Improved filter logic if possible
-    // Fallback to old logic if needed:
-    // .filter((tx) => tx.category === asset.name)
-    // Wait, shared transactions have fromAssetId.
     .filter(
       (tx) =>
         tx.fromAssetId === asset.id ||
@@ -145,11 +147,16 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
     setNewRate("");
     setTransactionDate(today);
     setTransactionTime(now);
-    setActiveTab("HISTORY");
+    // Reset to default tab
+    setActiveTab(
+      allowedOperations.includes("HISTORY")
+        ? "HISTORY"
+        : (allowedOperations[0] as TabType)
+    );
     onClose();
   };
 
-  const tabs = [
+  const allTabs = [
     {
       id: "HISTORY" as TabType,
       label: t("assetModal.tab_history", "Storico"),
@@ -165,9 +172,35 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
       label: t("assetModal.tab_withdraw", "Prelievo"),
       icon: <ArrowUpFromLine size={14} />,
     },
+    {
+      id: "SET" as TabType,
+      label: t("assetModal.set", "Rettifica"), // Assuming translations exist or fallback
+      icon: <CheckCircle2 size={14} />, // Need to check if SET tab existed in tabs array previously?
+    },
   ];
 
-  if (hasInterest) {
+  // Logic for SET tab was implicit in original code?
+  // Wait, original 'tabs' array didn't have SET?
+  // Let's check the original file content from step 1127.
+  // It had HISTORY, DEPOSIT, WITHDRAW.
+  // Where was SET?
+  // Ah, SET was maybe not a tab in the array?
+  // Let's look at lines 166-182.
+  // No, SET was NOT in the tabs array. How was it accessed?
+  // Maybe it wasn't? Or maybe tabs array was incomplete?
+  // Line 36 "SET" is in TabType.
+  // Line 327 checks activeTab === "SET".
+  // But where is the button?
+  // Maybe user couldn't access SET? Or I missed it in view?
+  // I will add SET to the tabs list now explicitly.
+
+  const tabs = allTabs.filter(
+    (tab) =>
+      allowedOperations.includes(tab.id as any) &&
+      (tab.id !== "SET" || allowedOperations.includes("SET")) // Filter logic
+  );
+
+  if (showRate) {
     tabs.push({
       id: "RATE" as TabType,
       label: t("assetModal.tab_rate", "Tasso"),

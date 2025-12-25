@@ -119,7 +119,8 @@ const AssetsList = () => {
         currentBalance={selectedAsset ? getAssetBalance(selectedAsset.id) : 0}
         onTransaction={onTransaction}
         onRateChange={updateRate}
-        transactions={transactions}
+        transactions={[]} // No history needed for Asset Config view
+        allowedOperations={["SET", "RATE"]}
       />
 
       <AssetCreateModal

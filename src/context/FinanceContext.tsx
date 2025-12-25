@@ -963,8 +963,18 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
             ? `${asset?.name} → ${targetAsset?.name}`
             : asset?.name || "Asset"),
         categoryId: categoryId, // Persist categoryId
-        fromAssetId: type === "TRANSFER" ? assetId : undefined,
-        toAssetId: type === "TRANSFER" ? targetAssetId : undefined,
+        fromAssetId:
+          type === "TRANSFER"
+            ? assetId
+            : type === "WITHDRAW"
+            ? assetId
+            : undefined,
+        toAssetId:
+          type === "TRANSFER"
+            ? targetAssetId
+            : type === "DEPOSIT"
+            ? assetId
+            : undefined,
       };
 
       // Update current month snapshot in months map as well
@@ -974,11 +984,6 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
           ...prev.months?.[viewMonth].endingBalances,
           assets: currentBalances,
         },
-        // We might want to append transaction here too if we store transactions per month
-        transactions: [
-          newTransaction,
-          ...(prev.months?.[viewMonth].transactions || []),
-        ],
       };
 
       return {
@@ -1062,13 +1067,6 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         currentMonth.endingBalances?.assets?.[assetId] || 0;
       const newBalance = currentBalance + netChange;
 
-      // Merge imported transactions with existing ones
-      const existingTransactions = currentMonth.transactions || [];
-      const mergedTransactions = [
-        ...existingTransactions,
-        ...processedTransactions,
-      ];
-
       return {
         ...prev,
         months: {
@@ -1083,9 +1081,11 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
               },
               funds: currentMonth.endingBalances?.funds || {},
             },
-            transactions: mergedTransactions,
+            // transactions: mergedTransactions, // REMOVED: SSOT is global transactions
           },
         },
+        // Update global transactions list (SSOT)
+        transactions: [...(prev.transactions || []), ...processedTransactions],
       };
     });
 
