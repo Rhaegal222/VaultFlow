@@ -1,5 +1,5 @@
 export const en = {
-  title: "Income Management",
+  title: "Income",
   subtitle: "Track and manage your recurring income sources.",
   add: "Add Income",
   monthly_total: "Estimated Monthly Total",

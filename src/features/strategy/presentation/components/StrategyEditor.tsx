@@ -147,7 +147,8 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
     const source = configuration.incomeSources.find((s) => s.id === sourceId);
     if (!source) return;
 
-    const updates: Partial<StrategyStep["flow"]> = {
+    // Build all updates together to avoid state race condition
+    const flowUpdates: Partial<StrategyStep["flow"]> = {
       incomeSourceId: source.id,
       amountSource: "INCOME_SOURCE",
       customAmount: source.expectedAmount,
@@ -155,27 +156,34 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
 
     // Auto-select destination if linked
     if (source.depositAssetId) {
-      updates.toAccountId = source.depositAssetId;
+      flowUpdates.toAccountId = source.depositAssetId;
     }
 
-    updateFlow(stepId, updates);
-
-    // Auto-set Date if configured
+    // Calculate scheduled date if configured
+    let scheduledDate: string | undefined;
     if (source.arrivalConfig?.dayStart) {
       const today = new Date();
-      // Create date for current month
       const targetDate = new Date(
         today.getFullYear(),
         today.getMonth(),
         source.arrivalConfig.dayStart,
         12
       );
-
-      // If today is past the target date, maybe suggest next month?
-      // For now, let's stick to current month as a starting point.
-      const dateStr = targetDate.toISOString().split("T")[0];
-      updateStep(stepId, { scheduledDate: dateStr });
+      scheduledDate = targetDate.toISOString().split("T")[0];
     }
+
+    // Update both flow and step in a single setState to avoid race condition
+    setSteps(
+      steps.map((s) =>
+        s.id === stepId
+          ? {
+              ...s,
+              flow: { ...s.flow, ...flowUpdates },
+              ...(scheduledDate && { scheduledDate }),
+            }
+          : s
+      )
+    );
   };
 
   return (

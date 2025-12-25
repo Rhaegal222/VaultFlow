@@ -66,7 +66,7 @@ const IncomePage: React.FC = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 dark:text-white">
-            {t("income.title", "Gestioni Entrate")}
+            {t("income.title", "Entrate")}
           </h1>
           <p className="text-slate-500 dark:text-slate-400">
             {t(

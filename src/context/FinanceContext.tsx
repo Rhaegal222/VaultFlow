@@ -327,6 +327,19 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
           migratedYears[data.activeYear]?.configuration.language || "it";
         i18n.changeLanguage(activeLang);
 
+        // Import dashboard layout if present
+        if (data.dashboardLayout) {
+          try {
+            localStorage.setItem(
+              "dashboard_layout",
+              JSON.stringify(data.dashboardLayout)
+            );
+            console.log("Dashboard layout imported from session file");
+          } catch (e) {
+            console.warn("Failed to save dashboard layout to localStorage", e);
+          }
+        }
+
         setViewMonth(currentSystemMonth);
         setIsFirstRun(false);
         setSessionActive(true);
@@ -347,6 +360,17 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
   }, []);
 
   const exportSession = useCallback((): ProtocolData => {
+    // Get dashboard layout from localStorage
+    let dashboardLayout: Record<string, unknown> | undefined;
+    try {
+      const savedLayout = localStorage.getItem("dashboard_layout");
+      if (savedLayout) {
+        dashboardLayout = JSON.parse(savedLayout);
+      }
+    } catch (e) {
+      console.warn("Failed to read dashboard layout from localStorage", e);
+    }
+
     return {
       meta: {
         version: "0.2.0-alpha",
@@ -356,6 +380,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       yearsData,
       auctions,
       notifications,
+      ...(dashboardLayout && { dashboardLayout }),
     };
   }, [activeYear, yearsData, auctions, notifications]);
 

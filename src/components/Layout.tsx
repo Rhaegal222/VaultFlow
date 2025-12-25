@@ -5,7 +5,6 @@ import {
   Gavel,
   PiggyBank,
   WalletCards,
-  Search,
   Bell,
   Menu,
   X,
@@ -848,18 +847,6 @@ const Header = ({
       </div>
 
       <div className="flex items-center gap-4">
-        <div className="relative group">
-          <Search
-            className="absolute left-3 top-2.5 text-slate-400 dark:text-slate-500"
-            size={16}
-          />
-          <input
-            type="text"
-            placeholder={t("sidebar.search_placeholder")}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-full pl-10 pr-4 py-2 text-sm focus:border-emerald-500/50 outline-none w-64 text-slate-700 dark:text-slate-200 transition-colors duration-300"
-          />
-        </div>
-
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <div className="relative">
@@ -889,7 +876,7 @@ const Header = ({
 
           <button
             onClick={onLogout}
-            className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-900/30 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 px-3 py-2 rounded-lg transition-all text-xs font-bold border border-transparent hover:border-rose-200 dark:hover:border-rose-800/50 relative"
+            className="flex items-center gap-2 bg-rose-100 dark:bg-rose-900/30 hover:bg-rose-200 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 px-3 py-2 rounded-lg transition-all text-xs font-bold border border-rose-200 dark:border-rose-800/50 relative"
             title={t("header.end_session")}
           >
             <LogOut size={14} />

@@ -346,22 +346,22 @@ export const getMonthlyStrategyTasks = (
   return tasks.sort((a, b) => a.step - b.step);
 };
 
+/**
+ * Format currency (always uses Italian format: 1.234,56 €)
+ * The locale parameter is kept for API compatibility but format is consistent
+ */
 export const formatCurrency = (
   val: number,
-  locale: string = "it-IT",
+  _locale: string = "it-IT", // Unused, kept for compatibility
   currencyCode: string = "EUR"
 ) => {
-  try {
-    return new Intl.NumberFormat(locale === "en" ? "en-US" : "it-IT", {
-      style: "currency",
-      currency: currencyCode,
-    }).format(val);
-  } catch (e) {
-    return new Intl.NumberFormat("it-IT", {
-      style: "currency",
-      currency: "EUR",
-    }).format(val);
-  }
+  // Always use Italian format for consistency: 1.234,56 €
+  return new Intl.NumberFormat("it-IT", {
+    style: "currency",
+    currency: currencyCode,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(val);
 };
 
 export const formatDate = (dateStr: string) => {

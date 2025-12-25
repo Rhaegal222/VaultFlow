@@ -130,6 +130,17 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
   };
 
   const handleExportConfig = () => {
+    // Get dashboard layout from localStorage
+    let dashboardLayout: Record<string, unknown> | undefined;
+    try {
+      const savedLayout = localStorage.getItem("dashboard_layout");
+      if (savedLayout) {
+        dashboardLayout = JSON.parse(savedLayout);
+      }
+    } catch (e) {
+      console.warn("Failed to read dashboard layout from localStorage", e);
+    }
+
     const configExport: ConfigExportData = {
       meta: { type: "CONFIG_ONLY", version: "2.4.0", timestamp: Date.now() },
       data: {
@@ -138,6 +149,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
         sinkingFunds: localFunds,
         profile: localProfile,
       },
+      ...(dashboardLayout && { dashboardLayout }),
     };
     const blob = new Blob([JSON.stringify(configExport, null, 2)], {
       type: "application/json",
@@ -187,6 +199,19 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
           setFundBalances(newFundBalances);
         }
         if (data.profile) setLocalProfile(data.profile);
+
+        // Import dashboard layout if present
+        if (json.dashboardLayout) {
+          try {
+            localStorage.setItem(
+              "dashboard_layout",
+              JSON.stringify(json.dashboardLayout)
+            );
+            console.log("Dashboard layout imported from .vaultflow file");
+          } catch (e) {
+            console.warn("Failed to save dashboard layout to localStorage", e);
+          }
+        }
 
         alert("Preset configurazione importato con successo!");
       } catch (err) {

@@ -32,14 +32,16 @@ export const normalizeToMonthly = (
 };
 
 /**
- * Format currency with Euro symbol
+ * Format currency with Euro symbol (always uses Italian format: 1.234,56 €)
+ * The locale parameter is kept for API compatibility but format is consistent
  */
 export const formatCurrency = (
   amount: number,
-  locale = "it-IT",
+  _locale = "it-IT", // Unused, kept for compatibility
   currency = "EUR"
 ): string => {
-  return new Intl.NumberFormat(locale, {
+  // Always use Italian format for consistency: 1.234,56 €
+  return new Intl.NumberFormat("it-IT", {
     style: "currency",
     currency,
     minimumFractionDigits: 2,

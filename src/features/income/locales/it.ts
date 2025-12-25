@@ -1,5 +1,5 @@
 export const it = {
-  title: "Gestioni Entrate",
+  title: "Entrate",
   subtitle: "Monitora e gestisci le tue fonti di reddito ricorrenti.",
   add: "Aggiungi Entrata",
   monthly_total: "Totale Mensile Stimato",

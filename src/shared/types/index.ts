@@ -279,6 +279,8 @@ export interface ProtocolData {
   yearsData: Record<number, YearlyData>;
   notifications: Notification[];
   auctions: AuctionItem[];
+  /** Dashboard layout configuration (optional) */
+  dashboardLayout?: Record<string, unknown>;
 }
 
 export interface ConfigExportData {
@@ -288,4 +290,6 @@ export interface ConfigExportData {
     timestamp: number;
   };
   data: Partial<AppConfiguration>;
+  /** Dashboard layout configuration (optional) */
+  dashboardLayout?: Record<string, unknown>;
 }

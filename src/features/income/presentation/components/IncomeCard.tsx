@@ -3,11 +3,14 @@ import {
   Wallet,
   Settings,
   Calendar,
-  ArrowRight,
+  Landmark,
   TrendingUp,
+  PiggyBank,
+  Bitcoin,
+  ClipboardList,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { IncomeSource } from "../../../../types";
+import { IncomeSource, AssetType } from "../../../../types";
 import Card from "../../../../core/ui/Card";
 import { formatCurrency } from "../../../../services/financeService";
 import { useFinance } from "../../../../context/FinanceContext";
@@ -16,6 +19,28 @@ interface IncomeCardProps {
   income: IncomeSource;
   onEdit: () => void;
 }
+
+/**
+ * Get the appropriate icon component based on asset type
+ */
+const getAssetIcon = (type: AssetType) => {
+  switch (type) {
+    case AssetType.LIQUIDITY:
+      return Landmark;
+    case AssetType.INVESTMENT:
+      return TrendingUp;
+    case AssetType.PHYSICAL:
+      return Wallet;
+    case AssetType.PIGGY_BANK:
+      return PiggyBank;
+    case AssetType.CRYPTO:
+      return Bitcoin;
+    case AssetType.ALLOCATION:
+      return ClipboardList;
+    default:
+      return Landmark;
+  }
+};
 
 const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
   const { t, i18n } = useTranslation();
@@ -37,6 +62,9 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
   };
 
   const hasMiddleSection = linkedAsset || income.arrivalConfig;
+
+  // Get the icon for the linked asset based on its type
+  const AssetIcon = linkedAsset ? getAssetIcon(linkedAsset.type) : Landmark;
 
   return (
     <Card
@@ -77,7 +105,9 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
               </p>
               <div className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center justify-end gap-1.5">
                 <Calendar size={14} className="text-slate-400" />
-                {income.arrivalConfig.type === "fixed_date"
+                {income.arrivalConfig.type === "fixed_date" ||
+                !income.arrivalConfig.dayEnd ||
+                income.arrivalConfig.dayEnd === income.arrivalConfig.dayStart
                   ? `${income.arrivalConfig.dayStart}`
                   : `${income.arrivalConfig.dayStart}-${income.arrivalConfig.dayEnd}`}
               </div>
@@ -91,7 +121,7 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
                 {t("income.deposit_to")}
               </p>
               <div className="text-sm font-bold text-emerald-600 dark:text-emerald-400 flex items-center justify-end gap-1.5">
-                <TrendingUp size={14} />
+                <AssetIcon size={14} />
                 <span className="truncate max-w-[100px]">
                   {linkedAsset.name}
                 </span>

@@ -132,7 +132,7 @@ const StrategyCard: React.FC = () => {
   };
 
   return (
-    <div className="h-full bg-white dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white shadow-sm dark:shadow-xl border border-slate-100 dark:border-slate-800 relative overflow-x-hidden transition-all duration-300 flex flex-col">
+    <div className="h-full bg-white dark:bg-slate-900 rounded-2xl p-4 xl:p-5 text-slate-900 dark:text-white shadow-sm dark:shadow-xl border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-all duration-300 flex flex-col min-w-0">
       {/* Background Glow */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 dark:bg-blue-500/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
 
@@ -167,7 +167,7 @@ const StrategyCard: React.FC = () => {
           const isBlocked = !completed && !canExecute;
 
           return (
-            <div key={step.id} className="flex gap-4 group">
+            <div key={step.id} className="flex gap-3 group min-w-0">
               {/* Icon / Bullet */}
               <div className="mt-1 relative">
                 {completed ? (
@@ -189,12 +189,12 @@ const StrategyCard: React.FC = () => {
               </div>
 
               {/* Content */}
-              <div className="flex-1">
-                <div className="flex justify-between items-start gap-2">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 sm:gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
                       <h4
-                        className={`font-bold text-base ${
+                        className={`font-bold text-base truncate max-w-full ${
                           completed
                             ? "text-slate-400 dark:text-slate-500 line-through"
                             : isBlocked
@@ -217,7 +217,7 @@ const StrategyCard: React.FC = () => {
                     </p>
                   </div>
                   <span
-                    className={`font-mono font-bold text-right shrink-0 ${
+                    className={`font-mono font-bold text-right shrink-0 text-sm sm:text-base ${
                       completed
                         ? "text-slate-300 dark:text-slate-600"
                         : "text-slate-900 dark:text-white"
@@ -226,35 +226,6 @@ const StrategyCard: React.FC = () => {
                     {formatCurrency(amount, i18n.language)}
                   </span>
                 </div>
-
-                {/* Action Button */}
-                {!completed && (
-                  <button
-                    onClick={() => handleAction(step.id)}
-                    disabled={isBlocked}
-                    className={`mt-3 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors ${
-                      isBlocked
-                        ? "text-slate-300 dark:text-slate-600 cursor-not-allowed"
-                        : isTransfer
-                        ? "text-amber-600 dark:text-amber-500 hover:text-amber-500 dark:hover:text-amber-400"
-                        : "text-blue-600 dark:text-blue-500 hover:text-blue-500 dark:hover:text-blue-400"
-                    }`}
-                  >
-                    {isBlocked ? (
-                      <>
-                        <Lock size={12} />{" "}
-                        {t("strategy.actions.blocked", "Bloccato")}
-                      </>
-                    ) : (
-                      <>
-                        <ArrowRight size={14} />
-                        {isTransfer
-                          ? t("strategy.actions.execute", "Esegui Bonifico")
-                          : t("strategy.actions.verify", "Verifica")}
-                      </>
-                    )}
-                  </button>
-                )}
               </div>
             </div>
           );
