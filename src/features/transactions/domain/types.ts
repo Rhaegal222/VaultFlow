@@ -11,7 +11,8 @@ export type ImportSource = "MANUAL" | "CSV" | "OFX";
 
 export interface Transaction {
   id: string;
-  date: string; // ISO date YYYY-MM-DD
+  date: string; // ISO date YYYY-MM-DD (Data Contabile)
+  valueDate?: string; // ISO date YYYY-MM-DD (Data Valuta - when transaction actually happened)
   amount: number; // Always positive, type determines direction
   type: TransactionType;
   description: string;
@@ -56,7 +57,8 @@ export interface CsvParserConfig {
 }
 
 export interface CsvColumnMapping {
-  date: number | string; // Column index or header name
+  date: number | string; // Column index or header name (Data Contabile)
+  valueDate?: number | string; // Data Valuta - when transaction actually occurred
   description: number | string;
   amount?: number | string; // Single amount column (optional if debit/credit used)
   // OR separate columns for debit/credit

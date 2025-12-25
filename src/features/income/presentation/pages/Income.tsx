@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, TrendingUp, CalendarRange } from "lucide-react";
-import { useFinance } from "../../../../context/FinanceContext";
+import { useIncome } from "../../application/useIncome";
 import { Button } from "../../../../core/ui";
 import { formatCurrency } from "../../../../services/financeService";
 import { IncomeSource } from "../../../../types";
@@ -27,8 +27,8 @@ const IncomePage: React.FC = () => {
     i18n.addResourceBundle("en", "translation", { income: en }, true, true);
   }
 
-  const { configuration } = useFinance();
-  const incomes = configuration.incomeSources;
+  const { incomeSources, getTotalMonthlyIncome } = useIncome();
+  const incomes = incomeSources;
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -36,12 +36,8 @@ const IncomePage: React.FC = () => {
     IncomeSource | undefined
   >(undefined);
 
-  // Calculations
-  const totalMonthlyIncome = incomes.reduce((acc, curr) => {
-    if (curr.frequency === "MONTHLY") return acc + curr.expectedAmount;
-    return acc + curr.expectedAmount / 12;
-  }, 0);
-
+  // Calculations using the hook's computed function
+  const totalMonthlyIncome = getTotalMonthlyIncome();
   const totalAnnualIncome = totalMonthlyIncome * 12;
 
   // Handlers

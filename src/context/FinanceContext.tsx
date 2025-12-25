@@ -97,9 +97,18 @@ interface FinanceContextType {
     amount: number,
     type: "DEPOSIT" | "WITHDRAW" | "SET" | "TRANSFER",
     description: string,
-    targetAssetId?: string
+    targetAssetId?: string,
+    date?: string,
+    categoryId?: string
   ) => void;
   updateAssetRate: (assetId: string, newRate: number) => void;
+
+  // CSV Import - Bulk transaction dispatch
+  dispatchTransactions: (
+    assetId: string,
+    transactions: Transaction[],
+    month?: number
+  ) => void;
 
   isFirstRun: boolean;
 }
@@ -651,15 +660,37 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         } as UserProfile;
       }
 
+      // Update all months' endingBalances to reflect the new initial values
+      const updatedMonths = { ...prev.months };
+      Object.keys(updatedMonths).forEach((monthKey) => {
+        const monthIndex = Number(monthKey);
+        updatedMonths[monthIndex] = {
+          ...updatedMonths[monthIndex],
+          endingBalances: {
+            assets: { ...assetBalances },
+            funds: { ...fundBalances },
+          },
+        };
+      });
+
+      // Also update globalBalances for consistency
+      const updatedGlobalBalances = {
+        assets: { ...assetBalances },
+        funds: { ...fundBalances },
+      };
+
       return {
         ...prev,
+        months: updatedMonths,
+        globalBalances: updatedGlobalBalances,
+        configuration: newConfig,
+        // LEGACY: kept for backward compatibility with old file imports
         financials: {
           ...prev.financials,
           assetBalances,
           fundBalances,
-          monthlyTasks: prev.financials.monthlyTasks || {},
+          monthlyTasks: prev.financials?.monthlyTasks || {},
         },
-        configuration: newConfig,
       };
     });
     setIsFirstRun(false);
@@ -826,7 +857,9 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     amount: number,
     type: "DEPOSIT" | "WITHDRAW" | "SET" | "TRANSFER",
     description: string,
-    targetAssetId?: string // Required for TRANSFER
+    targetAssetId?: string, // Required for TRANSFER
+    date?: string, // Optional: ISO String
+    categoryId?: string // Optional: Category ID
   ) => {
     updateYearsData(activeYear, (prev) => {
       const currentBalances = { ...prev.financials.assetBalances };
@@ -912,7 +945,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
 
       const newTransaction: Transaction = {
         id: crypto.randomUUID(),
-        date: new Date().toISOString(),
+        date: date || new Date().toISOString(),
         amount: type === "SET" ? Math.abs(transactionAmount) : Math.abs(amount),
         description:
           description ||
@@ -925,9 +958,11 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
             : "Rettifica saldo"),
         type: transactionType as any,
         category:
-          type === "TRANSFER"
+          categoryId ||
+          (type === "TRANSFER"
             ? `${asset?.name} → ${targetAsset?.name}`
-            : asset?.name || "Asset",
+            : asset?.name || "Asset"),
+        categoryId: categoryId, // Persist categoryId
         fromAssetId: type === "TRANSFER" ? assetId : undefined,
         toAssetId: type === "TRANSFER" ? targetAssetId : undefined,
       };
@@ -990,6 +1025,81 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     addNotification("TIP", t("assetModal.rate_updated"), `${newRate}%`);
   };
 
+  /**
+   * Dispatch bulk transactions from CSV import
+   * Updates the target month's ending balances and stores transactions
+   */
+  const dispatchTransactions = (
+    assetId: string,
+    importedTransactions: Transaction[],
+    targetMonth?: number
+  ) => {
+    const month = targetMonth ?? viewMonth;
+
+    updateYearsData(activeYear, (prev) => {
+      // Calculate net balance change and process transactions
+      let netChange = 0;
+      const processedTransactions = importedTransactions.map((tx) => {
+        if (tx.type === "INCOME") {
+          netChange += tx.amount;
+        } else if (tx.type === "EXPENSE") {
+          netChange -= tx.amount;
+        }
+
+        return {
+          ...tx,
+          // Ensure compatibility with shared type
+          category: tx.categoryId || "Uncategorized",
+          importSource: tx.importSource || "CSV",
+        };
+      });
+
+      // Get or create the month
+      const currentMonth =
+        prev.months[month] || createEmptyMonth(month, prev.globalBalances);
+
+      const currentBalance =
+        currentMonth.endingBalances?.assets?.[assetId] || 0;
+      const newBalance = currentBalance + netChange;
+
+      // Merge imported transactions with existing ones
+      const existingTransactions = currentMonth.transactions || [];
+      const mergedTransactions = [
+        ...existingTransactions,
+        ...processedTransactions,
+      ];
+
+      return {
+        ...prev,
+        months: {
+          ...prev.months,
+          [month]: {
+            ...currentMonth,
+            endingBalances: {
+              ...currentMonth.endingBalances,
+              assets: {
+                ...currentMonth.endingBalances?.assets,
+                [assetId]: newBalance,
+              },
+              funds: currentMonth.endingBalances?.funds || {},
+            },
+            transactions: mergedTransactions,
+          },
+        },
+      };
+    });
+
+    setIsDirty(true);
+    addNotification(
+      "MILESTONE",
+      t("transactions.import_success", "Import Completato"),
+      `${importedTransactions.length} ${t(
+        "transactions.imported",
+        "transazioni importate"
+      )}`
+    );
+  };
+
   return (
     <FinanceContext.Provider
       value={{
@@ -1035,6 +1145,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         switchLanguage,
         recordAssetTransaction,
         updateAssetRate,
+        dispatchTransactions,
       }}
     >
       {children}

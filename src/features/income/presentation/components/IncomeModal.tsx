@@ -4,7 +4,7 @@ import { Wallet, CalendarRange, ArrowRight } from "lucide-react";
 import ModalLayout from "../../../../core/ui/ModalLayout";
 import ModalFooter from "../../../../core/ui/ModalFooter";
 import { Input, InputCurrency, Select } from "../../../../core/ui";
-import { useFinance } from "../../../../context/FinanceContext";
+import { useIncome } from "../../application/useIncome";
 import { IncomeSource, Frequency } from "../../../../types";
 
 interface IncomeModalProps {
@@ -19,7 +19,7 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
   incomeSource,
 }) => {
   const { t } = useTranslation();
-  const { configuration, updateConfiguration } = useFinance();
+  const { assets, saveIncomeSource, deleteIncomeSource } = useIncome();
 
   // State
   const [name, setName] = useState("");
@@ -72,7 +72,7 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
       label: name,
       expectedAmount: amount,
       frequency,
-      isReceived: false, // Default reset
+      isReceived: false,
       isStandard: true,
       depositAssetId: depositAssetId || undefined,
       arrivalConfig: {
@@ -85,19 +85,7 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
       },
     };
 
-    let updatedSources = [...configuration.incomeSources];
-
-    if (incomeSource) {
-      // Edit mode
-      updatedSources = updatedSources.map((s) =>
-        s.id === incomeSource.id ? newIncomeSource : s
-      );
-    } else {
-      // Add mode
-      updatedSources.push(newIncomeSource);
-    }
-
-    updateConfiguration({ incomeSources: updatedSources });
+    saveIncomeSource(newIncomeSource);
     onClose();
   };
 
@@ -108,10 +96,7 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
         t("common.delete_confirm", "Sei sicuro di voler eliminare questa voce?")
       )
     ) {
-      const updatedSources = configuration.incomeSources.filter(
-        (s) => s.id !== incomeSource.id
-      );
-      updateConfiguration({ incomeSources: updatedSources });
+      deleteIncomeSource(incomeSource.id);
       onClose();
     }
   };
@@ -119,7 +104,7 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
   // Prepare Asset Options
   const assetOptions = [
     { value: "", label: t("common.select", "-- Seleziona --") },
-    ...configuration.assets.map((a) => ({
+    ...assets.map((a) => ({
       value: a.id,
       label: a.name,
     })),

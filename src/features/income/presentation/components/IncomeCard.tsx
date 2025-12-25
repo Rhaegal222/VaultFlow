@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { IncomeSource, AssetType } from "../../../../types";
 import Card from "../../../../core/ui/Card";
 import { formatCurrency } from "../../../../services/financeService";
-import { useFinance } from "../../../../context/FinanceContext";
+import { useIncome } from "../../application/useIncome";
 
 interface IncomeCardProps {
   income: IncomeSource;
@@ -44,10 +44,10 @@ const getAssetIcon = (type: AssetType) => {
 
 const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
   const { t, i18n } = useTranslation();
-  const { configuration } = useFinance();
+  const { assets } = useIncome();
 
   const linkedAsset = income.depositAssetId
-    ? configuration.assets.find((a) => a.id === income.depositAssetId)
+    ? assets.find((a) => a.id === income.depositAssetId)
     : undefined;
 
   const getArrivalText = () => {

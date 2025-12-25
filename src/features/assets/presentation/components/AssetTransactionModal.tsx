@@ -1,17 +1,16 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   X,
   ArrowDownToLine,
   ArrowUpFromLine,
   Percent,
-  Calculator,
   CheckCircle2,
   History,
   ArrowDown,
   ArrowUp,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { AssetAccount, AssetType } from "../../domain/types";
+import { AssetAccount } from "../../domain/types";
 import { Transaction } from "../../../../shared/types";
 import { Button, ModalFooter } from "@/core/ui";
 import { formatCurrency } from "@/services/financeService";
@@ -25,7 +24,9 @@ interface AssetTransactionModalProps {
     assetId: string,
     amount: number,
     type: "DEPOSIT" | "WITHDRAW" | "SET",
-    description: string
+    description: string,
+    date?: string,
+    categoryId?: string
   ) => void;
   onRateChange?: (assetId: string, newRate: number) => void;
   transactions?: Transaction[];
@@ -48,7 +49,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
   const [description, setDescription] = useState<string>("");
   const [newRate, setNewRate] = useState<string>("");
 
-  // Date/Time state - default to today
+  // Date/Time state
   const today = new Date().toISOString().split("T")[0];
   const now = new Date().toTimeString().slice(0, 5);
   const [transactionDate, setTransactionDate] = useState<string>(today);
@@ -61,8 +62,23 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
 
   // Filter transactions for this asset
   const assetTransactions = transactions
-    .filter((tx) => tx.category === asset.name)
-    .slice(0, 10); // Show last 10
+    .filter(
+      (tx) =>
+        tx.fromAssetId === asset.id ||
+        tx.toAssetId === asset.id ||
+        (tx.type === "SET" && tx.category === asset.name)
+    ) // Improved filter logic if possible
+    // Fallback to old logic if needed:
+    // .filter((tx) => tx.category === asset.name)
+    // Wait, shared transactions have fromAssetId.
+    .filter(
+      (tx) =>
+        tx.fromAssetId === asset.id ||
+        tx.toAssetId === asset.id ||
+        tx.category === asset.name
+    )
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 10);
 
   const handleSubmit = () => {
     if (activeTab === "RATE" && onRateChange) {
@@ -77,26 +93,46 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) return;
 
+    // Construct ISO Date
+    let isoDate: string | undefined = undefined;
+    try {
+      if (transactionDate && transactionTime) {
+        isoDate = new Date(
+          `${transactionDate}T${transactionTime}`
+        ).toISOString();
+      } else {
+        isoDate = new Date().toISOString();
+      }
+    } catch (e) {
+      isoDate = new Date().toISOString();
+    }
+
     if (activeTab === "DEPOSIT") {
       onTransaction(
         asset.id,
         numAmount,
         "DEPOSIT",
-        description || t("assetModal.deposit_default")
+        description || t("assetModal.deposit_default", "Deposito"),
+        isoDate,
+        undefined
       );
     } else if (activeTab === "WITHDRAW") {
       onTransaction(
         asset.id,
         numAmount,
         "WITHDRAW",
-        description || t("assetModal.withdraw_default")
+        description || t("assetModal.withdraw_default", "Prelievo"),
+        isoDate,
+        undefined
       );
     } else if (activeTab === "SET") {
       onTransaction(
         asset.id,
         numAmount,
         "SET",
-        description || t("assetModal.set_default")
+        description || t("assetModal.set_default", "Rettifica Saldo"),
+        isoDate,
+        undefined
       );
     }
 
@@ -116,17 +152,17 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
   const tabs = [
     {
       id: "HISTORY" as TabType,
-      label: t("assetModal.tab_history"),
+      label: t("assetModal.tab_history", "Storico"),
       icon: <History size={14} />,
     },
     {
       id: "DEPOSIT" as TabType,
-      label: t("assetModal.tab_deposit"),
+      label: t("assetModal.tab_deposit", "Versamento"),
       icon: <ArrowDownToLine size={14} />,
     },
     {
       id: "WITHDRAW" as TabType,
-      label: t("assetModal.tab_withdraw"),
+      label: t("assetModal.tab_withdraw", "Prelievo"),
       icon: <ArrowUpFromLine size={14} />,
     },
   ];
@@ -134,18 +170,26 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
   if (hasInterest) {
     tabs.push({
       id: "RATE" as TabType,
-      label: t("assetModal.tab_rate"),
+      label: t("assetModal.tab_rate", "Tasso"),
       icon: <Percent size={14} />,
     });
   }
 
+  // Helper to format date
   const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString(i18n.language === "en" ? "en-US" : "it-IT", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
+    try {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString(
+        i18n.language === "en" ? "en-US" : "it-IT",
+        {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }
+      );
+    } catch {
+      return dateStr;
+    }
   };
 
   return (
@@ -158,7 +202,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
               {asset.name}
             </h2>
             <p className="text-sm text-slate-500">
-              {t("assetModal.current_balance")}:{" "}
+              {t("assetModal.current_balance", "Saldo attuale")}:{" "}
               <span className="font-mono font-bold text-emerald-500">
                 {formatCurrency(currentBalance, i18n.language)}
               </span>
@@ -202,11 +246,16 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
           {/* HISTORY TAB */}
           {activeTab === "HISTORY" && (
             <div className="space-y-3 animate-in fade-in slide-in-from-left-4 duration-300">
-              <InfoBox>{t("assetModal.info_history")}</InfoBox>
+              <InfoBox>
+                {t("assetModal.info_history", "Storico Transazioni Recenti")}
+              </InfoBox>
 
               {assetTransactions.length === 0 ? (
                 <div className="text-center py-8 text-slate-400 italic bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-800">
-                  {t("assetModal.no_transactions")}
+                  {t(
+                    "assetModal.no_transactions",
+                    "Nessuna transazione trovata"
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -233,7 +282,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                           {tx.description}
                         </p>
                         <p className="text-[11px] text-slate-400">
-                          {formatDate(tx.date)}
+                          {formatDate(tx.date)} • {tx.category}
                         </p>
                       </div>
                       <div
@@ -259,15 +308,21 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
             activeTab === "SET") && (
             <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
               <InfoBox>
-                {activeTab === "DEPOSIT" && t("assetModal.info_deposit")}
-                {activeTab === "WITHDRAW" && t("assetModal.info_withdraw")}
-                {activeTab === "SET" && t("assetModal.info_set")}
+                {activeTab === "DEPOSIT" &&
+                  t("assetModal.info_deposit", "Aggiungi fondi a questo asset")}
+                {activeTab === "WITHDRAW" &&
+                  t(
+                    "assetModal.info_withdraw",
+                    "Preleva fondi da questo asset"
+                  )}
+                {activeTab === "SET" &&
+                  t("assetModal.info_set", "Imposta manualmente il saldo")}
               </InfoBox>
 
               {/* Amount Input */}
               <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                 <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-                  {t("assetModal.amount")}
+                  {t("assetModal.amount", "Importo")}
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-3 text-slate-400 text-lg">
@@ -281,6 +336,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="0,00"
                     className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-3 pl-10 pr-4 text-2xl font-mono text-slate-900 dark:text-white focus:border-emerald-500 outline-none transition-colors"
+                    autoFocus
                   />
                 </div>
               </div>
@@ -288,16 +344,22 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
               {/* Description */}
               <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                 <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-                  {t("assetModal.description")}{" "}
+                  {t("assetModal.description", "Descrizione")}{" "}
                   <span className="text-slate-400 font-normal lowercase">
-                    ({t("common.optional")})
+                    ({t("common.optional", "opzionale")})
                   </span>
                 </label>
                 <input
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder={t("assetModal.description_placeholder")}
+                  placeholder={
+                    activeTab === "DEPOSIT"
+                      ? "Es. Stipendio"
+                      : activeTab === "WITHDRAW"
+                      ? "Es. Spesa"
+                      : "Rettifica"
+                  }
                   className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-2 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 outline-none transition-colors"
                 />
               </div>
@@ -322,68 +384,22 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                   />
                 </div>
               </div>
-
-              {/* Preview */}
-              {amount && parseFloat(amount) > 0 && (
-                <div
-                  className={`p-4 rounded-xl border ${
-                    activeTab === "DEPOSIT"
-                      ? "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800"
-                      : activeTab === "WITHDRAW"
-                      ? "bg-rose-50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-800"
-                      : "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800"
-                  }`}
-                >
-                  <p className="text-[10px] uppercase font-bold text-slate-500 mb-2">
-                    {t("assetModal.preview")}
-                  </p>
-                  <div className="flex items-center gap-3 font-mono">
-                    <span className="text-lg text-slate-600 dark:text-slate-400">
-                      {formatCurrency(currentBalance, i18n.language)}
-                    </span>
-                    <span
-                      className={`text-xl ${
-                        activeTab === "DEPOSIT"
-                          ? "text-emerald-500"
-                          : activeTab === "WITHDRAW"
-                          ? "text-rose-500"
-                          : "text-blue-500"
-                      }`}
-                    >
-                      →
-                    </span>
-                    <span
-                      className={`text-xl font-bold ${
-                        activeTab === "DEPOSIT"
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : activeTab === "WITHDRAW"
-                          ? "text-rose-600 dark:text-rose-400"
-                          : "text-blue-600 dark:text-blue-400"
-                      }`}
-                    >
-                      {formatCurrency(
-                        activeTab === "DEPOSIT"
-                          ? currentBalance + parseFloat(amount)
-                          : activeTab === "WITHDRAW"
-                          ? currentBalance - parseFloat(amount)
-                          : parseFloat(amount),
-                        i18n.language
-                      )}
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
           {/* RATE TAB */}
           {activeTab === "RATE" && (
             <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-              <InfoBox>{t("assetModal.info_rate")}</InfoBox>
+              <InfoBox>
+                {t(
+                  "assetModal.info_rate",
+                  "Aggiorna il tasso di interesse annuale"
+                )}
+              </InfoBox>
 
               <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                 <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-                  {t("assetModal.current_rate")}:{" "}
+                  {t("assetModal.current_rate", "Tasso Attuale")}:{" "}
                   <span className="text-emerald-500">{currentRate}%</span>
                 </label>
                 <div className="relative">
@@ -393,7 +409,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                     min="0"
                     value={newRate}
                     onChange={(e) => setNewRate(e.target.value)}
-                    placeholder={t("assetModal.new_rate_placeholder")}
+                    placeholder="0.00"
                     className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-3 px-4 text-lg font-mono text-slate-900 dark:text-white focus:border-amber-500 outline-none transition-colors"
                   />
                   <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">
@@ -409,7 +425,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
         {activeTab === "HISTORY" ? (
           <div className="p-5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 shrink-0">
             <Button onClick={handleClose} variant="ghost" fullWidth size="lg">
-              {t("common.close")}
+              {t("common.close", "Chiudi")}
             </Button>
           </div>
         ) : (
@@ -417,8 +433,8 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
             onCancel={() => setActiveTab("HISTORY")}
             onSave={handleSubmit}
             isSaveDisabled={activeTab === "RATE" ? !newRate : !amount}
-            saveLabel={t("common.confirm")}
-            cancelLabel={t("common.cancel")}
+            saveLabel={t("common.confirm", "Conferma")}
+            cancelLabel={t("common.cancel", "Annulla")}
             themeColor={
               activeTab === "DEPOSIT"
                 ? "emerald"

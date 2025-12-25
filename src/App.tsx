@@ -15,6 +15,7 @@ import IncomePage from "./features/income/presentation/pages/Income";
 import TransactionsPage from "./features/transactions/presentation/pages/Transactions";
 import LandingGate from "@pages/LandingGate";
 import { FinanceProvider, useFinance } from "@context/FinanceContext";
+import { PrivacyProvider } from "./context/PrivacyContext";
 
 const SessionGuard = ({ children }: { children: React.ReactNode }) => {
   const { sessionActive } = useFinance();
@@ -26,33 +27,35 @@ const SessionGuard = ({ children }: { children: React.ReactNode }) => {
 
 function App() {
   return (
-    <FinanceProvider>
-      <HashRouter>
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <SessionGuard>
-                <Layout />
-              </SessionGuard>
-            }
-          >
-            <Route index element={<Dashboard />} />
-            <Route path="garage" element={<Garage />} />
-            <Route path="assets" element={<Assets />} />
-            <Route path="funds" element={<Funds />} />
-            <Route path="strategy" element={<Strategy />} />
-            <Route path="budget" element={<Budget />} />
-            <Route path="debt" element={<DebtPage />} />
-            <Route path="analytics" element={<AnalyticsPage />} />
-            <Route path="tax" element={<TaxPage />} />
-            <Route path="income" element={<IncomePage />} />
-            <Route path="transactions" element={<TransactionsPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </HashRouter>
-    </FinanceProvider>
+    <PrivacyProvider>
+      <FinanceProvider>
+        <HashRouter>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <SessionGuard>
+                  <Layout />
+                </SessionGuard>
+              }
+            >
+              <Route index element={<Dashboard />} />
+              <Route path="garage" element={<Garage />} />
+              <Route path="assets" element={<Assets />} />
+              <Route path="funds" element={<Funds />} />
+              <Route path="strategy" element={<Strategy />} />
+              <Route path="budget" element={<Budget />} />
+              <Route path="debt" element={<DebtPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="tax" element={<TaxPage />} />
+              <Route path="income" element={<IncomePage />} />
+              <Route path="transactions" element={<TransactionsPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </HashRouter>
+      </FinanceProvider>
+    </PrivacyProvider>
   );
 }
 

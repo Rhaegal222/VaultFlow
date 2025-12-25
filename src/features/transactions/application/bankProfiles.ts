@@ -165,6 +165,7 @@ export const ING_ITALIA: BankProfile = {
 /**
  * Poste Italiane (BancoPosta)
  * Export: Lista movimenti → Esporta
+ * Columns: Data Contabile, Data Valuta, Addebiti (euro), Accrediti (euro), Descrizione operazioni
  */
 export const BANCOPOSTA: BankProfile = {
   id: "bancoposta",
@@ -172,18 +173,18 @@ export const BANCOPOSTA: BankProfile = {
   country: "IT",
   logo: "poste.svg",
   csvConfig: {
-    encoding: "iso-8859-1",
+    encoding: "utf-8",
     delimiter: ";",
     dateFormat: "DD/MM/YYYY",
     decimalSeparator: ",",
     hasHeader: true,
-    skipRows: 0,
+    skipRows: 0, // No extra rows before header in exported CSV
     columns: {
-      date: "Data Operazione",
-      description: "Descrizione Operazione",
-      debit: "Addebito",
-      credit: "Accredito",
-      balance: "Saldo Contabile",
+      date: "Data Contabile",
+      valueDate: "Data Valuta",
+      description: "Descrizione operazioni",
+      debit: "Addebiti (euro)",
+      credit: "Accrediti (euro)",
     },
   },
 };

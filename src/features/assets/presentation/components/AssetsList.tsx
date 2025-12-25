@@ -53,9 +53,11 @@ const AssetsList = () => {
     assetId: string,
     amount: number,
     type: TransactionType,
-    description: string
+    description: string,
+    date?: string,
+    categoryId?: string
   ) => {
-    recordTransaction(assetId, amount, type, description);
+    recordTransaction(assetId, amount, type, description, date, categoryId);
   };
 
   // Note: AssetTransactionModal historically needs 'transactions' list for history.

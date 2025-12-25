@@ -177,6 +177,9 @@ export const parseCSV = (
   bankProfileId: string,
   targetAssetId: string
 ): ParseResult => {
+  // Strip BOM if present
+  const cleanContent = content.replace(/^\uFEFF/, "");
+
   const profile = getBankProfile(bankProfileId);
   const result: ParseResult = {
     success: false,
@@ -194,7 +197,7 @@ export const parseCSV = (
 
   try {
     // Split into lines
-    const lines = content.split(/\r?\n/).filter((line) => line.trim());
+    const lines = cleanContent.split(/\r?\n/).filter((line) => line.trim());
 
     // Skip header rows if configured
     const startIndex = (config.skipRows || 0) + (config.hasHeader ? 1 : 0);
@@ -269,12 +272,21 @@ export const parseCSV = (
           ? getColumnValue(row, config.columns.reference, headers)
           : undefined;
 
+        // Parse value date if available
+        const valueDateStr = config.columns.valueDate
+          ? getColumnValue(row, config.columns.valueDate, headers)
+          : undefined;
+        const valueDate = valueDateStr
+          ? parseDate(valueDateStr, config.dateFormat)
+          : undefined;
+
         // Auto-categorize
         const categoryId = autoCategorizeFn(description, DEFAULT_CATEGORIES);
 
         const transaction: Transaction = {
           id: crypto.randomUUID(),
           date: parseDate(dateStr, config.dateFormat),
+          valueDate, // Data Valuta - when transaction actually happened
           amount: finalAmount,
           type,
           description,
@@ -311,7 +323,10 @@ export const detectBankProfile = (
   content: string,
   profiles: BankProfile[]
 ): BankProfile | null => {
-  const firstLines = content
+  // Strip BOM if present
+  const cleanContent = content.replace(/^\uFEFF/, "");
+
+  const firstLines = cleanContent
     .split(/\r?\n/)
     .slice(0, 5)
     .join("\n")

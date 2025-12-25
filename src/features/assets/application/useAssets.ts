@@ -13,7 +13,7 @@ export const useAssets = () => {
     financials,
     transactions,
     recordAssetTransaction,
-    updateAssetRate, // Keep exposing distinct context actions if they are specific enough
+    updateAssetRate,
     updateConfiguration,
   } = useFinance();
   const { t } = useTranslation();
@@ -24,6 +24,9 @@ export const useAssets = () => {
 
   // 3. COMPUTE
   const getAssetBalance = (assetId: string) => assetBalances[assetId] || 0;
+
+  const getAssetById = (assetId: string) =>
+    assets.find((a) => a.id === assetId);
 
   const calculateSmartStats = (asset: AssetAccount) => {
     const balance = getAssetBalance(asset.id);
@@ -37,13 +40,71 @@ export const useAssets = () => {
   };
 
   // 4. ACTIONS
+
+  /**
+   * Generic transaction handler (for direct use)
+   */
   const handleTransaction = (
     assetId: string,
     amount: number,
     type: "DEPOSIT" | "WITHDRAW" | "SET",
+    description: string,
+    date?: string,
+    categoryId?: string
+  ) => {
+    recordAssetTransaction(
+      assetId,
+      amount,
+      type,
+      description,
+      undefined,
+      date,
+      categoryId
+    );
+  };
+
+  /**
+   * Transfer between two assets
+   * Used by Strategy module for transfer steps
+   */
+  const handleTransfer = (
+    sourceAssetId: string,
+    targetAssetId: string,
+    amount: number,
     description: string
   ) => {
-    recordAssetTransaction(assetId, amount, type, description);
+    if (amount <= 0) return;
+    recordAssetTransaction(
+      sourceAssetId,
+      amount,
+      "TRANSFER",
+      description,
+      targetAssetId
+    );
+  };
+
+  /**
+   * Deposit to an asset (e.g., income received)
+   */
+  const handleDeposit = (
+    assetId: string,
+    amount: number,
+    description: string
+  ) => {
+    if (amount <= 0) return;
+    recordAssetTransaction(assetId, amount, "DEPOSIT", description);
+  };
+
+  /**
+   * Withdraw from an asset
+   */
+  const handleWithdraw = (
+    assetId: string,
+    amount: number,
+    description: string
+  ) => {
+    if (amount <= 0) return;
+    recordAssetTransaction(assetId, amount, "WITHDRAW", description);
   };
 
   const updateRate = (assetId: string, newRate: number) => {
@@ -57,7 +118,6 @@ export const useAssets = () => {
       updatedAssets = assets.map((a) => (a.id === asset.id ? asset : a));
     } else {
       updatedAssets = [...assets, asset];
-      // If needed, initialize balance? usually handled via transactions or initial set
     }
     updateConfiguration({ assets: updatedAssets });
   };
@@ -65,20 +125,23 @@ export const useAssets = () => {
   const deleteAsset = (assetId: string) => {
     const updatedAssets = assets.filter((a) => a.id !== assetId);
     updateConfiguration({ assets: updatedAssets });
-    // Cleanup? usually balances stay in history, but active view removes them
   };
 
   return {
     // Data
     assets,
-    transactions, // History
+    transactions,
 
     // Selectors
     getAssetBalance,
+    getAssetById,
     calculateSmartStats,
 
-    // Actions
+    // Actions - Used by this module and exposed for other modules
     recordTransaction: handleTransaction,
+    transfer: handleTransfer,
+    deposit: handleDeposit,
+    withdraw: handleWithdraw,
     updateRate,
     saveAsset,
     deleteAsset,

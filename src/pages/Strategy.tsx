@@ -394,20 +394,6 @@ const Strategy = () => {
                   >
                     {formatCurrency(amount, i18n.language)}
                   </div>
-                  {!completed && !isBlocked && !isMonthFinalized && (
-                    <button
-                      onClick={() => handleToggleStep(step.id, false)}
-                      className={`mt-2 text-xs font-bold uppercase tracking-wider ${
-                        isTransfer
-                          ? "text-amber-600 dark:text-amber-500 hover:text-amber-500 dark:hover:text-amber-400"
-                          : "text-blue-500 hover:text-blue-400"
-                      }`}
-                    >
-                      {isTransfer
-                        ? t("strategy.actions.execute")
-                        : t("strategy.actions.verify")}
-                    </button>
-                  )}
                 </div>
               </div>
             );

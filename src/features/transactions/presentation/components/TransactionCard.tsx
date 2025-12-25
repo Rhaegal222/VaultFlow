@@ -7,7 +7,7 @@ import {
   CheckCircle,
   Tag,
 } from "lucide-react";
-import { Transaction, DEFAULT_CATEGORIES } from "../../domain/types";
+import { Transaction } from "../../domain/types";
 
 interface TransactionCardProps {
   transaction: Transaction;
@@ -20,9 +20,6 @@ const TransactionCard: React.FC<TransactionCardProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const category = DEFAULT_CATEGORIES.find(
-    (c) => c.id === transaction.categoryId
-  );
   const isIncome = transaction.type === "INCOME";
   const isTransfer = transaction.type === "TRANSFER";
 
@@ -68,21 +65,6 @@ const TransactionCard: React.FC<TransactionCardProps> = ({
           <span className="text-xs text-slate-500">
             {formatDate(transaction.date)}
           </span>
-          {category && (
-            <>
-              <span className="text-slate-300">•</span>
-              <span
-                className="text-xs font-medium px-1.5 py-0.5 rounded"
-                style={{
-                  backgroundColor: `${category.color}20`,
-                  color: category.color,
-                }}
-              >
-                {category.icon}{" "}
-                {t(`transactions.categories.${category.id}`, category.name)}
-              </span>
-            </>
-          )}
         </div>
       </div>
 

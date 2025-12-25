@@ -31,6 +31,8 @@ import {
   Wallet,
   Banknote,
   Receipt,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useFinance } from "../context/FinanceContext";
 import {
@@ -48,6 +50,7 @@ import { Button, AppFooter } from "../core/ui";
 import { VaultFlowLogo, VaultFlowIcon } from "./icons/BrandIcons";
 import { useTranslation } from "react-i18next";
 import PasswordModal from "./modals/PasswordModal";
+import { usePrivacy } from "../context/PrivacyContext";
 
 const Layout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -82,6 +85,7 @@ const Layout = () => {
     addNotification,
   } = useFinance();
   const { t } = useTranslation();
+  const { isPrivacyMode, togglePrivacy } = usePrivacy();
 
   const systemInsights = getSystemInsights(
     {
@@ -737,6 +741,7 @@ const Header = ({
   } = useFinance();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const { t } = useTranslation();
+  const { isPrivacyMode, togglePrivacy } = usePrivacy();
 
   const handleYearChange = (year: number) => {
     changeYear(year);
@@ -849,6 +854,24 @@ const Header = ({
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-2">
           <ThemeToggle />
+
+          {/* Privacy Mode Toggle */}
+          <button
+            onClick={togglePrivacy}
+            className={`p-2 rounded-full border transition-colors duration-300 ${
+              isPrivacyMode
+                ? "bg-amber-100 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400"
+                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            }`}
+            title={
+              isPrivacyMode
+                ? t("header.privacy_off", "Mostra importi")
+                : t("header.privacy_on", "Nascondi importi")
+            }
+          >
+            {isPrivacyMode ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+
           <div className="relative">
             <button
               onClick={onOpenNotifications}

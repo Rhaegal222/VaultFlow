@@ -18,7 +18,7 @@ import {
   AssetTypeLabels,
   Transaction,
 } from "../../domain/types";
-import { useFinance } from "@context/FinanceContext";
+import { useAssets } from "../../application/useAssets";
 import ModalFooter from "@/core/ui/ModalFooter";
 import { Button } from "@/core/ui";
 import { formatCurrency, normalizeToMonthly } from "@services/financeService";
@@ -35,12 +35,8 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
   asset,
 }) => {
   const { t, i18n } = useTranslation();
-  const {
-    updateConfiguration,
-    recordAssetTransaction,
-    configuration,
-    financials,
-  } = useFinance();
+  const { saveAsset, deleteAsset, recordTransaction, getAssetBalance } =
+    useAssets();
 
   const [name, setName] = useState("");
   const [type, setType] = useState<AssetType>(AssetType.LIQUIDITY);
@@ -54,44 +50,33 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
       setType(asset.type);
       setInterestEnabled(asset.interestConfig?.enabled || false);
       setAnnualRate(asset.interestConfig?.annualRate || 0);
-      setBalance(financials.assetBalances[asset.id] || 0);
+      setBalance(getAssetBalance(asset.id));
     }
-  }, [asset, isOpen, financials.assetBalances]);
+  }, [asset, isOpen]);
 
   if (!isOpen || !asset) return null;
 
   const handleSave = () => {
     if (!name) return;
 
-    // 1. Update Configuration (Name, Type, Rate)
-    const updatedAssets = configuration.assets.map((a) => {
-      if (a.id === asset.id) {
-        return {
-          ...a,
-          name,
-          type,
-          interestConfig: {
-            enabled: interestEnabled,
-            annualRate: annualRate,
-            isCompound: a.interestConfig.isCompound, // Preserve
-          },
-        };
-      }
-      return a;
-    });
+    // 1. Update Asset Configuration
+    const updatedAsset: AssetAccount = {
+      ...asset,
+      name,
+      type,
+      interestConfig: {
+        enabled: interestEnabled,
+        annualRate: annualRate,
+        isCompound: asset.interestConfig?.isCompound || false,
+      },
+    };
 
-    updateConfiguration({ assets: updatedAssets });
+    saveAsset(updatedAsset);
 
     // 2. Update Balance if changed (via SET transaction)
-    const currentBalance = financials.assetBalances[asset.id] || 0;
+    const currentBalance = getAssetBalance(asset.id);
     if (balance !== currentBalance) {
-      // We use SET to override
-      recordAssetTransaction(
-        asset.id,
-        balance,
-        "SET",
-        t("assetModal.set_default")
-      );
+      recordTransaction(asset.id, balance, "SET", t("assetModal.set_default"));
     }
 
     onClose();
@@ -99,10 +84,7 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
 
   const handleDelete = () => {
     if (confirm(t("common.delete") + "?")) {
-      const updatedAssets = configuration.assets.filter(
-        (a) => a.id !== asset.id
-      );
-      updateConfiguration({ assets: updatedAssets });
+      deleteAsset(asset.id);
       onClose();
     }
   };

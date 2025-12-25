@@ -8,10 +8,17 @@ import TransactionList from "../components/TransactionList";
 import ImportWizard from "../components/ImportWizard";
 import { it } from "../../locales/it";
 import { en } from "../../locales/en";
+import AssetTransactionModal from "../../../assets/presentation/components/AssetTransactionModal";
 
 const Transactions: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const { configuration } = useFinance();
+  const {
+    configuration,
+    transactions: contextTransactions,
+    dispatchTransactions,
+    recordAssetTransaction,
+    financials,
+  } = useFinance();
 
   // Load locales
   if (!i18n.getResource("it", "translation", "transactions")) {
@@ -33,16 +40,15 @@ const Transactions: React.FC = () => {
     );
   }
 
-  // State (temporary - in real implementation would be stored in context/storage)
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [selectedAssetId, setSelectedAssetId] = useState<string>(
     configuration.assets[0]?.id || ""
   );
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // Handlers
   const handleImport = (newTransactions: Transaction[]) => {
-    setTransactions((prev) => [...prev, ...newTransactions]);
+    dispatchTransactions(selectedAssetId, newTransactions as any);
     setIsImportOpen(false);
   };
 
@@ -52,8 +58,7 @@ const Transactions: React.FC = () => {
   };
 
   const handleAdd = () => {
-    // TODO: Open add modal
-    console.log("Add new transaction");
+    setIsAddModalOpen(true);
   };
 
   return (
@@ -110,11 +115,13 @@ const Transactions: React.FC = () => {
 
       {/* Transaction List */}
       <TransactionList
-        transactions={transactions.filter(
-          (tx) =>
-            tx.fromAssetId === selectedAssetId ||
-            tx.toAssetId === selectedAssetId
-        )}
+        transactions={
+          (contextTransactions || []).filter(
+            (tx) =>
+              tx.fromAssetId === selectedAssetId ||
+              tx.toAssetId === selectedAssetId
+          ) as any
+        }
         onEdit={handleEdit}
         onAdd={handleAdd}
         onImport={() => setIsImportOpen(true)}
@@ -126,6 +133,37 @@ const Transactions: React.FC = () => {
         onClose={() => setIsImportOpen(false)}
         targetAssetId={selectedAssetId}
         onImport={handleImport}
+      />
+
+      {/* Manual Transaction Modal */}
+      <AssetTransactionModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        asset={
+          configuration.assets.find((a) => a.id === selectedAssetId) || null
+        }
+        currentBalance={
+          selectedAssetId ? financials.assetBalances?.[selectedAssetId] || 0 : 0
+        }
+        onTransaction={(
+          assetId,
+          amount,
+          type,
+          description,
+          date,
+          categoryId
+        ) => {
+          recordAssetTransaction(
+            assetId,
+            amount,
+            type,
+            description,
+            undefined,
+            date,
+            categoryId
+          );
+        }}
+        transactions={contextTransactions}
       />
     </div>
   );

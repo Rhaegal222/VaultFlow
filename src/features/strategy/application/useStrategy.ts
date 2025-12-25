@@ -1,11 +1,5 @@
-/**
- * Strategy Application Logic
- * Clean Architecture: Application Layer - Hooks & State
- *
- * Bridges domain logic with UI/React state.
- */
-
 import { useFinance } from "@context/FinanceContext";
+import { useAssets } from "../../assets/application/useAssets";
 import { useMemo } from "react";
 import {
   getMonthlyStrategyTasks,
@@ -28,13 +22,15 @@ export const useStrategy = () => {
     globalBalances,
   } = useFinance();
 
-  // 2. SELECT (Slice)
+  // 2. ACCESS FEATURE HOOKS (for delegation)
+  const { transfer, deposit, withdraw } = useAssets();
+
+  // 3. SELECT (Slice)
   const strategies = configuration.strategies || [];
   const activeStrategyId = configuration.activeStrategyId || "inverse_atm";
   const activeStrategy = strategies.find((s) => s.id === activeStrategyId);
 
-  // 3. COMPUTE (Domain Logic)
-  // Use domain logic to transform state into view-ready data
+  // 4. COMPUTE (Domain Logic)
   const tasks = getMonthlyStrategyTasks(financials, configuration, viewMonth);
   const progress = calculateMonthlyProgress(
     financials,
@@ -43,6 +39,18 @@ export const useStrategy = () => {
   );
 
   const getStepAmount = (step: StrategyStep) => {
+    // If linked to an income source, get the amount from that source
+    if (
+      step.flow.amountSource === "INCOME_SOURCE" &&
+      step.flow.incomeSourceId
+    ) {
+      const incomeSource = configuration.incomeSources.find(
+        (s) => s.id === step.flow.incomeSourceId
+      );
+      if (incomeSource) {
+        return incomeSource.expectedAmount;
+      }
+    }
     return calculateAmountFromSource(
       step.flow.amountSource,
       configuration,
@@ -50,7 +58,7 @@ export const useStrategy = () => {
     );
   };
 
-  // 4. EVALUATE STEP ALERTS
+  // 5. EVALUATE STEP ALERTS
   const activeAlerts: StepAlertResult[] = useMemo(() => {
     if (!activeStrategy) return [];
     return evaluateAllStepAlerts(
@@ -73,13 +81,91 @@ export const useStrategy = () => {
     checkProgress: (id: string) => boolean
   ) => {
     if (order === 1) return true;
-    // Find previous step
     if (!activeStrategy) return false;
     const prevStep = activeStrategy.steps.find((s) => s.order === order - 1);
     if (!prevStep) return true;
-
-    // Check if previous step is completed
     return checkProgress(prevStep.id);
+  };
+
+  /**
+   * Execute the financial transaction for a step
+   * DELEGATES to useAssets for proper module separation
+   *
+   * Handles:
+   * - TRANSFER: moves money between accounts
+   * - INCOME: deposits income to the linked asset
+   */
+  const executeStepTransaction = (step: StrategyStep) => {
+    // Only process steps that involve money movement
+    if (step.type !== "TRANSFER" && step.type !== "INCOME") return;
+
+    const amount = getStepAmount(step);
+    if (amount <= 0) return;
+
+    const { fromAccountId, toAccountId, incomeSourceId } = step.flow;
+
+    if (step.type === "INCOME") {
+      // For INCOME type: find the deposit asset from the linked income source
+      if (incomeSourceId) {
+        const incomeSource = configuration.incomeSources.find(
+          (s) => s.id === incomeSourceId
+        );
+        if (incomeSource?.depositAssetId) {
+          deposit(incomeSource.depositAssetId, amount, step.label);
+        }
+      } else if (toAccountId) {
+        // Fallback: use toAccountId if specified
+        deposit(toAccountId, amount, step.label);
+      }
+    } else if (step.type === "TRANSFER") {
+      if (fromAccountId && toAccountId) {
+        transfer(fromAccountId, toAccountId, amount, step.label);
+      } else if (toAccountId) {
+        deposit(toAccountId, amount, step.label);
+      }
+    }
+  };
+
+  /**
+   * Revert the financial transaction for a step
+   * DELEGATES to useAssets for proper module separation
+   */
+  const revertStepTransaction = (step: StrategyStep) => {
+    if (step.type !== "TRANSFER" && step.type !== "INCOME") return;
+
+    const amount = getStepAmount(step);
+    if (amount <= 0) return;
+
+    const { fromAccountId, toAccountId, incomeSourceId } = step.flow;
+
+    if (step.type === "INCOME") {
+      // For INCOME type: withdraw from the deposit asset
+      if (incomeSourceId) {
+        const incomeSource = configuration.incomeSources.find(
+          (s) => s.id === incomeSourceId
+        );
+        if (incomeSource?.depositAssetId) {
+          withdraw(
+            incomeSource.depositAssetId,
+            amount,
+            `Annullato: ${step.label}`
+          );
+        }
+      } else if (toAccountId) {
+        withdraw(toAccountId, amount, `Annullato: ${step.label}`);
+      }
+    } else if (step.type === "TRANSFER") {
+      if (fromAccountId && toAccountId) {
+        transfer(
+          toAccountId,
+          fromAccountId,
+          amount,
+          `Annullato: ${step.label}`
+        );
+      } else if (toAccountId) {
+        withdraw(toAccountId, amount, `Annullato: ${step.label}`);
+      }
+    }
   };
 
   // 4. ACTIONS
@@ -89,11 +175,25 @@ export const useStrategy = () => {
     checkCallback?: (id: string) => boolean
   ) => {
     const taskKey = getTaskKey(stepId);
+
+    // Find the step to execute the transaction
+    const step = activeStrategy?.steps.find((s) => s.id === stepId);
+    if (step) {
+      executeStepTransaction(step);
+    }
+
     contextToggleTask(taskKey);
   };
 
   const undoStep = (strategyId: string, stepId: string) => {
     const taskKey = getTaskKey(stepId);
+
+    // Find the step to revert the transaction
+    const step = activeStrategy?.steps.find((s) => s.id === stepId);
+    if (step) {
+      revertStepTransaction(step);
+    }
+
     // ToggleTask handles both check and uncheck
     contextToggleTask(taskKey);
   };

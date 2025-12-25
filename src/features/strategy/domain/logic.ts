@@ -58,6 +58,8 @@ export const calculateAmountFromSource = (
       return Math.max(0, standardIncome - totalFunds - totalLifestyle);
     case "CUSTOM":
       return customAmount || 0;
+    case "INCOME_SOURCE":
+      return customAmount || 0;
     default:
       return 0;
   }

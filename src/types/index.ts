@@ -226,12 +226,18 @@ export interface StrategyTask {
 export interface Transaction {
   id: string;
   date: string;
+  valueDate?: string; // New: Data Valuta
   amount: number;
   description: string;
   type: "INCOME" | "EXPENSE" | "TRANSFER" | "SET";
   category: string;
+  categoryId?: string; // New: Category ID
   fromAssetId?: string;
   toAssetId?: string;
+  importSource?: string; // "MANUAL" | "CSV"
+  importRef?: string;
+  isReconciled?: boolean;
+  notes?: string;
 }
 
 export type MonthStatus = "OPEN" | "FINALIZED";
