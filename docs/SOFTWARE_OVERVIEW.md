@@ -103,9 +103,9 @@ Gestisce lo stato globale dell'applicazione:
 | **funds**     | Obiettivi/Sinking Funds | ✅ Completo | [Link](funds-module.md)     |
 | **garage**    | Gestione veicoli        | ✅ Completo | [Link](garage-module.md)    |
 | **strategy**  | Strategy Engine         | ✅ Completo | [Link](strategy-module.md)  |
-| **debt**      | Gestione debiti         | 🔶 Base     | [Link](debt-module.md)      |
-| **analytics** | Reportistica            | 🔶 Base     | [Link](analytics-module.md) |
-| **tax**       | Gestione fiscale        | 🔶 Base     | [Link](tax-module.md)       |
+| **debt**      | Gestione debiti         | ✅ Completo | [Link](debt-module.md)      |
+| **analytics** | Reportistica            | ✅ Completo | [Link](analytics-module.md) |
+| **tax**       | Gestione fiscale        | ✅ Completo | [Link](tax-module.md)       |
 
 ### Legenda Stato
 

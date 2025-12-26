@@ -5,7 +5,6 @@ import {
   ArrowDownCircle,
   RefreshCw,
   CheckCircle,
-  Tag,
 } from "lucide-react";
 import { Transaction } from "../../domain/types";
 
@@ -41,11 +40,11 @@ const TransactionCard: React.FC<TransactionCardProps> = ({
   return (
     <div
       onClick={onClick}
-      className="group flex items-center gap-4 p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all cursor-pointer"
+      className="group flex items-center gap-3 p-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all cursor-pointer w-full"
     >
       {/* Type Icon */}
       <div
-        className={`p-2.5 rounded-xl ${
+        className={`p-2.5 rounded-xl flex-shrink-0 ${
           isIncome
             ? "bg-emerald-100 dark:bg-emerald-900/30"
             : isTransfer
@@ -56,37 +55,30 @@ const TransactionCard: React.FC<TransactionCardProps> = ({
         {getIcon()}
       </div>
 
-      {/* Description & Category */}
-      <div className="flex-1 min-w-0">
-        <p className="font-medium text-slate-800 dark:text-white truncate">
+      {/* Description & Date - w-0 forces flex child to respect parent width */}
+      <div className="flex-1 w-0">
+        <p
+          className="font-medium text-slate-800 dark:text-white text-sm overflow-hidden text-ellipsis whitespace-nowrap"
+          title={transaction.description}
+        >
           {transaction.description}
         </p>
-        <div className="flex items-center gap-2 mt-0.5">
-          <span className="text-xs text-slate-500">
-            {formatDate(transaction.date)}
-          </span>
-        </div>
+        <span className="text-xs text-slate-500">
+          {formatDate(transaction.date)}
+        </span>
       </div>
 
-      {/* Status Badges */}
-      <div className="hidden md:flex items-center gap-2">
-        {transaction.isReconciled && (
-          <span className="flex items-center gap-1 text-xs text-emerald-600 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-1 rounded-full">
-            <CheckCircle size={12} />
-            {t("transactions.card.reconciled")}
-          </span>
-        )}
-        {transaction.importSource === "CSV" && (
-          <span className="text-xs text-blue-600 bg-blue-50 dark:bg-blue-900/20 px-2 py-1 rounded-full">
-            {t("transactions.card.imported")}
-          </span>
-        )}
-      </div>
+      {/* Status Badge - only on desktop */}
+      {transaction.importSource === "CSV" && (
+        <span className="hidden md:inline-block text-xs text-blue-600 bg-blue-50 dark:bg-blue-900/20 px-2 py-1 rounded-full flex-shrink-0">
+          {t("transactions.card.imported", "Importata")}
+        </span>
+      )}
 
       {/* Amount */}
-      <div className="text-right">
+      <div className="text-right flex-shrink-0">
         <p
-          className={`text-lg font-mono font-bold ${
+          className={`text-base font-mono font-bold whitespace-nowrap ${
             isIncome
               ? "text-emerald-500"
               : isTransfer

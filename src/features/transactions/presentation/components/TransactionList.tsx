@@ -1,74 +1,40 @@
-import React, { useState, useMemo } from "react";
+import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, Filter, Plus, Upload } from "lucide-react";
+import { Search, Plus, Upload } from "lucide-react";
 import { Transaction, TransactionType } from "../../domain/types";
 import TransactionCard from "./TransactionCard";
-import { Button, Input, EmptyState } from "../../../../core/ui";
+import { Button, EmptyState } from "../../../../core/ui";
+
+export type FilterType = "ALL" | TransactionType;
 
 interface TransactionListProps {
-  transactions: Transaction[];
+  transactions: Transaction[]; // Already filtered
   onEdit: (transaction: Transaction) => void;
   onAdd: () => void;
   onImport: () => void;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+  filterType: FilterType;
+  onFilterChange: (type: FilterType) => void;
 }
-
-type FilterType = "ALL" | TransactionType;
 
 const TransactionList: React.FC<TransactionListProps> = ({
   transactions,
   onEdit,
   onAdd,
   onImport,
+  searchQuery,
+  onSearchChange,
+  filterType,
+  onFilterChange,
 }) => {
   const { t } = useTranslation();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterType, setFilterType] = useState<FilterType>("ALL");
 
-  // Filter transactions
-  const filteredTransactions = useMemo(() => {
-    let result = [...transactions];
-
-    // Filter by type
-    if (filterType !== "ALL") {
-      result = result.filter((tx) => tx.type === filterType);
-    }
-
-    // Filter by search query
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      result = result.filter(
-        (tx) =>
-          tx.description.toLowerCase().includes(query) ||
-          tx.categoryId?.toLowerCase().includes(query)
-      );
-    }
-
-    // Sort by date (newest first)
-    result.sort(
-      (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-    );
-
-    return result;
-  }, [transactions, filterType, searchQuery]);
-
-  // Calculate stats
-  const stats = useMemo(() => {
-    const income = filteredTransactions
-      .filter((tx) => tx.type === "INCOME")
-      .reduce((sum, tx) => sum + tx.amount, 0);
-
-    const expense = filteredTransactions
-      .filter((tx) => tx.type === "EXPENSE")
-      .reduce((sum, tx) => sum + tx.amount, 0);
-
-    return { income, expense, balance: income - expense };
-  }, [filteredTransactions]);
-
-  // Group by date
+  // Group by date (purely presentational)
   const groupedByDate = useMemo(() => {
     const groups: Record<string, Transaction[]> = {};
 
-    filteredTransactions.forEach((tx) => {
+    transactions.forEach((tx) => {
       const dateKey = tx.date;
       if (!groups[dateKey]) groups[dateKey] = [];
       groups[dateKey].push(tx);
@@ -77,7 +43,7 @@ const TransactionList: React.FC<TransactionListProps> = ({
     return Object.entries(groups).sort(
       ([a], [b]) => new Date(b).getTime() - new Date(a).getTime()
     );
-  }, [filteredTransactions]);
+  }, [transactions]);
 
   const filterButtons: { type: FilterType; label: string }[] = [
     { type: "ALL", label: t("transactions.list.filter_all", "Tutte") },
@@ -105,66 +71,36 @@ const TransactionList: React.FC<TransactionListProps> = ({
     });
   };
 
-  if (transactions.length === 0) {
+  if (transactions.length === 0 && !searchQuery && filterType === "ALL") {
     return (
-      <EmptyState
-        message={t("transactions.list.empty_desc")}
-        action={
-          <div className="flex gap-3">
-            <Button
-              onClick={onImport}
-              variant="primary"
-              icon={<Upload size={18} />}
-            >
-              {t("transactions.import_csv")}
-            </Button>
-            <Button
-              onClick={onAdd}
-              variant="secondary"
-              icon={<Plus size={18} />}
-            >
-              {t("transactions.add_manual")}
-            </Button>
-          </div>
-        }
-      />
+      <div className="py-8">
+        <EmptyState
+          message={t("transactions.list.empty_desc")}
+          action={
+            <div className="flex gap-3">
+              <Button
+                onClick={onImport}
+                variant="primary"
+                icon={<Upload size={18} />}
+              >
+                {t("transactions.import_csv")}
+              </Button>
+              <Button
+                onClick={onAdd}
+                variant="secondary"
+                icon={<Plus size={18} />}
+              >
+                {t("transactions.add_manual")}
+              </Button>
+            </div>
+          }
+        />
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Stats Bar */}
-      <div className="grid grid-cols-3 gap-4">
-        <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4">
-          <p className="text-xs uppercase font-bold text-emerald-600 mb-1">
-            {t("transactions.stats.total_income")}
-          </p>
-          <p className="text-xl font-mono font-bold text-emerald-500">
-            +€{stats.income.toFixed(2)}
-          </p>
-        </div>
-        <div className="bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 rounded-xl p-4">
-          <p className="text-xs uppercase font-bold text-rose-600 mb-1">
-            {t("transactions.stats.total_expense")}
-          </p>
-          <p className="text-xl font-mono font-bold text-rose-500">
-            -€{stats.expense.toFixed(2)}
-          </p>
-        </div>
-        <div className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
-          <p className="text-xs uppercase font-bold text-slate-500 mb-1">
-            {t("transactions.stats.balance")}
-          </p>
-          <p
-            className={`text-xl font-mono font-bold ${
-              stats.balance >= 0 ? "text-emerald-500" : "text-rose-500"
-            }`}
-          >
-            {stats.balance >= 0 ? "+" : ""}€{stats.balance.toFixed(2)}
-          </p>
-        </div>
-      </div>
-
+    <div className="space-y-6 overflow-hidden max-w-full">
       {/* Filters & Search */}
       <div className="flex flex-col md:flex-row gap-4">
         {/* Search */}
@@ -176,18 +112,18 @@ const TransactionList: React.FC<TransactionListProps> = ({
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("transactions.list.search_placeholder")}
             className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
           />
         </div>
 
         {/* Type Filters */}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {filterButtons.map((btn) => (
             <button
               key={btn.type}
-              onClick={() => setFilterType(btn.type)}
+              onClick={() => onFilterChange(btn.type)}
               className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
                 filterType === btn.type
                   ? "bg-blue-500 text-white"
@@ -201,7 +137,7 @@ const TransactionList: React.FC<TransactionListProps> = ({
       </div>
 
       {/* Transaction Groups */}
-      <div className="space-y-6">
+      <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2">
         {groupedByDate.map(([date, txs]) => (
           <div key={date}>
             <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3 px-1">
@@ -218,13 +154,13 @@ const TransactionList: React.FC<TransactionListProps> = ({
             </div>
           </div>
         ))}
-      </div>
 
-      {filteredTransactions.length === 0 && transactions.length > 0 && (
-        <div className="text-center py-12 text-slate-500">
-          Nessuna transazione corrisponde ai filtri
-        </div>
-      )}
+        {transactions.length === 0 && (
+          <div className="text-center py-12 text-slate-500">
+            Nessuna transazione corrisponde ai filtri
+          </div>
+        )}
+      </div>
     </div>
   );
 };

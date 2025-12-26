@@ -15,12 +15,12 @@ Il modulo **Analytics** fornisce strumenti di visualizzazione per l'analisi del 
 │                        ANALYTICS MODULE                         │
 ├─────────────────────────────────────────────────────────────────┤
 │  domain/types.ts      → Interfacce dati aggregati               │
-│  application/         → Servizi di calcolo (se presenti)        │
+│  application/useAnalytics → Hook aggregazione e KPI             │
 ├─────────────────────────────────────────────────────────────────┤
 │  NetWorthChart.tsx    → Grafico patrimonio netto                │
 │  SavingsRateWidget    → Widget tasso di risparmio               │
 │  SpendingPieChart     → Grafico a torta delle spese             │
-│  Analytics.tsx        → Pagina principale                       │
+│  AnalyticsPage.tsx    → Dashboard principale                    │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -40,9 +40,9 @@ Il modulo **Analytics** fornisce strumenti di visualizzazione per l'analisi del 
 ```typescript
 interface NetWorthSnapshot {
   date: string; // ISO date (YYYY-MM)
-  totalAssets: number; // Somma valore asset
-  totalFunds: number; // Somma saldi fondi
-  totalDebt: number; // Somma debiti residui
+  totalAssets: number;
+  totalFunds: number;
+  totalDebt: number;
   netWorth: number; // assets + funds - debt
 }
 ```
@@ -52,7 +52,7 @@ interface NetWorthSnapshot {
 ```typescript
 interface AnalyticsSummary {
   currentNetWorth: number;
-  netWorthChange: number; // vs mese precedente
+  netWorthChange: number;
   netWorthChangePercent: number;
   avgMonthlySavings: number;
   topSpendingCategory: string;
@@ -63,63 +63,55 @@ interface AnalyticsSummary {
 
 ## 4. Componenti
 
+### `AnalyticsPage.tsx`
+
+Dashboard centrale che aggrega i grafici e le statistiche principali.
+
 ### `NetWorthChart.tsx`
 
-Grafico lineare che visualizza l'andamento del patrimonio netto nel tempo.
-
-| Prop     | Tipo                 | Descrizione                  |
-| :------- | :------------------- | :--------------------------- |
-| `data`   | `NetWorthSnapshot[]` | Array di snapshot mensili    |
-| `height` | `number`             | Altezza del grafico in pixel |
-
-### `SavingsRateWidget.tsx`
-
-Widget che mostra il tasso di risparmio mensile.
-
-| Prop   | Tipo                | Descrizione  |
-| :----- | :------------------ | :----------- |
-| `data` | `SavingsRateData[]` | Dati mensili |
+Grafico lineare che visualizza l'andamento del patrimonio netto. Utilizza `recharts` per la visualizzazione.
 
 ### `SpendingPieChart.tsx`
 
-Grafico a torta che mostra la distribuzione delle spese per categoria.
-
-| Prop         | Tipo                 | Descrizione                         |
-| :----------- | :------------------- | :---------------------------------- |
-| `categories` | `SpendingCategory[]` | Categorie con importi e percentuali |
+Grafico a torta che mostra la distribuzione delle spese per categoria basandosi sul budget corrente.
 
 ---
 
 ## 5. Logica Interna e Hooks
 
-- **Hooks:** `useMemo` per aggregazione dati.
-- **Dipendenze:** Dati da `FinanceContext` (assets, funds, transactions).
+- **Hook:** `useAnalytics()`
+- **Dipendenze:** Dati da `FinanceContext` (assets, funds, configuration).
 - **Calcoli:**
   - Net Worth = Σ(assets) + Σ(funds) - Σ(debts)
-  - Savings Rate = (Income - Expenses) / Income × 100
+  - Savings Rate = (Income - Budget) / Income × 100
+  - Net Worth Change = Current - Previous Month Snapshot
 
 ---
 
 ## 6. Esempio d'uso
 
 ```tsx
-import { NetWorthChart } from "@/features/analytics";
+import { AnalyticsPage } from "@/features/analytics";
 
-const Dashboard = () => {
-  const snapshots = useNetWorthHistory();
-  return <NetWorthChart data={snapshots} height={300} />;
+const App = () => {
+  return <AnalyticsPage />;
 };
 ```
 
 ---
 
-## 7. Stato Alpha e Debito Tecnico
+## 7. Stato Modulo e TODO
 
+- [x] **Completato:**
+  - Calcolo Net Worth in tempo reale integrando Asset, Fondi e Debiti
+  - Visualizzazione storica (ultimi 6 mesi) basata su snapshot mensili
+  - Breakdown spese per categoria (Pie Chart)
+  - Calcolo Tasso di Risparmio basato su entrate/budget
+  - KPI Summary (Variazione %, Categoria top, Risparmio stimato)
 - [ ] **Limitazioni:**
-  - Dati mock/statici usati al posto di calcoli reali
-  - Grafici non interattivi (no zoom, no tooltips avanzati)
-  - Manca integrazione con libreria charting (Recharts/Chart.js)
+  - Storico basato su snapshots di chiusura mese (Ending Balances)
+  - Grafici ancora in fase di raffinamento estetico
 - [ ] **TODO v0.3.0:**
-  - Implementare calcolo automatico da transazioni
-  - Aggiungere filtro per range temporale
-  - Localizzazione completa
+  - Filtro per range temporale (3m, 6m, 1y, All)
+  - Comparazione tra anni diversi
+  - Export dati in CSV/JSON

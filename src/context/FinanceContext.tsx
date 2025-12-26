@@ -411,7 +411,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       }, {} as Record<string, boolean>) || {},
   };
 
-  const transactions = currentMonthData.transactions || [];
+  const transactions = currentData.transactions || [];
 
   const isMonthFinalized = currentMonthData.status === "FINALIZED";
 

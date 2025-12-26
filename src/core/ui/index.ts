@@ -21,3 +21,4 @@ export { default as AppFooter } from "./AppFooter";
 export { default as ActionButton } from "./ActionButton";
 export { default as Breadcrumb } from "./Breadcrumb";
 export { default as CurrencySelector } from "./CurrencySelector";
+export { default as OffCanvas } from "./OffCanvas";

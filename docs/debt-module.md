@@ -15,10 +15,10 @@ Il modulo **Debt** traccia tutti i debiti dell'utente: prestiti, mutui, finanzia
 │                           DEBT MODULE                           │
 ├─────────────────────────────────────────────────────────────────┤
 │  domain/types.ts      → DebtItem, DebtType, InstallmentPlan     │
-│  application/         → Servizi calcolo rate                    │
+│  application/useDebt  → Hook gestione debiti e rate             │
 ├─────────────────────────────────────────────────────────────────┤
-│  DebtCard.tsx         → Visualizzazione singolo debito          │
-│  Debt.tsx             → Pagina principale lista debiti          │
+│  DebtWidget.tsx       → Widget compatto per dashboard           │
+│  DebtPage.tsx         → Pagina principale gestione debiti       │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -52,7 +52,7 @@ interface InstallmentPlan {
   totalInstallments: number; // es. 3 per PayPal
   paidInstallments: number; // es. 1
   amountPerInstallment: number;
-  frequency: Frequency; // Solitamente MONTHLY
+  frequency: "MONTHLY" | "WEEKLY";
   startDate: string; // ISO Date
   nextPaymentDate: string; // ISO Date
 }
@@ -78,59 +78,50 @@ interface DebtItem {
 
 ## 4. Componenti
 
-### `DebtCard.tsx`
+### `DebtPage.tsx`
 
-Card che visualizza un singolo debito con progress bar del pagamento.
+Pagina principale che elenca tutti i debiti con totali aggregati e permette l'aggiunta di nuovi impegni.
 
-| Prop     | Tipo         | Descrizione       |
-| :------- | :----------- | :---------------- |
-| `debt`   | `DebtItem`   | Dati del debito   |
-| `onEdit` | `() => void` | Callback modifica |
+### `DebtWidget.tsx`
 
-### `Debt.tsx` (Page)
-
-Pagina principale che elenca tutti i debiti con totali aggregati.
+Widget riassuntivo che mostra il totale del debito residuo e le prossime rate in scadenza.
 
 ---
 
 ## 5. Logica Interna e Hooks
 
-- **State:** Gestione locale per modali.
+- **Hook:** `useDebt()`
 - **Context:** Lettura/scrittura via `useFinance()` → `configuration.debts[]`.
 - **Calcoli:**
   - Progress % = (totalAmount - remainingAmount) / totalAmount × 100
-  - Prossima rata = installmentPlan.nextPaymentDate
+  - Prossima rata = `installmentPlan.nextPaymentDate`
+  - Auto-configurazione BNPL: Calcolo automatico di 3 rate per i provider supportati.
 
 ---
 
 ## 6. Esempio d'uso
 
 ```tsx
-import { DebtCard } from "@/features/debt";
+import { DebtPage } from "@/features/debt";
 
-const DebtList = ({ debts }) => (
-  <div className="space-y-4">
-    {debts.map((debt) => (
-      <DebtCard key={debt.id} debt={debt} onEdit={() => openModal(debt)} />
-    ))}
-  </div>
-);
+const App = () => {
+  return <DebtPage />;
+};
 ```
 
 ---
 
-## 7. Stato Alpha e Debito Tecnico
+## 7. Stato Modulo e TODO
 
 - [x] **Completato:**
-  - Data model completo
-  - Tipi debito diversificati (BNPL, Mutuo, ecc.)
-  - Piano rateizzazione con tracking rate
+  - Data model completo per diversi tipi di debito
+  - Supporto nativo BNPL (PayPal, Klarna, Scalapay) con rateizzazione automatica
+  - UI completa con Dashboard e Modal di creazione
+  - Logic di cancellazione e tracking residuo
 - [ ] **Limitazioni:**
-  - UI minima (solo visualizzazione base)
-  - Manca modale creazione/modifica dedicato
-  - Nessun calcolo automatico interessi
+  - Manca il calcolo automatico degli interessi composti per Mutui
+  - Gestione scadenze rate non integrata con il calendario generale
 - [ ] **TODO v0.3.0:**
-  - Implementare DebtModal per CRUD
-  - Calcolo interessi composti per MORTGAGE/LOAN
-  - Notifiche scadenza rate
-  - Integrazione con Strategy (step "Paga Rata")
+  - Integrazione con Strategy (step "Paga Rata" automatico)
+  - Notifiche push per rate imminenti
+  - Grafico evoluzione estinzione debito
