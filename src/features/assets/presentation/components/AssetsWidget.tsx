@@ -105,7 +105,10 @@ const AssetsWidget = () => {
       return { netWorth: [], liquidity: [], investments: [] };
     }
 
-    // Collect all transactions from all months, sorted by date
+    // SSOT: Transactions are stored at year level, not month level
+    const yearTransactions = currentYearData.transactions || [];
+    
+    // Collect all transactions sorted by date
     const allTransactions: {
       date: string;
       assetId: string;
@@ -113,34 +116,29 @@ const AssetsWidget = () => {
       type: string;
     }[] = [];
 
-    for (let month = 0; month < 12; month++) {
-      const monthData = currentYearData.months[month];
-      if (monthData?.transactions) {
-        monthData.transactions.forEach((tx) => {
-          // For asset transactions, track the toAssetId (deposit) or fromAssetId (withdraw)
-          if (tx.toAssetId) {
-            allTransactions.push({
-              date: tx.date,
-              assetId: tx.toAssetId,
-              amount:
-                tx.type === "INCOME" || tx.type === "TRANSFER" ? tx.amount : 0,
-              type: tx.type,
-            });
-          }
-          if (tx.fromAssetId) {
-            allTransactions.push({
-              date: tx.date,
-              assetId: tx.fromAssetId,
-              amount:
-                tx.type === "EXPENSE" || tx.type === "TRANSFER"
-                  ? -tx.amount
-                  : 0,
-              type: tx.type,
-            });
-          }
+    yearTransactions.forEach((tx) => {
+      // For asset transactions, track the toAssetId (deposit) or fromAssetId (withdraw)
+      if (tx.toAssetId) {
+        allTransactions.push({
+          date: tx.date,
+          assetId: tx.toAssetId,
+          amount:
+            tx.type === "INCOME" || tx.type === "TRANSFER" ? tx.amount : 0,
+          type: tx.type,
         });
       }
-    }
+      if (tx.fromAssetId) {
+        allTransactions.push({
+          date: tx.date,
+          assetId: tx.fromAssetId,
+          amount:
+            tx.type === "EXPENSE" || tx.type === "TRANSFER"
+              ? -tx.amount
+              : 0,
+          type: tx.type,
+        });
+      }
+    });
 
     // If we have transactions, build running balance points
     if (allTransactions.length > 0) {

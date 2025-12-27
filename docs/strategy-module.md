@@ -169,7 +169,7 @@ Editor per creare/modificare strategie:
 
 ---
 
-## Integrazione v3.3.0 - Monthly Model
+## Integrazione  - Monthly Model
 
 Con l'introduzione del **modello temporale mensile**, la strategia opera a livello di mese:
 
@@ -185,7 +185,7 @@ interface StrategyStepProgress {
 
 ### Archiving per Mese
 
-| Funzione                     | Comportamento v3.3.0                            |
+| Funzione                     | Comportamento                             |
 | ---------------------------- | ----------------------------------------------- |
 | `toggleTask()`               | Salva in `months[viewMonth].strategyProgress[]` |
 | `getMonthlyStrategyTasks()`  | Legge progresso dal mese specifico              |

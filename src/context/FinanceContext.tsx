@@ -2,6 +2,7 @@ import React, {
   createContext,
   useContext,
   useState,
+  useMemo,
   ReactNode,
   useCallback,
 } from "react";
@@ -30,6 +31,14 @@ import {
   applyMonthlyInterest,
   initializeYearMonths,
 } from "../services/financeService";
+import {
+  applyRippleForward,
+  updateMonthBalances,
+  calculateGlobalBalances,
+  calculateTransactionDeltas,
+  roundToCents,
+  BalanceDeltas,
+} from "../services/finance/balanceEngine";
 import { useTranslation } from "react-i18next";
 
 interface FinanceContextType {
@@ -231,10 +240,8 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         for (let m = 0; m < 12; m++) {
           newYear.months[m] = createEmptyMonth(m, legacyBalances);
 
-          // Put legacy transactions in the current system month
-          if (m === currentSystemMonth && newYear.transactions) {
-            newYear.months[m].transactions = [...newYear.transactions];
-          }
+          // SSOT: Transactions stay at year level (newYear.transactions)
+          // No longer copying to month level
 
           // Convert legacy monthlyTasks to strategyProgress for each month
           if (newYear.financials.monthlyTasks) {
@@ -393,7 +400,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     };
   }, [activeYear, yearsData, auctions, notifications]);
 
-  // Derived Accessors (V3.3.0: Month-aware)
+  // Derived Accessors (SSOT: Month-aware)
   const currentData =
     yearsData[activeYear] || createDefaultYearData(activeYear);
   const currentMonthData =
@@ -401,7 +408,8 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     createEmptyMonth(viewMonth, { assets: {}, funds: {} });
   const configuration = currentData.configuration;
 
-  const financials: FinancialState = {
+  // SSOT: financials is now a DERIVED value from currentMonthData.endingBalances
+  const financials = useMemo<FinancialState>(() => ({
     assetBalances: currentMonthData.endingBalances?.assets || {},
     fundBalances: currentMonthData.endingBalances?.funds || {},
     monthlyTasks:
@@ -409,7 +417,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         acc[`${viewMonth}_${sp.stepId}`] = sp.isCompleted;
         return acc;
       }, {} as Record<string, boolean>) || {},
-  };
+  }), [currentMonthData, viewMonth]);
 
   const transactions = currentData.transactions || [];
 
@@ -487,95 +495,25 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       const monthData = prev.months?.[viewMonth];
       if (!monthData) return prev;
 
-      // 1. Calculate Deltas to propagate
-      const fundDeltas: Record<string, number> = {};
-      if (data.fundBalances) {
-        Object.entries(data.fundBalances).forEach(([id, newVal]) => {
-          const oldVal = monthData.endingBalances.funds[id] || 0;
-          fundDeltas[id] = newVal - oldVal;
-        });
-      }
-
-      const assetDeltas: Record<string, number> = {};
-      if (data.assetBalances) {
-        Object.entries(data.assetBalances).forEach(([id, newVal]) => {
-          const oldVal = monthData.endingBalances.assets[id] || 0;
-          assetDeltas[id] = newVal - oldVal;
-        });
-      }
-
-      // 2. Prepare updated months map
-      const updatedMonths = { ...prev.months };
-
-      // 3. Update Current Month
-      updatedMonths[viewMonth] = {
-        ...monthData,
-        endingBalances: {
-          assets: {
-            ...monthData.endingBalances.assets,
-            ...data.assetBalances,
-          },
-          funds: {
-            ...monthData.endingBalances.funds,
-            ...data.fundBalances,
-          },
-        },
-      };
-
-      // 4. Ripple Forward
-      for (let m = viewMonth + 1; m < 12; m++) {
-        const futureMonth = updatedMonths[m];
-        if (futureMonth) {
-          const newFunds = { ...futureMonth.endingBalances.funds };
-          Object.entries(fundDeltas).forEach(([id, delta]) => {
-            if (delta !== 0) {
-              newFunds[id] =
-                Math.round(((newFunds[id] || 0) + delta) * 100) / 100;
-            }
-          });
-
-          const newAssets = { ...futureMonth.endingBalances.assets };
-          Object.entries(assetDeltas).forEach(([id, delta]) => {
-            if (delta !== 0) {
-              newAssets[id] =
-                Math.round(((newAssets[id] || 0) + delta) * 100) / 100;
-            }
-          });
-
-          updatedMonths[m] = {
-            ...futureMonth,
-            endingBalances: {
-              ...futureMonth.endingBalances,
-              funds: newFunds,
-              assets: newAssets,
-            },
-          };
+      // Use balanceEngine for SSOT updates
+      const updatedMonths = updateMonthBalances(
+        prev.months,
+        viewMonth,
+        {
+          assets: data.assetBalances,
+          funds: data.fundBalances,
         }
-      }
+      );
 
-      // 5. Update Global Balances
-      const updatedGlobalBalances = {
-        funds: {
-          ...(prev.globalBalances?.funds || {}),
-          ...data.fundBalances, // Current view logic updates global to latest "seen" state?
-          // Actually global should probably match the LATEST month?
-          // But for now, let's keep it syncing with active interaction
-        },
-        assets: {
-          ...(prev.globalBalances?.assets || {}),
-          ...data.assetBalances,
-        },
-      };
-
-      // If we rippled to the end, maybe we should update global with December's values?
-      // For simplicity, let's trust the "latest interaction" updates global.
+      // SSOT: globalBalances derived from December's endingBalances
+      const updatedGlobalBalances = calculateGlobalBalances(updatedMonths);
 
       return {
         ...prev,
         months: updatedMonths,
         globalBalances: updatedGlobalBalances,
       };
-    }); // End updateYearsData
+    });
   };
 
   const updateConfiguration = (data: Partial<AppConfiguration>) => {
@@ -862,81 +800,50 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     categoryId?: string // Optional: Category ID
   ) => {
     updateYearsData(activeYear, (prev) => {
-      const currentBalances = { ...prev.financials.assetBalances };
-      const sourceBalance = currentBalances[assetId] || 0;
+      const monthData = prev.months?.[viewMonth];
+      if (!monthData) return prev;
 
-      let newSourceBalance = sourceBalance;
-      let transactionAmount = amount;
+      // SSOT: Read current balances from month's endingBalances
+      const sourceBalance = monthData.endingBalances.assets[assetId] || 0;
+      const targetBalance = targetAssetId
+        ? monthData.endingBalances.assets[targetAssetId] || 0
+        : 0;
+
+      // Calculate new balances using balanceEngine utility
+      const { assetDeltas, newBalances } = calculateTransactionDeltas(
+        type,
+        amount,
+        assetId,
+        sourceBalance,
+        targetAssetId,
+        targetBalance
+      );
+
+      // Skip if no changes (e.g., missing targetAssetId for TRANSFER)
+      if (Object.keys(assetDeltas).length === 0) return prev;
+
+      // Use balanceEngine for SSOT ripple forward
+      const updatedMonths = updateMonthBalances(
+        prev.months,
+        viewMonth,
+        { assets: newBalances }
+      );
+
+      // SSOT: globalBalances derived from December's endingBalances
+      const updatedGlobalBalances = calculateGlobalBalances(updatedMonths);
+
+      // Determine transaction type for record
       let transactionType: "INCOME" | "EXPENSE" | "TRANSFER" | "SET" = "INCOME";
-
-      const assetDeltas: Record<string, number> = {};
-
-      // Calculate new balances and deltas
+      let transactionAmount = amount;
       if (type === "TRANSFER") {
-        if (!targetAssetId) return prev; // Safety check
-        const targetBalance = currentBalances[targetAssetId] || 0;
-
-        const newSource = Math.round((sourceBalance - amount) * 100) / 100;
-        const newTarget = Math.round((targetBalance + amount) * 100) / 100;
-
-        currentBalances[assetId] = newSource;
-        currentBalances[targetAssetId] = newTarget;
-
-        assetDeltas[assetId] = newSource - sourceBalance;
-        assetDeltas[targetAssetId] = newTarget - targetBalance;
-
         transactionType = "TRANSFER";
-      } else {
-        if (type === "DEPOSIT") {
-          newSourceBalance = Math.round((sourceBalance + amount) * 100) / 100;
-          transactionAmount = amount;
-          transactionType = "INCOME";
-        } else if (type === "WITHDRAW") {
-          newSourceBalance = Math.round((sourceBalance - amount) * 100) / 100;
-          transactionAmount = -amount;
-          transactionType = "EXPENSE";
-        } else {
-          // SET
-          newSourceBalance = Math.round(amount * 100) / 100;
-          transactionAmount = newSourceBalance - sourceBalance;
-          transactionType = transactionAmount >= 0 ? "INCOME" : "EXPENSE";
-          // Use SET type for record if it's a manual override
-          transactionType = "SET";
-        }
-        currentBalances[assetId] = newSourceBalance;
-        assetDeltas[assetId] = newSourceBalance - sourceBalance;
+      } else if (type === "WITHDRAW") {
+        transactionType = "EXPENSE";
+        transactionAmount = -amount;
+      } else if (type === "SET") {
+        transactionType = "SET";
+        transactionAmount = newBalances[assetId] - sourceBalance;
       }
-
-      // Ripple Forward
-      const updatedMonths = { ...prev.months };
-      for (let m = viewMonth + 1; m < 12; m++) {
-        const futureMonth = updatedMonths[m];
-        if (futureMonth) {
-          const newAssets = { ...futureMonth.endingBalances.assets };
-          Object.entries(assetDeltas).forEach(([id, delta]) => {
-            if (delta !== 0) {
-              newAssets[id] =
-                Math.round(((newAssets[id] || 0) + delta) * 100) / 100;
-            }
-          });
-          updatedMonths[m] = {
-            ...futureMonth,
-            endingBalances: {
-              ...futureMonth.endingBalances,
-              assets: newAssets,
-            },
-          };
-        }
-      }
-
-      // Update Global Balances with latest
-      const updatedGlobalBalances = {
-        ...prev.globalBalances,
-        assets: {
-          ...(prev.globalBalances?.assets || {}),
-          ...currentBalances,
-        },
-      };
 
       const asset = prev.configuration.assets.find((a) => a.id === assetId);
       const targetAsset = targetAssetId
@@ -956,13 +863,13 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
             : type === "TRANSFER"
             ? "Giroconto"
             : "Rettifica saldo"),
-        type: transactionType as any,
+        type: transactionType,
         category:
           categoryId ||
           (type === "TRANSFER"
             ? `${asset?.name} → ${targetAsset?.name}`
             : asset?.name || "Asset"),
-        categoryId: categoryId, // Persist categoryId
+        categoryId: categoryId,
         fromAssetId:
           type === "TRANSFER"
             ? assetId
@@ -977,24 +884,11 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
             : undefined,
       };
 
-      // Update current month snapshot in months map as well
-      updatedMonths[viewMonth] = {
-        ...prev.months?.[viewMonth],
-        endingBalances: {
-          ...prev.months?.[viewMonth].endingBalances,
-          assets: currentBalances,
-        },
-      };
-
       return {
         ...prev,
         months: updatedMonths,
         globalBalances: updatedGlobalBalances,
-        financials: {
-          ...prev.financials,
-          assetBalances: currentBalances,
-        },
-        transactions: [newTransaction, ...prev.transactions],
+        transactions: [newTransaction, ...(prev.transactions || [])],
       };
     });
 
@@ -1032,7 +926,8 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
 
   /**
    * Dispatch bulk transactions from CSV import
-   * Updates the target month's ending balances and stores transactions
+   * Updates the target month's ending balances, propagates to future months, and stores transactions
+   * SSOT: Uses balanceEngine for ripple-forward propagation
    */
   const dispatchTransactions = (
     assetId: string,
@@ -1042,7 +937,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     const month = targetMonth ?? viewMonth;
 
     updateYearsData(activeYear, (prev) => {
-      // Calculate net balance change and process transactions
+      // Calculate net balance change per asset and process transactions
       let netChange = 0;
       const processedTransactions = importedTransactions.map((tx) => {
         if (tx.type === "INCOME") {
@@ -1053,38 +948,35 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
 
         return {
           ...tx,
-          // Ensure compatibility with shared type
           category: tx.categoryId || "Uncategorized",
           importSource: tx.importSource || "CSV",
+          toAssetId: tx.type === "INCOME" ? assetId : tx.toAssetId,
+          fromAssetId: tx.type === "EXPENSE" ? assetId : tx.fromAssetId,
         };
       });
 
       // Get or create the month
       const currentMonth =
-        prev.months[month] || createEmptyMonth(month, prev.globalBalances);
+        prev.months[month] || createEmptyMonth(month, prev.globalBalances || { assets: {}, funds: {} });
 
       const currentBalance =
         currentMonth.endingBalances?.assets?.[assetId] || 0;
-      const newBalance = currentBalance + netChange;
+      const newBalance = roundToCents(currentBalance + netChange);
+
+      // SSOT: Use balanceEngine for ripple-forward propagation
+      const updatedMonths = updateMonthBalances(
+        prev.months,
+        month,
+        { assets: { [assetId]: newBalance } }
+      );
+
+      // SSOT: globalBalances derived from December's endingBalances
+      const updatedGlobalBalances = calculateGlobalBalances(updatedMonths);
 
       return {
         ...prev,
-        months: {
-          ...prev.months,
-          [month]: {
-            ...currentMonth,
-            endingBalances: {
-              ...currentMonth.endingBalances,
-              assets: {
-                ...currentMonth.endingBalances?.assets,
-                [assetId]: newBalance,
-              },
-              funds: currentMonth.endingBalances?.funds || {},
-            },
-            // transactions: mergedTransactions, // REMOVED: SSOT is global transactions
-          },
-        },
-        // Update global transactions list (SSOT)
+        months: updatedMonths,
+        globalBalances: updatedGlobalBalances,
         transactions: [...(prev.transactions || []), ...processedTransactions],
       };
     });

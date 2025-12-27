@@ -22,7 +22,8 @@ export interface SinkingFund {
   icon?: string;
   items: FundSubItem[];
   targetAmount?: number;
-  currentBalance: number;
+  /** @deprecated Use globalBalances.funds[id] instead - kept for migration */
+  currentBalance?: number;
   linkedVehicleId?: string;
   linkedAssetId?: string;
   lastAllocated?: string;

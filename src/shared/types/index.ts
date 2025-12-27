@@ -75,12 +75,13 @@ export interface FundSubItem {
 export interface SinkingFund {
   id: string;
   name: string;
-  icon?: string; // New icon field
+  icon?: string;
   items: FundSubItem[];
   targetAmount?: number;
-  currentBalance: number;
-  linkedVehicleId?: string; // V3.0: Link to garage
-  linkedAssetId?: string; // V3.2: Link to real asset (Piggy bank)
+  /** @deprecated Use globalBalances.funds[id] instead - kept for migration */
+  currentBalance?: number;
+  linkedVehicleId?: string;
+  linkedAssetId?: string;
   lastAllocated?: string; // Format: YYYY-MM
   deadline?: string; // ISO Date for "Goal with Deadline"
 }
@@ -244,19 +245,19 @@ export interface MonthlyData {
   monthIndex: number; // 0-11
   status: MonthStatus;
 
-  // Saldi a FINE mese (dopo tutte le operazioni)
+  /** SSOT: End-of-month balances (after all operations) */
   endingBalances: {
     assets: Record<string, number>;
     funds: Record<string, number>;
   };
 
-  // Progresso strategia per questo mese
+  /** Strategy progress for this month */
   strategyProgress: StrategyStepProgress[];
 
-  // Transazioni eseguite in questo mese
-  transactions: Transaction[];
+  /** @deprecated SSOT is YearlyData.transactions - kept for backward compatibility */
+  transactions?: Transaction[];
 
-  // Interessi applicati questo mese (per audit)
+  /** Interest applied this month (for audit) */
   interestApplied?: Record<string, number>;
 }
 
