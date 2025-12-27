@@ -222,6 +222,50 @@
     ]
   },
 
+  "privacyMode": {
+    "description": "Regole per la gestione della modalità privacy sui dati sensibili",
+    "required": true,
+    "constant": {
+      "name": "PRIVACY_MASK",
+      "location": "src/shared/utils/index.ts",
+      "value": "******",
+      "description": "Costante centralizzata per mascherare gli importi in modalità privacy"
+    },
+    "implementation": {
+      "method1": {
+        "name": "formatCurrency con parametro isPrivacyMode",
+        "usage": "formatCurrency(amount, locale, currency, isPrivacyMode)",
+        "location": "src/shared/utils/index.ts",
+        "description": "La funzione formatCurrency accetta un quarto parametro opzionale 'isHidden' che, se true, restituisce PRIVACY_MASK invece dell'importo formattato."
+      },
+      "method2": {
+        "name": "BlurAmount Component",
+        "usage": "<BlurAmount>{formattedValue}</BlurAmount>",
+        "location": "src/shared/components/BlurAmount.tsx",
+        "description": "Wrapper component che automaticamente maschera il contenuto quando isPrivacyMode è attivo nel PrivacyContext."
+      }
+    },
+    "rules": [
+      "SEMPRE usare usePrivacy() per ottenere isPrivacyMode nei componenti che mostrano importi",
+      "SEMPRE passare isPrivacyMode a formatCurrency() quando si formattano importi",
+      "MAI hardcodare stringhe di mascheramento - usare sempre PRIVACY_MASK",
+      "Per nuovi componenti con importi: import { formatCurrency, PRIVACY_MASK } from 'shared/utils'",
+      "Verificare TUTTE le pagine/componenti che mostrano importi prima di considerare completa una feature"
+    ],
+    "checklistVerifica": [
+      "Pagine principali (src/pages/*.tsx)",
+      "Componenti Card (features/*/presentation/components/*Card.tsx)",
+      "Widget Dashboard (features/*/presentation/components/*Widget.tsx)",
+      "Modali con importi"
+    ],
+    "antiPatterns": [
+      "Usare stringhe hardcodate come '****', '•••', '...' invece di PRIVACY_MASK",
+      "Dimenticare il parametro isPrivacyMode in formatCurrency()",
+      "Creare inline ternary con mask custom: isPrivacy ? '***' : value",
+      "Importare formatCurrency da financeService invece che da shared/utils"
+    ]
+  },
+
   "dataConsistency": {
     "principles": [
       {
@@ -280,7 +324,8 @@
       },
       {
         "item": "Privacy mode supportata dove applicabile",
-        "priority": 2
+        "priority": 1,
+        "details": "TUTTI gli importi devono usare formatCurrency(..., isPrivacyMode) o BlurAmount"
       },
       {
         "item": "Empty state per liste vuote",
@@ -321,7 +366,9 @@
       "Import circolari tra moduli",
       "Logica business nei componenti presentazionali",
       "CSS inline (usare Tailwind utility classes)",
-      "Console.log in produzione"
+      "Console.log in produzione",
+      "Mascherare importi con stringhe hardcodate invece di PRIVACY_MASK",
+      "Usare formatCurrency senza passare isPrivacyMode per importi visibili"
     ]
   },
 

@@ -113,13 +113,26 @@ export interface BudgetCategory {
   amount: number;
   frequency: Frequency;
   icon: string;
-  rolloverEnabled?: boolean;
-  rolloverBalance?: number;
+}
+
+export interface BudgetExpense {
+  id: string;
+  date: string;
+  amount: number;
+  description: string;
+  categoryId?: string;
+}
+
+export interface BudgetConfig {
+  budgetAssetId?: string;
+  monthlyTarget: number;
+  monthlyExpenses: Record<string, BudgetExpense[]>;
 }
 
 export interface LifestyleConfig {
   subscriptions: SubscriptionItem[];
   budgetCategories: BudgetCategory[];
+  budgetConfig?: BudgetConfig;
 }
 
 // --- V3.0 SPECIALIST MODULES ---

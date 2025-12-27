@@ -6,13 +6,14 @@
 
 import React, { ReactNode } from "react";
 import { usePrivacy } from "../../context/PrivacyContext";
+import { PRIVACY_MASK } from "../utils";
 
 interface BlurAmountProps {
   /** The content to display (usually formatted currency) */
   children: ReactNode;
   /** Additional CSS classes */
   className?: string;
-  /** Placeholder text when blurred (default: •••••) */
+  /** Placeholder text when blurred (default: PRIVACY_MASK) */
   placeholder?: string;
 }
 
@@ -25,7 +26,7 @@ interface BlurAmountProps {
 const BlurAmount: React.FC<BlurAmountProps> = ({
   children,
   className = "",
-  placeholder = "••••••",
+  placeholder = PRIVACY_MASK,
 }) => {
   const { isPrivacyMode } = usePrivacy();
 

@@ -13,7 +13,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { IncomeSource, AssetType } from "../../../../types";
 import Card from "../../../../core/ui/Card";
-import { formatCurrency } from "../../../../services/financeService";
+import { formatCurrency, PRIVACY_MASK } from "../../../../shared/utils";
 import { useIncome } from "../../application/useIncome";
 import { useFinance } from "../../../../context/FinanceContext";
 
@@ -201,7 +201,7 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
           <span className="text-xs text-slate-400 ml-1">
             (
             {isPrivacyMode
-              ? "••••••"
+              ? PRIVACY_MASK
               : formatCurrency(income.expectedAmount / 12, i18n.language)}
             /{t("frequency.month_short", "mese")})
           </span>
@@ -255,13 +255,13 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
               </p>
               <p className="text-2xl font-mono font-bold text-emerald-600 dark:text-emerald-400 tracking-tight leading-none">
                 {isPrivacyMode
-                  ? "••••••"
+                  ? PRIVACY_MASK
                   : formatCurrency(realAmount, i18n.language)}
               </p>
               <p className="text-[10px] text-slate-400 mt-1">
                 {t("income.expected_short", "Prev")}:{" "}
                 {isPrivacyMode
-                  ? "••••••"
+                  ? PRIVACY_MASK
                   : formatCurrency(currentExpected, i18n.language)}
               </p>
             </>
@@ -278,7 +278,7 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
                 }`}
               >
                 {isPrivacyMode
-                  ? "••••••"
+                  ? PRIVACY_MASK
                   : formatCurrency(currentExpected, i18n.language)}
               </p>
             </>

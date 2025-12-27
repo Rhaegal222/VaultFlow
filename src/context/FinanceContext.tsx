@@ -1456,7 +1456,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
           ...inc,
           // Keep config but reset tracking data for re-sync
           monthlyReceipts: {},
-          monthlyAmoucnts: {},
+          monthlyAmounts: {},
         })
       );
 

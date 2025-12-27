@@ -4,15 +4,17 @@
  * Comprehensive financial analytics dashboard with realistic data.
  */
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   BarChart3,
   TrendingUp,
+  TrendingDown,
   PieChart,
   Wallet,
   Target,
   CreditCard,
+  Calendar,
 } from "lucide-react";
 import { useAnalytics } from "../../application/useAnalytics";
 import { useProjections } from "../../application/useProjections";
@@ -29,8 +31,14 @@ type TimeRange = 3 | 6 | 12 | "all";
 const AnalyticsPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { isPrivacyMode } = usePrivacy();
-  const { currentNetWorth, getSavingsRate, getSummary, getRealSavingsRate } =
-    useAnalytics();
+  const {
+    currentNetWorth,
+    getSavingsRate,
+    getSummary,
+    getRealSavingsRate,
+    getActualMonthlyIncome,
+    getActualMonthlyExpenses,
+  } = useAnalytics();
   const { getFinancialFreedomProjection, getGoalProjections } =
     useProjections();
 
@@ -39,6 +47,31 @@ const AnalyticsPage: React.FC = () => {
   const realSavingsRate = getRealSavingsRate(3);
   const freedomProjection = getFinancialFreedomProjection();
   const goalProjections = getGoalProjections();
+
+  // Year-over-Year calculations (YTD based on current viewMonth)
+  const currentYear = new Date().getFullYear();
+  const currentMonth = new Date().getMonth();
+
+  // Calculate YTD totals
+  const ytdIncome = useMemo(() => {
+    let total = 0;
+    for (let m = 0; m <= currentMonth; m++) {
+      total += getActualMonthlyIncome(m);
+    }
+    return total;
+  }, [currentMonth, getActualMonthlyIncome]);
+
+  const ytdExpenses = useMemo(() => {
+    let total = 0;
+    for (let m = 0; m <= currentMonth; m++) {
+      total += getActualMonthlyExpenses(m);
+    }
+    return total;
+  }, [currentMonth, getActualMonthlyExpenses]);
+
+  const ytdSavings = ytdIncome - ytdExpenses;
+  const ytdSavingsRate =
+    ytdIncome > 0 ? Math.round((ytdSavings / ytdIncome) * 100) : 0;
 
   // Count goals near completion (< 6 months)
   const nearCompletionGoals = goalProjections.filter(
@@ -131,6 +164,89 @@ const AnalyticsPage: React.FC = () => {
           isPositive={summary.avgMonthlySavings >= 0}
           color="purple"
         />
+      </div>
+
+      {/* Year-to-Date Summary */}
+      <div className="bg-gradient-to-br from-purple-600 to-purple-700 rounded-2xl p-6 text-white shadow-lg">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-2 bg-white/20 rounded-xl">
+            <Calendar size={20} />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold">
+              {t("analytics.ytd_summary", "Riepilogo Anno Corrente")}
+            </h3>
+            <p className="text-purple-200 text-xs">
+              {t("analytics.ytd_period", "Da Gennaio a")}{" "}
+              {new Date(currentYear, currentMonth).toLocaleString(
+                i18n.language,
+                { month: "long" }
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {/* YTD Income */}
+          <div className="bg-white/10 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <TrendingUp size={16} className="text-emerald-300" />
+              <span className="text-xs text-purple-200 uppercase font-bold">
+                {t("analytics.ytd_income", "Entrate YTD")}
+              </span>
+            </div>
+            <p className="text-xl font-bold font-mono">
+              {formatCurrency(ytdIncome, i18n.language, "EUR", isPrivacyMode)}
+            </p>
+          </div>
+
+          {/* YTD Expenses */}
+          <div className="bg-white/10 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <TrendingDown size={16} className="text-red-300" />
+              <span className="text-xs text-purple-200 uppercase font-bold">
+                {t("analytics.ytd_expenses", "Uscite YTD")}
+              </span>
+            </div>
+            <p className="text-xl font-bold font-mono">
+              {formatCurrency(ytdExpenses, i18n.language, "EUR", isPrivacyMode)}
+            </p>
+          </div>
+
+          {/* YTD Savings */}
+          <div className="bg-white/10 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Wallet size={16} className="text-blue-300" />
+              <span className="text-xs text-purple-200 uppercase font-bold">
+                {t("analytics.ytd_savings", "Risparmi YTD")}
+              </span>
+            </div>
+            <p
+              className={`text-xl font-bold font-mono ${
+                ytdSavings >= 0 ? "text-emerald-300" : "text-red-300"
+              }`}
+            >
+              {formatCurrency(ytdSavings, i18n.language, "EUR", isPrivacyMode)}
+            </p>
+          </div>
+
+          {/* YTD Savings Rate */}
+          <div className="bg-white/10 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <BarChart3 size={16} className="text-amber-300" />
+              <span className="text-xs text-purple-200 uppercase font-bold">
+                {t("analytics.ytd_rate", "Tasso Risparmio")}
+              </span>
+            </div>
+            <p
+              className={`text-xl font-bold ${
+                ytdSavingsRate >= 0 ? "text-emerald-300" : "text-red-300"
+              }`}
+            >
+              {ytdSavingsRate}%
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Charts Row 1 */}

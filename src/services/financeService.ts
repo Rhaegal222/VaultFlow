@@ -356,7 +356,7 @@ export const formatCurrency = (
   currencyCode: string = "EUR",
   isHidden: boolean = false
 ) => {
-  if (isHidden) return "**** €";
+  if (isHidden) return "******";
   // Always use Italian format for consistency: 1.234,56 €
   return new Intl.NumberFormat("it-IT", {
     style: "currency",

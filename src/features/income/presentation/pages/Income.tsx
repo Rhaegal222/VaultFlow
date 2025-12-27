@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, TrendingUp, CalendarRange, RefreshCcw } from "lucide-react";
 import { useIncome } from "../../application/useIncome";
 import { Button, FeatureHeader } from "../../../../core/ui";
-import { formatCurrency } from "../../../../services/financeService";
+import { formatCurrency, PRIVACY_MASK } from "../../../../shared/utils";
 import { IncomeSource } from "../../../../types";
 import IncomeList from "../components/IncomeList";
 import IncomeModal from "../components/IncomeModal";
@@ -109,7 +109,7 @@ const IncomePage: React.FC = () => {
               </p>
               <h3 className="text-3xl font-bold font-mono">
                 {isPrivacyMode
-                  ? "••••••"
+                  ? PRIVACY_MASK
                   : formatCurrency(totalMonthlyIncome, i18n.language)}
               </h3>
             </div>
@@ -127,7 +127,7 @@ const IncomePage: React.FC = () => {
               </p>
               <h3 className="text-3xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
                 {isPrivacyMode
-                  ? "••••••"
+                  ? PRIVACY_MASK
                   : formatCurrency(totalAnnualIncome, i18n.language)}
               </h3>
             </div>

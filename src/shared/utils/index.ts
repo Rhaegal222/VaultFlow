@@ -4,6 +4,11 @@
 import { Frequency, AppConfiguration } from "../types";
 
 /**
+ * Unified privacy mask string used across all modules
+ */
+export const PRIVACY_MASK = "******";
+
+/**
  * Universal recurrence normalization to monthly amounts
  */
 export const normalizeToMonthly = (
@@ -42,7 +47,7 @@ export const formatCurrency = (
   currency = "EUR",
   isHidden = false
 ): string => {
-  if (isHidden) return "**** €";
+  if (isHidden) return PRIVACY_MASK;
   // Always use Italian format for consistency: 1.234,56 €
   return new Intl.NumberFormat("it-IT", {
     style: "currency",

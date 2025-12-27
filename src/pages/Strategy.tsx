@@ -14,15 +14,17 @@ import {
 import { FeatureHeader } from "@/core/ui";
 import { useStrategy } from "../features/strategy/application/useStrategy";
 import { useFinance } from "@context/FinanceContext";
+import { usePrivacy } from "@context/PrivacyContext";
 import { parseValueflowFile } from "../features/strategy/domain/strategyImport";
 import StrategyEditor from "../features/strategy/presentation/components/StrategyEditor";
 import StrategyAlerts from "../features/strategy/presentation/components/StrategyAlerts";
-import { formatCurrency } from "../services/financeService";
+import { formatCurrency, PRIVACY_MASK } from "../shared/utils";
 import { Strategy as StrategyType } from "../types";
 
 const Strategy = () => {
   const { t, i18n } = useTranslation();
   const { configuration } = useFinance();
+  const { isPrivacyMode } = usePrivacy();
 
   // Use Feature Hook Exclusively
   const {
@@ -394,7 +396,12 @@ const Strategy = () => {
                         : "text-slate-800 dark:text-white"
                     }`}
                   >
-                    {formatCurrency(amount, i18n.language)}
+                    {formatCurrency(
+                      amount,
+                      i18n.language,
+                      "EUR",
+                      isPrivacyMode
+                    )}
                   </div>
                 </div>
               </div>

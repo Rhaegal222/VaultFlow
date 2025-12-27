@@ -1,14 +1,20 @@
 import { useFinance } from "@context/FinanceContext";
-import { BudgetCategory, SubscriptionItem } from "../domain/types";
+import {
+  BudgetCategory,
+  SubscriptionItem,
+  BudgetExpense,
+  BudgetConfig,
+} from "../domain/types";
 import {
   calculateTotalVariableMonthly,
   calculateTotalSubsMonthly,
 } from "../domain/logic";
 import { useDebt } from "../../debt/application/useDebt";
+import { generateId } from "../../../shared/utils";
 
 export const useBudget = () => {
   // 1. ACCESS
-  const { configuration, updateConfiguration } = useFinance();
+  const { configuration, updateConfiguration, financials } = useFinance();
   const { profile } = configuration;
   const { lifestyle } = profile;
   const { getTotalMonthlyDebtMetrics } = useDebt(); // Access debt metrics
@@ -71,37 +77,114 @@ export const useBudget = () => {
     updateLifestyle({ subscriptions: updated });
   };
 
-  // 5. ADVANCED BUDGETING
+  // 5. BUDGET TRACKING (replaces old rollover logic)
 
-  // Toggle rollover for a category
-  const toggleRollover = (categoryId: string) => {
-    const updated = categories.map((c) =>
-      c.id === categoryId ? { ...c, rolloverEnabled: !c.rolloverEnabled } : c
-    );
-    updateLifestyle({ budgetCategories: updated });
+  // Get budget config (or default)
+  const budgetConfig: BudgetConfig = lifestyle.budgetConfig || {
+    monthlyTarget: 0,
+    monthlyExpenses: {},
   };
 
-  // Apply rollover at end of month (call from strategy or manually)
-  const applyRollover = (categoryId: string, unusedAmount: number) => {
-    const updated = categories.map((c) => {
-      if (c.id !== categoryId || !c.rolloverEnabled) return c;
-      const newBalance = (c.rolloverBalance || 0) + unusedAmount;
-      return { ...c, rolloverBalance: newBalance };
-    });
-    updateLifestyle({ budgetCategories: updated });
+  // Get current month key for expense tracking
+  const getCurrentMonthKey = (): string => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}`;
   };
 
-  // Get effective budget (base + rollover)
-  const getEffectiveBudget = (categoryId: string): number => {
-    const cat = categories.find((c) => c.id === categoryId);
-    if (!cat) return 0;
-    return cat.amount + (cat.rolloverBalance || 0);
+  /**
+   * Get allocated balance from linked ALLOCATION asset
+   */
+  const getAllocatedBalance = (): number => {
+    if (!budgetConfig.budgetAssetId) return 0;
+    const assetBalance = financials.assetBalances?.[budgetConfig.budgetAssetId];
+    return assetBalance || 0;
+  };
+
+  /**
+   * Get expenses for current month
+   */
+  const getCurrentMonthExpenses = (): BudgetExpense[] => {
+    const key = getCurrentMonthKey();
+    return budgetConfig.monthlyExpenses[key] || [];
+  };
+
+  /**
+   * Get total spent this month (manual expenses)
+   */
+  const getSpentThisMonth = (): number => {
+    return getCurrentMonthExpenses().reduce((sum, exp) => sum + exp.amount, 0);
+  };
+
+  /**
+   * Get available budget = allocated - spent - BNPL installments
+   */
+  const getAvailableBudget = (): number => {
+    const allocated = getAllocatedBalance();
+    const spent = getSpentThisMonth();
+    const bnplCommitment = getTotalMonthlyDebtMetrics();
+    return allocated - spent - bnplCommitment;
+  };
+
+  /**
+   * Add a manual expense
+   */
+  const addExpense = (
+    amount: number,
+    description: string,
+    categoryId?: string
+  ) => {
+    const key = getCurrentMonthKey();
+    const newExpense: BudgetExpense = {
+      id: generateId(),
+      date: new Date().toISOString(),
+      amount,
+      description,
+      categoryId,
+    };
+    const existingExpenses = budgetConfig.monthlyExpenses[key] || [];
+    const updatedConfig: BudgetConfig = {
+      ...budgetConfig,
+      monthlyExpenses: {
+        ...budgetConfig.monthlyExpenses,
+        [key]: [...existingExpenses, newExpense],
+      },
+    };
+    updateLifestyle({ budgetConfig: updatedConfig });
+  };
+
+  /**
+   * Delete an expense
+   */
+  const deleteExpense = (expenseId: string) => {
+    const key = getCurrentMonthKey();
+    const expenses = budgetConfig.monthlyExpenses[key] || [];
+    const updatedExpenses = expenses.filter((e) => e.id !== expenseId);
+    const updatedConfig: BudgetConfig = {
+      ...budgetConfig,
+      monthlyExpenses: {
+        ...budgetConfig.monthlyExpenses,
+        [key]: updatedExpenses,
+      },
+    };
+    updateLifestyle({ budgetConfig: updatedConfig });
+  };
+
+  /**
+   * Update budget config (e.g., link to asset)
+   */
+  const updateBudgetConfig = (updates: Partial<BudgetConfig>) => {
+    const updatedConfig: BudgetConfig = { ...budgetConfig, ...updates };
+    updateLifestyle({ budgetConfig: updatedConfig });
   };
 
   return {
     // Data
     categories,
     subscriptions,
+    budgetConfig,
 
     // Computeds
     totalVariableMonthly,
@@ -109,15 +192,19 @@ export const useBudget = () => {
     totalDebtMonthly,
     totalMonthly,
 
+    // Budget Tracking
+    getAllocatedBalance,
+    getCurrentMonthExpenses,
+    getSpentThisMonth,
+    getAvailableBudget,
+    addExpense,
+    deleteExpense,
+    updateBudgetConfig,
+
     // Actions
     saveCategory,
     deleteCategory,
     saveSubscription,
     deleteSubscription,
-
-    // Advanced Budgeting
-    toggleRollover,
-    applyRollover,
-    getEffectiveBudget,
   };
 };

@@ -7,6 +7,7 @@ import { RecurrenceInput } from "@/components/modals/configuration/RecurrenceInp
 import ModalFooter from "../../../../core/ui/ModalFooter";
 import { Button } from "../../../../core/ui";
 import { normalizeToMonthly, formatCurrency } from "../../../../shared/utils";
+import { Info } from "lucide-react";
 
 interface CategoryModalProps {
   isOpen: boolean;
@@ -116,6 +117,17 @@ const CategoryModal: React.FC<CategoryModalProps> = ({
                   setFrequency(updates.frequency);
               }}
             />
+          </div>
+
+          {/* Info about implicit rollover */}
+          <div className="flex items-start gap-3 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
+            <Info size={18} className="text-blue-500 shrink-0 mt-0.5" />
+            <p className="text-xs text-blue-700 dark:text-blue-300">
+              {t(
+                "budget.rollover_info",
+                "Il budget non utilizzato resta automaticamente nel conto accantonamento per il mese successivo."
+              )}
+            </p>
           </div>
         </div>
 
