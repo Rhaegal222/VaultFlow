@@ -18,6 +18,7 @@ interface ParseResult {
   transactions: Transaction[];
   errors: string[];
   warnings: string[];
+  duplicatesSkipped: number;
 }
 
 interface RawRow {
@@ -175,7 +176,8 @@ const determineType = (
 export const parseCSV = (
   content: string,
   bankProfileId: string,
-  targetAssetId: string
+  targetAssetId: string,
+  existingTransactions: Transaction[] = []
 ): ParseResult => {
   // Strip BOM if present
   const cleanContent = content.replace(/^\uFEFF/, "");
@@ -186,12 +188,24 @@ export const parseCSV = (
     transactions: [],
     errors: [],
     warnings: [],
+    duplicatesSkipped: 0,
   };
 
   if (!profile) {
     result.errors.push(`Profilo banca "${bankProfileId}" non trovato`);
     return result;
   }
+
+  // Create signatures for existing transactions (to detect duplicates)
+  // Signature: Date|Amount|Description (normalized)
+  const existingSignatures = new Set<string>();
+  existingTransactions.forEach((tx) => {
+    // We use Math.abs for amount because sometimes import might have diff sign convention vs stored
+    const signature = `${tx.date}|${Math.abs(tx.amount).toFixed(
+      2
+    )}|${tx.description.trim().toLowerCase()}`;
+    existingSignatures.add(signature);
+  });
 
   const config = profile.csvConfig;
 
@@ -280,19 +294,49 @@ export const parseCSV = (
           ? parseDate(valueDateStr, config.dateFormat)
           : undefined;
 
+        const parsedDate = parseDate(dateStr, config.dateFormat);
+
+        // CHECK DUPLICATE
+        const signature = `${parsedDate}|${finalAmount.toFixed(2)}|${description
+          .trim()
+          .toLowerCase()}`;
+
+        if (existingSignatures.has(signature)) {
+          result.duplicatesSkipped++;
+          continue;
+        }
+
         // Auto-categorize
         const categoryId = autoCategorizeFn(description, DEFAULT_CATEGORIES);
 
+        // V0.3.1 FIX: Check if category implies a TRANSFER type (e.g. Giroconto)
+        let finalType = type;
+        if (categoryId) {
+          const category = DEFAULT_CATEGORIES.find((c) => c.id === categoryId);
+          if (category?.type === "TRANSFER") {
+            finalType = "TRANSFER";
+          }
+        }
+
         const transaction: Transaction = {
           id: crypto.randomUUID(),
-          date: parseDate(dateStr, config.dateFormat),
+          date: parsedDate,
           valueDate, // Data Valuta - when transaction actually happened
           amount: finalAmount,
-          type,
+          type: finalType,
           description,
           categoryId,
-          fromAssetId: type === "EXPENSE" ? targetAssetId : undefined,
-          toAssetId: type === "INCOME" ? targetAssetId : undefined,
+          // For transfers, correctly assign source/dest based on flow direction relative to this account
+          fromAssetId:
+            finalType === "EXPENSE" ||
+            (finalType === "TRANSFER" && type === "EXPENSE")
+              ? targetAssetId
+              : undefined,
+          toAssetId:
+            finalType === "INCOME" ||
+            (finalType === "TRANSFER" && type === "INCOME")
+              ? targetAssetId
+              : undefined,
           isReconciled: false,
           importSource: "CSV",
           importRef: reference,
@@ -307,7 +351,14 @@ export const parseCSV = (
     result.success = result.transactions.length > 0;
 
     if (result.transactions.length === 0) {
-      result.errors.push("Nessuna transazione valida trovata nel file");
+      if (result.duplicatesSkipped > 0) {
+        // It's not an error if we found transactions but they were all duplicates
+        // Just no NEW transactions.
+        // Note: UI handles success=false but duplicatesSkipped > 0 specially?
+        // Let's assume success only tracks if we have NEW transactions to import.
+      } else {
+        result.errors.push("Nessuna transazione valida trovata nel file");
+      }
     }
   } catch (error) {
     result.errors.push(`Errore parsing CSV: ${error}`);

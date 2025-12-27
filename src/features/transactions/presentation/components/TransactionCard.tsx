@@ -10,7 +10,7 @@ import { Transaction } from "../../domain/types";
 
 interface TransactionCardProps {
   transaction: Transaction;
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent) => void;
 }
 
 const TransactionCard: React.FC<TransactionCardProps> = ({
@@ -21,10 +21,17 @@ const TransactionCard: React.FC<TransactionCardProps> = ({
 
   const isIncome = transaction.type === "INCOME";
   const isTransfer = transaction.type === "TRANSFER";
+  const isSet = transaction.type === "SET";
+
+  // For SET, we determine direction by which asset ID is present
+  // toAssetId present = Increase (Green)
+  // fromAssetId present = Decrease (Red)
+  const isPositive = isIncome || (isSet && !!transaction.toAssetId);
+  const isNeutral = isTransfer; // Transfers are neutral color-wise
 
   const getIcon = () => {
-    if (isTransfer) return <RefreshCw size={18} className="text-slate-500" />;
-    if (isIncome)
+    if (isNeutral) return <RefreshCw size={18} className="text-slate-500" />;
+    if (isPositive)
       return <ArrowDownCircle size={18} className="text-emerald-500" />;
     return <ArrowUpCircle size={18} className="text-rose-500" />;
   };
@@ -45,9 +52,9 @@ const TransactionCard: React.FC<TransactionCardProps> = ({
       {/* Type Icon */}
       <div
         className={`p-2.5 rounded-xl flex-shrink-0 ${
-          isIncome
+          isPositive
             ? "bg-emerald-100 dark:bg-emerald-900/30"
-            : isTransfer
+            : isNeutral
             ? "bg-slate-100 dark:bg-slate-700"
             : "bg-rose-100 dark:bg-rose-900/30"
         }`}
@@ -79,14 +86,14 @@ const TransactionCard: React.FC<TransactionCardProps> = ({
       <div className="text-right flex-shrink-0">
         <p
           className={`text-base font-mono font-bold whitespace-nowrap ${
-            isIncome
+            isPositive
               ? "text-emerald-500"
-              : isTransfer
+              : isNeutral
               ? "text-slate-500"
               : "text-rose-500"
           }`}
         >
-          {isIncome ? "+" : isTransfer ? "" : "-"}€
+          {isPositive ? "+" : isNeutral ? "" : "-"}€
           {transaction.amount.toFixed(2)}
         </p>
       </div>

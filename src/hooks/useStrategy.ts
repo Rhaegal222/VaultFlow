@@ -241,13 +241,90 @@ export const useStrategy = () => {
     ]
   );
 
-  // Undo a step (just uncheck, no transaction reversal)
+  // Undo a step (revert transaction and uncheck)
   const undoStep = useCallback(
     (strategyId: string, stepId: string) => {
+      const strategy = strategies.find((s) => s.id === strategyId);
+      if (!strategy) return;
+
+      const step = strategy.steps.find((s) => s.id === stepId);
+      if (!step) return;
+
+      const amount = getStepAmount(step);
+
+      // Revert Transaction if it's a TRANSFER
+      if (step.type === "TRANSFER") {
+        // 1. Special Handling for SINKING_FUNDS (Multi-destination)
+        if (step.flow.amountSource === "SINKING_FUNDS") {
+          const sourceAccountId =
+            step.flow.fromAccountId ||
+            configuration.assets.find((a) => a.type === "LIQUIDITY")?.id ||
+            configuration.assets[0]?.id;
+
+          if (sourceAccountId) {
+            let revertCount = 0;
+            sinkingFunds.forEach((fund) => {
+              if (fund.linkedAssetId) {
+                const monthlyAllocation = roundCurrency(
+                  fund.items.reduce(
+                    (sum, item) => sum + item.monthlyAllocation,
+                    0
+                  )
+                );
+                if (monthlyAllocation > 0) {
+                  // INVERSE: Transfer from Fund Asset back to Source
+                  recordAssetTransaction(
+                    fund.linkedAssetId,
+                    monthlyAllocation,
+                    "TRANSFER",
+                    `Annullato: Versamento ${fund.name}`,
+                    sourceAccountId
+                  );
+                  revertCount++;
+                }
+              }
+            });
+
+            if (revertCount > 0) {
+              addNotification(
+                "TIP",
+                "Operazione Annullata",
+                `Storno eseguito per ${revertCount} fondi.`
+              );
+            }
+          }
+        }
+        // 2. Standard Handling (Single Destination)
+        else if (step.flow.fromAccountId && step.flow.toAccountId) {
+          // INVERSE: Transfer from Dest back to Source
+          recordAssetTransaction(
+            step.flow.toAccountId,
+            amount,
+            "TRANSFER",
+            `Annullato: ${step.label}`,
+            step.flow.fromAccountId
+          );
+          addNotification(
+            "TIP",
+            "Operazione Annullata",
+            `Storno: ${step.label} (€${amount.toFixed(2)})`
+          );
+        }
+      }
+
       const taskKey = `${viewMonth}_${stepId}`;
       toggleTask(taskKey);
     },
-    [viewMonth, toggleTask]
+    [
+      strategies,
+      configuration,
+      sinkingFunds,
+      viewMonth,
+      getStepAmount,
+      recordAssetTransaction,
+      toggleTask,
+      addNotification,
+    ]
   );
 
   return {

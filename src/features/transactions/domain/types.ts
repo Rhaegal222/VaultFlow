@@ -5,7 +5,7 @@ import { Frequency } from "../../../shared/types";
  * Supports manual entry and bank import
  */
 
-export type TransactionType = "INCOME" | "EXPENSE" | "TRANSFER";
+export type TransactionType = "INCOME" | "EXPENSE" | "TRANSFER" | "SET";
 
 export type ImportSource = "MANUAL" | "CSV" | "OFX";
 

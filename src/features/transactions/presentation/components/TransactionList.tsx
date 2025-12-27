@@ -1,9 +1,11 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Search, Plus, Upload } from "lucide-react";
+import { Search, Plus, Upload, Trash2, Edit } from "lucide-react";
 import { Transaction, TransactionType } from "../../domain/types";
 import TransactionCard from "./TransactionCard";
 import { Button, EmptyState } from "../../../../core/ui";
+import ContextMenu, { ContextMenuItem } from "../../../../core/ui/ContextMenu";
+import { useFinance } from "../../../../context/FinanceContext";
 
 export type FilterType = "ALL" | TransactionType;
 
@@ -29,6 +31,59 @@ const TransactionList: React.FC<TransactionListProps> = ({
   onFilterChange,
 }) => {
   const { t } = useTranslation();
+  const { deleteTransaction } = useFinance();
+
+  // Context Menu State
+  const [contextMenu, setContextMenu] = React.useState<{
+    isOpen: boolean;
+    position: { x: number; y: number };
+    transactionId: string;
+  }>({
+    isOpen: false,
+    position: { x: 0, y: 0 },
+    transactionId: "",
+  });
+
+  const handleTransactionClick = (e: React.MouseEvent, tx: Transaction) => {
+    e.preventDefault();
+
+    // Disable interaction for imported transactions as per user request
+    if (tx.importSource && tx.importSource !== "MANUAL") {
+      return;
+    }
+
+    setContextMenu({
+      isOpen: true,
+      position: { x: e.clientX, y: e.clientY },
+      transactionId: tx.id,
+    });
+  };
+
+  const handleCloseMenu = () => {
+    setContextMenu((prev) => ({ ...prev, isOpen: false }));
+  };
+
+  const getContextMenuItems = (transactionId: string): ContextMenuItem[] => {
+    const tx = transactions.find((t) => t.id === transactionId);
+    if (!tx) return [];
+
+    const items: ContextMenuItem[] = [
+      {
+        label: t("common.edit", "Modifica"),
+        icon: <Edit size={16} />,
+        onClick: () => onEdit(tx),
+      },
+      {
+        label: t("common.delete", "Elimina"),
+        icon: <Trash2 size={16} />,
+        onClick: () => deleteTransaction(transactionId),
+        variant: "destructive",
+        disabled: tx.type !== "TRANSFER" && tx.type !== "SET",
+      },
+    ];
+
+    return items;
+  };
 
   // Group by date (purely presentational)
   const groupedByDate = useMemo(() => {
@@ -148,7 +203,7 @@ const TransactionList: React.FC<TransactionListProps> = ({
                 <TransactionCard
                   key={tx.id}
                   transaction={tx}
-                  onClick={() => onEdit(tx)}
+                  onClick={(e) => handleTransactionClick(e!, tx)}
                 />
               ))}
             </div>
@@ -161,6 +216,14 @@ const TransactionList: React.FC<TransactionListProps> = ({
           </div>
         )}
       </div>
+
+      {/* Context Menu */}
+      <ContextMenu
+        isOpen={contextMenu.isOpen}
+        position={contextMenu.position}
+        onClose={handleCloseMenu}
+        items={getContextMenuItems(contextMenu.transactionId)}
+      />
     </div>
   );
 };

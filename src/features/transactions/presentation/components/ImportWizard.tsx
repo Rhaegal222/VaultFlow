@@ -24,6 +24,7 @@ interface ImportWizardProps {
   onClose: () => void;
   targetAssetId: string;
   onImport: (transactions: Transaction[]) => void;
+  existingTransactions?: Transaction[];
 }
 
 type WizardStep = "bank" | "upload" | "preview" | "complete";
@@ -33,6 +34,7 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
   onClose,
   targetAssetId,
   onImport,
+  existingTransactions = [],
 }) => {
   const { t } = useTranslation();
   const [step, setStep] = useState<WizardStep>("bank");
@@ -44,6 +46,7 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
   );
   const [parseErrors, setParseErrors] = useState<string[]>([]);
   const [importedCount, setImportedCount] = useState(0);
+  const [duplicatesSkipped, setDuplicatesSkipped] = useState(0);
 
   // Reset state when closed
   const handleClose = () => {
@@ -52,6 +55,7 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
     setFile(null);
     setParsedTransactions([]);
     setParseErrors([]);
+    setDuplicatesSkipped(0);
     onClose();
   };
 
@@ -64,6 +68,7 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
       setFile(csvFile);
       setParsing(true);
       setParseErrors([]);
+      setDuplicatesSkipped(0);
 
       try {
         const content = await csvFile.text();
@@ -92,9 +97,19 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
         }
 
         // Parse CSV
-        const result = parseCSV(content, bankId, targetAssetId);
+        const result = parseCSV(
+          content,
+          bankId,
+          targetAssetId,
+          existingTransactions
+        );
 
-        if (result.success) {
+        setDuplicatesSkipped(result.duplicatesSkipped || 0);
+
+        if (
+          result.success ||
+          (result.transactions.length === 0 && result.duplicatesSkipped > 0)
+        ) {
           setParsedTransactions(result.transactions);
           setStep("preview");
         } else {
@@ -106,9 +121,10 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
 
       setParsing(false);
     },
-    [selectedBankId, targetAssetId]
+    [selectedBankId, targetAssetId, existingTransactions]
   );
 
+  // ... rest of hook usage ...
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: { "text/csv": [".csv"] },
@@ -133,7 +149,7 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
       <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800">
-        {/* Header */}
+        {/* Header - omitted for brevity in search replacement but context preserved via ranges */}
         <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-blue-500 to-indigo-600">
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Upload size={24} />
@@ -147,7 +163,7 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
           </p>
         </div>
 
-        {/* Step Indicator */}
+        {/* Step Indicator - omitted */}
         <div className="flex border-b border-slate-200 dark:border-slate-800">
           {["bank", "upload", "preview", "complete"].map((s, idx) => (
             <div
@@ -165,7 +181,8 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
 
         {/* Content */}
         <div className="p-6 min-h-[300px]">
-          {/* Step 1: Bank Selection */}
+          {/* Step 1 & 2 omitted */}
+          {/* We only need to patch Preview Step rendering */}
           {step === "bank" && (
             <div className="space-y-6">
               <div className="grid grid-cols-3 gap-3">
@@ -196,7 +213,6 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
             </div>
           )}
 
-          {/* Step 2: File Upload */}
           {step === "upload" && (
             <div className="space-y-4">
               <div
@@ -245,11 +261,23 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
           {/* Step 3: Preview */}
           {step === "preview" && (
             <div className="space-y-4">
+              {duplicatesSkipped > 0 && (
+                <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-4 flex items-center gap-3">
+                  <AlertCircle size={20} className="text-amber-500" />
+                  <p className="text-sm text-amber-700 dark:text-amber-400">
+                    <strong>
+                      {duplicatesSkipped} transazioni duplicate ignorate.
+                    </strong>{" "}
+                    (Già presenti nel sistema)
+                  </p>
+                </div>
+              )}
+
               <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4 flex items-center gap-3">
                 <CheckCircle2 size={24} className="text-emerald-500" />
                 <div>
                   <p className="font-bold text-emerald-700 dark:text-emerald-400">
-                    {parsedTransactions.length} transazioni trovate
+                    {parsedTransactions.length} nuove transazioni trovate
                   </p>
                   <p className="text-sm text-emerald-600 dark:text-emerald-500">
                     Da {file?.name}

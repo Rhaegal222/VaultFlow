@@ -111,6 +111,7 @@ interface FinanceContextType {
     categoryId?: string
   ) => void;
   updateAssetRate: (assetId: string, newRate: number) => void;
+  deleteTransaction: (transactionId: string) => void;
 
   // CSV Import - Bulk transaction dispatch
   dispatchTransactions: (
@@ -409,15 +410,18 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
   const configuration = currentData.configuration;
 
   // SSOT: financials is now a DERIVED value from currentMonthData.endingBalances
-  const financials = useMemo<FinancialState>(() => ({
-    assetBalances: currentMonthData.endingBalances?.assets || {},
-    fundBalances: currentMonthData.endingBalances?.funds || {},
-    monthlyTasks:
-      currentMonthData.strategyProgress?.reduce((acc, sp) => {
-        acc[`${viewMonth}_${sp.stepId}`] = sp.isCompleted;
-        return acc;
-      }, {} as Record<string, boolean>) || {},
-  }), [currentMonthData, viewMonth]);
+  const financials = useMemo<FinancialState>(
+    () => ({
+      assetBalances: currentMonthData.endingBalances?.assets || {},
+      fundBalances: currentMonthData.endingBalances?.funds || {},
+      monthlyTasks:
+        currentMonthData.strategyProgress?.reduce((acc, sp) => {
+          acc[`${viewMonth}_${sp.stepId}`] = sp.isCompleted;
+          return acc;
+        }, {} as Record<string, boolean>) || {},
+    }),
+    [currentMonthData, viewMonth]
+  );
 
   const transactions = currentData.transactions || [];
 
@@ -496,14 +500,10 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       if (!monthData) return prev;
 
       // Use balanceEngine for SSOT updates
-      const updatedMonths = updateMonthBalances(
-        prev.months,
-        viewMonth,
-        {
-          assets: data.assetBalances,
-          funds: data.fundBalances,
-        }
-      );
+      const updatedMonths = updateMonthBalances(prev.months, viewMonth, {
+        assets: data.assetBalances,
+        funds: data.fundBalances,
+      });
 
       // SSOT: globalBalances derived from December's endingBalances
       const updatedGlobalBalances = calculateGlobalBalances(updatedMonths);
@@ -789,7 +789,102 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     setIsDirty(true);
   };
 
-  // --- Asset Transaction Functions ---
+  const deleteTransaction = (transactionId: string) => {
+    // 1. Find Transaction
+    const allTransactions = yearsData[activeYear]?.transactions || [];
+    const transaction = allTransactions.find((tx) => tx.id === transactionId);
+
+    if (!transaction) {
+      addNotification("ALERT", "Errore", "Transazione non trovata.");
+      return;
+    }
+
+    if (isMonthFinalized) {
+      addNotification("ALERT", "Modifica Negata", "Mese finalizzato.");
+      return;
+    }
+
+    // 2. Handle Reversal Logic based on Type
+    updateYearsData(activeYear, (prev) => {
+      // Create cleaner logic for balance reversal
+      const monthIndex = new Date(transaction.date).getMonth();
+      const monthData = prev.months?.[monthIndex] || prev.months?.[viewMonth];
+
+      if (!monthData) return prev; // Should not happen
+
+      // We need to calculate the inverse operation to revert the effect
+      let assetUpdates: Record<string, number> = {};
+
+      if (transaction.type === "TRANSFER") {
+        // Revert Transfer:
+        // Original: Source - Amount, Dest + Amount
+        // Reversal: Source + Amount, Dest - Amount
+
+        if (transaction.fromAssetId && transaction.toAssetId) {
+          // Add back to Source
+          assetUpdates[transaction.fromAssetId] =
+            (monthData.endingBalances.assets[transaction.fromAssetId] || 0) +
+            transaction.amount;
+
+          // Subtract from Dest
+          assetUpdates[transaction.toAssetId] =
+            (monthData.endingBalances.assets[transaction.toAssetId] || 0) -
+            transaction.amount;
+        }
+      } else if (transaction.type === "SET") {
+        // Revert SET (Balance Adjustment)
+        // If it has fromAssetId -> It was a negative adjustment (Asset decreased) -> Revert by ADDING
+        if (transaction.fromAssetId) {
+          assetUpdates[transaction.fromAssetId] =
+            (monthData.endingBalances.assets[transaction.fromAssetId] || 0) +
+            transaction.amount;
+        }
+        // If it has toAssetId -> It was a positive adjustment (Asset increased) -> Revert by SUBTRACTING
+        else if (transaction.toAssetId) {
+          assetUpdates[transaction.toAssetId] =
+            (monthData.endingBalances.assets[transaction.toAssetId] || 0) -
+            transaction.amount;
+        }
+      } else {
+        // Placeholder for future delete logic for INCOME/EXPENSE
+        // Currently blocked by UI, but good to have safety here
+        addNotification(
+          "ALERT",
+          "Azione non supportata",
+          "Eliminazione supportata solo per Giroconti."
+        );
+        return prev;
+      }
+
+      // 3. Apply Balance Updates
+      const updatedMonths = updateMonthBalances(
+        prev.months,
+        monthIndex, // Update from the transaction month onwards
+        { assets: assetUpdates }
+      );
+
+      // 4. Remove Transaction from List (Filter out)
+      const updatedTransactions = (prev.transactions || []).filter(
+        (tx) => tx.id !== transactionId
+      );
+
+      // Re-calculate global balances
+      const updatedGlobalBalances = calculateGlobalBalances(updatedMonths);
+
+      return {
+        ...prev,
+        transactions: updatedTransactions,
+        months: updatedMonths,
+        globalBalances: updatedGlobalBalances,
+      };
+    });
+
+    addNotification(
+      "MILESTONE",
+      "Transazione Eliminata",
+      "L'operazione è stata annullata e i saldi ripristinati."
+    );
+  };
   const recordAssetTransaction = (
     assetId: string, // Acts as Source for TRANSFER
     amount: number,
@@ -823,11 +918,9 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       if (Object.keys(assetDeltas).length === 0) return prev;
 
       // Use balanceEngine for SSOT ripple forward
-      const updatedMonths = updateMonthBalances(
-        prev.months,
-        viewMonth,
-        { assets: newBalances }
-      );
+      const updatedMonths = updateMonthBalances(prev.months, viewMonth, {
+        assets: newBalances,
+      });
 
       // SSOT: globalBalances derived from December's endingBalances
       const updatedGlobalBalances = calculateGlobalBalances(updatedMonths);
@@ -853,6 +946,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       const newTransaction: Transaction = {
         id: crypto.randomUUID(),
         date: date || new Date().toISOString(),
+        importSource: "MANUAL",
         amount: type === "SET" ? Math.abs(transactionAmount) : Math.abs(amount),
         description:
           description ||
@@ -875,11 +969,15 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
             ? assetId
             : type === "WITHDRAW"
             ? assetId
+            : type === "SET" && transactionAmount < 0
+            ? assetId
             : undefined,
         toAssetId:
           type === "TRANSFER"
             ? targetAssetId
             : type === "DEPOSIT"
+            ? assetId
+            : type === "SET" && transactionAmount > 0
             ? assetId
             : undefined,
       };
@@ -957,18 +1055,20 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
 
       // Get or create the month
       const currentMonth =
-        prev.months[month] || createEmptyMonth(month, prev.globalBalances || { assets: {}, funds: {} });
+        prev.months[month] ||
+        createEmptyMonth(
+          month,
+          prev.globalBalances || { assets: {}, funds: {} }
+        );
 
       const currentBalance =
         currentMonth.endingBalances?.assets?.[assetId] || 0;
       const newBalance = roundToCents(currentBalance + netChange);
 
       // SSOT: Use balanceEngine for ripple-forward propagation
-      const updatedMonths = updateMonthBalances(
-        prev.months,
-        month,
-        { assets: { [assetId]: newBalance } }
-      );
+      const updatedMonths = updateMonthBalances(prev.months, month, {
+        assets: { [assetId]: newBalance },
+      });
 
       // SSOT: globalBalances derived from December's endingBalances
       const updatedGlobalBalances = calculateGlobalBalances(updatedMonths);
@@ -1037,6 +1137,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         switchLanguage,
         recordAssetTransaction,
         updateAssetRate,
+        deleteTransaction,
         dispatchTransactions,
       }}
     >

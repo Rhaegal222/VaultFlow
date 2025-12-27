@@ -1,6 +1,12 @@
 import React, { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Upload, Receipt, SlidersHorizontal, Building2 } from "lucide-react";
+import {
+  Plus,
+  Upload,
+  Receipt,
+  SlidersHorizontal,
+  Building2,
+} from "lucide-react";
 import { useFinance } from "../../../../context/FinanceContext";
 import { Button, OffCanvas } from "../../../../core/ui";
 import { Transaction } from "../../domain/types";
@@ -55,7 +61,10 @@ const Transactions: React.FC = () => {
 
   // Handlers
   const handleImport = (newTransactions: Transaction[]) => {
-    dispatchTransactions(selectedAssetId || configuration.assets[0]?.id, newTransactions as any);
+    dispatchTransactions(
+      selectedAssetId || configuration.assets[0]?.id,
+      newTransactions as any
+    );
     setIsImportOpen(false);
   };
 
@@ -86,9 +95,9 @@ const Transactions: React.FC = () => {
     if (filterType !== "ALL") {
       result = result.filter((tx) => tx.type === filterType);
     }
-    
+
     // ... rest of filtering
-    
+
     // Filter by search query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
@@ -105,7 +114,13 @@ const Transactions: React.FC = () => {
     );
 
     return result;
-  }, [contextTransactions, selectedAssetId, selectedAsset, filterType, searchQuery]);
+  }, [
+    contextTransactions,
+    selectedAssetId,
+    selectedAsset,
+    filterType,
+    searchQuery,
+  ]);
 
   // Calculate stats based on filtered transactions
   const stats = useMemo(() => {
@@ -133,10 +148,10 @@ const Transactions: React.FC = () => {
             {selectedAsset?.name || t("transactions.subtitle")}
           </p>
         </div>
-        
+
         <div className="flex gap-2 w-full md:w-auto">
-           {/* OffCanvas Trigger */}
-           <Button
+          {/* OffCanvas Trigger */}
+          <Button
             onClick={() => setOffCanvasOpen(true)}
             variant="secondary"
             icon={<SlidersHorizontal size={18} />}
@@ -188,23 +203,25 @@ const Transactions: React.FC = () => {
         <div className="space-y-8">
           {/* 1. Asset Selector */}
           <div className="space-y-3">
-             <h4 className="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-2">
-                <Building2 size={14} />
-                {t("sidebar.assets_accounts", "Conti & Asset")}
-             </h4>
-             <div className="grid grid-cols-1 gap-2">
-               {/* Option: All Assets */}
-               <button
-                  onClick={() => setSelectedAssetId("")}
-                  className={`flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                    selectedAssetId === ""
-                      ? "bg-blue-500 text-white shadow-lg shadow-blue-500/20"
-                      : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
-                  }`}
-                >
-                  <span>{t("transactions.all_assets", "Tutti i conti")}</span>
-                  {selectedAssetId === "" && <div className="w-2 h-2 bg-white rounded-full"></div>}
-                </button>
+            <h4 className="text-xs font-bold uppercase text-slate-400 tracking-wider flex items-center gap-2">
+              <Building2 size={14} />
+              {t("sidebar.assets_accounts", "Conti & Asset")}
+            </h4>
+            <div className="grid grid-cols-1 gap-2">
+              {/* Option: All Assets */}
+              <button
+                onClick={() => setSelectedAssetId("")}
+                className={`flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all ${
+                  selectedAssetId === ""
+                    ? "bg-blue-500 text-white shadow-lg shadow-blue-500/20"
+                    : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+                }`}
+              >
+                <span>{t("transactions.all_assets", "Tutti i conti")}</span>
+                {selectedAssetId === "" && (
+                  <div className="w-2 h-2 bg-white rounded-full"></div>
+                )}
+              </button>
 
               {configuration.assets.map((asset) => (
                 <button
@@ -219,51 +236,57 @@ const Transactions: React.FC = () => {
                   }`}
                 >
                   <span>{asset.name}</span>
-                  {selectedAssetId === asset.id && <div className="w-2 h-2 bg-white rounded-full"></div>}
+                  {selectedAssetId === asset.id && (
+                    <div className="w-2 h-2 bg-white rounded-full"></div>
+                  )}
                 </button>
               ))}
-             </div>
+            </div>
           </div>
 
           <div className="h-px bg-slate-200 dark:bg-slate-800"></div>
 
           {/* 2. Stats Summary */}
           <div className="space-y-4">
-             <h4 className="text-xs font-bold uppercase text-slate-400 tracking-wider">
-                {t("analytics.overview", "Riepilogo")}
-             </h4>
-             
-             {/* Balance */}
-             <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
-                <p className="text-xs text-slate-500 mb-1">{t("transactions.stats.balance")}</p>
-                <p className={`text-2xl font-mono font-bold ${
-                    stats.balance >= 0 ? "text-emerald-500" : "text-rose-500"
-                  }`}>
-                  {stats.balance >= 0 ? "+" : ""}€{stats.balance.toFixed(2)}
+            <h4 className="text-xs font-bold uppercase text-slate-400 tracking-wider">
+              {t("analytics.overview", "Riepilogo")}
+            </h4>
+
+            {/* Balance */}
+            <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+              <p className="text-xs text-slate-500 mb-1">
+                {t("transactions.stats.balance")}
+              </p>
+              <p
+                className={`text-2xl font-mono font-bold ${
+                  stats.balance >= 0 ? "text-emerald-500" : "text-rose-500"
+                }`}
+              >
+                {stats.balance >= 0 ? "+" : ""}€{stats.balance.toFixed(2)}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {/* Income */}
+              <div className="bg-emerald-50 dark:bg-emerald-900/10 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
+                <p className="text-[10px] uppercase font-bold text-emerald-600 mb-1">
+                  {t("transactions.stats.total_income")}
                 </p>
-             </div>
+                <p className="text-lg font-mono font-bold text-emerald-600 dark:text-emerald-500">
+                  +€{stats.income.toFixed(2)}
+                </p>
+              </div>
 
-             <div className="grid grid-cols-2 gap-3">
-                {/* Income */}
-                <div className="bg-emerald-50 dark:bg-emerald-900/10 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
-                  <p className="text-[10px] uppercase font-bold text-emerald-600 mb-1">
-                    {t("transactions.stats.total_income")}
-                  </p>
-                  <p className="text-lg font-mono font-bold text-emerald-600 dark:text-emerald-500">
-                    +€{stats.income.toFixed(2)}
-                  </p>
-                </div>
-
-                {/* Expense */}
-                <div className="bg-rose-50 dark:bg-rose-900/10 p-3 rounded-xl border border-rose-100 dark:border-rose-900/30">
-                  <p className="text-[10px] uppercase font-bold text-rose-600 mb-1">
-                    {t("transactions.stats.total_expense")}
-                  </p>
-                  <p className="text-lg font-mono font-bold text-rose-600 dark:text-rose-500">
-                    -€{stats.expense.toFixed(2)}
-                  </p>
-                </div>
-             </div>
+              {/* Expense */}
+              <div className="bg-rose-50 dark:bg-rose-900/10 p-3 rounded-xl border border-rose-100 dark:border-rose-900/30">
+                <p className="text-[10px] uppercase font-bold text-rose-600 mb-1">
+                  {t("transactions.stats.total_expense")}
+                </p>
+                <p className="text-lg font-mono font-bold text-rose-600 dark:text-rose-500">
+                  -€{stats.expense.toFixed(2)}
+                </p>
+              </div>
+            </div>
           </div>
 
           <div className="h-px bg-slate-200 dark:bg-slate-800"></div>
@@ -282,7 +305,6 @@ const Transactions: React.FC = () => {
               {t("transactions.import_csv")}
             </Button>
           </div>
-
         </div>
       </OffCanvas>
 
@@ -292,6 +314,8 @@ const Transactions: React.FC = () => {
         onClose={() => setIsImportOpen(false)}
         targetAssetId={selectedAssetId}
         onImport={handleImport}
+        // @ts-ignore - Context transactions use a broader type definition than the strict domain type
+        existingTransactions={contextTransactions}
       />
 
       {/* Manual Transaction Modal */}
