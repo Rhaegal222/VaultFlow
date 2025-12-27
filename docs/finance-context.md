@@ -1,5 +1,8 @@
 # FinanceContext - Documentazione Completa
 
+> [!TIP]
+> **Refactoring 2025 Completato**: Il context è stato refactorizzato per utilizzare un'architettura SSOT. Vedi [balanceEngine.ts](file:///c:/Users/Rhaegal222/OneDrive%20-%20Universit%C3%A0%20della%20Calabria/GitHub/GitHub-Private/VaultFlow/src/services/finance/balanceEngine.ts) per la logica centralizzata di propagazione saldi.
+
 ## Panoramica
 
 `FinanceContext.tsx` è il **cuore dell'applicazione VaultFlow**. Gestisce tutto lo stato finanziario dell'applicazione, inclusi:
@@ -12,7 +15,7 @@
 - Aste
 
 **Posizione**: `src/context/FinanceContext.tsx`  
-**Linee di codice**: 1162
+**Linee di codice**: ~1050 (post-refactoring)
 
 ---
 
