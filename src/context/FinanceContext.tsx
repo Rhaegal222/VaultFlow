@@ -1108,10 +1108,17 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
 
       if (transactionType === "INCOME") {
         const matchIndex = updatedIncomeSources.findIndex((inc) => {
-          // Validity Check
-          const txDateYMD = newTransaction.date.slice(0, 10);
-          if (inc.startDate && txDateYMD < inc.startDate) return false;
-          if (inc.endDate && txDateYMD > inc.endDate) return false;
+          // Validity Check (Shifted Payment)
+          const txDateObj = new Date(newTransaction.date);
+          txDateObj.setMonth(txDateObj.getMonth() - 1);
+          const effYear = txDateObj.getFullYear();
+          const effMonth = txDateObj.getMonth() + 1;
+          const effStr = `${effYear}-${String(effMonth).padStart(2, "0")}-01`;
+
+          if (inc.startDate && effStr < inc.startDate.slice(0, 7) + "-01")
+            return false;
+          if (inc.endDate && effStr > inc.endDate.slice(0, 7) + "-01")
+            return false;
 
           const labelMatch =
             newTransaction.description
@@ -1133,17 +1140,30 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
             "0"
           )}`;
 
+          // Accumulate Real Amount
+          const currentAmount = inc.monthlyAmounts?.[monthKey] || 0;
+          const newAmount = currentAmount + newTransaction.amount;
+
+          updatedIncomeSources[matchIndex] = {
+            ...inc,
+            monthlyAmounts: {
+              ...(inc.monthlyAmounts || {}),
+              [monthKey]: newAmount,
+            },
+          };
+          hasIncomeUpdates = true;
+          const updatedInc = updatedIncomeSources[matchIndex];
+
           // If not already received for this month, mark it
-          if (!inc.monthlyReceipts?.[monthKey]) {
+          if (!updatedInc.monthlyReceipts?.[monthKey]) {
             const newReceipts = {
-              ...(inc.monthlyReceipts || {}),
+              ...(updatedInc.monthlyReceipts || {}),
               [monthKey]: newTransaction.date.slice(0, 10),
             };
             updatedIncomeSources[matchIndex] = {
-              ...inc,
+              ...updatedInc,
               monthlyReceipts: newReceipts,
             };
-            hasIncomeUpdates = true;
 
             // Sync Strategy for the transaction month
             const linkedStepIds = prev.configuration.strategies
@@ -1265,10 +1285,18 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
 
           // --- AUTO-MATCH LOGIC ---
           const matchIndex = updatedIncomeSources.findIndex((inc) => {
-            // Validity Check
-            const txDateYMD = tx.date.slice(0, 10);
-            if (inc.startDate && txDateYMD < inc.startDate) return false;
-            if (inc.endDate && txDateYMD > inc.endDate) return false;
+            // Validity Check (Shifted Payment)
+            const txDateObj = new Date(tx.date);
+            txDateObj.setMonth(txDateObj.getMonth() - 1);
+            const effYear = txDateObj.getFullYear();
+            const effMonth = txDateObj.getMonth() + 1;
+            const effStr = `${effYear}-${String(effMonth).padStart(2, "0")}-01`;
+
+            if (inc.startDate && effStr < inc.startDate.slice(0, 7) + "-01")
+              return false;
+            // Note: endDate check relaxed to allow payment in M+1
+            if (inc.endDate && effStr > inc.endDate.slice(0, 7) + "-01")
+              return false;
 
             const labelMatch =
               tx.description.toLowerCase().includes(inc.label.toLowerCase()) ||
@@ -1288,17 +1316,30 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
               "0"
             )}`;
 
+            // Accumulate Real Amount
+            const currentAmount = inc.monthlyAmounts?.[monthKey] || 0;
+            const newAmount = currentAmount + tx.amount;
+
+            updatedIncomeSources[matchIndex] = {
+              ...inc,
+              monthlyAmounts: {
+                ...(inc.monthlyAmounts || {}),
+                [monthKey]: newAmount,
+              },
+            };
+            hasIncomeUpdates = true;
+            const updatedInc = updatedIncomeSources[matchIndex];
+
             // If not already received for this month, mark it
-            if (!inc.monthlyReceipts?.[monthKey]) {
+            if (!updatedInc.monthlyReceipts?.[monthKey]) {
               const newReceipts = {
-                ...(inc.monthlyReceipts || {}),
+                ...(updatedInc.monthlyReceipts || {}),
                 [monthKey]: tx.date.slice(0, 10),
               };
               updatedIncomeSources[matchIndex] = {
-                ...inc,
+                ...updatedInc,
                 monthlyReceipts: newReceipts,
               };
-              hasIncomeUpdates = true;
 
               // Sync Strategy for the transaction month
               const linkedStepIds = prev.configuration.strategies
@@ -1409,8 +1450,16 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
   const retroactiveIncomeSync = () => {
     updateYearsData(activeYear, (prev) => {
       const transactions = prev.transactions || [];
-      // Prepare for Auto-Match updates
-      const updatedIncomeSources = [...prev.configuration.incomeSources];
+      // Prepare for Auto-Match updates (RESET data first to avoid accumulation)
+      const updatedIncomeSources = prev.configuration.incomeSources.map(
+        (inc) => ({
+          ...inc,
+          // Keep config but reset tracking data for re-sync
+          monthlyReceipts: {},
+          monthlyAmoucnts: {},
+        })
+      );
+
       const updatedStrategyProgressMap: Record<number, StrategyStepProgress[]> =
         {};
       let hasIncomeUpdates = false;
@@ -1420,10 +1469,17 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
 
         // Auto-Match logic (duplicated from dispatch for safety)
         const matchIndex = updatedIncomeSources.findIndex((inc) => {
-          // Validity Check
-          const txDateYMD = tx.date.slice(0, 10);
-          if (inc.startDate && txDateYMD < inc.startDate) return false;
-          if (inc.endDate && txDateYMD > inc.endDate) return false;
+          // Validity Check (Shifted Payment)
+          const txDateObj = new Date(tx.date);
+          txDateObj.setMonth(txDateObj.getMonth() - 1);
+          const effYear = txDateObj.getFullYear();
+          const effMonth = txDateObj.getMonth() + 1;
+          const effStr = `${effYear}-${String(effMonth).padStart(2, "0")}-01`;
+
+          if (inc.startDate && effStr < inc.startDate.slice(0, 7) + "-01")
+            return false;
+          if (inc.endDate && effStr > inc.endDate.slice(0, 7) + "-01")
+            return false;
 
           const labelMatch =
             tx.description.toLowerCase().includes(inc.label.toLowerCase()) ||
@@ -1443,17 +1499,30 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
             "0"
           )}`;
 
-          // Only fill missing data (Safe Mode)
-          if (!inc.monthlyReceipts?.[monthKey]) {
+          // Accumulate Real Amount (Sync)
+          const currentAmount = inc.monthlyAmounts?.[monthKey] || 0;
+          const newAmount = currentAmount + tx.amount;
+
+          updatedIncomeSources[matchIndex] = {
+            ...inc,
+            monthlyAmounts: {
+              ...(inc.monthlyAmounts || {}),
+              [monthKey]: newAmount,
+            },
+          };
+          hasIncomeUpdates = true;
+          const updatedInc = updatedIncomeSources[matchIndex];
+
+          // Only fill missing data (Safe Mode - but we updated amounts above)
+          if (!updatedInc.monthlyReceipts?.[monthKey]) {
             const newReceipts = {
-              ...(inc.monthlyReceipts || {}),
+              ...(updatedInc.monthlyReceipts || {}),
               [monthKey]: tx.date.slice(0, 10),
             };
             updatedIncomeSources[matchIndex] = {
-              ...inc,
+              ...updatedInc,
               monthlyReceipts: newReceipts,
             };
-            hasIncomeUpdates = true;
 
             // Sync Strategy
             const linkedStepIds = prev.configuration.strategies

@@ -44,10 +44,13 @@ const getAssetIcon = (type: AssetType) => {
   }
 };
 
+import { usePrivacy } from "../../../../context/PrivacyContext";
+
 const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
   const { t, i18n } = useTranslation();
   const { assets } = useIncome();
   const { markIncomeReceived, activeYear, viewMonth } = useFinance();
+  const { isPrivacyMode } = usePrivacy();
 
   // Check if this income is received for current month
   const monthKey = `${activeYear}-${String(viewMonth + 1).padStart(2, "0")}`;
@@ -57,6 +60,22 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
   const linkedAsset = income.depositAssetId
     ? assets.find((a) => a.id === income.depositAssetId)
     : undefined;
+
+  // Real vs Expected Calculation
+  const realAmount = income.monthlyAmounts?.[monthKey];
+
+  let currentExpected = income.expectedAmount;
+  let isBonusMonth = false;
+
+  // Bonus Calculation (13th/14th)
+  if (viewMonth === 11 && income.hasThirteenthMonth) {
+    currentExpected += income.expectedAmount;
+    isBonusMonth = true;
+  }
+  if (viewMonth === 5 && income.hasFourteenthMonth) {
+    currentExpected += income.expectedAmount;
+    isBonusMonth = true;
+  }
 
   const getArrivalText = () => {
     if (!income.arrivalConfig) return t("income.no_arrival");
@@ -139,8 +158,24 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
 
       {/* Main Info */}
       <div className="flex-1 text-center md:text-left">
-        <h3 className="font-bold text-lg text-slate-800 dark:text-white">
+        <h3 className="font-bold text-lg text-slate-800 dark:text-white flex items-center gap-2 justify-center md:justify-start">
           {income.label}
+          {income.hasThirteenthMonth && viewMonth === 11 && (
+            <span
+              className="text-[10px] amber-900/30 text-amber-600 dark:text-amber-500 font-bold"
+              title="Include Tredicesima"
+            >
+              13
+            </span>
+          )}
+          {income.hasFourteenthMonth && viewMonth === 5 && (
+            <span
+              className="text-[10px] amber-900/30 text-amber-600 dark:text-amber-500 font-bold"
+              title="Include Quattordicesima"
+            >
+              14
+            </span>
+          )}
         </h3>
         <div className="flex items-center gap-2 justify-center md:justify-start">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -164,8 +199,11 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
         </div>
         {income.frequency === "ANNUAL" && (
           <span className="text-xs text-slate-400 ml-1">
-            ({formatCurrency(income.expectedAmount / 12, i18n.language)}/
-            {t("frequency.month_short", "mese")})
+            (
+            {isPrivacyMode
+              ? "••••••"
+              : formatCurrency(income.expectedAmount / 12, i18n.language)}
+            /{t("frequency.month_short", "mese")})
           </span>
         )}
       </div>
@@ -210,12 +248,41 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
       {/* Right Section: Amount & Settings */}
       <div className="flex items-center gap-4 pl-4 border-l border-slate-200 dark:border-slate-800 w-full md:w-auto justify-between md:justify-end">
         <div className="text-right min-w-[120px]">
-          <p className="text-xs text-slate-500 uppercase font-bold mb-1">
-            {t("income.expected")}
-          </p>
-          <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-            {formatCurrency(income.expectedAmount, i18n.language)}
-          </p>
+          {realAmount !== undefined && realAmount > 0 ? (
+            <>
+              <p className="text-xs text-emerald-600 dark:text-emerald-400 uppercase font-bold mb-0.5">
+                {t("income.real", "Reale")}
+              </p>
+              <p className="text-2xl font-mono font-bold text-emerald-600 dark:text-emerald-400 tracking-tight leading-none">
+                {isPrivacyMode
+                  ? "••••••"
+                  : formatCurrency(realAmount, i18n.language)}
+              </p>
+              <p className="text-[10px] text-slate-400 mt-1">
+                {t("income.expected_short", "Prev")}:{" "}
+                {isPrivacyMode
+                  ? "••••••"
+                  : formatCurrency(currentExpected, i18n.language)}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-slate-500 uppercase font-bold mb-1">
+                {isBonusMonth ? "Stima (Bonus)" : t("income.expected")}
+              </p>
+              <p
+                className={`text-2xl font-mono font-bold tracking-tight leading-none ${
+                  isBonusMonth
+                    ? "text-amber-600 dark:text-amber-500"
+                    : "text-slate-900 dark:text-white"
+                }`}
+              >
+                {isPrivacyMode
+                  ? "••••••"
+                  : formatCurrency(currentExpected, i18n.language)}
+              </p>
+            </>
+          )}
         </div>
 
         {/* Settings Button */}

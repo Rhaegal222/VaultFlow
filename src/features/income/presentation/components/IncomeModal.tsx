@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Wallet, CalendarRange, ArrowRight } from "lucide-react";
 import ModalLayout from "../../../../core/ui/ModalLayout";
 import ModalFooter from "../../../../core/ui/ModalFooter";
-import { Input, InputCurrency, Select } from "../../../../core/ui";
+import { Input, InputCurrency, Select, Toggle } from "../../../../core/ui";
 import { useIncome } from "../../application/useIncome";
 import { IncomeSource, Frequency } from "../../../../types";
 
@@ -33,6 +33,9 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
   const [dayEnd, setDayEnd] = useState<number>(1);
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
+  const [hasThirteenthMonth, setHasThirteenthMonth] = useState(false);
+  const [hasFourteenthMonth, setHasFourteenthMonth] = useState(false);
+  const [keywords, setKeywords] = useState<string>("");
 
   // Initialize form when opening for edit
   useEffect(() => {
@@ -56,6 +59,9 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
       }
       setStartDate(incomeSource.startDate || "");
       setEndDate(incomeSource.endDate || "");
+      setHasThirteenthMonth(incomeSource.hasThirteenthMonth || false);
+      setHasFourteenthMonth(incomeSource.hasFourteenthMonth || false);
+      setKeywords(incomeSource.keywords?.join(", ") || "");
     } else if (isOpen) {
       // Reset defaults for new entry
       setName("");
@@ -67,6 +73,9 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
       setDayEnd(27);
       setStartDate("");
       setEndDate("");
+      setHasThirteenthMonth(false);
+      setHasFourteenthMonth(false);
+      setKeywords("");
     }
   }, [isOpen, incomeSource]);
 
@@ -92,6 +101,14 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
 
       startDate: startDate || undefined,
       endDate: endDate || undefined,
+      hasThirteenthMonth,
+      hasFourteenthMonth,
+      keywords: keywords
+        ? keywords
+            .split(",")
+            .map((k) => k.trim())
+            .filter((k) => k)
+        : [],
     };
 
     saveIncomeSource(newIncomeSource);
@@ -178,6 +195,14 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
             / {t("frequency.month", "mese")}
           </div>
         )}
+
+        {/* Keywords */}
+        <Input
+          label={t("income.keywords_label", "Parole Chiave Autoconfigurazione")}
+          value={keywords}
+          onChange={(e) => setKeywords(e.target.value)}
+          placeholder="es. Tredicesima, Premio, Bonus (separate da virgola)"
+        />
 
         <div className="space-y-1">
           <Select
@@ -298,6 +323,37 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
               "Opzionale. Lascia vuoto per validità illimitata."
             )}
           </p>
+        </div>
+
+        {/* Bonus Months Section */}
+        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl space-y-4 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2 mb-2">
+            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+              <span className="text-amber-500">★</span>
+              {t("income.bonus_months", "Mensilità Aggiuntive")}
+            </h4>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-slate-700 dark:text-slate-300">
+                Tredicesima (Dicembre)
+              </span>
+              <Toggle
+                checked={hasThirteenthMonth}
+                onChange={setHasThirteenthMonth}
+              />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-slate-700 dark:text-slate-300">
+                Quattordicesima (Giugno)
+              </span>
+              <Toggle
+                checked={hasFourteenthMonth}
+                onChange={setHasFourteenthMonth}
+              />
+            </div>
+          </div>
         </div>
       </div>
     </ModalLayout>

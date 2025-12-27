@@ -10,8 +10,11 @@ import IncomeModal from "../components/IncomeModal";
 import { it } from "../../locales/it";
 import { en } from "../../locales/en";
 
+import { usePrivacy } from "../../../../context/PrivacyContext";
+
 const IncomePage: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const { isPrivacyMode } = usePrivacy();
 
   // Load locales
   if (
@@ -27,8 +30,12 @@ const IncomePage: React.FC = () => {
     i18n.addResourceBundle("en", "translation", { income: en }, true, true);
   }
 
-  const { incomeSources, getTotalMonthlyIncome, retroactiveIncomeSync } =
-    useIncome();
+  const {
+    incomeSources,
+    getTotalMonthlyIncome,
+    getAnnualIncome,
+    retroactiveIncomeSync,
+  } = useIncome();
   const incomes = incomeSources;
 
   // Modal State
@@ -39,7 +46,7 @@ const IncomePage: React.FC = () => {
 
   // Calculations using the hook's computed function
   const totalMonthlyIncome = getTotalMonthlyIncome();
-  const totalAnnualIncome = totalMonthlyIncome * 12;
+  const totalAnnualIncome = getAnnualIncome();
 
   // Handlers
   const handleAdd = () => {
@@ -101,7 +108,9 @@ const IncomePage: React.FC = () => {
                 {t("income.monthly_total", "Totale Mensile Stimato")}
               </p>
               <h3 className="text-3xl font-bold font-mono">
-                {formatCurrency(totalMonthlyIncome, i18n.language)}
+                {isPrivacyMode
+                  ? "••••••"
+                  : formatCurrency(totalMonthlyIncome, i18n.language)}
               </h3>
             </div>
             <CalendarRange
@@ -117,7 +126,9 @@ const IncomePage: React.FC = () => {
                 {t("income.annual_total", "Totale Annuale Stimato")}
               </p>
               <h3 className="text-3xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
-                {formatCurrency(totalAnnualIncome, i18n.language)}
+                {isPrivacyMode
+                  ? "••••••"
+                  : formatCurrency(totalAnnualIncome, i18n.language)}
               </h3>
             </div>
             <TrendingUp

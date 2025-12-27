@@ -67,6 +67,9 @@ export interface IncomeSource {
   keywords?: string[];
   startDate?: string; // YYYY-MM-DD
   endDate?: string; // YYYY-MM-DD
+  monthlyAmounts?: Record<string, number>; // YYYY-MM -> Real Amount
+  hasThirteenthMonth?: boolean;
+  hasFourteenthMonth?: boolean;
 }
 
 export interface FundSubItem {

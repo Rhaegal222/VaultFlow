@@ -25,28 +25,23 @@ export const useIncome = () => {
   const allIncomeSources = configuration.incomeSources || [];
   const assets = configuration.assets || [];
 
-  // Filter Active Sources based on View Month
-  const currentMonthDate = new Date(activeYear, viewMonth, 15)
-    .toISOString()
-    .slice(0, 10); // Use 15th to be safe for timezone issues? No, ISO slice 0-10 on local date might be off.
-  // Better construction:
-  const viewDateStr = `${activeYear}-${String(viewMonth + 1).padStart(
-    2,
-    "0"
-  )}-01`;
-
   const incomeSources = allIncomeSources.filter((s) => {
-    if (s.startDate && viewDateStr < s.startDate.slice(0, 7) + "-01")
+    // Shifted Payment Logic: Income received in Month M corresponds to work in Month M-1.
+    // Calculate "Effective Work Month" (View Month - 1)
+    const effectiveDate = new Date(activeYear, viewMonth - 1, 1);
+    const effYear = effectiveDate.getFullYear();
+    const effMonth = effectiveDate.getMonth() + 1;
+    const effDateStr = `${effYear}-${String(effMonth).padStart(2, "0")}-01`;
+
+    // Start Date Check (Compare against Effective Work Month)
+    if (s.startDate && effDateStr < s.startDate.slice(0, 7) + "-01")
       return false;
-    // Check end date: if view month is after end date
-    if (s.endDate && viewDateStr > s.endDate) return false;
 
-    // Improvement: Compare YYYY-MM
-    // Source Start: 2025-07-01. View: 2025-01-01.
-    // 2025-01-01 < 2025-07-01. Correct.
-
-    // Source End: 2025-06-30. View: 2025-07-01.
-    // 2025-07-01 > 2025-06-30. Correct.
+    // End Date Check
+    // If worked until June 30, Effective Month June is valid.
+    // If View July -> Eff June -> Valid.
+    // If View Aug -> Eff July -> Invalid (July > June).
+    if (s.endDate && effDateStr > s.endDate) return false;
 
     return true;
   });
@@ -54,12 +49,65 @@ export const useIncome = () => {
   // 3. COMPUTE
 
   /**
-   * Get total expected monthly income from standard sources
+   * Helper: Calculate income for a specific month index (0-11)
+   */
+  const calculateMonthIncome = (monthIndex: number): number => {
+    const monthKey = `${activeYear}-${String(monthIndex + 1).padStart(2, "0")}`;
+
+    // Logic: Income received in Month M corresponds to work in Month M-1
+    // So for Validity Check of Month M, we check Work Month M-1
+    const effectiveDate = new Date(activeYear, monthIndex - 1, 1);
+    const effYear = effectiveDate.getFullYear();
+    const effMonth = effectiveDate.getMonth() + 1;
+    const effDateStr = `${effYear}-${String(effMonth).padStart(2, "0")}-01`;
+
+    let total = 0;
+
+    allIncomeSources.forEach((s) => {
+      // 1. Validity Check (Shifted)
+      if (s.startDate && effDateStr < s.startDate.slice(0, 7) + "-01") return;
+      if (s.endDate && effDateStr > s.endDate) return;
+
+      // 2. Real vs Expected
+      const realAmount = s.monthlyAmounts?.[monthKey];
+
+      if (realAmount !== undefined && realAmount > 0) {
+        total += realAmount;
+      } else {
+        // Forecast
+        total += s.expectedAmount;
+
+        // 3. Bonus Months (Only if forecasting)
+        // 13th Month (December = 11)
+        if (monthIndex === 11 && s.hasThirteenthMonth) {
+          total += s.expectedAmount;
+        }
+        // 14th Month (June = 5)
+        if (monthIndex === 5 && s.hasFourteenthMonth) {
+          total += s.expectedAmount;
+        }
+      }
+    });
+
+    return total;
+  };
+
+  /**
+   * Get total expected/real monthly income for current view
    */
   const getTotalMonthlyIncome = (): number => {
-    return incomeSources
-      .filter((s) => s.isStandard)
-      .reduce((sum, s) => sum + s.expectedAmount, 0);
+    return calculateMonthIncome(viewMonth);
+  };
+
+  /**
+   * Get total annual income (Sum of 12 months)
+   */
+  const getAnnualIncome = (): number => {
+    let annualTotal = 0;
+    for (let i = 0; i < 12; i++) {
+      annualTotal += calculateMonthIncome(i);
+    }
+    return annualTotal;
   };
 
   /**
@@ -106,9 +154,6 @@ export const useIncome = () => {
   /**
    * Delete an income source
    */
-  /**
-   * Delete an income source
-   */
   const deleteIncomeSource = (id: string) => {
     const updatedSources = allIncomeSources.filter((s) => s.id !== id);
     updateConfiguration({ incomeSources: updatedSources });
@@ -142,6 +187,7 @@ export const useIncome = () => {
 
     // Selectors
     getTotalMonthlyIncome,
+    getAnnualIncome,
     getIncomeSourceById,
     getDepositAsset,
 
