@@ -57,10 +57,16 @@ export interface IncomeSource {
     dayStart: number;
     dayEnd?: number;
   };
-  isReceived: boolean;
+  isReceived: boolean; // Legacy - kept for backwards compatibility
   isStandard: boolean;
   frequency: Frequency;
   depositAssetId?: string;
+  /** Map of YYYY-MM -> receipt date (YYYY-MM-DD) when income was received */
+  monthlyReceipts?: Record<string, string>;
+  /** Keywords to match transactions automatically (e.g. "Stipendio", "Cedola") */
+  keywords?: string[];
+  startDate?: string; // YYYY-MM-DD
+  endDate?: string; // YYYY-MM-DD
 }
 
 export interface FundSubItem {
@@ -288,6 +294,8 @@ export interface ProtocolData {
   auctions: AuctionItem[];
   /** Dashboard layout configuration (optional) */
   dashboardLayout?: Record<string, unknown>;
+  /** Privacy mode state (optional) */
+  privacyMode?: boolean;
 }
 
 export interface ConfigExportData {

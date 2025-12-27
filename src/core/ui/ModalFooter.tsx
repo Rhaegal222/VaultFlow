@@ -110,7 +110,7 @@ const ModalFooter: React.FC<ModalFooterProps> = ({
             e.stopPropagation();
             onCancel();
           }}
-          variant="ghost"
+          variant="secondary"
           size="lg"
           fullWidth
         >

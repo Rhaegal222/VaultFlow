@@ -3,12 +3,14 @@ import { useTranslation } from "react-i18next";
 import { PiggyBank, Target } from "lucide-react";
 import { useFunds } from "../../application/useFunds";
 import { formatCurrency } from "../../../../shared/utils";
+import { usePrivacy } from "@context/PrivacyContext";
 import WidgetCard from "../../../../components/modules/dashboard/WidgetCard";
 import { useFeatureValidation } from "../../../../core/validation/useFeatureValidation";
 
 const FundsWidget = () => {
   const { funds, getFundBalance } = useFunds();
   const { t, i18n } = useTranslation();
+  const { isPrivacyMode } = usePrivacy();
   const { setValidationResult } = useFeatureValidation("funds");
 
   // Compute Stats
@@ -49,7 +51,12 @@ const FundsWidget = () => {
       iconClassName="bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400"
       glowColor="rose"
       detailsLink="/funds"
-      metric={formatCurrency(totalAllocated, i18n.language)}
+      metric={formatCurrency(
+        totalAllocated,
+        i18n.language,
+        "EUR",
+        isPrivacyMode
+      )}
       metricLabel={t("common.current", "Attuale")}
     >
       <div className="flex flex-col justify-end h-full mt-1 gap-2">
@@ -59,7 +66,7 @@ const FundsWidget = () => {
             <Target size={12} /> {t("common.target", "Obiettivo")}
           </span>
           <span className="font-bold text-slate-700 dark:text-slate-300">
-            {formatCurrency(totalTarget, i18n.language)}
+            {formatCurrency(totalTarget, i18n.language, "EUR", isPrivacyMode)}
           </span>
         </div>
 

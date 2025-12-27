@@ -8,12 +8,14 @@ import {
   PiggyBank,
   Bitcoin,
   ClipboardList,
+  Check,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { IncomeSource, AssetType } from "../../../../types";
 import Card from "../../../../core/ui/Card";
 import { formatCurrency } from "../../../../services/financeService";
 import { useIncome } from "../../application/useIncome";
+import { useFinance } from "../../../../context/FinanceContext";
 
 interface IncomeCardProps {
   income: IncomeSource;
@@ -45,6 +47,12 @@ const getAssetIcon = (type: AssetType) => {
 const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
   const { t, i18n } = useTranslation();
   const { assets } = useIncome();
+  const { markIncomeReceived, activeYear, viewMonth } = useFinance();
+
+  // Check if this income is received for current month
+  const monthKey = `${activeYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+  const isReceivedThisMonth = income.monthlyReceipts?.[monthKey] !== undefined;
+  const receiptDate = income.monthlyReceipts?.[monthKey];
 
   const linkedAsset = income.depositAssetId
     ? assets.find((a) => a.id === income.depositAssetId)
@@ -61,6 +69,38 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
     )} ${income.arrivalConfig.dayEnd}`;
   };
 
+  const handleToggleReceived = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isReceivedThisMonth) {
+      // If unchecking, just remove it
+      markIncomeReceived(income.id, false);
+    } else {
+      // If checking, ask for date or default to today
+      // For now, default to today, but user can edit via badge
+      markIncomeReceived(income.id, true);
+    }
+  };
+
+  const handleDateEdit = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!receiptDate) return;
+
+    // Simplest approach for now: use prompt.
+    // In future this should be a proper DatePicker popover.
+    const newDate = window.prompt(
+      t("income.edit_date_prompt", "Inserisci data ricezione (YYYY-MM-DD):"),
+      receiptDate
+    );
+    if (newDate) {
+      // Validate date format simply
+      if (/^\d{4}-\d{2}-\d{2}$/.test(newDate)) {
+        markIncomeReceived(income.id, true, newDate);
+      } else {
+        alert(t("income.invalid_date", "Formato data non valido"));
+      }
+    }
+  };
+
   const hasMiddleSection = linkedAsset || income.arrivalConfig;
 
   // Get the icon for the linked asset based on its type
@@ -69,9 +109,30 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
   return (
     <Card
       onClick={onEdit}
-      className="flex flex-col md:flex-row items-center gap-6 relative cursor-pointer hover:border-emerald-500/50 hover:shadow-lg transition-all"
+      className={`flex flex-col md:flex-row items-center gap-6 relative cursor-pointer hover:border-emerald-500/50 hover:shadow-lg transition-all ${
+        isReceivedThisMonth
+          ? "border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-900/10"
+          : ""
+      }`}
     >
-      {/* Icon */}
+      {/* Received Checkbox */}
+      <button
+        onClick={handleToggleReceived}
+        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all ${
+          isReceivedThisMonth
+            ? "bg-emerald-500 text-white"
+            : "bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 hover:text-emerald-500"
+        }`}
+        title={
+          isReceivedThisMonth
+            ? t("income.mark_not_received", "Segna come non ricevuto")
+            : t("income.mark_received", "Segna come ricevuto")
+        }
+      >
+        <Check size={20} />
+      </button>
+
+      {/* Main Icon */}
       <div className="p-4 rounded-2xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 shrink-0">
         <Wallet size={20} />
       </div>
@@ -81,11 +142,26 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
         <h3 className="font-bold text-lg text-slate-800 dark:text-white">
           {income.label}
         </h3>
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          {income.frequency === "MONTHLY"
-            ? t("frequency.monthly", "Mensile")
-            : t("frequency.annual", "Annuale")}
-        </span>
+        <div className="flex items-center gap-2 justify-center md:justify-start">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            {income.frequency === "MONTHLY"
+              ? t("frequency.monthly", "Mensile")
+              : t("frequency.annual", "Annuale")}
+          </span>
+          {isReceivedThisMonth && receiptDate && (
+            <span
+              onClick={handleDateEdit}
+              title={t(
+                "income.click_to_edit_date",
+                "Clicca per modificare la data"
+              )}
+              className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 font-medium cursor-pointer hover:bg-emerald-200 dark:hover:bg-emerald-900/70"
+            >
+              {t("income.received", "Ricevuto")}{" "}
+              {new Date(receiptDate).toLocaleDateString(i18n.language)}
+            </span>
+          )}
+        </div>
         {income.frequency === "ANNUAL" && (
           <span className="text-xs text-slate-400 ml-1">
             ({formatCurrency(income.expectedAmount / 12, i18n.language)}/

@@ -44,6 +44,7 @@ import {
 import { StatementStatus } from "../types";
 import ConfigurationModal from "./modals/configuration";
 import ThemeToggle from "./ThemeToggle";
+import PrivacyToggle from "./PrivacyToggle";
 import NotificationToast from "./NotificationToast";
 import NotificationCenter from "./NotificationCenter";
 import { Button, AppFooter } from "../core/ui";
@@ -275,6 +276,7 @@ const Layout = () => {
               <span className="absolute top-2 right-2 w-2 h-2 bg-orange-500 rounded-full border border-white dark:border-slate-900"></span>
             )}
           </button>
+          <PrivacyToggle />
           <ThemeToggle />
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -539,10 +541,10 @@ const SidebarContent = ({
 
         {/* 2. Primary Navigation - GROUPED V3.0 */}
         <nav className="space-y-6 flex-1">
-          {/* GROUP 1: ANALYSIS */}
+          {/* GROUP 1: OVERVIEW */}
           <div>
             <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
-              {t("sidebar.group_analysis")}
+              {t("sidebar.group_overview")}
             </div>
             <div className="space-y-1">
               <SidebarLink
@@ -566,34 +568,22 @@ const SidebarContent = ({
             </div>
           </div>
 
-          {/* GROUP 2: MANAGEMENT */}
+          {/* GROUP 2: FINANCE */}
           <div>
             <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
-              {t("sidebar.group_management")}
+              {t("sidebar.group_finance")}
             </div>
             <div className="space-y-1">
               <SidebarLink
-                to="/assets"
-                icon={<Building2 size={18} />}
-                label={t("sidebar.assets_accounts")}
-                onClick={onItemClick}
-              />
-              <SidebarLink
-                to="/funds"
-                icon={<PiggyBank size={18} />}
-                label={t("sidebar.funds_goals")}
+                to="/transactions"
+                icon={<Receipt size={18} />}
+                label={t("transactions.title", "Transazioni")}
                 onClick={onItemClick}
               />
               <SidebarLink
                 to="/income"
                 icon={<Banknote size={18} />}
                 label={t("income.title", "Entrate")}
-                onClick={onItemClick}
-              />
-              <SidebarLink
-                to="/transactions"
-                icon={<Receipt size={18} />}
-                label={t("transactions.title", "Transazioni")}
                 onClick={onItemClick}
               />
               <SidebarLink
@@ -608,25 +598,37 @@ const SidebarContent = ({
                 label={t("debt.title", "Gestioni Rate")}
                 onClick={onItemClick}
               />
+              <SidebarLink
+                to="/tax"
+                icon={<Building2 size={18} />}
+                label={t("tax.title", "Tax Vault")}
+                onClick={onItemClick}
+              />
             </div>
           </div>
 
-          {/* GROUP 3: SPECIALIST */}
+          {/* GROUP 3: ASSETS */}
           <div>
             <div className="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-600 px-3 mb-2">
-              {t("sidebar.group_specialist")}
+              {t("sidebar.group_assets")}
             </div>
             <div className="space-y-1">
+              <SidebarLink
+                to="/assets"
+                icon={<Coins size={18} />}
+                label={t("sidebar.assets_accounts")}
+                onClick={onItemClick}
+              />
+              <SidebarLink
+                to="/funds"
+                icon={<PiggyBank size={18} />}
+                label={t("sidebar.funds_goals")}
+                onClick={onItemClick}
+              />
               <SidebarLink
                 to="/garage"
                 icon={<Car size={18} />}
                 label={t("sidebar.garage_vault")}
-                onClick={onItemClick}
-              />
-              <SidebarLink
-                to="/tax"
-                icon={<ReceiptEuro size={18} />}
-                label={t("tax.title", "Tax Vault")}
                 onClick={onItemClick}
               />
             </div>
@@ -798,52 +800,42 @@ const Header = ({
 
           {dropdownOpen && (
             <div className="absolute top-full left-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-              <div className="py-1">
+              <div className="p-1 space-y-1">
                 {availableYears.map((year) => (
                   <button
                     key={year}
                     onClick={() => handleYearChange(year)}
-                    className={`w-full text-left px-4 py-2 text-sm flex items-center justify-between ${
+                    className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                       year === activeYear
-                        ? "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 font-bold"
-                        : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        ? "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400"
+                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                     }`}
                   >
-                    {t("common.year")} {year}
-                    {year === activeYear && (
-                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
-                    )}
+                    {year}
                   </button>
                 ))}
-                <div className="h-px bg-slate-200 dark:bg-slate-700 my-1"></div>
+                <div className="h-px bg-slate-100 dark:bg-slate-800 my-1" />
                 <button
                   onClick={handleCreateNextYear}
-                  className="w-full text-left px-4 py-2 text-sm text-emerald-600 dark:text-emerald-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium flex items-center gap-2"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
                 >
-                  <Plus size={14} />{" "}
+                  <Plus size={14} />
                   {t("header.new_year", { year: activeYear + 1 })}
                 </button>
-
-                <div className="h-px bg-slate-200 dark:bg-slate-700 my-1"></div>
-
                 <button
                   onClick={handleFinalize}
                   disabled={status === StatementStatus.FINALIZED}
-                  className="w-full text-left px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors disabled:opacity-50"
                 >
-                  {status === StatementStatus.FINALIZED ? (
-                    <Lock size={14} />
-                  ) : (
-                    <Unlock size={14} />
-                  )}{" "}
+                  <Lock size={14} />
                   {t("header.finalize_year")}
                 </button>
-
                 <button
                   onClick={handleDelete}
-                  className="w-full text-left px-4 py-2 text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 flex items-center gap-2"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors"
                 >
-                  <Trash2 size={14} /> {t("header.delete_statement")}
+                  <Trash2 size={14} />
+                  {t("header.delete_statement")}
                 </button>
               </div>
             </div>
@@ -855,22 +847,7 @@ const Header = ({
         <div className="flex items-center gap-2">
           <ThemeToggle />
 
-          {/* Privacy Mode Toggle */}
-          <button
-            onClick={togglePrivacy}
-            className={`p-2 rounded-full border transition-colors duration-300 ${
-              isPrivacyMode
-                ? "bg-amber-100 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700 text-amber-600 dark:text-amber-400"
-                : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-            }`}
-            title={
-              isPrivacyMode
-                ? t("header.privacy_off", "Mostra importi")
-                : t("header.privacy_on", "Nascondi importi")
-            }
-          >
-            {isPrivacyMode ? <EyeOff size={18} /> : <Eye size={18} />}
-          </button>
+          <PrivacyToggle />
 
           <div className="relative">
             <button

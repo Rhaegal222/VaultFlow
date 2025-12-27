@@ -82,11 +82,14 @@ export const StepIncome: React.FC<StepIncomeProps> = ({
         {income.map((inc) => (
           <div
             key={inc.id}
-            className="bg-slate-900 p-5 rounded-xl border border-slate-800 flex flex-col lg:flex-row gap-4 items-start lg:items-center"
+            className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row gap-4 items-start lg:items-center"
           >
             {/* Icon */}
-            <div className="hidden lg:flex w-12 h-12 rounded-xl bg-emerald-900/30 items-center justify-center shrink-0">
-              <Wallet size={20} className="text-emerald-400" />
+            <div className="hidden lg:flex w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 items-center justify-center shrink-0">
+              <Wallet
+                size={20}
+                className="text-emerald-600 dark:text-emerald-400"
+              />
             </div>
 
             {/* Main Content */}
@@ -102,7 +105,7 @@ export const StepIncome: React.FC<StepIncomeProps> = ({
               />
 
               {/* Arrival Date Range */}
-              <div className="flex items-center gap-4 bg-slate-800/50 p-3 rounded-lg">
+              <div className="flex items-center gap-4 bg-slate-100 dark:bg-slate-800/50 p-3 rounded-lg">
                 <CalendarDays size={16} className="text-slate-400" />
                 <span className="text-xs font-medium text-slate-500">
                   {t("config.income.arrival", "Arrivo previsto:")}
@@ -122,7 +125,7 @@ export const StepIncome: React.FC<StepIncomeProps> = ({
                         },
                       })
                     }
-                    className="w-12 text-sm p-1.5 bg-slate-900 border border-slate-700 rounded-lg text-center font-mono text-white"
+                    className="w-12 text-sm p-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-center font-mono text-slate-900 dark:text-white"
                   />
                   <span className="text-xs text-slate-400">al</span>
                   <input
@@ -139,7 +142,7 @@ export const StepIncome: React.FC<StepIncomeProps> = ({
                         },
                       })
                     }
-                    className="w-12 text-sm p-1.5 bg-slate-900 border border-slate-700 rounded-lg text-center font-mono text-white"
+                    className="w-12 text-sm p-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-center font-mono text-slate-900 dark:text-white"
                   />
                   <span className="text-xs text-slate-400">del mese</span>
                 </div>

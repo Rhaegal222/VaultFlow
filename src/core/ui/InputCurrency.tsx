@@ -57,11 +57,11 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
           onChange={(e) => !disabled && onChange(Number(e.target.value))}
           placeholder={placeholder}
           disabled={disabled}
-          className={`w-full bg-slate-900 border border-slate-700 rounded-xl font-mono text-right text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 hover:border-slate-600 transition-all ${
+          className={`w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl font-mono text-right text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 hover:border-slate-400 dark:hover:border-slate-600 transition-all ${
             sizeStyles[size]
           } ${
             disabled
-              ? "bg-slate-800 border-slate-800 text-slate-400 cursor-not-allowed"
+              ? "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-800 text-slate-400 cursor-not-allowed"
               : ""
           }`}
         />

@@ -15,13 +15,13 @@ import { useTranslation } from "react-i18next";
 import { formatCurrency } from "../../../../shared/utils";
 
 interface NetWorthChartProps {
-  months?: 3 | 6 | 12;
+  months?: number;
 }
 
 const NetWorthChart: React.FC<NetWorthChartProps> = ({ months = 6 }) => {
   const { getNetWorthHistory } = useAnalytics();
   const { t, i18n } = useTranslation();
-  const data = getNetWorthHistory(months);
+  const data = getNetWorthHistory(months as 3 | 6 | 12 | "all");
 
   // Format for display
   const chartData = data.map((d) => ({

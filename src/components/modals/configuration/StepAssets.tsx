@@ -128,10 +128,10 @@ export const StepAssets: React.FC<StepAssetsProps> = ({
         {assets.map((asset) => (
           <div
             key={asset.id}
-            className="bg-slate-900 p-5 rounded-xl border border-slate-800 flex flex-col lg:flex-row gap-4 items-start lg:items-end"
+            className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row gap-4 items-start lg:items-end"
           >
             {/* Icon */}
-            <div className="hidden lg:flex w-12 h-12 rounded-xl bg-slate-800 items-center justify-center shrink-0">
+            <div className="hidden lg:flex w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 items-center justify-center shrink-0">
               {getAssetIcon(asset.type)}
             </div>
 

@@ -47,18 +47,20 @@ const ModalLayout: React.FC<ModalLayoutProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className={`bg-slate-900 border border-slate-800 rounded-2xl w-full ${sizeStyles[size]} shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200`}
+        className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full ${sizeStyles[size]} shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200`}
       >
         {/* Header */}
-        <div className="p-5 border-b border-slate-800 flex justify-between items-center bg-slate-900 shrink-0">
+        <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900 shrink-0">
           <div className="flex items-center gap-3">
             {icon && (
-              <span className="p-2 bg-slate-800 rounded-xl text-blue-500 border border-slate-700/50">
+              <span className="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-blue-500 border border-slate-200 dark:border-slate-700/50">
                 {icon}
               </span>
             )}
             <div>
-              <h2 className="text-lg font-bold text-white">{title}</h2>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                {title}
+              </h2>
               {subtitle && <p className="text-slate-400 text-sm">{subtitle}</p>}
             </div>
           </div>
@@ -66,7 +68,7 @@ const ModalLayout: React.FC<ModalLayoutProps> = ({
             onClick={onClose}
             variant="ghost"
             icon={<X size={20} />}
-            className="text-slate-400 hover:text-white hover:bg-slate-800 rounded-full w-auto h-auto p-2"
+            className="text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full w-auto h-auto p-2"
           />
         </div>
 

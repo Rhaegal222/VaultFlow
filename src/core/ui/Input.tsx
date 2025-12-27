@@ -40,13 +40,13 @@ const Input: React.FC<InputProps> = ({
   };
 
   const inputStyles = `
-    w-full bg-slate-900 border rounded-xl text-white
-    placeholder-slate-500 focus:outline-none focus:ring-2
+    w-full bg-white dark:bg-slate-900 border rounded-xl text-slate-900 dark:text-white
+    placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2
     transition-all disabled:opacity-50 disabled:cursor-not-allowed
     ${
       error
         ? "border-rose-500 focus:ring-rose-500/30 focus:border-rose-500"
-        : "border-slate-700 focus:ring-blue-500/30 focus:border-blue-500 hover:border-slate-600"
+        : "border-slate-300 dark:border-slate-700 focus:ring-blue-500/30 focus:border-blue-500 hover:border-slate-400 dark:hover:border-slate-600"
     }
     ${icon ? "pl-10" : ""}
     ${iconRight ? "pr-10" : ""}

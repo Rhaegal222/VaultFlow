@@ -65,9 +65,14 @@ const Funds = () => {
         </div>
       ) : (
         /* Empty State */
-        <div className="text-center py-16 bg-slate-900 border border-dashed border-slate-700 rounded-2xl">
-          <PiggyBank className="mx-auto mb-4 text-slate-700" size={56} />
-          <p className="text-slate-400 mb-4">{t("funds.no_funds")}</p>
+        <div className="text-center py-16 bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700 rounded-2xl">
+          <PiggyBank
+            className="mx-auto mb-4 text-slate-300 dark:text-slate-700"
+            size={56}
+          />
+          <p className="text-slate-500 dark:text-slate-400 mb-4">
+            {t("funds.no_funds")}
+          </p>
           <Button
             variant="ghost"
             icon={<Plus size={16} />}

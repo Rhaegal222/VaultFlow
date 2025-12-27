@@ -1,6 +1,6 @@
 # SOFTWARE OVERVIEW - VaultFlow
 
-> **Versione:** 0.2.0-alpha | **Ultima modifica:** 24 Dicembre 2024
+> **Versione:** 0.3.0-alpha | **Ultima modifica:** 27 Dicembre 2024
 
 ## Indice
 
@@ -9,7 +9,7 @@
 3. [Architettura](#architettura)
 4. [Moduli](#moduli)
 5. [Guida Rapida](#guida-rapida)
-6. [Roadmap Alpha](#roadmap-alpha)
+6. [Roadmap](#roadmap)
 
 ---
 
@@ -23,6 +23,7 @@
 - 🎯 **Obiettivi**: Sinking Funds per spese previste
 - 📊 **Visibilità**: Dashboard con insight in tempo reale
 - 🔄 **Automazione**: Strategy Engine per checklist mensili
+- 🔒 **Privacy**: Modalità privacy per nascondere importi
 
 ---
 
@@ -34,23 +35,12 @@
 | **Linguaggio** | TypeScript          | 5.x      |
 | **Build Tool** | Vite                | 5.x      |
 | **Styling**    | TailwindCSS         | 3.x      |
+| **Charts**     | Recharts            | 2.x      |
 | **State**      | React Context API   | -        |
 | **Routing**    | React Router DOM    | 6.x      |
 | **i18n**       | react-i18next       | 14.x     |
 | **Icons**      | Lucide React        | -        |
 | **Storage**    | LocalStorage (JSON) | -        |
-
-### Dipendenze Principali
-
-```json
-{
-  "react": "^18.2.0",
-  "react-router-dom": "^6.x",
-  "react-i18next": "^14.x",
-  "tailwindcss": "^3.4.x",
-  "lucide-react": "^0.x"
-}
-```
 
 ---
 
@@ -65,7 +55,7 @@ src/features/[module]/
 ├── domain/
 │   └── types.ts          # Interfacce e tipi
 ├── application/
-│   └── services.ts       # Logica business (se presente)
+│   └── services.ts       # Logica business / hooks
 ├── locales/
 │   ├── it.ts             # Traduzioni italiane
 │   └── en.ts             # Traduzioni inglesi
@@ -83,36 +73,30 @@ src/features/[module]/
 └──────────────┘     └──────────────┘     └──────────────┘
 ```
 
-### Context Principale: `FinanceContext`
-
-Gestisce lo stato globale dell'applicazione:
-
-- `configuration`: Asset, Income, Funds, Debts, Strategies, Profile
-- `yearlyData`: Dati mensili per anno (saldi, transazioni, progresso)
-- `viewMonth`: Mese correntemente visualizzato
-
 ---
 
 ## Moduli
 
-| Modulo        | Descrizione             | Stato       | Doc                         |
-| :------------ | :---------------------- | :---------- | :-------------------------- |
-| **assets**    | Gestione patrimonio     | ✅ Completo | [Link](assets-module.md)    |
-| **income**    | Entrate ricorrenti      | ✅ Completo | [Link](income-module.md)    |
-| **budget**    | Budget operativo        | ✅ Completo | [Link](budget-module.md)    |
-| **funds**     | Obiettivi/Sinking Funds | ✅ Completo | [Link](funds-module.md)     |
-| **garage**    | Gestione veicoli        | ✅ Completo | [Link](garage-module.md)    |
-| **strategy**  | Strategy Engine         | ✅ Completo | [Link](strategy-module.md)  |
-| **debt**      | Gestione debiti         | ✅ Completo | [Link](debt-module.md)      |
-| **analytics** | Reportistica            | ✅ Completo | [Link](analytics-module.md) |
-| **tax**       | Gestione fiscale        | ✅ Completo | [Link](tax-module.md)       |
+| Modulo           | Descrizione               | Stato       | Doc                            |
+| :--------------- | :------------------------ | :---------- | :----------------------------- |
+| **assets**       | Gestione patrimonio       | ✅ Completo | [Link](assets-module.md)       |
+| **income**       | Entrate ricorrenti        | ✅ Completo | [Link](income-module.md)       |
+| **budget**       | Budget operativo          | ✅ Completo | [Link](budget-module.md)       |
+| **funds**        | Obiettivi/Sinking Funds   | ✅ Completo | [Link](funds-module.md)        |
+| **garage**       | Gestione veicoli          | ✅ Completo | [Link](garage-module.md)       |
+| **strategy**     | Strategy Engine           | ✅ Completo | [Link](strategy-module.md)     |
+| **debt**         | Gestione debiti           | ✅ Completo | [Link](debt-module.md)         |
+| **analytics**    | Reportistica              | ✅ Completo | [Link](analytics-module.md)    |
+| **tax**          | Gestione fiscale          | ✅ Completo | [Link](tax-module.md)          |
+| **transactions** | Import/gestione movimenti | ✅ Completo | [Link](transactions-module.md) |
 
-### Legenda Stato
+### Altre Documentazioni
 
-- ✅ **Completo**: CRUD funzionante, UI completa, localizzato
-- 🔶 **Base**: Data model definito, UI minima/placeholder
-- ⚠️ **WIP**: In sviluppo attivo
-- ❌ **Planned**: Solo design, non implementato
+| Doc                             | Descrizione                  |
+| :------------------------------ | :--------------------------- |
+| [Core UI](core-ui.md)           | Componenti UI riutilizzabili |
+| [Privacy Mode](privacy-mode.md) | Funzionalità privacy         |
+| [Roadmap](ROADMAP.md)           | Feature pianificate          |
 
 ---
 
@@ -145,36 +129,24 @@ npm run build
 npm run preview
 ```
 
-### Type Check
-
-```bash
-npx tsc --noEmit
-```
-
 ---
 
-## Roadmap Alpha
+## Roadmap
 
-### v0.2.0 (Attuale) - Foundation
+### v0.3.0 (Attuale) - Data Integration
 
-- [x] Feature modules struttura base
-- [x] CRUD per tutti i moduli core
-- [x] Strategy Engine con checklist
-- [x] Localizzazione IT/EN
-- [x] Sistema configurazione wizard
-- [x] Tema chiaro/scuro
-
-### v0.3.0 - Data Integration
-
-- [ ] Transazioni reali (non solo manuali)
-- [ ] Import CSV/OFX da banca
-- [ ] Analytics con dati reali
-- [ ] Debt tracking avanzato
-- [ ] Tax calendar con notifiche
+- [x] Transazioni reali (import + manuali)
+- [x] Import CSV da 9 banche italiane
+- [x] Analytics con dati transazioni reali
+- [x] Proiezioni future con confidenza
+- [x] Export CSV/JSON
+- [x] Privacy mode
+- [x] Dashboard layout persistente
+- [x] Light/Dark theme completo
 
 ### v0.4.0 - UX Polish
 
-- [ ] Grafici interattivi (Recharts)
+- [ ] Grafici interattivi drill-down
 - [ ] PWA support
 - [ ] Onboarding guidato
 - [ ] Export PDF report
@@ -185,18 +157,6 @@ npx tsc --noEmit
 - [ ] Backend sync (opzionale)
 - [ ] Mobile responsive completo
 - [ ] Test coverage > 80%
-
----
-
-## Debito Tecnico Noto
-
-| Area      | Issue                                                                | Priorità |
-| :-------- | :------------------------------------------------------------------- | :------- |
-| Types     | Duplicazione tipi in `types/`, `shared/types/`, `features/*/domain/` | 🔴 Alta  |
-| Storage   | Solo LocalStorage, nessun backup cloud                               | 🟡 Media |
-| Analytics | Dati mock, nessun calcolo reale                                      | 🟡 Media |
-| Tax       | UI placeholder, logica incompleta                                    | 🟢 Bassa |
-| Debt      | Manca modale CRUD                                                    | 🟡 Media |
 
 ---
 
@@ -213,7 +173,7 @@ npx tsc --noEmit
 
 - Tailwind utility classes
 - Dark mode via `.dark:` prefix
-- Colori tema: `slate`, `emerald`, `indigo`, `rose`
+- Colori tema: `slate`, `emerald`, `blue`, `purple`, `rose`, `amber`
 
 ### i18n
 

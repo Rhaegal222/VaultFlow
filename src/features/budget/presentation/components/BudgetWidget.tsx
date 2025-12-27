@@ -3,12 +3,14 @@ import { useTranslation } from "react-i18next";
 import { Wallet } from "lucide-react";
 import { useBudget } from "../../application/useBudget";
 import { formatCurrency } from "../../../../shared/utils";
+import { usePrivacy } from "@context/PrivacyContext";
 import WidgetCard from "../../../../components/modules/dashboard/WidgetCard";
 import { useFeatureValidation } from "../../../../core/validation/useFeatureValidation";
 
 const BudgetWidget = () => {
   const { totalMonthly, totalVariableMonthly, totalSubsMonthly } = useBudget();
   const { t, i18n } = useTranslation();
+  const { isPrivacyMode } = usePrivacy();
   const { setValidationResult } = useFeatureValidation("budget");
 
   useEffect(() => {
@@ -27,7 +29,7 @@ const BudgetWidget = () => {
       iconClassName="bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400"
       glowColor="teal"
       detailsLink="/budget"
-      metric={formatCurrency(totalMonthly, i18n.language)}
+      metric={formatCurrency(totalMonthly, i18n.language, "EUR", isPrivacyMode)}
       metricLabel={t("dashboard.total_monthly_cost", "Costo Mensile Totale")}
     >
       <div className="flex flex-col justify-end h-full mt-1">
@@ -38,7 +40,12 @@ const BudgetWidget = () => {
               {t("dashboard.fixed", "Fissi")}
             </span>
             <span className="font-bold text-sm text-slate-700 dark:text-slate-300">
-              {formatCurrency(totalSubsMonthly, i18n.language)}
+              {formatCurrency(
+                totalSubsMonthly,
+                i18n.language,
+                "EUR",
+                isPrivacyMode
+              )}
             </span>
           </div>
           <div className="py-1.5 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/50">
@@ -46,7 +53,12 @@ const BudgetWidget = () => {
               {t("dashboard.variable", "Variabili")}
             </span>
             <span className="font-bold text-sm text-slate-700 dark:text-slate-300">
-              {formatCurrency(totalVariableMonthly, i18n.language)}
+              {formatCurrency(
+                totalVariableMonthly,
+                i18n.language,
+                "EUR",
+                isPrivacyMode
+              )}
             </span>
           </div>
         </div>

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Wallet, TrendingUp, Landmark } from "lucide-react";
 import { useAssets } from "../../application/useAssets";
 import { useFinance } from "@context/FinanceContext";
+import { usePrivacy } from "@context/PrivacyContext";
 import { formatCurrency } from "../../../../shared/utils";
 import { AssetType } from "../../../../types";
 
@@ -97,6 +98,7 @@ const Sparkline: React.FC<SparklineProps> = ({
 const AssetsWidget = () => {
   const { assets, getAssetBalance } = useAssets();
   const { activeYear, currentYearData } = useFinance();
+  const { isPrivacyMode } = usePrivacy();
   const { t, i18n } = useTranslation();
 
   // Build sparkline data from transactions for more dynamic visualization
@@ -107,7 +109,7 @@ const AssetsWidget = () => {
 
     // SSOT: Transactions are stored at year level, not month level
     const yearTransactions = currentYearData.transactions || [];
-    
+
     // Collect all transactions sorted by date
     const allTransactions: {
       date: string;
@@ -132,9 +134,7 @@ const AssetsWidget = () => {
           date: tx.date,
           assetId: tx.fromAssetId,
           amount:
-            tx.type === "EXPENSE" || tx.type === "TRANSFER"
-              ? -tx.amount
-              : 0,
+            tx.type === "EXPENSE" || tx.type === "TRANSFER" ? -tx.amount : 0,
           type: tx.type,
         });
       }
@@ -283,7 +283,12 @@ const AssetsWidget = () => {
                 {t("sidebar.net_worth", "Patrimonio Netto")}
               </p>
               <p className="text-xl font-bold text-slate-800 dark:text-white truncate">
-                {formatCurrency(totalNetWorth, i18n.language)}
+                {formatCurrency(
+                  totalNetWorth,
+                  i18n.language,
+                  "EUR",
+                  isPrivacyMode
+                )}
               </p>
             </div>
           </div>
@@ -312,7 +317,12 @@ const AssetsWidget = () => {
                 {t("dashboard.liquidity", "Liquidità Totale")}
               </p>
               <p className="text-xl font-bold text-slate-800 dark:text-white truncate">
-                {formatCurrency(totalLiquidity, i18n.language)}
+                {formatCurrency(
+                  totalLiquidity,
+                  i18n.language,
+                  "EUR",
+                  isPrivacyMode
+                )}
               </p>
             </div>
           </div>
@@ -341,7 +351,12 @@ const AssetsWidget = () => {
                 {t("dashboard.investments", "Investimenti")}
               </p>
               <p className="text-xl font-bold text-slate-800 dark:text-white truncate">
-                {formatCurrency(totalInvested, i18n.language)}
+                {formatCurrency(
+                  totalInvested,
+                  i18n.language,
+                  "EUR",
+                  isPrivacyMode
+                )}
               </p>
             </div>
           </div>

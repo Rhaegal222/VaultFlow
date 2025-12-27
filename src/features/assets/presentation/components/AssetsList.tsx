@@ -9,6 +9,7 @@ import AssetTransactionModal from "./AssetTransactionModal";
 import { useAssets } from "../../application/useAssets";
 import { AssetAccount, AssetType, Transaction } from "../../domain/types";
 import { useFinance } from "@context/FinanceContext";
+import { usePrivacy } from "@context/PrivacyContext";
 import { Button, OffCanvas, Input, FeatureHeader } from "@/core/ui";
 
 type TransactionType = "DEPOSIT" | "WITHDRAW" | "SET";
@@ -25,6 +26,7 @@ const AssetsList = () => {
     transactions,
   } = useAssets();
   const { t } = useTranslation();
+  const { isPrivacyMode } = usePrivacy();
 
   const [selectedAsset, setSelectedAsset] = useState<AssetAccount | null>(null);
   const [editingAsset, setEditingAsset] = useState<AssetAccount | null>(null);

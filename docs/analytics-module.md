@@ -1,10 +1,10 @@
 # Modulo: Analytics
 
-> **Stato:** Versione 0.2.0-alpha (Sperimentale)
+> **Stato:** Versione 0.3.0
 
 ## 1. Panoramica
 
-Il modulo **Analytics** fornisce strumenti di visualizzazione per l'analisi del patrimonio netto, del tasso di risparmio e della distribuzione delle spese. Aggrega i dati da altri moduli per generare insight finanziari.
+Il modulo **Analytics** fornisce strumenti di visualizzazione per l'analisi del patrimonio netto, del tasso di risparmio e della distribuzione delle spese. Aggrega i dati da transazioni reali per generare insight finanziari accurati.
 
 ---
 
@@ -14,26 +14,20 @@ Il modulo **Analytics** fornisce strumenti di visualizzazione per l'analisi del 
 ┌─────────────────────────────────────────────────────────────────┐
 │                        ANALYTICS MODULE                         │
 ├─────────────────────────────────────────────────────────────────┤
-│  domain/types.ts      → Interfacce dati aggregati               │
-│  application/useAnalytics → Hook aggregazione e KPI             │
+│  application/useAnalytics   → Hook dati reali transazioni      │
+│  application/useProjections → Hook proiezioni future           │
 ├─────────────────────────────────────────────────────────────────┤
-│  NetWorthChart.tsx    → Grafico patrimonio netto                │
-│  SavingsRateWidget    → Widget tasso di risparmio               │
-│  SpendingPieChart     → Grafico a torta delle spese             │
-│  AnalyticsPage.tsx    → Dashboard principale                    │
+│  NetWorthChart.tsx          → Grafico patrimonio netto         │
+│  SpendingPieChart.tsx       → Grafico a torta spese reali      │
+│  ProjectionsChart.tsx       → Proiezioni con confidenza        │
+│  ExportAnalytics.tsx        → Export CSV/JSON                  │
+│  AnalyticsPage.tsx          → Dashboard principale             │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 3. Interfaccia (Types)
-
-| Tipo               | Descrizione                                            |
-| :----------------- | :----------------------------------------------------- |
-| `NetWorthSnapshot` | Snapshot mensile del patrimonio (assets, funds, debts) |
-| `SpendingCategory` | Categoria di spesa con percentuale e colore            |
-| `SavingsRateData`  | Dati mensili per calcolo tasso risparmio               |
-| `AnalyticsSummary` | Riepilogo KPI principali                               |
+## 3. Interfacce (Types)
 
 ### `NetWorthSnapshot`
 
@@ -61,57 +55,97 @@ interface AnalyticsSummary {
 
 ---
 
-## 4. Componenti
+## 4. Hooks
+
+### `useAnalytics()`
+
+Hook principale per dati storici e calcoli basati su transazioni reali.
+
+| Funzione                     | Descrizione                          |
+| :--------------------------- | :----------------------------------- |
+| `currentNetWorth`            | Patrimonio netto attuale             |
+| `getNetWorthHistory()`       | Storico N mesi                       |
+| `getSpendingBreakdown()`     | Spese per categoria (da transazioni) |
+| `getRealSavingsRate()`       | Tasso risparmio reale                |
+| `getActualMonthlyIncome()`   | Entrate effettive da transazioni     |
+| `getActualMonthlyExpenses()` | Spese effettive da transazioni       |
+| `getSummary()`               | KPI riepilogativo                    |
+
+### `useProjections()`
+
+Hook per proiezioni future basate su trend storici.
+
+| Funzione                          | Descrizione                          |
+| :-------------------------------- | :----------------------------------- |
+| `getNetWorthProjection()`         | Proiezione patrimonio con confidenza |
+| `getGoalProjections()`            | Stima completamento obiettivi        |
+| `getDebtPayoffProjections()`      | Stima estinzione debiti              |
+| `getFinancialFreedomProjection()` | Overview libertà finanziaria         |
+
+---
+
+## 5. Componenti
 
 ### `AnalyticsPage.tsx`
 
-Dashboard centrale che aggrega i grafici e le statistiche principali.
+Dashboard con:
 
-### `NetWorthChart.tsx`
+- Time range selector (3m, 6m, 1y, All)
+- Summary cards (patrimonio, risparmio, top spesa)
+- Net Worth chart
+- Spending breakdown
+- Projections section
+- Goals & Debt summary
+- Export button
 
-Grafico lineare che visualizza l'andamento del patrimonio netto. Utilizza `recharts` per la visualizzazione.
+### `ProjectionsChart.tsx`
 
-### `SpendingPieChart.tsx`
+Grafico che mostra:
 
-Grafico a torta che mostra la distribuzione delle spese per categoria basandosi sul budget corrente.
+- Storico patrimonio (area chart)
+- Proiezione futura (linea)
+- Intervalli di confidenza (±1σ, ±2σ)
 
----
+### `ExportAnalytics.tsx`
 
-## 5. Logica Interna e Hooks
+Export dati in:
 
-- **Hook:** `useAnalytics()`
-- **Dipendenze:** Dati da `FinanceContext` (assets, funds, configuration).
-- **Calcoli:**
-  - Net Worth = Σ(assets) + Σ(funds) - Σ(debts)
-  - Savings Rate = (Income - Budget) / Income × 100
-  - Net Worth Change = Current - Previous Month Snapshot
-
----
-
-## 6. Esempio d'uso
-
-```tsx
-import { AnalyticsPage } from "@/features/analytics";
-
-const App = () => {
-  return <AnalyticsPage />;
-};
-```
+- **CSV**: Formato tabellare per Excel
+- **JSON**: Dati strutturati per backup
 
 ---
 
-## 7. Stato Modulo e TODO
+## 6. Calcoli
+
+### Dati Reali (non budget)
+
+- **Entrate** = Σ(transazioni INCOME nel periodo)
+- **Spese** = Σ(transazioni EXPENSE nel periodo) + Costi Garage
+- **Risparmio** = (Entrate - Spese) / Entrate × 100
+
+### Proiezioni
+
+- **Media risparmio** = media ultimi N mesi
+- **Varianza** = deviazione standard risparmi
+- **Confidenza 68%** = ±1σ
+- **Confidenza 95%** = ±2σ
+
+---
+
+## 7. Stato e TODO
 
 - [x] **Completato:**
-  - Calcolo Net Worth in tempo reale integrando Asset, Fondi e Debiti
-  - Visualizzazione storica (ultimi 6 mesi) basata su snapshot mensili
-  - Breakdown spese per categoria (Pie Chart)
-  - Calcolo Tasso di Risparmio basato su entrate/budget
-  - KPI Summary (Variazione %, Categoria top, Risparmio stimato)
-- [ ] **Limitazioni:**
-  - Storico basato su snapshots di chiusura mese (Ending Balances)
-  - Grafici ancora in fase di raffinamento estetico
-- [ ] **TODO v0.3.0:**
-  - Filtro per range temporale (3m, 6m, 1y, All)
-  - Comparazione tra anni diversi
-  - Export dati in CSV/JSON
+  - Calcolo Net Worth in tempo reale
+  - Storico con time range selector (3m, 6m, 1y, All)
+  - Breakdown spese da transazioni reali
+  - Tasso risparmio reale (non budget)
+  - Proiezioni con intervalli di confidenza
+  - Stima completamento obiettivi
+  - Stima estinzione debiti
+  - Export CSV/JSON
+  - Integrazione costi Garage
+  - Privacy mode support
+- [ ] **TODO:**
+  - Comparazione anno su anno
+  - PDF report mensile
+  - Grafici interattivi drill-down

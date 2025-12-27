@@ -242,8 +242,8 @@ export const StepFunds: React.FC<StepFundsProps> = ({
               key={fund.id}
               className={`rounded-xl border transition-all duration-300 overflow-hidden ${
                 isExpanded
-                  ? "bg-slate-800/50 border-emerald-500/30 ring-1 ring-emerald-500/30"
-                  : "bg-slate-900 border-slate-800 hover:border-slate-700"
+                  ? "bg-slate-50 dark:bg-slate-800/50 border-emerald-500/30 ring-1 ring-emerald-500/30"
+                  : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
               }`}
             >
               {/* Fund Header */}
@@ -263,15 +263,15 @@ export const StepFunds: React.FC<StepFundsProps> = ({
                     value={fund.name}
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => updateFundName(fund.id, e.target.value)}
-                    className="bg-transparent font-bold text-white outline-none placeholder-slate-500 w-full text-base"
+                    className="bg-transparent font-bold text-slate-900 dark:text-white outline-none placeholder-slate-400 dark:placeholder-slate-500 w-full text-base"
                     placeholder="Nome Fondo (es. Auto)"
                   />
                 </div>
-                <div className="text-right px-4 border-r border-slate-700 hidden sm:block">
+                <div className="text-right px-4 border-r border-slate-200 dark:border-slate-700 hidden sm:block">
                   <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
                     {t("config.funds.month_total", "Totale/mese")}
                   </p>
-                  <p className="text-emerald-400 font-mono font-bold text-sm">
+                  <p className="text-emerald-600 dark:text-emerald-400 font-mono font-bold text-sm">
                     {formatCurrency(totalAlloc, i18n.language)}
                   </p>
                 </div>
@@ -288,7 +288,7 @@ export const StepFunds: React.FC<StepFundsProps> = ({
 
               {/* Expanded Items */}
               {isExpanded && (
-                <div className="px-6 pb-6 pt-4 border-t border-slate-700 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="px-6 pb-6 pt-4 border-t border-slate-200 dark:border-slate-700 animate-in fade-in slide-in-from-top-2 duration-200">
                   <div className="space-y-4 mb-6">
                     {fund.items?.map((item) => (
                       <div key={item.id} className="flex gap-3 items-start">

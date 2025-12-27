@@ -64,7 +64,9 @@ const Toggle: React.FC<ToggleProps> = ({
         />
       </button>
       {label && (
-        <span className="text-sm text-slate-300 select-none">{label}</span>
+        <span className="text-sm text-slate-700 dark:text-slate-300 select-none">
+          {label}
+        </span>
       )}
     </label>
   );

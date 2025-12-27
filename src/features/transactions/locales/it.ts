@@ -50,7 +50,7 @@ export const it = {
     filter_income: "Entrate",
     filter_expense: "Uscite",
     filter_transfer: "Giroconti",
-    search_placeholder: "Cerca transazioni...",
+    search_placeholder: "Cerca descrizione, importo o data...",
   },
 
   // Categories

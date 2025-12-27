@@ -87,13 +87,13 @@ const Button: React.FC<ButtonProps> = ({
         const scheme = colorStyles[color];
         return `${scheme.bg} ${scheme.ring} ${scheme.shadow}`;
       case "secondary":
-        return "bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 focus:ring-slate-500";
+        return "bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:ring-slate-500";
       case "danger":
         // Alias for primary rose
         const dangerScheme = colorStyles["rose"];
         return `${dangerScheme.bg} ${dangerScheme.ring} ${dangerScheme.shadow}`;
       case "ghost":
-        return "bg-transparent hover:bg-slate-800 text-slate-400 hover:text-white focus:ring-slate-500";
+        return "bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white focus:ring-slate-500";
       default:
         return "";
     }

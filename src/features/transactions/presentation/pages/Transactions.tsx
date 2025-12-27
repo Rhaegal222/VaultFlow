@@ -99,12 +99,15 @@ const Transactions: React.FC = () => {
     // ... rest of filtering
 
     // Filter by search query
+    // Filter by search query
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       result = result.filter(
         (tx) =>
           tx.description.toLowerCase().includes(query) ||
-          tx.categoryId?.toLowerCase().includes(query)
+          (tx.categoryId && tx.categoryId.toLowerCase().includes(query)) ||
+          tx.amount.toString().includes(query) ||
+          tx.date.includes(query)
       );
     }
 

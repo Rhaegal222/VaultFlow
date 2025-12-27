@@ -27,4 +27,19 @@ export const it = {
   empty_action:
     "Aggiungi la tua prima fonte di reddito per iniziare a tracciare i flussi in entrata.",
   no_arrival: "N/A",
+  received: "Ricevuto",
+  mark_received: "Segna come ricevuto",
+  mark_not_received: "Segna come non ricevuto",
+  click_to_edit_date: "Clicca per modificare data",
+  edit_date_prompt: "Modifica data ricezione (YYYY-MM-DD):",
+  invalid_date: "Formato data non valido (usa YYYY-MM-DD)",
+  sync_title: "Sincronizza con Storico Transazioni",
+  sync_success: "Sincronizzazione Completata",
+  sync_desc:
+    "Le entrate sono state aggiornate verificando lo storico delle transazioni.",
+  sync_button: "Sincronizza",
+  validity_section: "Periodo di Validità",
+  start_date: "Data Inizio",
+  end_date: "Data Fine",
+  validity_help: "Opzionale. Lascia vuoto per validità illimitata.",
 };

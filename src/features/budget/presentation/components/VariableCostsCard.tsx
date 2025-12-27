@@ -8,6 +8,7 @@ import i18n from "@/core/i18n";
 import { useBudget } from "../../application/useBudget";
 import { BudgetCategory } from "../../domain/types";
 import CategoryModal from "./CategoryModal";
+import { usePrivacy } from "@context/PrivacyContext";
 
 // Helper to get frequency label (could be shared, but simple enough to keep here or import if translation needs match)
 // Actually, this logic is in pages/Budget.tsx too.
@@ -36,6 +37,8 @@ const VariableCostsCard = () => {
   const { t } = useTranslation();
   const { categories, saveCategory, deleteCategory, totalVariableMonthly } =
     useBudget();
+  const { isPrivacyMode } = usePrivacy();
+
   const [selectedCategory, setSelectedCategory] =
     useState<BudgetCategory | null>(null);
   const [showModal, setShowModal] = useState(false);
@@ -64,10 +67,18 @@ const VariableCostsCard = () => {
         className="transition-colors"
         icon={<ShoppingBasket className="text-blue-500" size={24} />}
         title={t("budget.variable_costs")}
-        subtitle={`${formatCurrency(totalVariableMonthly, i18n.language)} / ${t(
-          "frequency.monthly"
-        )}`}
-        topRightValue={formatCurrency(totalVariableMonthly, i18n.language)}
+        subtitle={`${formatCurrency(
+          totalVariableMonthly * 12,
+          i18n.language,
+          "EUR",
+          isPrivacyMode
+        )} / ${t("frequency.annual")}`}
+        topRightValue={formatCurrency(
+          totalVariableMonthly,
+          i18n.language,
+          "EUR",
+          isPrivacyMode
+        )}
         topRightLabel={t("budget.total_monthly")}
         topRightValueClassName="text-emerald-900 dark:text-emerald-400"
       >
@@ -101,8 +112,13 @@ const VariableCostsCard = () => {
                     {cat.name}
                   </p>
                   <p className="text-[10px] text-slate-500 uppercase">
-                    {formatCurrency(cat.amount, i18n.language)} /{" "}
-                    {getFrequencyLabel(cat.frequency, t)}
+                    {formatCurrency(
+                      cat.amount,
+                      i18n.language,
+                      "EUR",
+                      isPrivacyMode
+                    )}{" "}
+                    / {getFrequencyLabel(cat.frequency, t)}
                   </p>
                 </div>
               </div>
@@ -110,7 +126,9 @@ const VariableCostsCard = () => {
                 <p className="font-mono font-bold text-slate-700 dark:text-slate-300">
                   {formatCurrency(
                     normalizeToMonthly(cat.amount, cat.frequency),
-                    i18n.language
+                    i18n.language,
+                    "EUR",
+                    isPrivacyMode
                   )}
                 </p>
                 <p className="text-[9px] text-slate-400">

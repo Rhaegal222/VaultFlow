@@ -5,6 +5,7 @@ import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
+import { useFinance } from "@context/FinanceContext";
 
 // Custom WidthProvider implementation since it's missing from RGL v2 ESM exports
 const WidthProvider = (ComposedComponent: any) => {
@@ -89,6 +90,7 @@ interface DashboardGridProps {
 
 const DashboardGrid: React.FC<DashboardGridProps> = ({ children }) => {
   const { t } = useTranslation();
+  const { setDirty } = useFinance();
   const [layouts, setLayouts] = useState(defaultLayouts);
   const [isDraggable, setIsDraggable] = useState(true);
 
@@ -106,10 +108,14 @@ const DashboardGrid: React.FC<DashboardGridProps> = ({ children }) => {
   }, []);
 
   // Save layout on change
-  const onLayoutChange = useCallback((currentLayout: any, allLayouts: any) => {
-    setLayouts(allLayouts);
-    localStorage.setItem("dashboard_layout", JSON.stringify(allLayouts));
-  }, []);
+  const onLayoutChange = useCallback(
+    (currentLayout: any, allLayouts: any) => {
+      setLayouts(allLayouts);
+      localStorage.setItem("dashboard_layout", JSON.stringify(allLayouts));
+      setDirty(true); // Mark session as dirty to trigger save
+    },
+    [setDirty]
+  );
 
   const handleResetLayout = () => {
     setLayouts(defaultLayouts);

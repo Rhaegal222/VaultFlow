@@ -8,6 +8,7 @@ import i18n from "@/core/i18n";
 import { useBudget } from "../../application/useBudget";
 import { SubscriptionItem } from "../../domain/types";
 import SubscriptionModal from "./SubscriptionModal";
+import { usePrivacy } from "@context/PrivacyContext";
 
 const getFrequencyLabel = (freq: string, t: any) => {
   switch (freq) {
@@ -38,6 +39,7 @@ const FixedCostsCard = () => {
     deleteSubscription,
     totalSubsMonthly,
   } = useBudget();
+  const { isPrivacyMode } = usePrivacy();
   const [selectedSub, setSelectedSub] = useState<SubscriptionItem | null>(null);
   const [showModal, setShowModal] = useState(false);
 
@@ -58,10 +60,18 @@ const FixedCostsCard = () => {
         className="transition-colors"
         icon={<CalendarClock className="text-purple-500" size={24} />}
         title={t("budget.fixed_costs")}
-        subtitle={`${formatCurrency(totalSubsMonthly, i18n.language)} / ${t(
-          "frequency.monthly"
-        )}`}
-        topRightValue={formatCurrency(totalSubsMonthly, i18n.language)}
+        subtitle={`${formatCurrency(
+          totalSubsMonthly * 12,
+          i18n.language,
+          "EUR",
+          isPrivacyMode
+        )} / ${t("frequency.annual")}`}
+        topRightValue={formatCurrency(
+          totalSubsMonthly,
+          i18n.language,
+          "EUR",
+          isPrivacyMode
+        )}
         topRightLabel={t("budget.total_monthly")}
         topRightValueClassName="text-emerald-900 dark:text-emerald-400"
       >

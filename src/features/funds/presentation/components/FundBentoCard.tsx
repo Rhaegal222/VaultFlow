@@ -76,17 +76,19 @@ const FundBentoCard: React.FC<FundBentoCardProps> = ({
 
   return (
     <div
-      className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4 hover:border-slate-700 transition-all cursor-pointer group"
+      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-4 hover:border-emerald-500/50 hover:shadow-lg dark:hover:border-slate-700 transition-all cursor-pointer group"
       onClick={() => onEdit?.(fund)}
     >
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-slate-800 text-emerald-500 group-hover:bg-emerald-500/10 transition-colors">
+          <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-emerald-500 group-hover:bg-emerald-500/10 transition-colors">
             {icon}
           </div>
           <div>
-            <h4 className="font-bold text-white text-sm">{fund.name}</h4>
+            <h4 className="font-bold text-slate-800 dark:text-white text-sm">
+              {fund.name}
+            </h4>
             <p className="text-[11px] text-slate-500">
               {fund.items.length} {t("fundModal.items_label") || "voci"}
             </p>
@@ -110,7 +112,7 @@ const FundBentoCard: React.FC<FundBentoCardProps> = ({
           <p className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">
             {t("funds.current") || "Attuale"}
           </p>
-          <p className="text-2xl font-mono font-bold text-white">
+          <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white">
             {formatCurrency(balance, i18n.language)}
           </p>
         </div>

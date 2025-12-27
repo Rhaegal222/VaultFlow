@@ -31,6 +31,8 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
   );
   const [dayStart, setDayStart] = useState<number>(1);
   const [dayEnd, setDayEnd] = useState<number>(1);
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
 
   // Initialize form when opening for edit
   useEffect(() => {
@@ -52,6 +54,8 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
         setDayStart(1);
         setDayEnd(1);
       }
+      setStartDate(incomeSource.startDate || "");
+      setEndDate(incomeSource.endDate || "");
     } else if (isOpen) {
       // Reset defaults for new entry
       setName("");
@@ -61,6 +65,8 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
       setArrivalType("fixed_date");
       setDayStart(27); // Common pay day default
       setDayEnd(27);
+      setStartDate("");
+      setEndDate("");
     }
   }, [isOpen, incomeSource]);
 
@@ -83,6 +89,9 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
             ? Math.min(Math.max(1, dayEnd), 31)
             : undefined,
       },
+
+      startDate: startDate || undefined,
+      endDate: endDate || undefined,
     };
 
     saveIncomeSource(newIncomeSource);
@@ -258,6 +267,37 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
               </>
             )}
           </div>
+        </div>
+
+        {/* Validity Section */}
+        <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl space-y-4 border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2 mb-2">
+            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+              <CalendarRange size={14} className="text-emerald-500" />
+              {t("income.validity_section", "Periodo di Validità")}
+            </h4>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              type="date"
+              label={t("income.start_date", "Data Inizio")}
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+            <Input
+              type="date"
+              label={t("income.end_date", "Data Fine")}
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
+          <p className="text-[10px] text-slate-400">
+            {t(
+              "income.validity_help",
+              "Opzionale. Lascia vuoto per validità illimitata."
+            )}
+          </p>
         </div>
       </div>
     </ModalLayout>

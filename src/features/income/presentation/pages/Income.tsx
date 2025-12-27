@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, TrendingUp, CalendarRange } from "lucide-react";
+import { Plus, TrendingUp, CalendarRange, RefreshCcw } from "lucide-react";
 import { useIncome } from "../../application/useIncome";
 import { Button, FeatureHeader } from "../../../../core/ui";
 import { formatCurrency } from "../../../../services/financeService";
@@ -27,7 +27,8 @@ const IncomePage: React.FC = () => {
     i18n.addResourceBundle("en", "translation", { income: en }, true, true);
   }
 
-  const { incomeSources, getTotalMonthlyIncome } = useIncome();
+  const { incomeSources, getTotalMonthlyIncome, retroactiveIncomeSync } =
+    useIncome();
   const incomes = incomeSources;
 
   // Modal State
@@ -68,13 +69,25 @@ const IncomePage: React.FC = () => {
         )}
         color="emerald"
         actions={
-          <Button
-            onClick={handleAdd}
-            variant="primary"
-            icon={<Plus size={20} />}
-          >
-            {t("income.add", "Aggiungi Entrata")}
-          </Button>
+          <>
+            <Button
+              onClick={retroactiveIncomeSync}
+              variant="secondary"
+              title={t("income.sync_title", "Sincronizza Storico")}
+              icon={<RefreshCcw size={20} />}
+            >
+              {t("income.sync_button", "Sincronizza")}
+            </Button>
+
+            <Button
+              onClick={handleAdd}
+              variant="primary"
+              className="ml-2"
+              icon={<Plus size={20} />}
+            >
+              {t("income.add", "Aggiungi Entrata")}
+            </Button>
+          </>
         }
       />
 
@@ -98,17 +111,17 @@ const IncomePage: React.FC = () => {
           </div>
 
           {/* Annual Stats */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-lg relative overflow-hidden">
             <div className="relative z-10">
-              <p className="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">
+              <p className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">
                 {t("income.annual_total", "Totale Annuale Stimato")}
               </p>
-              <h3 className="text-3xl font-bold font-mono text-emerald-400">
+              <h3 className="text-3xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
                 {formatCurrency(totalAnnualIncome, i18n.language)}
               </h3>
             </div>
             <TrendingUp
-              className="absolute right-4 bottom-4 text-slate-700/30"
+              className="absolute right-4 bottom-4 text-slate-200 dark:text-slate-700/30"
               size={64}
             />
           </div>

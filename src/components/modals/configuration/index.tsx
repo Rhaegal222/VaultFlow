@@ -350,8 +350,8 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
             {step > 0 && (
               <Button
                 onClick={() => setStep(step - 1)}
-                variant="ghost"
-                className="px-4 py-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-medium"
+                variant="secondary"
+                className="min-w-[120px]"
               >
                 {t("config.actions.back")}
               </Button>
@@ -360,21 +360,22 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
               <Button
                 onClick={() => setStep(step + 1)}
                 variant="primary"
-                className="bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition-opacity"
+                className="min-w-[120px]"
               >
-                <div className="flex items-center gap-2">
+                <span className="flex items-center gap-2">
                   {t("config.actions.next")} <ArrowRight size={16} />
-                </div>
+                </span>
               </Button>
             ) : (
               <Button
                 onClick={handleSave}
                 variant="primary"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/20"
+                color="emerald"
+                className="min-w-[120px]"
               >
-                <div className="flex items-center gap-2">
+                <span className="flex items-center gap-2">
                   <Save size={16} /> {t("config.actions.save")}
-                </div>
+                </span>
               </Button>
             )}
           </div>

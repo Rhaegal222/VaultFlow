@@ -17,6 +17,7 @@ import {
 } from "../../domain/types";
 import { useStrategy } from "../../application/useStrategy";
 import { useFinance } from "@context/FinanceContext";
+import { usePrivacy } from "@context/PrivacyContext";
 import { formatCurrency } from "../../../../shared/utils";
 import Card from "@/core/ui/Card";
 
@@ -37,6 +38,7 @@ const StrategyCard: React.FC = () => {
   const { t } = useTranslation();
   // Using verify finance context for year/month
   const { viewMonth, activeYear, financials } = useFinance();
+  const { isPrivacyMode } = usePrivacy();
   const {
     activeStrategy,
     tasks,
@@ -223,7 +225,12 @@ const StrategyCard: React.FC = () => {
                         : "text-slate-900 dark:text-white"
                     }`}
                   >
-                    {formatCurrency(amount, i18n.language)}
+                    {formatCurrency(
+                      amount,
+                      i18n.language,
+                      "EUR",
+                      isPrivacyMode
+                    )}
                   </span>
                 </div>
               </div>

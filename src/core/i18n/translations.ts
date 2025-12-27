@@ -22,6 +22,9 @@ export const resources = {
         monthly_progress: "Completamento Mensile",
         net_worth: "Patrimonio Netto",
 
+        group_overview: "Panoramica",
+        group_finance: "Finanze",
+        group_assets: "Patrimonio",
         group_analysis: "Analisi",
         group_management: "Gestione",
         group_specialist: "Specialist",
@@ -472,6 +475,9 @@ export const resources = {
         monthly_progress: "Monthly Completion",
         net_worth: "Net Worth",
 
+        group_overview: "Overview",
+        group_finance: "Finance",
+        group_assets: "Assets",
         group_analysis: "Analysis",
         group_management: "Management",
         group_specialist: "Specialist",

@@ -11,12 +11,45 @@ import { IncomeSource, Frequency } from "../../../shared/types";
 
 export const useIncome = () => {
   // 1. ACCESS GLOBAL STORE
-  const { configuration, updateConfiguration, financials } = useFinance();
+  const {
+    configuration,
+    updateConfiguration,
+    financials,
+    retroactiveIncomeSync,
+    activeYear,
+    viewMonth,
+  } = useFinance();
   const { t } = useTranslation();
 
   // 2. SELECT
-  const incomeSources = configuration.incomeSources || [];
+  const allIncomeSources = configuration.incomeSources || [];
   const assets = configuration.assets || [];
+
+  // Filter Active Sources based on View Month
+  const currentMonthDate = new Date(activeYear, viewMonth, 15)
+    .toISOString()
+    .slice(0, 10); // Use 15th to be safe for timezone issues? No, ISO slice 0-10 on local date might be off.
+  // Better construction:
+  const viewDateStr = `${activeYear}-${String(viewMonth + 1).padStart(
+    2,
+    "0"
+  )}-01`;
+
+  const incomeSources = allIncomeSources.filter((s) => {
+    if (s.startDate && viewDateStr < s.startDate.slice(0, 7) + "-01")
+      return false;
+    // Check end date: if view month is after end date
+    if (s.endDate && viewDateStr > s.endDate) return false;
+
+    // Improvement: Compare YYYY-MM
+    // Source Start: 2025-07-01. View: 2025-01-01.
+    // 2025-01-01 < 2025-07-01. Correct.
+
+    // Source End: 2025-06-30. View: 2025-07-01.
+    // 2025-07-01 > 2025-06-30. Correct.
+
+    return true;
+  });
 
   // 3. COMPUTE
 
@@ -50,18 +83,21 @@ export const useIncome = () => {
   /**
    * Save (create or update) an income source
    */
+  /**
+   * Save (create or update) an income source
+   */
   const saveIncomeSource = (incomeSource: IncomeSource) => {
-    const existingIndex = incomeSources.findIndex(
+    const existingIndex = allIncomeSources.findIndex(
       (s) => s.id === incomeSource.id
     );
 
     let updatedSources: IncomeSource[];
     if (existingIndex >= 0) {
-      updatedSources = incomeSources.map((s) =>
+      updatedSources = allIncomeSources.map((s) =>
         s.id === incomeSource.id ? incomeSource : s
       );
     } else {
-      updatedSources = [...incomeSources, incomeSource];
+      updatedSources = [...allIncomeSources, incomeSource];
     }
 
     updateConfiguration({ incomeSources: updatedSources });
@@ -70,8 +106,11 @@ export const useIncome = () => {
   /**
    * Delete an income source
    */
+  /**
+   * Delete an income source
+   */
   const deleteIncomeSource = (id: string) => {
-    const updatedSources = incomeSources.filter((s) => s.id !== id);
+    const updatedSources = allIncomeSources.filter((s) => s.id !== id);
     updateConfiguration({ incomeSources: updatedSources });
   };
 
@@ -79,7 +118,7 @@ export const useIncome = () => {
    * Mark an income source as received for the current month
    */
   const markAsReceived = (id: string, received: boolean = true) => {
-    const updatedSources = incomeSources.map((s) =>
+    const updatedSources = allIncomeSources.map((s) =>
       s.id === id ? { ...s, isReceived: received } : s
     );
     updateConfiguration({ incomeSources: updatedSources });
@@ -89,7 +128,7 @@ export const useIncome = () => {
    * Reset all income sources to not received (for month reset)
    */
   const resetAllReceived = () => {
-    const updatedSources = incomeSources.map((s) => ({
+    const updatedSources = allIncomeSources.map((s) => ({
       ...s,
       isReceived: false,
     }));
@@ -111,5 +150,6 @@ export const useIncome = () => {
     deleteIncomeSource,
     markAsReceived,
     resetAllReceived,
+    retroactiveIncomeSync,
   };
 };

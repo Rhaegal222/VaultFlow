@@ -50,7 +50,7 @@ export const en = {
     filter_income: "Income",
     filter_expense: "Expenses",
     filter_transfer: "Transfers",
-    search_placeholder: "Search transactions...",
+    search_placeholder: "Search description, amount or date...",
   },
 
   // Categories

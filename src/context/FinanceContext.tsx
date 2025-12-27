@@ -96,6 +96,7 @@ interface FinanceContextType {
   ) => void;
   markNotificationRead: (id: string) => void;
   clearNotifications: () => void;
+  retroactiveIncomeSync: () => void;
 
   // Localization
   switchLanguage: (lang: "it" | "en") => void;
@@ -121,6 +122,13 @@ interface FinanceContextType {
   ) => void;
 
   isFirstRun: boolean;
+
+  // Income Tracking
+  markIncomeReceived: (
+    incomeId: string,
+    received: boolean,
+    date?: string
+  ) => void;
 }
 
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
@@ -357,6 +365,19 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
           }
         }
 
+        // Import privacy mode if present
+        if (data.privacyMode !== undefined) {
+          try {
+            sessionStorage.setItem("vf_privacy_mode", String(data.privacyMode));
+            console.log(
+              "Privacy mode imported from session file:",
+              data.privacyMode
+            );
+          } catch (e) {
+            console.warn("Failed to save privacy mode to sessionStorage", e);
+          }
+        }
+
         setViewMonth(currentSystemMonth);
         setIsFirstRun(false);
         setSessionActive(true);
@@ -388,6 +409,17 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       console.warn("Failed to read dashboard layout from localStorage", e);
     }
 
+    // Get privacy mode from sessionStorage
+    let privacyMode: boolean | undefined;
+    try {
+      const savedPrivacy = sessionStorage.getItem("vf_privacy_mode");
+      if (savedPrivacy !== null) {
+        privacyMode = savedPrivacy === "true";
+      }
+    } catch (e) {
+      console.warn("Failed to read privacy mode from sessionStorage", e);
+    }
+
     return {
       meta: {
         version: "0.2.0-alpha",
@@ -398,6 +430,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       auctions,
       notifications,
       ...(dashboardLayout && { dashboardLayout }),
+      ...(privacyMode !== undefined && { privacyMode }),
     };
   }, [activeYear, yearsData, auctions, notifications]);
 
@@ -521,6 +554,91 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       ...prev,
       configuration: { ...prev.configuration, ...data },
     }));
+  };
+
+  /**
+   * Mark an income source as received for the current month
+   */
+  const markIncomeReceived = (
+    incomeId: string,
+    received: boolean,
+    date?: string
+  ) => {
+    const monthKey = `${activeYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+    const receiptDate = date || new Date().toISOString().slice(0, 10);
+
+    updateYearsData(activeYear, (prev) => {
+      // 1. Update Income Source Config (Persistent Record)
+      const updatedIncomeSources = prev.configuration.incomeSources.map(
+        (inc) => {
+          if (inc.id === incomeId) {
+            const currentReceipts = inc.monthlyReceipts || {};
+            const updatedReceipts = { ...currentReceipts };
+
+            if (received) {
+              updatedReceipts[monthKey] = receiptDate;
+            } else {
+              delete updatedReceipts[monthKey];
+            }
+
+            return {
+              ...inc,
+              monthlyReceipts: updatedReceipts,
+            };
+          }
+          return inc;
+        }
+      );
+
+      // 2. Sync with Strategy Progress (Dashboard View)
+      // Find all strategy steps linked to this income source
+      const linkedStepIds = prev.configuration.strategies
+        .flatMap((s) => s.steps)
+        .filter((step) => step.flow.incomeSourceId === incomeId)
+        .map((step) => step.id);
+
+      const monthData = prev.months?.[viewMonth];
+      let updatedProgress = monthData?.strategyProgress || [];
+
+      if (linkedStepIds.length > 0 && monthData) {
+        updatedProgress = [...updatedProgress];
+
+        linkedStepIds.forEach((stepId) => {
+          const existingIdx = updatedProgress.findIndex(
+            (p) => p.stepId === stepId
+          );
+
+          if (existingIdx >= 0) {
+            updatedProgress[existingIdx] = {
+              ...updatedProgress[existingIdx],
+              isCompleted: received,
+              completedAt: received ? Date.now() : undefined,
+            };
+          } else if (received) {
+            updatedProgress.push({
+              stepId,
+              isCompleted: true,
+              completedAt: Date.now(),
+            });
+          }
+        });
+      }
+
+      return {
+        ...prev,
+        configuration: {
+          ...prev.configuration,
+          incomeSources: updatedIncomeSources,
+        },
+        months: {
+          ...prev.months,
+          [viewMonth]: {
+            ...monthData,
+            strategyProgress: updatedProgress,
+          },
+        },
+      };
+    });
   };
 
   const toggleTask = (taskId: string) => {
@@ -982,11 +1100,109 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
             : undefined,
       };
 
+      // AUTO-MATCH INCOME LOGIC (Manual Entry)
+      const updatedIncomeSources = [...prev.configuration.incomeSources];
+      const updatedStrategyProgressMap: Record<number, StrategyStepProgress[]> =
+        {};
+      let hasIncomeUpdates = false;
+
+      if (transactionType === "INCOME") {
+        const matchIndex = updatedIncomeSources.findIndex((inc) => {
+          // Validity Check
+          const txDateYMD = newTransaction.date.slice(0, 10);
+          if (inc.startDate && txDateYMD < inc.startDate) return false;
+          if (inc.endDate && txDateYMD > inc.endDate) return false;
+
+          const labelMatch =
+            newTransaction.description
+              .toLowerCase()
+              .includes(inc.label.toLowerCase()) ||
+            newTransaction.category === inc.label;
+          const keywordMatch = inc.keywords?.some((k) =>
+            newTransaction.description.toLowerCase().includes(k.toLowerCase())
+          );
+          return labelMatch || keywordMatch;
+        });
+
+        if (matchIndex >= 0) {
+          const inc = updatedIncomeSources[matchIndex];
+          const txDate = new Date(newTransaction.date);
+          const txMonthIndex = txDate.getMonth();
+          const monthKey = `${activeYear}-${String(txMonthIndex + 1).padStart(
+            2,
+            "0"
+          )}`;
+
+          // If not already received for this month, mark it
+          if (!inc.monthlyReceipts?.[monthKey]) {
+            const newReceipts = {
+              ...(inc.monthlyReceipts || {}),
+              [monthKey]: newTransaction.date.slice(0, 10),
+            };
+            updatedIncomeSources[matchIndex] = {
+              ...inc,
+              monthlyReceipts: newReceipts,
+            };
+            hasIncomeUpdates = true;
+
+            // Sync Strategy for the transaction month
+            const linkedStepIds = prev.configuration.strategies
+              .flatMap((s) => s.steps)
+              .filter((step) => step.flow.incomeSourceId === inc.id)
+              .map((step) => step.id);
+
+            if (linkedStepIds.length > 0) {
+              if (!updatedStrategyProgressMap[txMonthIndex]) {
+                updatedStrategyProgressMap[txMonthIndex] = [
+                  ...(prev.months[txMonthIndex]?.strategyProgress || []),
+                ];
+              }
+              const progList = updatedStrategyProgressMap[txMonthIndex];
+              linkedStepIds.forEach((stepId) => {
+                const idx = progList.findIndex((p) => p.stepId === stepId);
+                if (idx >= 0) {
+                  progList[idx] = {
+                    ...progList[idx],
+                    isCompleted: true,
+                    completedAt: Date.now(),
+                  };
+                } else {
+                  progList.push({
+                    stepId,
+                    isCompleted: true,
+                    completedAt: Date.now(),
+                  });
+                }
+              });
+            }
+          }
+        }
+      }
+
+      // Apply Strategy Updates to Months
+      let finalMonths = updatedMonths;
+      if (
+        hasIncomeUpdates &&
+        Object.keys(updatedStrategyProgressMap).length > 0
+      ) {
+        finalMonths = { ...updatedMonths };
+        Object.entries(updatedStrategyProgressMap).forEach(([mIdx, prog]) => {
+          const m = Number(mIdx);
+          if (finalMonths[m]) {
+            finalMonths[m] = { ...finalMonths[m], strategyProgress: prog };
+          }
+        });
+      }
+
       return {
         ...prev,
-        months: updatedMonths,
+        months: finalMonths,
         globalBalances: updatedGlobalBalances,
         transactions: [newTransaction, ...(prev.transactions || [])],
+        configuration: {
+          ...prev.configuration,
+          incomeSources: updatedIncomeSources,
+        },
       };
     });
 
@@ -1035,11 +1251,89 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     const month = targetMonth ?? viewMonth;
 
     updateYearsData(activeYear, (prev) => {
+      // Prepare for Auto-Match updates
+      const updatedIncomeSources = [...prev.configuration.incomeSources];
+      const updatedStrategyProgressMap: Record<number, StrategyStepProgress[]> =
+        {};
+      let hasIncomeUpdates = false;
+
       // Calculate net balance change per asset and process transactions
       let netChange = 0;
       const processedTransactions = importedTransactions.map((tx) => {
         if (tx.type === "INCOME") {
           netChange += tx.amount;
+
+          // --- AUTO-MATCH LOGIC ---
+          const matchIndex = updatedIncomeSources.findIndex((inc) => {
+            // Validity Check
+            const txDateYMD = tx.date.slice(0, 10);
+            if (inc.startDate && txDateYMD < inc.startDate) return false;
+            if (inc.endDate && txDateYMD > inc.endDate) return false;
+
+            const labelMatch =
+              tx.description.toLowerCase().includes(inc.label.toLowerCase()) ||
+              tx.category === inc.label;
+            const keywordMatch = inc.keywords?.some((k) =>
+              tx.description.toLowerCase().includes(k.toLowerCase())
+            );
+            return labelMatch || keywordMatch;
+          });
+
+          if (matchIndex >= 0) {
+            const inc = updatedIncomeSources[matchIndex];
+            const txDate = new Date(tx.date);
+            const txMonthIndex = txDate.getMonth();
+            const monthKey = `${activeYear}-${String(txMonthIndex + 1).padStart(
+              2,
+              "0"
+            )}`;
+
+            // If not already received for this month, mark it
+            if (!inc.monthlyReceipts?.[monthKey]) {
+              const newReceipts = {
+                ...(inc.monthlyReceipts || {}),
+                [monthKey]: tx.date.slice(0, 10),
+              };
+              updatedIncomeSources[matchIndex] = {
+                ...inc,
+                monthlyReceipts: newReceipts,
+              };
+              hasIncomeUpdates = true;
+
+              // Sync Strategy for the transaction month
+              const linkedStepIds = prev.configuration.strategies
+                .flatMap((s) => s.steps)
+                .filter((step) => step.flow.incomeSourceId === inc.id)
+                .map((step) => step.id);
+
+              if (linkedStepIds.length > 0) {
+                // Initialize progress map for this month if needed
+                if (!updatedStrategyProgressMap[txMonthIndex]) {
+                  updatedStrategyProgressMap[txMonthIndex] = [
+                    ...(prev.months[txMonthIndex]?.strategyProgress || []),
+                  ];
+                }
+                const progList = updatedStrategyProgressMap[txMonthIndex];
+
+                linkedStepIds.forEach((stepId) => {
+                  const idx = progList.findIndex((p) => p.stepId === stepId);
+                  if (idx >= 0) {
+                    progList[idx] = {
+                      ...progList[idx],
+                      isCompleted: true,
+                      completedAt: Date.now(),
+                    };
+                  } else {
+                    progList.push({
+                      stepId,
+                      isCompleted: true,
+                      completedAt: Date.now(),
+                    });
+                  }
+                });
+              }
+            }
+          }
         } else if (tx.type === "EXPENSE") {
           netChange -= tx.amount;
         }
@@ -1066,9 +1360,22 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       const newBalance = roundToCents(currentBalance + netChange);
 
       // SSOT: Use balanceEngine for ripple-forward propagation
-      const updatedMonths = updateMonthBalances(prev.months, month, {
+      // We apply balance updates to the TARGET month (usually current viewMonth)
+      let updatedMonths = updateMonthBalances(prev.months, month, {
         assets: { [assetId]: newBalance },
       });
+
+      // Apply Strategy Progress updates if any
+      if (Object.keys(updatedStrategyProgressMap).length > 0) {
+        // We merged logic above, now inject into updatedMonths
+        Object.entries(updatedStrategyProgressMap).forEach(([mIdx, prog]) => {
+          const m = Number(mIdx);
+          // Ensure month exists (it should if initialized)
+          if (updatedMonths[m]) {
+            updatedMonths[m] = { ...updatedMonths[m], strategyProgress: prog };
+          }
+        });
+      }
 
       // SSOT: globalBalances derived from December's endingBalances
       const updatedGlobalBalances = calculateGlobalBalances(updatedMonths);
@@ -1078,6 +1385,10 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         months: updatedMonths,
         globalBalances: updatedGlobalBalances,
         transactions: [...(prev.transactions || []), ...processedTransactions],
+        configuration: {
+          ...prev.configuration,
+          incomeSources: updatedIncomeSources,
+        },
       };
     });
 
@@ -1089,6 +1400,131 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         "transactions.imported",
         "transazioni importate"
       )}`
+    );
+  };
+
+  /**
+   * Retroactively sync all transactions for the active year with Income Sources
+   */
+  const retroactiveIncomeSync = () => {
+    updateYearsData(activeYear, (prev) => {
+      const transactions = prev.transactions || [];
+      // Prepare for Auto-Match updates
+      const updatedIncomeSources = [...prev.configuration.incomeSources];
+      const updatedStrategyProgressMap: Record<number, StrategyStepProgress[]> =
+        {};
+      let hasIncomeUpdates = false;
+
+      transactions.forEach((tx) => {
+        if (tx.type !== "INCOME") return;
+
+        // Auto-Match logic (duplicated from dispatch for safety)
+        const matchIndex = updatedIncomeSources.findIndex((inc) => {
+          // Validity Check
+          const txDateYMD = tx.date.slice(0, 10);
+          if (inc.startDate && txDateYMD < inc.startDate) return false;
+          if (inc.endDate && txDateYMD > inc.endDate) return false;
+
+          const labelMatch =
+            tx.description.toLowerCase().includes(inc.label.toLowerCase()) ||
+            tx.category === inc.label;
+          const keywordMatch = inc.keywords?.some((k) =>
+            tx.description.toLowerCase().includes(k.toLowerCase())
+          );
+          return labelMatch || keywordMatch;
+        });
+
+        if (matchIndex >= 0) {
+          const inc = updatedIncomeSources[matchIndex];
+          const txDate = new Date(tx.date);
+          const txMonthIndex = txDate.getMonth();
+          const monthKey = `${activeYear}-${String(txMonthIndex + 1).padStart(
+            2,
+            "0"
+          )}`;
+
+          // Only fill missing data (Safe Mode)
+          if (!inc.monthlyReceipts?.[monthKey]) {
+            const newReceipts = {
+              ...(inc.monthlyReceipts || {}),
+              [monthKey]: tx.date.slice(0, 10),
+            };
+            updatedIncomeSources[matchIndex] = {
+              ...inc,
+              monthlyReceipts: newReceipts,
+            };
+            hasIncomeUpdates = true;
+
+            // Sync Strategy
+            const linkedStepIds = prev.configuration.strategies
+              .flatMap((s) => s.steps)
+              .filter((step) => step.flow.incomeSourceId === inc.id)
+              .map((step) => step.id);
+
+            if (linkedStepIds.length > 0) {
+              if (!updatedStrategyProgressMap[txMonthIndex]) {
+                updatedStrategyProgressMap[txMonthIndex] = [
+                  ...(prev.months[txMonthIndex]?.strategyProgress || []),
+                ];
+              }
+              const progList = updatedStrategyProgressMap[txMonthIndex];
+              linkedStepIds.forEach((stepId) => {
+                const idx = progList.findIndex((p) => p.stepId === stepId);
+                if (idx >= 0) {
+                  progList[idx] = {
+                    ...progList[idx],
+                    isCompleted: true,
+                    completedAt: Date.now(),
+                  };
+                } else {
+                  progList.push({
+                    stepId,
+                    isCompleted: true,
+                    completedAt: Date.now(),
+                  });
+                }
+              });
+            }
+          }
+        }
+      });
+
+      if (!hasIncomeUpdates) return prev;
+
+      // Apply Updates
+      let updatedMonths = prev.months;
+      if (Object.keys(updatedStrategyProgressMap).length > 0) {
+        updatedMonths = { ...prev.months };
+        Object.entries(updatedStrategyProgressMap).forEach(([mIdx, prog]) => {
+          const m = Number(mIdx);
+          // Ensure month exists (create if missing to capture strategy update)
+          const existingMonth =
+            updatedMonths[m] ||
+            createEmptyMonth(
+              m,
+              prev.globalBalances || { assets: {}, funds: {} }
+            );
+          updatedMonths[m] = { ...existingMonth, strategyProgress: prog };
+        });
+      }
+
+      return {
+        ...prev,
+        months: updatedMonths,
+        configuration: {
+          ...prev.configuration,
+          incomeSources: updatedIncomeSources,
+        },
+      };
+    });
+
+    addNotification(
+      "MILESTONE",
+      t("income.sync_success", "Sincronizzazione Completata"),
+      t(
+        "income.sync_desc",
+        "Le entrate sono state aggiornate in base allo storico."
+      )
     );
   };
 
@@ -1139,6 +1575,8 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         updateAssetRate,
         deleteTransaction,
         dispatchTransactions,
+        markIncomeReceived,
+        retroactiveIncomeSync,
       }}
     >
       {children}

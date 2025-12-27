@@ -167,11 +167,11 @@ const FundEditModal: React.FC<FundEditModalProps> = ({
 
   // Consistent input/select styles
   const inputClass =
-    "w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all";
+    "w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all";
   const selectClass =
-    "w-full appearance-none bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 pr-10 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 cursor-pointer transition-all";
+    "w-full appearance-none bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 pr-10 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 cursor-pointer transition-all";
   const labelClass =
-    "block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-2";
+    "block text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider mb-2";
 
   return (
     <ModalLayout
@@ -298,10 +298,10 @@ const FundEditModal: React.FC<FundEditModalProps> = ({
 
           <div className="space-y-3">
             {items.length === 0 && (
-              <div className="text-center py-10 text-slate-500 border-2 border-dashed border-slate-700 rounded-xl bg-slate-900/30">
+              <div className="text-center py-10 text-slate-500 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900/30">
                 <PiggyBank size={40} className="mx-auto mb-2 opacity-20" />
                 <p className="text-sm">{t("fundModal.no_items")}</p>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-500 dark:text-slate-600">
                   {t("fundModal.no_items_hint")}
                 </p>
               </div>
@@ -310,7 +310,7 @@ const FundEditModal: React.FC<FundEditModalProps> = ({
             {items.map((item, index) => (
               <div
                 key={item.id}
-                className="bg-slate-800/30 p-4 rounded-xl border border-slate-700/50 group relative"
+                className="bg-slate-50 dark:bg-slate-800/30 p-4 rounded-xl border border-slate-200 dark:border-slate-700/50 group relative"
               >
                 <Button
                   onClick={() =>
@@ -389,7 +389,7 @@ const FundEditModal: React.FC<FundEditModalProps> = ({
 
                   {/* Monthly allocation hint */}
                   {item.nominalAmount > 0 && item.frequency !== "MONTHLY" && (
-                    <p className="text-xs text-blue-400 text-right font-mono">
+                    <p className="text-xs text-blue-600 dark:text-blue-400 text-right font-mono">
                       ={" "}
                       {formatCurrency(
                         normalizeToMonthly(item.nominalAmount, item.frequency),

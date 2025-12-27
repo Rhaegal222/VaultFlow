@@ -352,9 +352,11 @@ export const getMonthlyStrategyTasks = (
  */
 export const formatCurrency = (
   val: number,
-  _locale: string = "it-IT", // Unused, kept for compatibility
-  currencyCode: string = "EUR"
+  _locale: string = "it-IT",
+  currencyCode: string = "EUR",
+  isHidden: boolean = false
 ) => {
+  if (isHidden) return "**** €";
   // Always use Italian format for consistency: 1.234,56 €
   return new Intl.NumberFormat("it-IT", {
     style: "currency",

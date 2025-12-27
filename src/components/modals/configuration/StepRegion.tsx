@@ -58,13 +58,13 @@ export const StepRegion: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Country Card */}
-        <div className="bg-slate-900 p-6 rounded-xl border border-slate-800">
+        <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-blue-900/30 flex items-center justify-center text-blue-400">
+            <div className="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
               <Globe size={20} />
             </div>
             <div>
-              <h4 className="font-bold text-white">
+              <h4 className="font-bold text-slate-900 dark:text-white">
                 {t("config.region.country", "Paese")}
               </h4>
               <p className="text-xs text-slate-500">
@@ -80,13 +80,13 @@ export const StepRegion: React.FC = () => {
         </div>
 
         {/* Currency Card */}
-        <div className="bg-slate-900 p-6 rounded-xl border border-slate-800">
+        <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-emerald-900/30 flex items-center justify-center text-emerald-400">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
               <DollarSign size={20} />
             </div>
             <div>
-              <h4 className="font-bold text-white">
+              <h4 className="font-bold text-slate-900 dark:text-white">
                 {t("config.region.currency", "Valuta")}
               </h4>
               <p className="text-xs text-slate-500">
@@ -103,13 +103,13 @@ export const StepRegion: React.FC = () => {
       </div>
 
       {/* Language Card - Full Width */}
-      <div className="bg-slate-900 p-6 rounded-xl border border-slate-800">
+      <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-purple-900/30 flex items-center justify-center text-purple-400">
+          <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center text-purple-600 dark:text-purple-400">
             <Languages size={20} />
           </div>
           <div>
-            <h4 className="font-bold text-white">
+            <h4 className="font-bold text-slate-900 dark:text-white">
               {t("config.region.language", "Lingua")}
             </h4>
             <p className="text-xs text-slate-500">

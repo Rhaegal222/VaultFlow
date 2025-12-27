@@ -15,6 +15,7 @@ import { AssetAccount, AssetType, AssetTypeLabels } from "../../domain/types";
 import { useAssets } from "../../application/useAssets";
 import { formatCurrency } from "../../../../shared/utils";
 import i18n from "../../../../core/i18n";
+import { usePrivacy } from "../../../../context/PrivacyContext";
 
 // Load feature translations
 import { it } from "../../locales/it";
@@ -33,6 +34,7 @@ interface AssetCardProps {
 const AssetCard: React.FC<AssetCardProps> = ({ asset, onClick, onEdit }) => {
   const { t } = useTranslation();
   const { calculateSmartStats } = useAssets();
+  const { isPrivacyMode } = usePrivacy();
 
   const { balance, monthlyYield, projectedYear } = calculateSmartStats(asset);
 
@@ -109,7 +111,13 @@ const AssetCard: React.FC<AssetCardProps> = ({ asset, onClick, onEdit }) => {
               {t("assets.monthly_yield")}
             </p>
             <p className="text-emerald-500 font-mono font-bold">
-              +{formatCurrency(monthlyYield, i18n.language)}
+              +
+              {formatCurrency(
+                monthlyYield,
+                i18n.language,
+                "EUR",
+                isPrivacyMode
+              )}
             </p>
           </div>
         </div>
@@ -121,12 +129,17 @@ const AssetCard: React.FC<AssetCardProps> = ({ asset, onClick, onEdit }) => {
             {t("assets.balance")}
           </p>
           <p className="text-2xl font-mono font-bold text-slate-900 dark:text-white tracking-tight">
-            {formatCurrency(balance, i18n.language)}
+            {formatCurrency(balance, i18n.language, "EUR", isPrivacyMode)}
           </p>
           {interestRate > 0 && (
             <p className="text-[10px] text-slate-400 mt-1">
               {t("assets.projected")}:{" "}
-              {formatCurrency(projectedYear, i18n.language)}
+              {formatCurrency(
+                projectedYear,
+                i18n.language,
+                "EUR",
+                isPrivacyMode
+              )}
             </p>
           )}
         </div>
