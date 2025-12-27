@@ -11,6 +11,7 @@ import {
   ArrowRightLeft,
   AlertCircle,
 } from "lucide-react";
+import { FeatureHeader } from "@/core/ui";
 import { useStrategy } from "../features/strategy/application/useStrategy";
 import { useFinance } from "@context/FinanceContext";
 import { parseValueflowFile } from "../features/strategy/domain/strategyImport";
@@ -215,56 +216,57 @@ const Strategy = () => {
       )}
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-800 dark:text-white">
-            {activeStrategy
-              ? activeStrategy.name
-              : t("strategy.editor.title_new")}
-          </h2>
-          <p className="text-slate-500 dark:text-slate-400 text-sm">
+      <FeatureHeader
+        icon={<CheckCircle2 size={24} />}
+        title={
+          activeStrategy ? activeStrategy.name : t("strategy.editor.title_new")
+        }
+        subtitle={
+          <>
             {t("strategy.checklist_title")} {capitalizedMonth} {activeYear} —{" "}
             <span className="font-bold text-emerald-600 dark:text-emerald-400">
               {progressPercent}%
             </span>{" "}
             {t("common.complete") || "completato"}
-          </p>
-        </div>
+          </>
+        }
+        color="blue"
+        actions={
+          <>
+            {/* Strategy Selector - only show if there are strategies */}
+            {currentStrategies.length > 0 && (
+              <select
+                value={activeStrategy?.id || ""}
+                onChange={handleStrategyChange}
+                disabled={isMonthFinalized}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg p-2.5 outline-none focus:border-blue-500 disabled:opacity-50"
+              >
+                {currentStrategies.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
 
-        <div className="flex gap-3 w-full md:w-auto">
-          {/* Strategy Selector - only show if there are strategies */}
-          {currentStrategies.length > 0 && (
-            <select
-              value={activeStrategy?.id || ""}
-              onChange={handleStrategyChange}
+            <button
+              onClick={handleOpenCreate}
               disabled={isMonthFinalized}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg p-2.5 outline-none focus:border-blue-500 disabled:opacity-50"
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {currentStrategies.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          )}
+              <Plus size={16} /> {t("strategy.actions.create_new")}
+            </button>
 
-          <button
-            onClick={handleOpenCreate}
-            disabled={isMonthFinalized}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Plus size={16} /> {t("strategy.actions.create_new")}
-          </button>
-
-          <button
-            onClick={handleOpenEdit}
-            disabled={!activeStrategy || isMonthFinalized}
-            className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Settings size={16} /> {t("common.edit")}
-          </button>
-        </div>
-      </div>
+            <button
+              onClick={handleOpenEdit}
+              disabled={!activeStrategy || isMonthFinalized}
+              className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Settings size={16} /> {t("common.edit")}
+            </button>
+          </>
+        }
+      />
 
       {/* Active Alerts */}
       {activeAlerts && activeAlerts.length > 0 && (

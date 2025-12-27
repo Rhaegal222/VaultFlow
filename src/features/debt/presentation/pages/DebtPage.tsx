@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, CreditCard, Trash2, Calendar } from "lucide-react";
 import { useDebt } from "../../application/useDebt";
 import { formatCurrency } from "../../../../shared/utils";
-import { Button, ModalLayout } from "../../../../core/ui";
+import { Button, ModalLayout, FeatureHeader } from "../../../../core/ui";
 import {
   DebtItem,
   DebtType,
@@ -69,20 +69,18 @@ const DebtPage = () => {
   return (
     <div className="space-y-8 animate-fade-in pb-24">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-            {t("debt.title", "Gestione Rate")}
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400">
-            {t("debt.subtitle", "Traccia prestiti e pagamenti rateali")}
-          </p>
-        </div>
-        <Button onClick={() => setIsModalOpen(true)}>
-          <Plus size={20} className="mr-2" />
-          {t("debt.add", "Aggiungi")}
-        </Button>
-      </div>
+      <FeatureHeader
+        icon={<CreditCard size={24} />}
+        title={t("debt.title", "Gestione Rate")}
+        subtitle={t("debt.subtitle", "Traccia prestiti e pagamenti rateali")}
+        color="rose"
+        actions={
+          <Button onClick={() => setIsModalOpen(true)}>
+            <Plus size={20} className="mr-2" />
+            {t("debt.add", "Aggiungi")}
+          </Button>
+        }
+      />
 
       {/* List */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

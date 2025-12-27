@@ -4,7 +4,7 @@ import { Calculator, Calendar, Receipt, Plus } from "lucide-react";
 import { useTax } from "../../application/useTax";
 import { formatCurrency } from "../../../../shared/utils";
 import TaxCalendar from "../components/TaxCalendar";
-import { Button, ModalLayout } from "../../../../core/ui";
+import { Button, ModalLayout, FeatureHeader } from "../../../../core/ui";
 
 const TaxPage: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -38,20 +38,18 @@ const TaxPage: React.FC = () => {
   return (
     <div className="space-y-8 animate-fade-in pb-24">
       {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-            {t("tax.title", "Tax Vault")}
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400">
-            {t("tax.subtitle", "Gestione fiscale e scadenze")}
-          </p>
-        </div>
-        <Button onClick={() => setIsDeadlineModalOpen(true)}>
-          <Plus size={20} className="mr-2" />
-          {t("tax.add_deadline", "Aggiungi Scadenza")}
-        </Button>
-      </div>
+      <FeatureHeader
+        icon={<Receipt size={24} />}
+        title={t("tax.title", "Tax Vault")}
+        subtitle={t("tax.subtitle", "Gestione fiscale e scadenze")}
+        color="rose"
+        actions={
+          <Button onClick={() => setIsDeadlineModalOpen(true)}>
+            <Plus size={20} className="mr-2" />
+            {t("tax.add_deadline", "Aggiungi Scadenza")}
+          </Button>
+        }
+      />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

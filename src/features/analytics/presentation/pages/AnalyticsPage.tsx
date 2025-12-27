@@ -5,6 +5,7 @@ import { useAnalytics } from "../../application/useAnalytics";
 import NetWorthChart from "../components/NetWorthChart";
 import SpendingPieChart from "../components/SpendingPieChart";
 import { formatCurrency } from "../../../../shared/utils";
+import { FeatureHeader } from "../../../../core/ui";
 
 const AnalyticsPage: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -15,17 +16,15 @@ const AnalyticsPage: React.FC = () => {
   return (
     <div className="space-y-8 animate-fade-in pb-24">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-          {t("analytics.title", "Analisi & Report")}
-        </h1>
-        <p className="text-slate-500 dark:text-slate-400">
-          {t(
-            "analytics.subtitle",
-            "Panoramica delle tue performance finanziarie"
-          )}
-        </p>
-      </div>
+      <FeatureHeader
+        icon={<BarChart3 size={24} />}
+        title={t("analytics.title", "Analisi & Report")}
+        subtitle={t(
+          "analytics.subtitle",
+          "Panoramica delle tue performance finanziarie"
+        )}
+        color="purple"
+      />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

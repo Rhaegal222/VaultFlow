@@ -6,6 +6,7 @@ import { SinkingFund } from "../features/funds/domain/types";
 import FundEditModal from "../features/funds/presentation/components/FundEditModal";
 import FundBentoCard from "../features/funds/presentation/components/FundBentoCard";
 import Button from "../core/ui/Button";
+import { FeatureHeader } from "../core/ui";
 
 const Funds = () => {
   const { funds, getFundBalance, saveFund, deleteFund } = useFunds();
@@ -33,29 +34,22 @@ const Funds = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-blue-500/10 rounded-xl">
-            <PiggyBank className="text-blue-500" size={24} />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-slate-800 dark:text-white">
-              {t("funds.title")}
-            </h2>
-            <p className="text-slate-500 dark:text-slate-400 text-sm">
-              {t("funds.subtitle")}
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="primary"
-          size="md"
-          icon={<Plus size={16} />}
-          onClick={handleOpenAddModal}
-        >
-          {t("funds.add_fund")}
-        </Button>
-      </div>
+      <FeatureHeader
+        icon={<PiggyBank size={24} />}
+        title={t("funds.title")}
+        subtitle={t("funds.subtitle")}
+        color="rose"
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            icon={<Plus size={16} />}
+            onClick={handleOpenAddModal}
+          >
+            {t("funds.add_fund")}
+          </Button>
+        }
+      />
 
       {/* Bento Grid */}
       {funds.length > 0 ? (

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Car, Plus } from "lucide-react";
-import ActionButton from "@/core/ui/ActionButton";
 import Card from "@/core/ui/Card";
+import { FeatureHeader, Button } from "@/core/ui";
 import VehicleCard from "./VehicleCard";
 import VehicleModal from "./VehicleModal"; // Ensure this is moved/exported
 import { useGarage } from "../../application/useGarage";
@@ -38,28 +38,21 @@ const GarageList = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-purple-500/10 rounded-xl">
-            <Car className="text-purple-500" size={24} />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-slate-800 dark:text-white">
-              {t("garage.title")}
-            </h2>
-            <p className="text-slate-500 dark:text-slate-400 text-sm">
-              {t("garage.subtitle")}
-            </p>
-          </div>
-        </div>
-        <ActionButton
-          onClick={handleOpenAddModal}
-          label={t("garage.add_vehicle")}
-          icon={<Plus size={16} />}
-          color="slate"
-          size="sm"
-        />
-      </div>
+      <FeatureHeader
+        icon={<Car size={24} />}
+        title={t("garage.title")}
+        subtitle={t("garage.subtitle")}
+        color="purple"
+        actions={
+          <Button
+            onClick={handleOpenAddModal}
+            icon={<Plus size={16} />}
+            color="blue"
+          >
+            {t("garage.add_vehicle")}
+          </Button>
+        }
+      />
 
       {/* Vehicles Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

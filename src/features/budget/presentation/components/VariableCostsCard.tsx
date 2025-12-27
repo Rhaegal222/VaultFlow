@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShoppingBasket, Plus } from "lucide-react";
 import { ConfigurationCard } from "@/core/ui/ConfigurationCard";
-import ActionButton from "@/core/ui/ActionButton";
+import { Button } from "@/core/ui";
 import { formatCurrency, normalizeToMonthly } from "@/shared/utils";
 import i18n from "@/core/i18n";
 import { useBudget } from "../../application/useBudget";
@@ -75,13 +75,14 @@ const VariableCostsCard = () => {
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
             {t("budget.estimated_variable")}
           </span>
-          <ActionButton
+          <Button
             onClick={handleOpenAdd}
-            label={t("budget.add_category")}
             icon={<Plus size={18} />}
             color="blue"
             size="md"
-          />
+          >
+            {t("budget.add_category")}
+          </Button>
         </div>
 
         <div className="space-y-3">

@@ -18,7 +18,7 @@ export { ConfigurationCard } from "./ConfigurationCard";
 export { default as Stepper } from "./Stepper";
 export { default as Card } from "./Card";
 export { default as AppFooter } from "./AppFooter";
-export { default as ActionButton } from "./ActionButton";
 export { default as Breadcrumb } from "./Breadcrumb";
 export { default as CurrencySelector } from "./CurrencySelector";
 export { default as OffCanvas } from "./OffCanvas";
+export { default as FeatureHeader } from "./FeatureHeader";

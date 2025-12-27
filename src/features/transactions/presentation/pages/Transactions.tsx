@@ -8,7 +8,7 @@ import {
   Building2,
 } from "lucide-react";
 import { useFinance } from "../../../../context/FinanceContext";
-import { Button, OffCanvas } from "../../../../core/ui";
+import { Button, OffCanvas, FeatureHeader } from "../../../../core/ui";
 import { Transaction } from "../../domain/types";
 import TransactionList, { FilterType } from "../components/TransactionList";
 import ImportWizard from "../components/ImportWizard";
@@ -138,46 +138,41 @@ const Transactions: React.FC = () => {
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-500 overflow-x-hidden h-full flex flex-col">
       {/* Header with Title and Actions */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 flex-shrink-0">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-3">
-            <Receipt className="text-blue-500" />
-            {t("transactions.title", "Transazioni")}
-          </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {selectedAsset?.name || t("transactions.subtitle")}
-          </p>
-        </div>
+      <FeatureHeader
+        icon={<Receipt size={24} />}
+        title={t("transactions.title", "Transazioni")}
+        subtitle={selectedAsset?.name || t("transactions.subtitle")}
+        color="blue"
+        actions={
+          <>
+            <Button
+              onClick={() => setOffCanvasOpen(true)}
+              variant="secondary"
+              icon={<SlidersHorizontal size={18} />}
+              className="flex-1 md:flex-none"
+            >
+              {t("common.filters", "Opzioni")}
+            </Button>
 
-        <div className="flex gap-2 w-full md:w-auto">
-          {/* OffCanvas Trigger */}
-          <Button
-            onClick={() => setOffCanvasOpen(true)}
-            variant="secondary"
-            icon={<SlidersHorizontal size={18} />}
-            className="flex-1 md:flex-none"
-          >
-            {t("common.filters", "Opzioni")}
-          </Button>
-
-          <Button
-            onClick={() => setIsImportOpen(true)}
-            variant="secondary"
-            icon={<Upload size={18} />}
-            className="flex-1 md:flex-none hidden md:flex"
-          >
-            {t("transactions.import_csv")}
-          </Button>
-          <Button
-            onClick={handleAdd}
-            variant="primary"
-            icon={<Plus size={18} />}
-            className="flex-1 md:flex-none shadow-lg shadow-blue-500/20"
-          >
-            {t("transactions.add_manual")}
-          </Button>
-        </div>
-      </div>
+            <Button
+              onClick={() => setIsImportOpen(true)}
+              variant="secondary"
+              icon={<Upload size={18} />}
+              className="flex-1 md:flex-none hidden md:flex"
+            >
+              {t("transactions.import_csv")}
+            </Button>
+            <Button
+              onClick={handleAdd}
+              variant="primary"
+              icon={<Plus size={18} />}
+              className="flex-1 md:flex-none"
+            >
+              {t("transactions.add_manual")}
+            </Button>
+          </>
+        }
+      />
 
       {/* Main Content Area - Full Height List */}
       <div className="flex-1 min-h-0">

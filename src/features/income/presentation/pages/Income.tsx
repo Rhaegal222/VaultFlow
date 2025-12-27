@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, TrendingUp, CalendarRange } from "lucide-react";
 import { useIncome } from "../../application/useIncome";
-import { Button } from "../../../../core/ui";
+import { Button, FeatureHeader } from "../../../../core/ui";
 import { formatCurrency } from "../../../../services/financeService";
 import { IncomeSource } from "../../../../types";
 import IncomeList from "../components/IncomeList";
@@ -59,27 +59,24 @@ const IncomePage: React.FC = () => {
   return (
     <div className="space-y-8 pb-20 animate-in fade-in duration-500">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">
-            {t("income.title", "Entrate")}
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400">
-            {t(
-              "income.subtitle",
-              "Monitora e gestisci le tue fonti di reddito ricorrenti."
-            )}
-          </p>
-        </div>
-        <Button
-          onClick={handleAdd}
-          variant="primary"
-          icon={<Plus size={20} />}
-          className="w-full md:w-auto shadow-lg shadow-emerald-500/20"
-        >
-          {t("income.add", "Aggiungi Entrata")}
-        </Button>
-      </div>
+      <FeatureHeader
+        icon={<TrendingUp size={24} />}
+        title={t("income.title", "Entrate")}
+        subtitle={t(
+          "income.subtitle",
+          "Monitora e gestisci le tue fonti di reddito ricorrenti."
+        )}
+        color="emerald"
+        actions={
+          <Button
+            onClick={handleAdd}
+            variant="primary"
+            icon={<Plus size={20} />}
+          >
+            {t("income.add", "Aggiungi Entrata")}
+          </Button>
+        }
+      />
 
       {/* Stats Cards */}
       {incomes.length > 0 && (
