@@ -17,7 +17,6 @@ import 'package:vaultflow/features/auth/presentation/cubit/app_shell_user_cubit.
 import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_state.dart'
     show UserProfileLoaded, UserProfileLoading, UserProfileState;
 import 'package:vaultflow/features/profile/presentation/cubit/navigation_bar_style_cubit.dart';
-import 'package:vaultflow/features/system_health/presentation/cubit/system_health_cubit.dart';
 import 'package:vaultflow/core/utils/stream_listenable.dart';
 import 'package:vaultflow/core/routing/observers/analytics_route_observer.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -51,7 +50,6 @@ class AppRouter {
       initialLocation: Routes.loading,
       // Keep refreshListenable to *trigger* the redirect
       refreshListenable: Listenable.merge([
-        StreamListenable(GetIt.I<SystemHealthCubit>().stream),
         StreamListenable(GetIt.I<UserProfileCubit>().stream),
       ]),
       observers: [
@@ -134,41 +132,16 @@ class AppRouter {
       /// Centralized and idempotent redirect
       redirect: (context, state) {
         final userCubit = GetIt.I<UserProfileCubit>();
-        final healthCubit = GetIt.I<SystemHealthCubit>();
-
         final userState = userCubit.state;
         // Use AuthRepository as the source of truth for auth status
         // UserProfileCubit might be loading (e.g. during refresh), but that doesn't mean we are logged out.
         final authRepo = GetIt.I<AuthRepository>();
         final loggedIn = authRepo.currentUser != null;
         final busy = userState is UserProfileLoading;
-
-        final issue = healthCubit.currentIssue;
-
         final subloc = state.uri.toString();
         final atError = subloc.startsWith('/error');
 
-        // 1) System errors (uses 'issue' read now)
-        if (issue != null) {
-          final errRoute = errorRouteFor(issue);
-          // If there is a specific error route and we are not already there, go there
-          if (errRoute != null &&
-              errRoute.isNotEmpty &&
-              !subloc.startsWith(errRoute)) {
-            return errRoute;
-          }
-          // If we are already on the correct error route, do nothing
-          if (errRoute == subloc) return null;
-          // If there is no specific route or we are on another route,
-          // do not force a redirect (might be non-blocking error)
-          // You could add a generic fallback here if needed
-        }
-
-        // 2) If on an error-page and the issue is RESOLVED (uses 'issue' read now)
-        // CRITICAL FIX: Do not auto-resolve if we are in manual offline mode.
-        // In manual offline mode, health checks are skipped so 'issue' is null,
-        // but we want to stay on the offline page until the user explicitly disables it.
-        if (atError && issue == null && !healthCubit.isManualOffline) {
+        if (atError && !busy) {
           final back = NavigationService.I.lastGoodRoute;
           // Go back to the last valid route or home as fallback
           final target = (back.isEmpty || back.startsWith('/error'))
@@ -197,7 +170,6 @@ class AppRouter {
             permissions: userState is UserProfileLoaded
                 ? userState.user.permissions.toSet()
                 : const {},
-            systemIssueCode: issue,
             isOnErrorPage: atError,
             lastGoodRoute: NavigationService.I.lastGoodRoute,
             currentPath: subloc,

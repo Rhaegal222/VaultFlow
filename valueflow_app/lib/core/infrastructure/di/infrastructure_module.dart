@@ -26,7 +26,7 @@ class InfrastructureModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase database) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase? database) async {
     // Device Info Service
     if (!sl.isRegistered<DeviceInfoService>()) {
       sl.registerLazySingleton<DeviceInfoService>(() => DeviceInfoService());

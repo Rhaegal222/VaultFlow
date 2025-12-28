@@ -19,7 +19,7 @@ class ThemeModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
     if (!sl.isRegistered<DecoratorNotifier>()) {
       sl.registerLazySingleton<DecoratorNotifier>(() => DecoratorNotifier());
     }

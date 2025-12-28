@@ -16,7 +16,6 @@ import 'package:vaultflow/features/profile/domain/entities/navigation_bar_style.
     as domain;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vaultflow/app/routing/generated/routing_tree.g.dart';
-import 'package:vaultflow/features/system_health/presentation/cubit/system_health_cubit.dart';
 
 class AppShell extends StatefulWidget {
   final Widget child;
@@ -48,9 +47,6 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     navCtx = widget.navCtx;
     GetIt.I<LogMessageUseCase>().info('AppShell initialized [$_source] ✅');
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      GetIt.I<SystemHealthCubit>().checkHealth();
-    });
   }
 
   @override

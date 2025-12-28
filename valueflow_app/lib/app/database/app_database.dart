@@ -16,14 +16,15 @@ import 'package:vaultflow/features/funds/data/local/tables/funds_table.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  // Core
-  SyncQueue,
-  LogsTable,
-
-  // VaultFlow Features
-  Assets,
-  Transactions,
-  Funds,
+  tables: [
+    // Core
+    SyncQueue,
+    LogsTable,
+    // VaultFlow Features
+    Assets,
+    Transactions,
+    Funds,
+  ],
   daos: [
     LogDao,
   ],

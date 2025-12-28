@@ -1,0 +1,18 @@
+Analyzing valueflow_app...                                      
+
+warning - Unused import: 'package:vaultflow/app/database/app_database.dart' - lib\app\app_initializer.dart:12:8 - unused_import
+  error - The getter 'systemIssueCode' isn't defined for the type 'GuardContext' - lib\app\routing\guards\builtin\system_guard.dart:28:27 - undefined_getter
+warning - Dead code - lib\app\worker\app_task_bootstrap.dart:93:50 - dead_code
+warning - The '!' will have no effect because the receiver can't be null - lib\core\logging\data\datasources\worker_log_database_datasource.dart:25:20 - unnecessary_non_null_assertion
+warning - The '!' will have no effect because the receiver can't be null - lib\core\logging\data\datasources\worker_log_database_datasource.dart:41:20 - unnecessary_non_null_assertion
+warning - The '!' will have no effect because the receiver can't be null - lib\core\logging\data\datasources\worker_log_database_datasource.dart:134:27 - unnecessary_non_null_assertion
+warning - The '!' will have no effect because the receiver can't be null - lib\core\logging\data\datasources\worker_log_database_datasource.dart:146:27 - unnecessary_non_null_assertion
+warning - The '!' will have no effect because the receiver can't be null - lib\core\logging\data\datasources\worker_log_database_datasource.dart:158:20 - unnecessary_non_null_assertion
+warning - The '!' will have no effect because the receiver can't be null - lib\core\logging\data\datasources\worker_log_database_datasource.dart:169:20 - unnecessary_non_null_assertion
+warning - The '!' will have no effect because the receiver can't be null - lib\core\logging\data\repositories\log_repository_impl.dart:213:23 - unnecessary_non_null_assertion
+warning - The '!' will have no effect because the receiver can't be null - lib\core\logging\data\repositories\log_repository_impl.dart:240:36 - unnecessary_non_null_assertion
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\widgets\net_worth_widget.dart:90:22 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\widgets\quick_stats_widget.dart:102:22 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\widgets\quick_stats_widget.dart:133:50 - deprecated_member_use
+
+14 issues found. (ran in 43.1s)

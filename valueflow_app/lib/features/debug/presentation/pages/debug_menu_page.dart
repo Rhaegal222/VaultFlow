@@ -14,13 +14,7 @@ class DebugMenuPage extends StatelessWidget {
       title: null,
       groups: [
         [
-          MenuAction(
-            icon: PhosphorIcons.mapPin(PhosphorIconsStyle.light),
-            label: context.l10n.debug_menu_locationStatus,
-            subtitle: context.l10n.debug_menu_locationSubtitle,
-            color: FeatureColors.getColorFor('blue', 2),
-            route: Routes.debugDebugLocation,
-          ),
+          // Location debug removed - feature not yet implemented
           MenuAction(
             icon: PhosphorIcons.terminal(PhosphorIconsStyle.light),
             label: context.l10n.debug_menu_logViewer,
@@ -58,13 +52,7 @@ class DebugMenuPage extends StatelessWidget {
             color: FeatureColors.getColorFor('blue', 2),
             route: Routes.debugDebugDatabase,
           ),
-          MenuAction(
-            icon: PhosphorIcons.clockUser(PhosphorIconsStyle.light),
-            label: context.l10n.debug_menu_timeTravel,
-            subtitle: context.l10n.debug_menu_timeTravelSubtitle,
-            color: FeatureColors.getColorFor('teal', 2),
-            route: Routes.debugDebugTimeTravel,
-          ),
+          // TimeTravel debug removed - feature not yet implemented
           MenuAction(
             icon: PhosphorIcons.squaresFour(PhosphorIconsStyle.light),
             label: context.l10n.debug_menu_uiCatalog,

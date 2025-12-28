@@ -1,8 +1,6 @@
 // lib/core/services/navigation_service.dart
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:get_it/get_it.dart';
-import 'package:vaultflow/features/system_health/presentation/cubit/system_health_cubit.dart';
 
 /// Centralized and enhanced navigation service.
 /// Combines the flexibility of imperative navigation (via GlobalKey)
@@ -39,9 +37,6 @@ class NavigationService {
   }
 
   bool _mustStayOnError(String target) {
-    final issue = GetIt.I<SystemHealthCubit>().currentIssue;
-    if (issue == null) return false;
-
     final isErrorTarget = target.startsWith('/error');
     return !isErrorTarget;
   }

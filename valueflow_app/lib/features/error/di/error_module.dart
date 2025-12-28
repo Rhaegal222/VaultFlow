@@ -23,7 +23,7 @@ class ErrorModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
     // Cubits
     sl.registerFactory(
       () => ConnectionErrorCubit(

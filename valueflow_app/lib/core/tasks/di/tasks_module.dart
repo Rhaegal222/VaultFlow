@@ -25,7 +25,7 @@ class TasksModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
     // DataSources
     if (!sl.isRegistered<TaskStorageDataSource>()) {
       sl.registerLazySingleton<TaskStorageDataSource>(

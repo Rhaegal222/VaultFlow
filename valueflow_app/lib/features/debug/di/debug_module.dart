@@ -44,7 +44,6 @@ import 'package:vaultflow/features/debug/data/repositories/worker_debug_reposito
 
 import 'package:vaultflow/features/debug/data/datasources/database_debug_local_data_source.dart';
 import 'package:vaultflow/features/debug/data/datasources/worker_debug_local_data_source.dart';
-import 'package:vaultflow/features/debug/data/datasources/foreground_service_debug_datasource.dart';
 
 class DebugModule extends FeatureModule {
   @override
@@ -57,7 +56,7 @@ class DebugModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
     // Cubits - Database Debug
     sl.registerFactory(() => DatabaseDebugCubit(
           getDatabaseTables: sl(),
@@ -134,7 +133,6 @@ class DebugModule extends FeatureModule {
     sl.registerLazySingleton<DatabaseDebugRepository>(
       () => DatabaseDebugRepositoryImpl(
         localDataSource: sl(),
-        timestampDao: sl(),
       ),
     );
 
@@ -144,19 +142,12 @@ class DebugModule extends FeatureModule {
 
     // Data Sources
     sl.registerLazySingleton<DatabaseDebugLocalDataSource>(
-      () => DatabaseDebugLocalDataSourceImpl(appDatabase: sl()),
+      () => DatabaseDebugLocalDataSourceImpl(appDatabase: db),
     );
 
     sl.registerLazySingleton<WorkerDebugLocalDataSource>(
       () => WorkerDebugLocalDataSourceImpl(
         repository: sl(),
-        taskStorage: sl(),
-      ),
-    );
-
-    sl.registerLazySingleton<ForegroundServiceDebugDataSource>(
-      () => ForegroundServiceDebugDataSourceImpl(
-        foregroundService: sl(),
         taskStorage: sl(),
       ),
     );

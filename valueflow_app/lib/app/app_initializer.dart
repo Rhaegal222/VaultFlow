@@ -5,15 +5,14 @@ import 'package:dartz/dartz.dart' as dartz;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:vaultflow/core/location/domain/entities/user_position.dart';
+
 import 'package:vaultflow/firebase_options.dart';
 import 'package:get_it/get_it.dart';
 import 'package:vaultflow/app/app_config.dart';
-import 'package:vaultflow/app/database/app_database.dart';
 import 'package:vaultflow/app/di/app_bindings.dart';
 import 'package:vaultflow/app/di/app_modules.dart';
 import 'package:vaultflow/core/tasks/domain/services/communication_service.dart';
-import 'package:vaultflow/core/tasks/domain/services/foreground_service.dart';
+
 import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
 import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
 import 'package:vaultflow/core/logging/domain/enums/log_origin.dart';
@@ -27,6 +26,7 @@ import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart'
 import 'package:vaultflow/core/notifications/local/local_notification_datasource.dart';
 import 'package:vaultflow/core/notifications/permission/notification_permission_service.dart';
 import 'package:vaultflow/core/notifications/ports/notification_port.dart';
+import 'package:vaultflow/core/notifications/ports/notification_message_handler.dart';
 import 'package:vaultflow/core/notifications/reverb/reverb_connection_manager.dart';
 import 'package:vaultflow/core/notifications/push/push_token_refresh_handler.dart';
 import 'package:vaultflow/core/notifications/push/register_push_token_usecase.dart';
@@ -34,9 +34,6 @@ import 'package:vaultflow/features/auth/domain/repositories/auth_repository.dart
 import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
 import 'package:vaultflow/core/infrastructure/battery_optimization_service.dart';
 import 'package:permission_handler/permission_handler.dart';
-
-import 'package:vaultflow/app/routing/navigation/navigation_service.dart';
-import 'package:vaultflow/app/routing/generated/routing_tree.g.dart';
 
 typedef BootstrapHook = Future<void> Function();
 
@@ -71,7 +68,8 @@ class AppInitializer {
 
     await _initUser();
 
-
+    _bootstrapped = true;
+  }
 
   static Future<void> bootstrapAndRun(Widget app) async {
     await runGuarded(() async {
@@ -126,23 +124,24 @@ class AppInitializer {
     final sl = GetIt.instance;
 
     // 1. App Bindings (Database, etc.)
-    await initAppBindings(sl);
-    final db = sl<AppDatabase>();
+    final db = await initAppBindings(sl);
 
     // 1.1 Validate Database Integrity BEFORE registering modules
-    final isValid = await db.validateDatabaseSchema();
-    if (!isValid) {
-      debugPrint(
-          '🚨 Database Schema Mismatch detected. Attempting gentle repair... [$_source] 🛠️');
+    // Only if DB is available
+    if (db != null) {
+      final isValid = await db.validateDatabaseSchema();
+      if (!isValid) {
+        // If schema is invalid, we might want to nuke and recreate,
+        // or enter a recovery mode. For now, strict failure or log error.
+        debugPrint('❌ [DB] CRITICAL: Schema validation failed!');
+        debugPrint(
+            '⚠️ [DB] Warning: Proceeding with potentially invalid schema...');
+      }
 
-      // Gentle Repair: Drop only extra tables. Keep user session intact.
-      await db.repairDatabaseSchema();
-
-      debugPrint('✅ Database repair attempt completed [$_source]');
+      // 1.2 Seed Data
+      debugPrint('🌱 [DB] Seeding static data...');
+      await db.seedStaticData();
     }
-
-    // 1.2 Seed Static Data (Safe to call now)
-    await db.seedStaticData();
 
     // 2. Register Feature Modules
     debugPrint('🧩 [DI] Registering Feature Modules...');
@@ -152,9 +151,9 @@ class AppInitializer {
     }
     debugPrint('  └─ All modules registered.');
 
-    // 3. Notification Bindings
-    // NotificationModule is now in AppModules, so it's handled above.
-
+    // 3. Initialize background services (WorkManager, etc.)
+    // Only if platform is suitable (e.g. not Web)
+    // await BackgroundService.initialize();
     // Initialize Local Notifications
     try {
       final localNotificationPort = GetIt.I.get<NotificationPort>();
@@ -314,9 +313,7 @@ class AppInitializer {
     communicationService.initialize();
 
     communicationService.messageStream.listen((message) {
-      if (message == 'REFRESH') {
-        _handleRefreshSignal();
-      } else if (message is Map && message['type'] == 'WORKER_LOG') {
+      if (message is Map && message['type'] == 'WORKER_LOG') {
         // Handle log entry from worker - save to database with full details
         try {
           final timestamp =
@@ -367,57 +364,8 @@ class AppInitializer {
         } catch (e) {
           debugPrint('$_source: Failed to save worker log: $e');
         }
-      } else if (message is Map && message['type'] == 'SAVE_POSITION') {
-        // Handle position from background worker - save locally + sync
-        _handleSavePosition(message);
       }
     });
-  }
-
-  static Future<void> _handleSavePosition(Map<dynamic, dynamic> message) async {
-    try {
-      final posData = message['position'] as Map<dynamic, dynamic>?;
-      if (posData == null) {
-        debugPrint('$_source: SAVE_POSITION received without position data');
-        return;
-      }
-
-      final position = UserPosition(
-        latitude: (posData['latitude'] as num).toDouble(),
-        longitude: (posData['longitude'] as num).toDouble(),
-        timestamp: DateTime.tryParse(posData['timestamp']?.toString() ?? '') ??
-            DateTime.now(),
-        accuracy: (posData['accuracy'] as num?)?.toDouble() ?? 0.0,
-        altitude: (posData['altitude'] as num?)?.toDouble() ?? 0.0,
-        altitudeAccuracy:
-            (posData['altitudeAccuracy'] as num?)?.toDouble() ?? 0.0,
-        heading: (posData['heading'] as num?)?.toDouble() ?? 0.0,
-        headingAccuracy:
-            (posData['headingAccuracy'] as num?)?.toDouble() ?? 0.0,
-        speed: (posData['speed'] as num?)?.toDouble() ?? 0.0,
-        speedAccuracy: (posData['speedAccuracy'] as num?)?.toDouble() ?? 0.0,
-        isMocked: posData['isMocked'] as bool? ?? false,
-      );
-
-      // Save via repository (handles local save + API sync)
-      if (GetIt.I.isRegistered<TimestampRepository>()) {
-        final result = await GetIt.I<TimestampRepository>().savePosition(
-          position: position,
-        );
-
-        result.fold(
-          (failure) {
-            debugPrint('$_source: Position queued/skipped: ${failure.message}');
-          },
-          (_) {
-            debugPrint('$_source: Position saved successfully');
-          },
-        );
-      }
-    } catch (e, stack) {
-      debugPrint('$_source: Failed to handle SAVE_POSITION: $e');
-      debugPrintStack(stackTrace: stack);
-    }
   }
 
   static void _handleNotificationTap(String? payload) {
@@ -427,37 +375,8 @@ class AppInitializer {
       debugPrint('$_source: Handling notification tap with payload: $data');
 
       // Check for supported notification types
-      if (data['type'] == 'new_issue') {
-        // Navigate to Support Issues list
-        // TODO: If a detailed route exists (e.g. /profile/support/issues/:id), use it.
-        // For now, we navigate to the list.
-        NavigationService.I.pushSafe(Routes.profileSupportSupportIssues);
-      }
     } catch (e) {
       debugPrint('$_source: Failed to handle notification tap navigation: $e');
-    }
-  }
-
-  static Future<void> _handleRefreshSignal() async {
-    // Reload critical data when worker finishes
-    try {
-      // 1. Refresh Timestamp/Activities
-      if (GetIt.I.isRegistered<TimestampRepository>()) {
-        // final repo = GetIt.I<TimestampRepository>();
-        // Trigger a refresh (implementation depends on how UI listens,
-        // usually via Stream or by invalidating cache)
-        // For now, we can perhaps re-fetch active timestamp if we have a global manager
-        // or just rely on the fact that next UI interaction hits DB.
-
-        // Better: Dispatch to SystemHealth or UserProfile if they hold state.
-
-        // If getting active timestamp is cached, we might need to clear cache.
-        // Assuming repository handles live data or we need to notify generic listeners.
-      }
-
-      debugPrint('$_source: Processed generic REFRESH signal.');
-    } catch (e) {
-      debugPrint('$_source: Failed on refresh signal: $e');
     }
   }
 }

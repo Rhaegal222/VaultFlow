@@ -15,7 +15,7 @@ abstract class FeatureModule {
   ///
   /// [sl] Istanza di GetIt.
   /// [db] Istanza del database applicativo (per registrare DAO).
-  Future<void> registerDependencies(GetIt sl, AppDatabase db);
+  Future<void> registerDependencies(GetIt sl, AppDatabase? db);
 
   /// Restituisce la lista delle migrazioni del database specifiche per questa feature.
   List<MigrationMetadata> get migrations;

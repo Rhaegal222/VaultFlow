@@ -1218,39 +1218,6 @@
   "@debug_system_title": {
     "description": "Title for System Debug page"
   },
-  "@debug_timeTravel_adjustOffset": {
-    "description": "Label for adjust offset section"
-  },
-  "@debug_timeTravel_appTime": {
-    "description": "Label for app time"
-  },
-  "@debug_timeTravel_customTime": {
-    "description": "Title for custom time selection section"
-  },
-  "@debug_timeTravel_date": {
-    "description": "Label for date selector"
-  },
-  "@debug_timeTravel_debugger": {
-    "description": "Title for Time Travel debugger card"
-  },
-  "@debug_timeTravel_deviceTime": {
-    "description": "Label for device time"
-  },
-  "@debug_timeTravel_mocked": {
-    "description": "Label for mocked state"
-  },
-  "@debug_timeTravel_offset": {
-    "description": "Label for time offset"
-  },
-  "@debug_timeTravel_reset": {
-    "description": "Button label to reset time"
-  },
-  "@debug_timeTravel_time": {
-    "description": "Label for time selector"
-  },
-  "@debug_timeTravel_title": {
-    "description": "Title for Time Travel page"
-  },
   "@debug_title": {
     "description": "Title for the debug feature"
   },
@@ -1513,16 +1480,6 @@
   "@profile_userName_fallback": {
     "description": "Fallback text for user name"
   },
-  "@support_detailUserFallback": {
-    "placeholders": {
-      "userId": {
-        "type": "int"
-      }
-    }
-  },
-  "@systemHealth_title": {
-    "description": "Title for the system health feature"
-  },
   "allow": "Allow use",
   "auth_backToLogin": "Back to Login",
   "auth_emailLabel": "Email",
@@ -1588,9 +1545,21 @@
   "dashboard_menuUpdateApp": "Update App",
   "dashboard_menuUpdateAppSub": "Update app to the latest version",
   "dashboard_morning": "Morning",
+  "dashboard_netWorth_assets": "Assets",
+  "dashboard_netWorth_funds": "Funds",
+  "dashboard_netWorth_title": "Net Worth",
   "dashboard_noSchedule": "Configuration not available",
+  "dashboard_quickStats_expenses": "Expenses",
+  "dashboard_quickStats_garage": "Garage",
+  "dashboard_quickStats_goals": "Goals",
+  "dashboard_quickStats_income": "Income",
+  "dashboard_quickStats_thisMonth": "This Month",
+  "dashboard_quickStats_title": "Quick Stats",
   "dashboard_reasonRequired": "The reason is required",
   "dashboard_reasonTooShort": "Reason too short (min 3 characters)",
+  "dashboard_recentTransactions_noTransactions": "No transactions yet",
+  "dashboard_recentTransactions_title": "Recent Transactions",
+  "dashboard_recentTransactions_viewAll": "View All",
   "dashboard_scheduleSummaryMultiple": "{count} time slots",
   "dashboard_scheduleSummaryOne": "{start} - {end} • {duration}",
   "dashboard_scheduleSummaryTwo": "Schedule: {morningStart}-{morningEnd} and {afternoonStart}-{afternoonEnd}",
@@ -1905,17 +1874,6 @@
   "debug_system_settings_network": "Network",
   "debug_system_settings_networkSubtitle": "Open Wi-Fi/Network settings",
   "debug_system_title": "Debug System",
-  "debug_timeTravel_adjustOffset": "Adjust Offset",
-  "debug_timeTravel_appTime": "App Time",
-  "debug_timeTravel_customTime": "Custom Time",
-  "debug_timeTravel_date": "Date",
-  "debug_timeTravel_debugger": "Time Travel Debugger",
-  "debug_timeTravel_deviceTime": "Device Time",
-  "debug_timeTravel_mocked": "MOCKED",
-  "debug_timeTravel_offset": "Offset",
-  "debug_timeTravel_reset": "Reset to Real Time",
-  "debug_timeTravel_time": "Time",
-  "debug_timeTravel_title": "Time Travel",
   "debug_title": "Debug",
   "debug_workerLabel": "Worker: ",
   "debug_workerLogsCount": "{count} logs",
@@ -2029,99 +1987,5 @@
   "serverUnreachableMessage": "Could not reach the server. This could be a network issue, DNS block, or temporary service disruption.",
   "serverUnreachableSubtitle": "Check Internet Connection or DNS",
   "serverUnreachableTips": "  •  If using VPN or proxy, try disabling them.\n  •  Try switching networks or using a hotspot.",
-  "serverUnreachableTitle": "Server Unreachable",
-  "support_categoryBug": "Bug",
-  "support_categoryOther": "Other",
-  "support_categorySuggestion": "Suggestion",
-  "support_categoryTimestamp": "Timestamp Problem",
-  "support_detailCategory": "Category",
-  "support_detailDate": "Date",
-  "support_detailDescription": "Description",
-  "support_detailDeviceInfo": "Device Info",
-  "support_detailStatus": "Status",
-  "support_detailTitle": "Issue Details",
-  "support_detailUser": "User",
-  "support_detailUserFallback": "User #{userId}",
-  "support_deviceAppVersion": "App Version",
-  "support_deviceBuildNumber": "Build Number",
-  "support_deviceManufacturer": "Manufacturer",
-  "support_deviceModel": "Model",
-  "support_devicePlatform": "Platform",
-  "support_deviceSdk": "SDK",
-  "support_deviceVersion": "Version",
-  "support_filterByCategory": "Filter by category",
-  "support_filterByStatus": "Filter by status",
-  "support_issuesEmpty": "No issues reported yet",
-  "support_issuesNewTooltip": "New Issue",
-  "support_issuesTitle": "Issues",
-  "support_issuesTitleManage": "Manage Issues",
-  "support_issuesTitleMy": "My Issues",
-  "support_menuManageIssues": "Manage Issues",
-  "support_menuManageIssuesSub": "All reported issues",
-  "support_menuMyIssues": "My Issues",
-  "support_menuMyIssuesSub": "Your submitted issues",
-  "support_menuTitle": "Support",
-  "support_reportCategoryLabel": "Category",
-  "support_reportDescriptionHint": "Describe the issue in detail...",
-  "support_reportDescriptionLabel": "Description",
-  "support_reportSubmit": "Submit Report",
-  "support_reportSubmitting": "Submitting...",
-  "support_reportSuccessMessage": "Thank you! Your report has been submitted. Our team will review it shortly.",
-  "support_reportSuccessTitle": "Report Sent",
-  "support_reportTitle": "Report Issue",
-  "support_reportTitleHint": "Brief description of the issue",
-  "support_reportTitleLabel": "Title",
-  "support_searchPlaceholder": "Search issues...",
-  "support_sortNewest": "Newest",
-  "support_sortOldest": "Oldest",
-  "support_statusClosed": "Closed",
-  "support_statusInProgress": "In Progress",
-  "support_statusOpen": "Open",
-  "support_statusResolved": "Resolved",
-  "support_viewDetails": "View details",
-  "systemHealth_title": "System Health"
-  "@dashboard_quickStats_expenses": {
-    "description": "Quick stats expenses label"
-  },
-  "dashboard_netWorth_title": "Net Worth",
-  "@dashboard_netWorth_title": {
-    "description": "Title for net worth widget"
-  },
-  "dashboard_netWorth_assets": "Assets",
-  "@dashboard_netWorth_assets": {
-    "description": "Label for assets in net worth"
-  },
-  "dashboard_netWorth_funds": "Funds",
-  "@dashboard_netWorth_funds": {
-    "description": "Label for funds in net worth"
-  },
-  "dashboard_quickStats_title": "Quick Stats",
-  "@dashboard_quickStats_title": {
-    "description": "Title for quick stats widget"
-  },
-  "dashboard_quickStats_garage": "Garage",
-  "@dashboard_quickStats_garage": {
-    "description": "Label for garage stat"
-  },
-  "dashboard_quickStats_goals": "Goals",
-  "@dashboard_quickStats_goals": {
-    "description": "Label for goals stat"
-  },
-  "dashboard_quickStats_income": "Income",
-  "@dashboard_quickStats_income": {
-    "description": "Label for income stat"
-  },
-  "dashboard_quickStats_thisMonth": "This Month",
-  "@dashboard_quickStats_thisMonth": {
-    "description": "Label for this month statistics"
-  },
-  "dashboard_quickStats_expenses": "Expenses",
-  "dashboard_recentTransactions_title": "Recent Transactions",
-  "@dashboard_recentTransactions_title": {
-    "description": "Title for recent transactions widget"
-  },
-  "dashboard_recentTransactions_viewAll": "View All",
-  "@dashboard_recentTransactions_viewAll": {
-    "description": "Button to view all transactions"
-  }
+  "serverUnreachableTitle": "Server Unreachable"
 }

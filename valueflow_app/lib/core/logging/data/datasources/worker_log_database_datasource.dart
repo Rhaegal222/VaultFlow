@@ -10,13 +10,14 @@ import 'package:vaultflow/core/logging/domain/services/worker_log_service.dart';
 /// Writes worker logs to the application database (logs_table)
 /// instead of files, enabling better concurrency handling and query capabilities.
 class WorkerLogDatabaseDataSource implements WorkerLogService {
-  final LogDao _logDao;
+  final LogDao? _logDao;
 
   WorkerLogDatabaseDataSource(this._logDao);
 
   @override
   Future<void> log(String message) async {
     try {
+      if (_logDao == null) return;
       final entry = _parseLogEntry(
         message: message,
         category: 'general',
@@ -31,6 +32,7 @@ class WorkerLogDatabaseDataSource implements WorkerLogService {
   @override
   Future<void> logForWorker(String workerKey, String message) async {
     try {
+      if (_logDao == null) return;
       final entry = _parseLogEntry(
         message: message,
         category: 'worker',
@@ -127,6 +129,7 @@ class WorkerLogDatabaseDataSource implements WorkerLogService {
   @override
   Future<List<LogEntry>> readLogs() async {
     try {
+      if (_logDao == null) return [];
       // Fetch all logs with origin 'worker'
       return await _logDao.getLogsByOrigin(LogOrigin.worker);
     } catch (e) {
@@ -139,6 +142,7 @@ class WorkerLogDatabaseDataSource implements WorkerLogService {
   @override
   Future<List<LogEntry>> readLogsForWorker(String workerKey) async {
     try {
+      if (_logDao == null) return [];
       return await _logDao.getLogsByWorker(workerKey);
     } catch (e) {
       // ignore: avoid_print
@@ -150,6 +154,7 @@ class WorkerLogDatabaseDataSource implements WorkerLogService {
   @override
   Future<void> clearLogs() async {
     try {
+      if (_logDao == null) return;
       await _logDao.deleteLogsByOrigin(LogOrigin.worker);
     } catch (e) {
       // ignore: avoid_print
@@ -160,6 +165,7 @@ class WorkerLogDatabaseDataSource implements WorkerLogService {
   @override
   Future<void> clearLogsForWorker(String workerKey) async {
     try {
+      if (_logDao == null) return;
       await _logDao.deleteLogsByWorker(workerKey);
     } catch (e) {
       // ignore: avoid_print

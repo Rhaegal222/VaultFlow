@@ -113,7 +113,12 @@ class ProfileMenuPage extends StatelessWidget {
             subtitle: context.l10n.profile_menu_support_sub,
             icon: PhosphorIcons.question(PhosphorIconsStyle.light),
             color: FeatureColors.getColorFor('teal', 1),
-            route: Routes.profileSupport,
+            onTap: () {
+              // TODO: Implement support feature
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(context.l10n.dashboard_comingSoon)),
+              );
+            },
           ),
         ],
         [

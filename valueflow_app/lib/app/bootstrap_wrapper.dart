@@ -1,15 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:get_it/get_it.dart';
-import 'package:vaultflow/app/app_config.dart';
 import 'package:vaultflow/app/bootstrap.dart';
-import 'package:vaultflow/app/pages/loading_page.dart';
-import 'package:vaultflow/app/routing/navigation/navigation_service.dart';
-import 'package:vaultflow/common/widgets/controls/dialogs/control_dialog.dart';
-import 'package:vaultflow/common/widgets/theme/theme.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-
-import 'dart:io';
-import 'package:url_launcher/url_launcher.dart';
 
 class BootstrapWrapper extends StatefulWidget {
   const BootstrapWrapper({super.key});
@@ -21,7 +11,6 @@ class BootstrapWrapper extends StatefulWidget {
 class _BootstrapWrapperState extends State<BootstrapWrapper> {
   Widget? _app;
   Object? _error;
-
 
   @override
   void initState() {
@@ -61,5 +50,18 @@ class _BootstrapWrapperState extends State<BootstrapWrapper> {
       );
     }
 
+    // 2. Show App if ready
+    if (_app != null) {
+      return _app!;
+    }
 
+    // 3. Show Loading
+    return const MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      ),
+    );
+  }
 }

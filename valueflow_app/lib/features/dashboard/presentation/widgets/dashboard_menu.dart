@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -11,9 +10,7 @@ import 'package:vaultflow/core/constants/app_permissions.dart';
 import 'package:vaultflow/core/localization/l10n_extensions.dart';
 import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
 import 'package:vaultflow/core/logging/domain/extensions/logger_extensions.dart';
-import 'package:vaultflow/features/version_control/presentation/cubit/version_control_cubit.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// Shows the dashboard menu offcanvas with update option and QR login.
 void showDashboardMenu(BuildContext context) {
@@ -23,39 +20,9 @@ void showDashboardMenu(BuildContext context) {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Update Available tile
-        if (GetIt.I<VersionControlCubit>().updateAvailable)
-          NavigationControl(
-            label: context.l10n.dashboard_menuUpdateApp,
-            subtitle: context.l10n.dashboard_menuUpdateAppSub,
-            icon: PhosphorIcons.arrowsClockwise(PhosphorIconsStyle.light),
-            color: Colors.red,
-            onTap: () async {
-              Navigator.of(context, rootNavigator: true).pop();
-              final storeUrl = GetIt.I<VersionControlCubit>().storeUrl;
-              if (storeUrl != null && storeUrl.isNotEmpty) {
-                String finalUrl = storeUrl;
-                if (Platform.isIOS && finalUrl.contains('apps.apple.com')) {
-                  finalUrl = finalUrl.replaceFirst('https://', 'itms-apps://');
-                }
-
-                final uri = Uri.parse(finalUrl);
-                try {
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  } else if (finalUrl != storeUrl) {
-                    final fallbackUri = Uri.parse(storeUrl);
-                    if (await canLaunchUrl(fallbackUri)) {
-                      await launchUrl(fallbackUri,
-                          mode: LaunchMode.externalApplication);
-                    }
-                  }
-                } catch (e) {
-                  debugPrint('Error launching store URL: $e');
-                }
-              }
-            },
-          ),
+        // Update Available tile - disabled until VersionControl feature is implemented
+        // TODO: Re-enable when VersionControlCubit is implemented
+        // if (GetIt.I<VersionControlCubit>().updateAvailable) ...
         NavigationControl(
           label: context.l10n.dashboard_menuDesktopAccess,
           subtitle: context.l10n.dashboard_menuDesktopAccessSub,

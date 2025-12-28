@@ -21,7 +21,7 @@ class LocationModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
     // Data Sources
     sl.registerLazySingleton<LocationDataSource>(
       () => LocationDataSourceImpl(),

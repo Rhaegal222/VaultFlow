@@ -5,16 +5,13 @@ import 'package:vaultflow/core/error/failure.dart';
 import 'package:vaultflow/features/debug/data/datasources/database_debug_local_data_source.dart';
 import 'package:vaultflow/features/debug/domain/entities/database_debug_info.dart';
 import 'package:vaultflow/features/debug/domain/repositories/database_debug_repository.dart';
-import 'package:vaultflow/features/timestamp/data/local/database/daos/timestamp_dao.dart';
 
 class DatabaseDebugRepositoryImpl implements DatabaseDebugRepository {
   final DatabaseDebugLocalDataSource localDataSource;
-  final TimestampDao timestampDao;
   static const int perPage = 20;
 
   DatabaseDebugRepositoryImpl({
     required this.localDataSource,
-    required this.timestampDao,
   });
 
   @override
@@ -119,39 +116,22 @@ class DatabaseDebugRepositoryImpl implements DatabaseDebugRepository {
 
   @override
   Future<Either<Failure, Map<String, int>>> getHeaderCounts() async {
-    try {
-      final results = await Future.wait([
-        timestampDao.getPendingStarts(limit: 999),
-        timestampDao.getPendingStops(limit: 999),
-        timestampDao.countPendingPosizioni(),
-        timestampDao.countPendingGiustificazioni(),
-        timestampDao.countPendingErrorLogs(),
-      ]);
-
-      return Right({
-        'marcatempoStartCount': (results[0] as List).length,
-        'marcatempoStopCount': (results[1] as List).length,
-        'posizioniCount': results[2] as int,
-        'giustificazioniCount': results[3] as int,
-        'errorLogCount': results[4] as int,
-      });
-    } catch (e) {
-      return Left(GeneralFailure(e.toString()));
-    }
+    // TODO: Implement when Timestamp feature is available
+    // Currently returns empty counts since TimestampDao doesn't exist
+    return const Right({
+      'marcatempoStartCount': 0,
+      'marcatempoStopCount': 0,
+      'posizioniCount': 0,
+      'giustificazioniCount': 0,
+      'errorLogCount': 0,
+    });
   }
 
   @override
   Future<Either<Failure, void>> clearSyncedData() async {
-    try {
-      await timestampDao.deleteSyncedMarcatempi();
-      await timestampDao.deleteSyncedPosizioni();
-      await timestampDao.deleteSyncedGiustificazioni();
-      await timestampDao.deleteSyncedErrorLogs();
-      await timestampDao.deleteSyncedReferences();
-      return const Right(null);
-    } catch (e) {
-      return Left(GeneralFailure(e.toString()));
-    }
+    // TODO: Implement when Timestamp feature is available
+    // Currently a no-op since TimestampDao doesn't exist
+    return const Right(null);
   }
 
   @override

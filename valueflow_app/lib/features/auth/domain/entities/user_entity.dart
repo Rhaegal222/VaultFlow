@@ -1,6 +1,4 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/auth/data/models/company_model.dart';
-import 'package:vaultflow/features/auth/data/models/employee_model.dart';
 
 class UserEntity extends Equatable {
   final String id;
@@ -9,8 +7,6 @@ class UserEntity extends Equatable {
   final String? lastName;
   final List<String> roles;
   final List<String> permissions;
-  final EmployeeModel? dipendente;
-  final List<CompanyModel> aziende;
   final String? profileImagePath;
 
   const UserEntity({
@@ -20,8 +16,6 @@ class UserEntity extends Equatable {
     this.lastName,
     this.roles = const [],
     this.permissions = const [],
-    this.dipendente,
-    this.aziende = const [],
     this.profileImagePath,
   });
 
@@ -29,15 +23,6 @@ class UserEntity extends Equatable {
   String get cognome => lastName ?? '';
 
   @override
-  List<Object?> get props => [
-        id,
-        email,
-        firstName,
-        lastName,
-        roles,
-        permissions,
-        dipendente,
-        aziende,
-        profileImagePath
-      ];
+  List<Object?> get props =>
+      [id, email, firstName, lastName, roles, permissions, profileImagePath];
 }

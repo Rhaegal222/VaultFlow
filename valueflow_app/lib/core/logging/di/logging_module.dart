@@ -30,7 +30,7 @@ class LoggingModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
     // 1. Register Data Sources
     if (!sl.isRegistered<LogConsoleDataSource>()) {
       sl.registerLazySingleton(() => LogConsoleDataSource());
@@ -41,20 +41,22 @@ class LoggingModule extends FeatureModule {
     if (!sl.isRegistered<LogRemoteDataSource>()) {
       sl.registerLazySingleton(() => LogRemoteDataSource());
     }
+
+    // 3. Register LogDao (requires AppDatabase)
+    if (!sl.isRegistered<LogDao>() && db != null) {
+      sl.registerLazySingleton<LogDao>(() => LogDao(db));
+    }
+
     if (!sl.isRegistered<WorkerLogService>()) {
-      sl.registerLazySingleton<WorkerLogService>(
-          () => WorkerLogDatabaseDataSource(sl<LogDao>()));
+      sl.registerLazySingleton<WorkerLogService>(() =>
+          WorkerLogDatabaseDataSource(
+              sl.isRegistered<LogDao>() ? sl<LogDao>() : null));
     }
 
     // 2. Register Routing Repository
     if (!sl.isRegistered<LogRoutingRepository>()) {
       sl.registerLazySingleton<LogRoutingRepository>(
           () => LogRoutingRepositoryImpl());
-    }
-
-    // 3. Register LogDao (requires AppDatabase)
-    if (!sl.isRegistered<LogDao>()) {
-      sl.registerLazySingleton<LogDao>(() => LogDao(db));
     }
 
     // 4. Register LogRepository (creates its own LogBuffer to avoid circular dependency)
@@ -69,7 +71,7 @@ class LoggingModule extends FeatureModule {
         );
 
         repository = LogRepositoryImpl(
-          dao: sl<LogDao>(),
+          dao: sl.isRegistered<LogDao>() ? sl<LogDao>() : null,
           buffer: buffer,
           routingRepository: sl<LogRoutingRepository>(),
           consoleDataSource: sl<LogConsoleDataSource>(),

@@ -146,29 +146,9 @@ routes:
             name: "buttons"
             widget: "CustomizationsButtonPage"
             guards: ["auth", "system", "dev_only"]
-            children:
-              - path: "stamp-button"
-                name: "stampButton"
-                widget: "CustomizationsStampButtonPage"
-                guards: ["auth", "system", "dev_only"]
+            # stamp-button removed - feature not yet implemented
 
-      - path: "support"
-        name: "support"
-        widget: "SupportMenuPage"
-        guards: ["auth", "system"]
-        children:
-          - path: "report"
-            name: "supportReport"
-            widget: "ReportIssuePage"
-            guards: ["auth", "system"]
-          - path: "issues"
-            name: "supportIssues"
-            widget: "MyIssuesPage"
-            guards: ["auth", "system"]
-          - path: "manage-issues"
-            name: "supportManageIssues"
-            widget: "ManageIssuesPage"
-            guards: ["auth", "system", "dev_only"]
+      # support section removed - feature not yet implemented
 
   - path: "/debug"
     name: "debug"
@@ -202,10 +182,7 @@ routes:
         widget: "DebugSystemPage"
         guards: ["auth", "system", "dev_only"]
 
-      - path: "time-travel"
-        name: "debugTimeTravel"
-        widget: "TimeTravelPage"
-        guards: ["auth", "system", "dev_only"]
+      # time-travel removed - feature not yet implemented
 
       # --- Rotta Aggiunta ---
       - path: "database"

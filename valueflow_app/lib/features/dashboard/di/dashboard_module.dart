@@ -16,7 +16,7 @@ class DashboardModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
     // Cubit
     sl.registerFactory(() => DashboardCubit());
   }

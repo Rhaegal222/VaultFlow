@@ -192,5 +192,17 @@
   "dashboard_menuUpdateAppSub": "Update app to the latest version",
   "@dashboard_menuUpdateAppSub": {
     "description": "Update app menu item subtitle"
-  }
+  },
+  "dashboard_netWorth_title": "Net Worth",
+  "dashboard_netWorth_assets": "Assets",
+  "dashboard_netWorth_funds": "Funds",
+  "dashboard_quickStats_title": "Quick Stats",
+  "dashboard_quickStats_garage": "Garage",
+  "dashboard_quickStats_goals": "Goals",
+  "dashboard_quickStats_income": "Income",
+  "dashboard_quickStats_expenses": "Expenses",
+  "dashboard_quickStats_thisMonth": "This Month",
+  "dashboard_recentTransactions_title": "Recent Transactions",
+  "dashboard_recentTransactions_viewAll": "View All",
+  "dashboard_recentTransactions_noTransactions": "No transactions yet"
 }

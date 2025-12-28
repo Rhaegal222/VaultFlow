@@ -9,7 +9,6 @@
 # packages, and plugins designed to encourage good coding practices.
 analyzer:
   exclude:
-    - "kms_mobile.dart"
     - "app_bundle.dart"
     - "app_bundle_old_architecture.dart"
   errors:

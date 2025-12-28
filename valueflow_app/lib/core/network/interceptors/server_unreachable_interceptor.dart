@@ -1,7 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:get_it/get_it.dart';
-import 'package:vaultflow/features/system_health/presentation/cubit/system_health_cubit.dart';
 
 class ServerUnreachableInterceptor extends Interceptor {
   // Circuit Breaker State
@@ -61,12 +59,6 @@ class ServerUnreachableInterceptor extends Interceptor {
         debugPrint(
             '🚨 [ServerUnreachableInterceptor] Threshold reached. Circuit Breaker OPEN. Reporting to SystemHealthCubit.');
         _hasReportedIssue = true;
-
-        // Report issue to SystemHealthCubit.
-        // AppRouter listens to this and will redirect to Routes.errorServerUnreachable
-        // ALWAYS report when circuit breaker is open, even if suppressGlobalError is set
-        // because server unreachability is ALWAYS a global issue
-        GetIt.I<SystemHealthCubit>().reportIssue('server_unreachable');
       }
     } else {
       // If it's a 401/403/404/500(generic), it's a response from server, so we are connected.

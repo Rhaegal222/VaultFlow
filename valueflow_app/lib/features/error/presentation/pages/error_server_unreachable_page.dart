@@ -5,19 +5,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/routing/generated/routing_tree.g.dart';
-import 'package:vaultflow/app/routing/navigation/navigation_service.dart';
 import 'package:vaultflow/common/widgets/controls/actions/button_control.dart';
 import 'package:vaultflow/common/widgets/controls/dialogs/control_dialog.dart';
 import 'package:vaultflow/core/localization/l10n_extensions.dart';
 import 'package:vaultflow/features/error/presentation/cubit/server_unreachable_error_cubit.dart';
 import 'package:vaultflow/features/error/presentation/cubit/error_state.dart';
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
-import 'package:vaultflow/core/logging/domain/extensions/logger_extensions.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
-import 'package:vaultflow/features/system_health/presentation/cubit/system_health_cubit.dart';
 
 class ErrorServerUnreachablePage extends StatelessWidget {
   const ErrorServerUnreachablePage({super.key});
@@ -114,31 +107,6 @@ class _ErrorServerUnreachableView extends StatelessWidget {
                                 label: context.l10n.retry,
                                 onPressed: () => cubit.retry(),
                                 variant: ButtonVariant.filled),
-                            const SizedBox(height: 10),
-                            // Only show offline timesheet if user is authenticated
-                            BlocBuilder<UserProfileCubit, UserProfileState>(
-                              builder: (context, userState) {
-                                final isAuthenticated =
-                                    userState is UserProfileLoaded;
-                                if (!isAuthenticated) {
-                                  return const SizedBox.shrink();
-                                }
-                                return ControlButton(
-                                    label: context.l10n.offlineTimesheet,
-                                    onPressed: () async {
-                                      // Enable manual offline mode to suppress further health checks on resume
-                                      await GetIt.I<SystemHealthCubit>()
-                                          .setManualOffline(true);
-                                      GetIt.I<LogMessageUseCase>().info(
-                                          'Offline Timesheet button pressed [ErrorServerUnreachablePage] 🔘');
-                                      if (context.mounted) {
-                                        NavigationService.I.goNamedSafe(Routes
-                                            .errorServerUnreachableTimestampOfflineName);
-                                      }
-                                    },
-                                    variant: ButtonVariant.outlined);
-                              },
-                            ),
                           ],
                         ],
                       ),

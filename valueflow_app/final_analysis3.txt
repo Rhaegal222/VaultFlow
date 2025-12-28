@@ -1,0 +1,9 @@
+Analyzing valueflow_app...                                      
+
+warning - Unused import: 'package:vaultflow/app/database/app_database.dart' - lib\app\app_initializer.dart:12:8 - unused_import
+warning - Dead code - lib\app\worker\app_task_bootstrap.dart:93:50 - dead_code
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\widgets\net_worth_widget.dart:90:22 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\widgets\quick_stats_widget.dart:102:22 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\features\dashboard\presentation\widgets\quick_stats_widget.dart:133:50 - deprecated_member_use
+
+5 issues found. (ran in 2.9s)

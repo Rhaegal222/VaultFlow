@@ -25,7 +25,7 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthConfig config;
   final LogMessageUseCase _logger;
 
-  final AppDatabase _db;
+  final AppDatabase? _db;
   final SharedPreferences _sharedPreferences;
   final NotificationPort _notificationPort;
 
@@ -37,7 +37,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.localDataSource,
     required this.config,
     required LogMessageUseCase logger,
-    required AppDatabase db,
+    required AppDatabase? db,
     required SharedPreferences sharedPreferences,
     required NotificationPort notificationPort,
   })  : _logger = logger,
@@ -186,7 +186,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } finally {
       await localDataSource.deleteToken();
       await localDataSource.deleteUser();
-      await _db.deleteAllData();
+      await _db?.deleteAllData();
       await _sharedPreferences.clear();
       await _notificationPort.cancelAllNotifications();
       _currentUser = null;
