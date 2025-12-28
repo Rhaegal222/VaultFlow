@@ -2,17 +2,22 @@ import React from "react";
 
 interface InputCurrencyProps {
   label?: string;
-  value: number;
+  value: number | string;
   onChange: (value: number) => void;
   symbol?: string;
   placeholder?: string;
   hint?: string;
   size?: "sm" | "md" | "lg";
+  focusColor?: "blue" | "purple" | "amber" | "emerald";
   disabled?: boolean;
+  className?: string;
 }
 
 /**
- * InputCurrency - Currency input with symbol prefix
+ * InputCurrency - Currency input with symbol on the left
+ * @example
+ * <InputCurrency value={amount} onChange={setAmount} />
+ * <InputCurrency value={amount} onChange={setAmount} focusColor="purple" size="lg" />
  */
 const InputCurrency: React.FC<InputCurrencyProps> = ({
   label,
@@ -22,7 +27,9 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
   placeholder = "0",
   hint,
   size = "md",
+  focusColor = "blue",
   disabled = false,
+  className = "",
 }) => {
   const sizeStyles = {
     sm: "py-1.5 pl-7 pr-3 text-sm",
@@ -36,9 +43,18 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
     lg: "left-3.5 text-base",
   };
 
+  const focusClasses = {
+    blue: "focus:border-blue-500 focus:ring-blue-500/30",
+    purple: "focus:border-purple-500 focus:ring-purple-500/30",
+    amber: "focus:border-amber-500 focus:ring-amber-500/30",
+    emerald: "focus:border-emerald-500 focus:ring-emerald-500/30",
+  };
+
   return (
     <div
-      className={`w-full ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
+      className={`w-full ${
+        disabled ? "opacity-60 cursor-not-allowed" : ""
+      } ${className}`}
     >
       {label && (
         <label className="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1.5 ml-1">
@@ -47,17 +63,21 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
       )}
       <div className="relative">
         <span
-          className={`absolute top-1/2 -translate-y-1/2 text-slate-500 font-medium z-10 ${symbolSizes[size]}`}
+          className={`absolute top-1/2 -translate-y-1/2 text-slate-400 font-bold z-10 ${symbolSizes[size]}`}
         >
           {symbol}
         </span>
         <input
           type="number"
           value={value}
-          onChange={(e) => !disabled && onChange(Number(e.target.value))}
+          onChange={(e) =>
+            !disabled && onChange(parseFloat(e.target.value) || 0)
+          }
           placeholder={placeholder}
           disabled={disabled}
-          className={`w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl font-mono text-right text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 hover:border-slate-400 dark:hover:border-slate-600 transition-all ${
+          className={`w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 ${
+            focusClasses[focusColor]
+          } hover:border-slate-400 dark:hover:border-slate-600 transition-all ${
             sizeStyles[size]
           } ${
             disabled

@@ -3,11 +3,9 @@ import { X, ShoppingBag } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BudgetCategory } from "../../domain/types";
 import { Frequency } from "../../../../shared/types";
-import { RecurrenceInput } from "@/components/modals/configuration/RecurrenceInput";
+import { Button, InputCurrency, SelectFrequency } from "../../../../core/ui";
 import ModalFooter from "../../../../core/ui/ModalFooter";
-import { Button } from "../../../../core/ui";
 import { normalizeToMonthly, formatCurrency } from "../../../../shared/utils";
-import { Info } from "lucide-react";
 
 interface CategoryModalProps {
   isOpen: boolean;
@@ -28,7 +26,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({
   const isEditing = !!category;
 
   const [name, setName] = useState("");
-  const [amount, setAmount] = useState(0);
+  const [amount, setAmount] = useState<number>(0);
   const [frequency, setFrequency] = useState<Frequency>("WEEKLY");
 
   useEffect(() => {
@@ -48,6 +46,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({
   if (!isOpen) return null;
 
   const monthlyImpact = normalizeToMonthly(amount, frequency);
+  const annualImpact = monthlyImpact * 12;
 
   const handleSave = () => {
     if (!name.trim()) return;
@@ -77,7 +76,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({
                 {t("budget.variable_costs")}
               </h2>
               <p className="text-xs text-slate-500">
-                {t("budget.modal_subtitle")}
+                {t("budget.modal_subtitle", "Categoria di spesa variabile")}
               </p>
             </div>
           </div>
@@ -90,44 +89,48 @@ const CategoryModal: React.FC<CategoryModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="p-6 space-y-6">
+        <div className="p-6 space-y-5">
+          {/* Category Name */}
           <div>
             <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-              {t("config.assets.name_label")}
+              {t("budget.category_name_label", "Nome Categoria")}
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={t("budget.new_category_name")}
+              placeholder={t("budget.new_category_name", "Nuova Categoria")}
               className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-blue-500 outline-none font-medium transition-colors"
             />
           </div>
 
-          <div>
-            <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-              {t("budget.total_monthly")}
-            </label>
-            <RecurrenceInput
-              amount={amount}
-              frequency={frequency}
-              onChange={(updates) => {
-                if (updates.amount !== undefined) setAmount(updates.amount);
-                if (updates.frequency !== undefined)
-                  setFrequency(updates.frequency);
-              }}
-            />
-          </div>
+          {/* Amount & Frequency Row */}
+          <div className="grid grid-cols-2 gap-4">
+            {/* Amount */}
+            <div>
+              <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
+                {t("budget.cost_label", "Importo")}
+              </label>
+              <InputCurrency
+                value={amount}
+                onChange={setAmount}
+                size="md"
+                focusColor="blue"
+              />
+            </div>
 
-          {/* Info about implicit rollover */}
-          <div className="flex items-start gap-3 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-200 dark:border-blue-800">
-            <Info size={18} className="text-blue-500 shrink-0 mt-0.5" />
-            <p className="text-xs text-blue-700 dark:text-blue-300">
-              {t(
-                "budget.rollover_info",
-                "Il budget non utilizzato resta automaticamente nel conto accantonamento per il mese successivo."
-              )}
-            </p>
+            {/* Frequency */}
+            <div>
+              <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
+                {t("budget.frequency_label", "Frequenza")}
+              </label>
+              <SelectFrequency
+                value={frequency}
+                onChange={setFrequency}
+                size="md"
+                focusColor="blue"
+              />
+            </div>
           </div>
         </div>
 
@@ -140,10 +143,10 @@ const CategoryModal: React.FC<CategoryModalProps> = ({
           isSaveDisabled={!name.trim()}
           themeColor="blue"
           summary={{
-            leftLabel: t("frequency.monthly"),
+            leftLabel: t("budget.monthly_total", "Costo Mensile"),
             leftValue: formatCurrency(monthlyImpact, i18n.language),
-            rightLabel: t("budget.total_monthly"),
-            rightValue: formatCurrency(monthlyImpact, i18n.language),
+            rightLabel: t("budget.annual_total", "Costo Annuale"),
+            rightValue: formatCurrency(annualImpact, i18n.language),
           }}
         />
       </div>

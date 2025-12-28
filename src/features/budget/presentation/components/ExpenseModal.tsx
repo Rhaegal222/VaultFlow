@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import ModalFooter from "../../../../core/ui/ModalFooter";
-import { Button } from "../../../../core/ui";
+import { Button, Input, InputCurrency } from "../../../../core/ui";
 import { formatCurrency } from "../../../../shared/utils";
 import { useBudget } from "../../application/useBudget";
 import i18n from "../../../../core/i18n";
@@ -122,21 +122,15 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({ isOpen, onClose }) => {
         {/* Body */}
         <div className="p-6 space-y-5">
           {/* Name */}
-          <div>
-            <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-              {t("budget.expense_name", "Nome")}
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t(
-                "budget.expense_name_placeholder",
-                "es. Cena al ristorante"
-              )}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-amber-500 outline-none font-medium transition-colors"
-            />
-          </div>
+          <Input
+            label={t("budget.expense_name", "Nome")}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t(
+              "budget.expense_name_placeholder",
+              "es. Cena al ristorante"
+            )}
+          />
 
           {/* Category */}
           <div>
@@ -165,38 +159,20 @@ const ExpenseModal: React.FC<ExpenseModalProps> = ({ isOpen, onClose }) => {
           {/* Amount & Date Row */}
           <div className="grid grid-cols-2 gap-4">
             {/* Amount */}
-            <div>
-              <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-                {t("budget.expense_amount", "Importo")}
-              </label>
-              <div className="relative">
-                <input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0.00"
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-amber-500 outline-none font-mono text-lg font-bold transition-colors"
-                />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">
-                  €
-                </span>
-              </div>
-            </div>
+            <InputCurrency
+              label={t("budget.expense_amount", "Importo")}
+              value={amount}
+              onChange={(val) => setAmount(String(val))}
+              focusColor="amber"
+            />
 
             {/* Date */}
-            <div>
-              <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-                {t("budget.expense_date", "Data")}
-              </label>
-              <div className="relative">
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-amber-500 outline-none font-medium transition-colors"
-                />
-              </div>
-            </div>
+            <Input
+              type="date"
+              label={t("budget.expense_date", "Data")}
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
           </div>
         </div>
 

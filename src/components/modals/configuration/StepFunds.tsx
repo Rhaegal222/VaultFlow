@@ -7,12 +7,12 @@ import {
   Trash2,
 } from "lucide-react";
 import { SinkingFund, Frequency } from "../../../types";
-import { RecurrenceInput } from "./RecurrenceInput";
 import {
   Button,
   Input,
   Select,
   InputCurrency,
+  SelectFrequency,
   InfoBox,
 } from "../../../core/ui";
 import { FUND_TEMPLATES } from "../../../constants";
@@ -313,17 +313,28 @@ export const StepFunds: React.FC<StepFundsProps> = ({
                                 "Costo & Frequenza"
                               )}
                             </label>
-                            <RecurrenceInput
-                              amount={item.nominalAmount}
-                              frequency={item.frequency}
-                              onChange={(updates) =>
-                                updateFundItemRecurrence(
-                                  fund.id,
-                                  item.id,
-                                  updates
-                                )
-                              }
-                            />
+                            <div className="flex gap-2 items-center">
+                              <InputCurrency
+                                value={item.nominalAmount}
+                                onChange={(val) =>
+                                  updateFundItemRecurrence(fund.id, item.id, {
+                                    amount: val,
+                                  })
+                                }
+                                size="sm"
+                                className="w-24"
+                              />
+                              <SelectFrequency
+                                value={item.frequency}
+                                onChange={(val) =>
+                                  updateFundItemRecurrence(fund.id, item.id, {
+                                    frequency: val,
+                                  })
+                                }
+                                size="sm"
+                                className="w-32"
+                              />
+                            </div>
                           </div>
                         </div>
                         <Button

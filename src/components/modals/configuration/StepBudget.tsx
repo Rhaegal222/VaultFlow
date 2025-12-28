@@ -6,7 +6,7 @@ import {
   BudgetCategory,
   Frequency,
 } from "../../../types";
-import { Button, InputAmount, SelectFrequency } from "../../../core/ui";
+import { Button, InputCurrency, SelectFrequency } from "../../../core/ui";
 import { useTranslation } from "react-i18next";
 
 interface StepBudgetProps {
@@ -170,8 +170,8 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
                 placeholder={t("budget.new_category_name")}
               />
 
-              {/* Amount - using core/ui InputAmount */}
-              <InputAmount
+              {/* Amount - using core/ui InputCurrency */}
+              <InputCurrency
                 value={cat.amount}
                 onChange={(val) => updateCategory(cat.id, { amount: val })}
                 size="sm"
@@ -237,8 +237,8 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
                 placeholder={t("defaults.new_service")}
               />
 
-              {/* Amount - using core/ui InputAmount */}
-              <InputAmount
+              {/* Amount - using core/ui InputCurrency */}
+              <InputCurrency
                 value={sub.cost}
                 onChange={(val) => updateSubscription(sub.id, { cost: val })}
                 size="sm"

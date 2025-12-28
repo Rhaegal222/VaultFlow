@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, CheckCircle2, Trash2, Car } from "lucide-react";
+import { X, CheckCircle2, Trash2, Car, ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ConfigurationCard } from "@/core/ui/ConfigurationCard";
 import { Vehicle, Frequency } from "../../domain/types";
@@ -164,7 +164,7 @@ const VehicleModal: React.FC<VehicleModalProps> = ({
                 </span>
               </div>
               <div className="relative">
-                <span className="absolute left-3 top-2.5 text-slate-400">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                   €
                 </span>
                 <input
@@ -173,7 +173,7 @@ const VehicleModal: React.FC<VehicleModalProps> = ({
                   value={tax || ""}
                   onChange={(e) => setTax(Number(e.target.value))}
                   placeholder="0"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-8 pr-4 py-2 font-mono text-right focus:border-purple-500 outline-none"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl pl-8 pr-4 py-2.5 font-mono text-right text-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 outline-none transition-all"
                 />
               </div>
             </div>
@@ -185,7 +185,7 @@ const VehicleModal: React.FC<VehicleModalProps> = ({
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-slate-400">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                     €
                   </span>
                   <input
@@ -194,22 +194,28 @@ const VehicleModal: React.FC<VehicleModalProps> = ({
                     value={insurance || ""}
                     onChange={(e) => setInsurance(Number(e.target.value))}
                     placeholder="0"
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-8 pr-4 py-2 font-mono text-right focus:border-purple-500 outline-none"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl pl-8 pr-4 py-2.5 font-mono text-right text-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 outline-none transition-all"
                   />
                 </div>
-                <select
-                  value={insuranceFreq}
-                  onChange={(e) =>
-                    setInsuranceFreq(e.target.value as Frequency)
-                  }
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-purple-500 outline-none"
-                >
-                  {FREQUENCY_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {i18n.language === "en" ? opt.labelEn : opt.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={insuranceFreq}
+                    onChange={(e) =>
+                      setInsuranceFreq(e.target.value as Frequency)
+                    }
+                    className="appearance-none w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 pr-8 text-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 outline-none cursor-pointer transition-all"
+                  >
+                    {FREQUENCY_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {i18n.language === "en" ? opt.labelEn : opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+                    size={14}
+                  />
+                </div>
               </div>
               {insurance > 0 && insuranceFreq !== "MONTHLY" && (
                 <p className="text-xs text-slate-400 text-right mt-1">
@@ -242,7 +248,7 @@ const VehicleModal: React.FC<VehicleModalProps> = ({
                 </span>
               </div>
               <div className="relative">
-                <span className="absolute left-3 top-2.5 text-slate-400">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                   €
                 </span>
                 <input
@@ -251,7 +257,7 @@ const VehicleModal: React.FC<VehicleModalProps> = ({
                   value={inspection || ""}
                   onChange={(e) => setInspection(Number(e.target.value))}
                   placeholder="0"
-                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-8 pr-4 py-2 font-mono text-right focus:border-purple-500 outline-none"
+                  className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl pl-8 pr-4 py-2.5 font-mono text-right text-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 outline-none transition-all"
                 />
               </div>
             </div>
@@ -263,7 +269,7 @@ const VehicleModal: React.FC<VehicleModalProps> = ({
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-slate-400">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                     €
                   </span>
                   <input
@@ -272,22 +278,28 @@ const VehicleModal: React.FC<VehicleModalProps> = ({
                     value={maintenance || ""}
                     onChange={(e) => setMaintenance(Number(e.target.value))}
                     placeholder="0"
-                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-8 pr-4 py-2 font-mono text-right focus:border-purple-500 outline-none"
+                    className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl pl-8 pr-4 py-2.5 font-mono text-right text-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 outline-none transition-all"
                   />
                 </div>
-                <select
-                  value={maintenanceFreq}
-                  onChange={(e) =>
-                    setMaintenanceFreq(e.target.value as Frequency)
-                  }
-                  className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-purple-500 outline-none"
-                >
-                  {FREQUENCY_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {i18n.language === "en" ? opt.labelEn : opt.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={maintenanceFreq}
+                    onChange={(e) =>
+                      setMaintenanceFreq(e.target.value as Frequency)
+                    }
+                    className="appearance-none w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 pr-8 text-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 outline-none cursor-pointer transition-all"
+                  >
+                    {FREQUENCY_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {i18n.language === "en" ? opt.labelEn : opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+                    size={14}
+                  />
+                </div>
               </div>
               {maintenance > 0 && maintenanceFreq !== "MONTHLY" && (
                 <p className="text-xs text-slate-400 text-right mt-1">

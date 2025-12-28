@@ -10,6 +10,7 @@ import {
   Eye,
   ArrowRightLeft,
   AlertCircle,
+  ChevronDown,
 } from "lucide-react";
 import { FeatureHeader } from "@/core/ui";
 import { useStrategy } from "../features/strategy/application/useStrategy";
@@ -237,34 +238,42 @@ const Strategy = () => {
           <>
             {/* Strategy Selector - only show if there are strategies */}
             {currentStrategies.length > 0 && (
-              <select
-                value={activeStrategy?.id || ""}
-                onChange={handleStrategyChange}
-                disabled={isMonthFinalized}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm rounded-lg p-2.5 outline-none focus:border-blue-500 disabled:opacity-50"
-              >
-                {currentStrategies.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={activeStrategy?.id || ""}
+                  onChange={handleStrategyChange}
+                  disabled={isMonthFinalized}
+                  className="appearance-none bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-bold rounded-lg py-2 pl-4 pr-10 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {currentStrategies.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+                  size={16}
+                />
+              </div>
             )}
 
+            {/* Options/Edit button - secondary variant */}
+            <button
+              onClick={handleOpenEdit}
+              disabled={!activeStrategy || isMonthFinalized}
+              className="border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Settings size={16} /> {t("common.options", "Opzioni")}
+            </button>
+
+            {/* Create button - far right */}
             <button
               onClick={handleOpenCreate}
               disabled={isMonthFinalized}
               className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus size={16} /> {t("strategy.actions.create_new")}
-            </button>
-
-            <button
-              onClick={handleOpenEdit}
-              disabled={!activeStrategy || isMonthFinalized}
-              className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Settings size={16} /> {t("common.edit")}
             </button>
           </>
         }

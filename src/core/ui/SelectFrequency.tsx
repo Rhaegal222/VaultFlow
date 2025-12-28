@@ -36,15 +36,15 @@ const SelectFrequency: React.FC<SelectFrequencyProps> = ({
   const { t } = useTranslation();
 
   const sizeClasses = {
-    sm: "py-2 text-sm px-3 pr-7",
-    md: "py-3 text-base px-4 pr-10",
-    lg: "py-4 text-lg px-4 pr-12",
+    sm: "py-1.5 text-sm px-3 pr-7",
+    md: "py-2.5 text-sm px-4 pr-10",
+    lg: "py-3 text-base px-5 pr-12",
   };
 
   const iconSizes = {
     sm: 14,
-    md: 18,
-    lg: 20,
+    md: 16,
+    lg: 18,
   };
 
   const iconPos = {
@@ -54,10 +54,10 @@ const SelectFrequency: React.FC<SelectFrequencyProps> = ({
   };
 
   const focusClasses = {
-    blue: "focus:border-blue-500",
-    purple: "focus:border-purple-500",
-    amber: "focus:border-amber-500",
-    emerald: "focus:border-emerald-500",
+    blue: "focus:border-blue-500 focus:ring-blue-500/30",
+    purple: "focus:border-purple-500 focus:ring-purple-500/30",
+    amber: "focus:border-amber-500 focus:ring-amber-500/30",
+    emerald: "focus:border-emerald-500 focus:ring-emerald-500/30",
   };
 
   return (
@@ -65,7 +65,7 @@ const SelectFrequency: React.FC<SelectFrequencyProps> = ({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as Frequency)}
-        className={`w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl ${sizeClasses[size]} text-slate-900 dark:text-white ${focusClasses[focusColor]} outline-none font-medium transition-colors appearance-none cursor-pointer`}
+        className={`w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl ${sizeClasses[size]} text-slate-900 dark:text-white focus:outline-none focus:ring-2 ${focusClasses[focusColor]} hover:border-slate-400 dark:hover:border-slate-600 font-medium transition-all appearance-none cursor-pointer`}
       >
         {FREQUENCY_OPTIONS.map((opt) => (
           <option key={opt.value} value={opt.value}>

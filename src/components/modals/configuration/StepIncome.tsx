@@ -1,9 +1,15 @@
 import React from "react";
 import { Plus, Trash2, Wallet, CalendarDays } from "lucide-react";
 import { IncomeSource } from "../../../types";
-import { Button, Input, InfoBox, EmptyState } from "../../../core/ui";
+import {
+  Button,
+  Input,
+  InfoBox,
+  EmptyState,
+  InputCurrency,
+  SelectFrequency,
+} from "../../../core/ui";
 import { useTranslation } from "react-i18next";
-import { RecurrenceInput } from "./RecurrenceInput";
 
 interface StepIncomeProps {
   income: IncomeSource[];
@@ -149,17 +155,23 @@ export const StepIncome: React.FC<StepIncomeProps> = ({
               </div>
             </div>
 
-            {/* Recurrence Input */}
-            <div className="w-full lg:w-auto">
-              <RecurrenceInput
-                amount={inc.expectedAmount}
-                frequency={inc.frequency}
-                onChange={(updates) => {
-                  if (updates.amount !== undefined)
-                    updateIncome(inc.id, { expectedAmount: updates.amount });
-                  if (updates.frequency)
-                    updateIncome(inc.id, { frequency: updates.frequency });
-                }}
+            {/* Amount & Frequency */}
+            <div className="flex gap-2 items-center w-full lg:w-auto">
+              <InputCurrency
+                value={inc.expectedAmount}
+                onChange={(val) =>
+                  updateIncome(inc.id, { expectedAmount: val })
+                }
+                size="sm"
+                focusColor="emerald"
+                className="w-28"
+              />
+              <SelectFrequency
+                value={inc.frequency}
+                onChange={(val) => updateIncome(inc.id, { frequency: val })}
+                size="sm"
+                focusColor="emerald"
+                className="w-32"
               />
             </div>
 

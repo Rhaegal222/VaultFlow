@@ -3,7 +3,7 @@ import { X, CalendarClock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SubscriptionItem } from "../../domain/types";
 import { Frequency } from "../../../../shared/types";
-import { Button, InputAmount, SelectFrequency } from "../../../../core/ui";
+import { Button, InputCurrency, SelectFrequency } from "../../../../core/ui";
 import ModalFooter from "../../../../core/ui/ModalFooter";
 import { normalizeToMonthly, formatCurrency } from "../../../../shared/utils";
 import { getBrandIconWithFallback } from "../utils/brandIcons";
@@ -120,12 +120,12 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
           {/* Amount & Frequency Row */}
           <div className="grid grid-cols-2 gap-4">
-            {/* Amount - using core/ui InputAmount */}
+            {/* Amount - using core/ui InputCurrency */}
             <div>
               <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
                 {t("budget.cost_label", "Costo")}
               </label>
-              <InputAmount
+              <InputCurrency
                 value={amount}
                 onChange={setAmount}
                 size="md"

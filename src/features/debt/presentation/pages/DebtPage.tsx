@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, CreditCard, Trash2, Calendar } from "lucide-react";
+import { Plus, CreditCard, Trash2, Calendar, ChevronDown } from "lucide-react";
 import { useDebt } from "../../application/useDebt";
 import { formatCurrency } from "../../../../shared/utils";
 import { Button, ModalLayout, FeatureHeader } from "../../../../core/ui";
@@ -188,30 +188,44 @@ const DebtPage = () => {
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Tipo
               </label>
-              <select
-                className="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-lg p-3 outline-none focus:ring-2 focus:ring-amber-500"
-                value={type}
-                onChange={(e) => setType(e.target.value as DebtType)}
-              >
-                <option value="BNPL">Buy Now Pay Later</option>
-                <option value="LOAN">Prestito Personale</option>
-                <option value="MORTGAGE">Mutuo</option>
-              </select>
+              <div className="relative">
+                <select
+                  className="appearance-none w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 pr-10 text-sm outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 hover:border-slate-400 dark:hover:border-slate-600 transition-all cursor-pointer"
+                  value={type}
+                  onChange={(e) => setType(e.target.value as DebtType)}
+                >
+                  <option value="BNPL">Buy Now Pay Later</option>
+                  <option value="LOAN">Prestito Personale</option>
+                  <option value="MORTGAGE">Mutuo</option>
+                </select>
+                <ChevronDown
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+                  size={16}
+                />
+              </div>
             </div>
             {type === "BNPL" && (
               <div>
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Provider
                 </label>
-                <select
-                  className="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-lg p-3 outline-none focus:ring-2 focus:ring-amber-500"
-                  value={provider}
-                  onChange={(e) => setProvider(e.target.value as BnplProvider)}
-                >
-                  <option value="PAYPAL">PayPal</option>
-                  <option value="KLARNA">Klarna</option>
-                  <option value="SCALAPAY">Scalapay</option>
-                </select>
+                <div className="relative">
+                  <select
+                    className="appearance-none w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 pr-10 text-sm outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 hover:border-slate-400 dark:hover:border-slate-600 transition-all cursor-pointer"
+                    value={provider}
+                    onChange={(e) =>
+                      setProvider(e.target.value as BnplProvider)
+                    }
+                  >
+                    <option value="PAYPAL">PayPal</option>
+                    <option value="KLARNA">Klarna</option>
+                    <option value="SCALAPAY">Scalapay</option>
+                  </select>
+                  <ChevronDown
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+                    size={16}
+                  />
+                </div>
               </div>
             )}
           </div>

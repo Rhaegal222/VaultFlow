@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Calculator, Calendar, Receipt, Plus } from "lucide-react";
+import { Calculator, Calendar, Receipt, Plus, ChevronDown } from "lucide-react";
 import { useTax } from "../../application/useTax";
 import { formatCurrency } from "../../../../shared/utils";
 import TaxCalendar from "../components/TaxCalendar";
@@ -154,7 +154,7 @@ const TaxPage: React.FC = () => {
             </label>
             <input
               type="date"
-              className="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-lg p-3 outline-none focus:ring-2 focus:ring-rose-500"
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 hover:border-slate-400 dark:hover:border-slate-600 transition-all cursor-pointer"
               value={deadlineDate}
               onChange={(e) => setDeadlineDate(e.target.value)}
             />
@@ -163,17 +163,23 @@ const TaxPage: React.FC = () => {
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
               {t("common.type", "Tipo")}
             </label>
-            <select
-              className="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-lg p-3 outline-none focus:ring-2 focus:ring-rose-500"
-              value={deadlineType}
-              onChange={(e) => setDeadlineType(e.target.value as any)}
-            >
-              <option value="IMU">IMU</option>
-              <option value="TARI">TARI</option>
-              <option value="IRPEF">IRPEF</option>
-              <option value="IVA">IVA</option>
-              <option value="OTHER">{t("common.other", "Altro")}</option>
-            </select>
+            <div className="relative">
+              <select
+                className="appearance-none w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 pr-10 text-sm outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 hover:border-slate-400 dark:hover:border-slate-600 transition-all cursor-pointer"
+                value={deadlineType}
+                onChange={(e) => setDeadlineType(e.target.value as any)}
+              >
+                <option value="IMU">IMU</option>
+                <option value="TARI">TARI</option>
+                <option value="IRPEF">IRPEF</option>
+                <option value="IVA">IVA</option>
+                <option value="OTHER">{t("common.other", "Altro")}</option>
+              </select>
+              <ChevronDown
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
+                size={16}
+              />
+            </div>
           </div>
           <Button className="w-full mt-4" onClick={handleAddDeadline}>
             {t("common.save", "Salva")}

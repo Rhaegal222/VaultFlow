@@ -358,7 +358,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                   {t("assetModal.amount", "Importo")}
                 </label>
                 <div className="relative">
-                  <span className="absolute left-4 top-3 text-slate-400 text-lg">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
                     €
                   </span>
                   <input
@@ -368,7 +368,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="0,00"
-                    className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-3 pl-10 pr-4 text-2xl font-mono text-slate-900 dark:text-white focus:border-emerald-500 outline-none transition-colors"
+                    className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-xl font-mono text-slate-900 dark:text-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 outline-none transition-all"
                     autoFocus
                   />
                 </div>
@@ -393,7 +393,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                       ? "Es. Spesa"
                       : "Rettifica"
                   }
-                  className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-2 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 outline-none transition-colors"
+                  className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 focus:ring-2 focus:ring-slate-500/30 outline-none transition-all"
                 />
               </div>
 
@@ -407,13 +407,13 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                     type="date"
                     value={transactionDate}
                     onChange={(e) => setTransactionDate(e.target.value)}
-                    className="flex-1 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-2 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 outline-none transition-colors"
+                    className="flex-1 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 focus:ring-2 focus:ring-slate-500/30 outline-none transition-all cursor-pointer"
                   />
                   <input
                     type="time"
                     value={transactionTime}
                     onChange={(e) => setTransactionTime(e.target.value)}
-                    className="w-28 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-2 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 outline-none transition-colors"
+                    className="w-28 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 focus:ring-2 focus:ring-slate-500/30 outline-none transition-all cursor-pointer"
                   />
                 </div>
               </div>
@@ -443,7 +443,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                     value={newRate}
                     onChange={(e) => setNewRate(e.target.value)}
                     placeholder="0.00"
-                    className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg py-3 px-4 text-lg font-mono text-slate-900 dark:text-white focus:border-amber-500 outline-none transition-colors"
+                    className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl py-2.5 px-4 pr-10 text-lg font-mono text-slate-900 dark:text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30 outline-none transition-all"
                   />
                   <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">
                     %
