@@ -18,10 +18,10 @@ export const VaultFlowIcon: React.FC<IconProps> = ({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      {/* 1. Archetto Slanciato (SOTTO) - Altezza 15px (1-16) */}
-      {/* Si ferma a 13.5 sul lato destro per non toccare la freccia */}
+      {/* 1. Archetto Simmetrico (SOTTO) - Senza gradini e più fluido */}
+      {/* Parte da y=16, picco a y=4, termina pulito a y=9.5 */}
       <path
-        d="M8 16V8.5C8 4.35786 11.3579 1 15.5 1C19.6421 1 23 4.35786 23 8.5V11"
+        d="M8 16V10.5C8 6.91015 11.3579 4 15.5 4C19.6421 4 23 6.91015 23 10.5"
         stroke="#10B981"
         strokeWidth="2.5"
         strokeLinecap="round"
@@ -29,7 +29,7 @@ export const VaultFlowIcon: React.FC<IconProps> = ({
         className="stroke-emerald-500"
       />
 
-      {/* 2. Corpo del Lucchetto (SOTTO alla freccia) - Altezza 15px (16-31) */}
+      {/* 2. Corpo del Lucchetto (SOTTO alla freccia) - Inizia a y=16 */}
       <path
         d="M5 16H26C26.5523 16 27 16.4477 27 17V26.5C27 29.2614 24.7614 31.5 22 31.5H10C7.23858 31.5 5 29.2614 5 26.5V16Z"
         className="fill-slate-900 dark:fill-white"
@@ -45,7 +45,8 @@ export const VaultFlowIcon: React.FC<IconProps> = ({
         className="text-white dark:text-slate-900"
       />
 
-      {/* 4. Freccia (SOPRA al corpo) - Overlap di 2px (y=18) */}
+      {/* 4. Freccia (SOPRA al corpo) - Linea a y=14, Punta superiore a y=11 */}
+      {/* Si sovrappone di 2px al corpo (che inizia a y=16) tramite la punta inferiore (y=17) */}
       <path
         d="M20 14H30M30 14L27 11M30 14L27 17"
         stroke="#10B981"
