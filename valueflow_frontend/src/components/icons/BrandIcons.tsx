@@ -19,9 +19,9 @@ export const VaultFlowIcon: React.FC<IconProps> = ({
       className={className}
     >
       {/* 1. Archetto Slanciato (SOTTO) - Altezza 15px (1-16) */}
-      {/* La punta destra finisce a y=16 per creare il gap di 3px dalla freccia */}
+      {/* Si ferma a 13.5 sul lato destro per non toccare la freccia */}
       <path
-        d="M8 16V8.5C8 4.35786 11.3579 1 15.5 1C19.6421 1 23 4.35786 23 8.5V16"
+        d="M8 16V8.5C8 4.35786 11.3579 1 15.5 1C19.6421 1 23 4.35786 23 8.5V11"
         stroke="#10B981"
         strokeWidth="2.5"
         strokeLinecap="round"
@@ -31,23 +31,23 @@ export const VaultFlowIcon: React.FC<IconProps> = ({
 
       {/* 2. Corpo del Lucchetto (SOTTO alla freccia) - Altezza 15px (16-31) */}
       <path
-        d="M4 16.5C4 16.2239 4.22386 16 4.5 16H27.5C27.7761 16 28 16.2239 28 16.5V26.5C28 29.2614 25.7614 31.5 23 31.5H9C6.23858 31.5 4 29.2614 4 26.5V16.5Z"
+        d="M5 16H26C26.5523 16 27 16.4477 27 17V26.5C27 29.2614 24.7614 31.5 22 31.5H10C7.23858 31.5 5 29.2614 5 26.5V16Z"
         className="fill-slate-900 dark:fill-white"
       />
 
       {/* 3. Grafico interno (Centrato nel corpo basso) */}
       <path
-        d="M9 25L13 21L17 24L23 19"
+        d="M10 26L14 22L18 25L23 20"
         stroke="currentColor"
-        strokeWidth="2.2"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
         className="text-white dark:text-slate-900"
       />
 
-      {/* 4. Freccia (SOPRA al corpo) - Posizionata a y=19 (3px di overlap) */}
+      {/* 4. Freccia (SOPRA al corpo) - Overlap di 2px (y=18) */}
       <path
-        d="M21 19H30M30 19L27 16M30 19L27 22"
+        d="M20 14H30M30 14L27 11M30 14L27 17"
         stroke="#10B981"
         strokeWidth="2.5"
         strokeLinecap="round"
