@@ -369,6 +369,7 @@ export const resources = {
         edit: "Modifica",
         delete: "Elimina",
         complete: "Completa",
+        select: "Seleziona",
       },
       assetModal: {
         current_balance: "Saldo Attuale",
@@ -799,6 +800,7 @@ export const resources = {
         edit: "Edit",
         delete: "Delete",
         complete: "Complete",
+        select: "Select",
       },
       assetModal: {
         current_balance: "Current Balance",

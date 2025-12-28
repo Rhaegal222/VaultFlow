@@ -46,7 +46,7 @@ import ThemeToggle from "./ThemeToggle";
 import PrivacyToggle from "./PrivacyToggle";
 import NotificationToast from "./NotificationToast";
 import NotificationCenter from "./NotificationCenter";
-import { Button, AppFooter } from "../core/ui";
+import { Button, AppFooter, Dropdown } from "../core/ui";
 import { VaultFlowLogo, VaultFlowIcon } from "./icons/BrandIcons";
 import { useTranslation } from "react-i18next";
 import PasswordModal from "./modals/PasswordModal";
@@ -786,59 +786,60 @@ const Header = ({
         </div>
 
         {/* Year Selector Dropdown */}
-        <div className="relative">
-          <button
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-          >
-            <span>
-              {t("common.year")} {activeYear}
-            </span>
-            <ChevronDown size={14} />
-          </button>
-
-          {dropdownOpen && (
-            <div className="absolute top-full left-0 mt-2 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-              <div className="p-1 space-y-1">
-                {availableYears.map((year) => (
-                  <button
-                    key={year}
-                    onClick={() => handleYearChange(year)}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                      year === activeYear
-                        ? "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400"
-                        : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    {year}
-                  </button>
-                ))}
-                <div className="h-px bg-slate-100 dark:bg-slate-800 my-1" />
-                <button
-                  onClick={handleCreateNextYear}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
-                >
-                  <Plus size={14} />
-                  {t("header.new_year", { year: activeYear + 1 })}
-                </button>
-                <button
-                  onClick={handleFinalize}
-                  disabled={status === StatementStatus.FINALIZED}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors disabled:opacity-50"
-                >
-                  <Lock size={14} />
-                  {t("header.finalize_year")}
-                </button>
-                <button
-                  onClick={handleDelete}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors"
-                >
-                  <Trash2 size={14} />
-                  {t("header.delete_statement")}
-                </button>
+        <div className="flex-1 md:flex-none flex items-center gap-2">
+          <Dropdown
+            trigger={
+              <div className="flex items-center gap-2 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors bg-white/50 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 px-3 py-1.5 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-700 cursor-pointer">
+                <Calendar size={16} />
+                <span className="font-semibold">{activeYear}</span>
+                <ChevronDown size={14} />
               </div>
+            }
+            width="w-32"
+            align="left"
+          >
+            <div className="p-1">
+              {availableYears.map((y) => (
+                <button
+                  key={y}
+                  onClick={() => handleYearChange(y)}
+                  className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors flex items-center justify-between ${
+                    activeYear === y
+                      ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-bold"
+                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  {y}
+                  {activeYear === y && (
+                    <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
+                  )}
+                </button>
+              ))}
+              <div className="h-px bg-slate-100 dark:bg-slate-800 my-1" />
+              <button
+                onClick={handleCreateNextYear}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+              >
+                <Plus size={14} />
+                {t("header.new_year", { year: activeYear + 1 })}
+              </button>
+              <button
+                onClick={handleFinalize}
+                disabled={status === StatementStatus.FINALIZED}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors disabled:opacity-50"
+              >
+                <Lock size={14} />
+                {t("header.finalize_year")}
+              </button>
+              <button
+                onClick={handleDelete}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-colors"
+              >
+                <Trash2 size={14} />
+                {t("header.delete_statement")}
+              </button>
             </div>
-          )}
+          </Dropdown>
         </div>
       </div>
 

@@ -12,7 +12,13 @@ import {
   AlertCircle,
   ChevronDown,
 } from "lucide-react";
-import { FeatureHeader } from "@/core/ui";
+import {
+  FeatureHeader,
+  ModalFooter,
+  ModalLayout,
+  Dropdown,
+  Button,
+} from "@/core/ui";
 import { useStrategy } from "../features/strategy/application/useStrategy";
 import { useFinance } from "@context/FinanceContext";
 import { usePrivacy } from "@context/PrivacyContext";
@@ -236,45 +242,69 @@ const Strategy = () => {
         color="blue"
         actions={
           <>
-            {/* Strategy Selector - only show if there are strategies */}
+            {/* Strategy Selector Dropdown */}
             {currentStrategies.length > 0 && (
-              <div className="relative">
-                <select
-                  value={activeStrategy?.id || ""}
-                  onChange={handleStrategyChange}
-                  disabled={isMonthFinalized}
-                  className="appearance-none bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-sm font-bold rounded-lg py-2 pl-4 pr-10 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all cursor-pointer disabled:opacity-50"
-                >
+              <Dropdown
+                trigger={
+                  <div className="flex items-center gap-3 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2 min-w-[240px] justify-between cursor-pointer hover:border-slate-400 dark:hover:border-slate-600 transition-colors">
+                    <span className="font-bold text-slate-800 dark:text-white truncate max-w-[180px]">
+                      {activeStrategy?.name}
+                    </span>
+                    <ChevronDown size={16} className="text-slate-400" />
+                  </div>
+                }
+                width="w-[240px]"
+                align="left"
+              >
+                <div className="py-1">
                   {currentStrategies.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
+                    <button
+                      key={s.id}
+                      onClick={() => setActiveStrategy(s.id)}
+                      className={`w-full text-left px-4 py-2.5 text-sm flex items-center justify-between ${
+                        s.id === activeStrategy?.id
+                          ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium"
+                          : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      <span className="truncate">{s.name}</span>
+                      {s.id === activeStrategy?.id && (
+                        <div className="w-1.5 h-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />
+                      )}
+                    </button>
                   ))}
-                </select>
-                <ChevronDown
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
-                  size={16}
-                />
-              </div>
+                  <div className="h-px bg-slate-100 dark:bg-slate-800 my-1" />
+                  <button
+                    onClick={handleOpenCreate}
+                    className="w-full text-left px-4 py-2.5 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 flex items-center gap-2 font-medium"
+                  >
+                    <Plus size={14} />
+                    {t("strategy.actions.create_new")}
+                  </button>
+                </div>
+              </Dropdown>
             )}
 
             {/* Options/Edit button - secondary variant */}
-            <button
+            <Button
               onClick={handleOpenEdit}
               disabled={!activeStrategy || isMonthFinalized}
-              className="border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              variant="secondary"
+              icon={<Settings size={16} />}
             >
-              <Settings size={16} /> {t("common.edit", "Modifica")}
-            </button>
+              {t("common.edit", "Modifica")}
+            </Button>
 
             {/* Create button - far right */}
-            <button
+            <Button
               onClick={handleOpenCreate}
               disabled={isMonthFinalized}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              variant="primary"
+              color="blue"
+              icon={<Plus size={16} />}
             >
-              <Plus size={16} /> {t("strategy.actions.create_new")}
-            </button>
+              {t("strategy.actions.create_new")}
+            </Button>
           </>
         }
       />

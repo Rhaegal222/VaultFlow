@@ -403,10 +403,7 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
                               })
                             }
                             options={assetOptions}
-                            placeholder={`-- ${t(
-                              "common.select",
-                              "Seleziona"
-                            )} --`}
+                            placeholder={t("common.select", "Seleziona")}
                             size="sm"
                           />
                           <InputCurrency
@@ -439,10 +436,7 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
                             })
                           }
                           options={assetOptions}
-                          placeholder={`-- ${t(
-                            "common.select",
-                            "Seleziona"
-                          )} --`}
+                          placeholder={t("common.select", "Seleziona")}
                           size="sm"
                         />
                         <div className="flex items-center justify-center pb-2 text-slate-400">
@@ -455,10 +449,7 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
                             handleDestinationChange(step.id, e.target.value)
                           }
                           groups={destinationGroups}
-                          placeholder={`-- ${t(
-                            "common.select",
-                            "Seleziona"
-                          )} --`}
+                          placeholder={t("common.select", "Seleziona")}
                           size="sm"
                         />
                         <div className="md:col-span-3">
@@ -489,10 +480,7 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
                             })
                           }
                           options={assetOptions}
-                          placeholder={`-- ${t(
-                            "common.select",
-                            "Seleziona"
-                          )} --`}
+                          placeholder={t("common.select", "Seleziona")}
                           size="sm"
                         />
                         <InputCurrency
@@ -519,10 +507,7 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
                             handleDestinationChange(step.id, e.target.value)
                           }
                           groups={destinationGroups}
-                          placeholder={`-- ${t(
-                            "common.select",
-                            "Seleziona"
-                          )} --`}
+                          placeholder={t("common.select", "Seleziona")}
                           size="sm"
                         />
                       </div>

@@ -134,7 +134,7 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
 
   // Prepare Asset Options
   const assetOptions = [
-    { value: "", label: t("common.select", "-- Seleziona --") },
+    { value: "", label: t("common.select", "Seleziona") },
     ...assets.map((a) => ({
       value: a.id,
       label: a.name,
