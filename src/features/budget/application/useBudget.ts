@@ -4,6 +4,7 @@ import {
   SubscriptionItem,
   BudgetExpense,
   BudgetConfig,
+  BudgetAllocationType,
 } from "../domain/types";
 import {
   calculateTotalVariableMonthly,
@@ -81,8 +82,31 @@ export const useBudget = () => {
 
   // Get budget config (or default)
   const budgetConfig: BudgetConfig = lifestyle.budgetConfig || {
-    monthlyTarget: 0,
+    allocationType: BudgetAllocationType.FIXED,
+    fixedAmount: 0,
     monthlyExpenses: {},
+  };
+
+  // Get total monthly income for percentage calculations
+  const totalMonthlyIncome =
+    configuration.incomeSources?.reduce(
+      (sum, inc) => sum + (inc.expectedAmount || 0),
+      0
+    ) || 0;
+
+  /**
+   * Calculate monthly budget target based on allocation type
+   */
+  const getMonthlyBudgetTarget = (): number => {
+    switch (budgetConfig.allocationType) {
+      case BudgetAllocationType.PERCENTAGE_20:
+        return totalMonthlyIncome * 0.2;
+      case BudgetAllocationType.PERCENTAGE_10:
+        return totalMonthlyIncome * 0.1;
+      case BudgetAllocationType.FIXED:
+      default:
+        return budgetConfig.fixedAmount || 0;
+    }
   };
 
   // Get current month key for expense tracking
@@ -197,6 +221,8 @@ export const useBudget = () => {
     getCurrentMonthExpenses,
     getSpentThisMonth,
     getAvailableBudget,
+    getMonthlyBudgetTarget,
+    totalMonthlyIncome,
     addExpense,
     deleteExpense,
     updateBudgetConfig,

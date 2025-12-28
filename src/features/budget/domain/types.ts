@@ -30,13 +30,28 @@ export interface BudgetExpense {
 }
 
 /**
+ * Allocation type for monthly budget - synced with Strategy module
+ */
+export enum BudgetAllocationType {
+  /** 20% of monthly income */
+  PERCENTAGE_20 = "PERCENTAGE_20",
+  /** 10% of monthly income */
+  PERCENTAGE_10 = "PERCENTAGE_10",
+  /** Fixed amount set by user */
+  FIXED = "FIXED",
+}
+
+/**
  * Budget configuration linking to allocation asset
+ * Synced bidirectionally with Strategy module
  */
 export interface BudgetConfig {
   /** ID of ALLOCATION asset used for monthly budget */
   budgetAssetId?: string;
-  /** Monthly budget target amount */
-  monthlyTarget: number;
+  /** Allocation type - percentage or fixed */
+  allocationType: BudgetAllocationType;
+  /** Fixed amount (used when allocationType is FIXED) */
+  fixedAmount?: number;
   /** Manual expenses tracked per month: { "2024-01": [...], "2024-02": [...] } */
   monthlyExpenses: Record<string, BudgetExpense[]>;
 }

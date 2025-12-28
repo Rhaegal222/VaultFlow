@@ -1,13 +1,14 @@
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Wallet, PiggyBank, Receipt, Coins } from "lucide-react";
+import { Wallet, PiggyBank, Receipt, Coins, Settings } from "lucide-react";
 import { formatCurrency } from "../../../../shared/utils";
-import { FeatureHeader } from "../../../../core/ui";
+import { FeatureHeader, Button } from "../../../../core/ui";
 import i18n from "../../../../core/i18n";
 import { useBudget } from "../../application/useBudget";
 import { usePrivacy } from "@context/PrivacyContext";
 import VariableCostsCard from "./VariableCostsCard";
 import FixedCostsCard from "./FixedCostsCard";
+import BudgetConfigModal from "./BudgetConfigModal";
 
 // Load feature translations
 import { it } from "../../locales/it";
@@ -26,22 +27,40 @@ const BudgetDashboard = () => {
     getAllocatedBalance,
     getSpentThisMonth,
     getAvailableBudget,
+    getMonthlyBudgetTarget,
     totalDebtMonthly,
   } = useBudget();
+
+  const [showConfigModal, setShowConfigModal] = useState(false);
 
   const allocated = getAllocatedBalance();
   const spent = getSpentThisMonth();
   const available = getAvailableBudget();
   const bnplCommitment = totalDebtMonthly;
+  const budgetTarget = getMonthlyBudgetTarget() || totalMonthly;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20">
-      {/* Header */}
+      {/* Header with Settings Button */}
       <FeatureHeader
         icon={<Wallet size={24} />}
         title={t("budget.title")}
         subtitle={t("budget.subtitle")}
         color="emerald"
+        actions={
+          <Button
+            variant="ghost"
+            icon={<Settings size={20} />}
+            onClick={() => setShowConfigModal(true)}
+            className="text-slate-500 dark:text-slate-400 hover:text-blue-500"
+          />
+        }
+      />
+
+      {/* Config Modal */}
+      <BudgetConfigModal
+        isOpen={showConfigModal}
+        onClose={() => setShowConfigModal(false)}
       />
 
       {/* 4-Metric Budget Overview */}
@@ -57,12 +76,7 @@ const BudgetDashboard = () => {
             </span>
           </div>
           <p className="text-xl font-mono font-bold text-slate-800 dark:text-white">
-            {formatCurrency(
-              budgetConfig.monthlyTarget || totalMonthly,
-              i18n.language,
-              "EUR",
-              isPrivacyMode
-            )}
+            {formatCurrency(budgetTarget, i18n.language, "EUR", isPrivacyMode)}
           </p>
           <p className="text-[10px] text-slate-400 mt-1">
             {t("budget.planned_monthly", "Spese pianificate")}

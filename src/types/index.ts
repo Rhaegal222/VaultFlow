@@ -123,9 +123,16 @@ export interface BudgetExpense {
   categoryId?: string;
 }
 
+export enum BudgetAllocationType {
+  PERCENTAGE_20 = "PERCENTAGE_20",
+  PERCENTAGE_10 = "PERCENTAGE_10",
+  FIXED = "FIXED",
+}
+
 export interface BudgetConfig {
   budgetAssetId?: string;
-  monthlyTarget: number;
+  allocationType: BudgetAllocationType;
+  fixedAmount?: number;
   monthlyExpenses: Record<string, BudgetExpense[]>;
 }
 

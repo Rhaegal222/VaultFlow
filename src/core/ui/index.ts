@@ -8,6 +8,8 @@ export { default as Select } from "./Select";
 export { default as SelectGrouped } from "./SelectGrouped";
 export { default as Toggle } from "./Toggle";
 export { default as InputCurrency } from "./InputCurrency";
+export { default as InputAmount } from "./InputAmount";
+export { default as SelectFrequency } from "./SelectFrequency";
 export { default as InfoBox } from "./InfoBox";
 export { default as EmptyState } from "./EmptyState";
 export { default as ModalLayout } from "./ModalLayout";

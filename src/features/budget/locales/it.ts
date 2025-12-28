@@ -10,6 +10,11 @@ export const it = {
   add_subscription: "Aggiungi Abbonamento",
   no_categories: "Nessuna categoria di spesa definita",
   no_subscriptions: "Nessun abbonamento attivo",
+  modal_subtitle: "Abbonamento o utenza ricorrente",
+  service_name_label: "Nome Servizio",
+  cost_label: "Costo",
+  annual_total: "Costo Annuale",
+  monthly_total: "Costo Mensile",
   // Dashboard labels
   target_label: "Budget Target",
   allocated_label: "Accantonato",
@@ -61,6 +66,24 @@ export const it = {
       title: "Abbonamento",
       name_label: "Nome Servizio",
       cost_label: "Costo Rinnovo",
+    },
+    config: {
+      title: "Configurazione Budget",
+      subtitle: "Configura il tuo budget mensile",
+      asset_label: "Conto Accantonamento",
+      asset_placeholder: "Seleziona un conto ALLOCATION",
+      allocation_label: "Allocazione Mensile",
+      percentage_20: "20% delle entrate",
+      percentage_10: "10% delle entrate",
+      fixed_amount: "Importo fisso",
+      fixed_placeholder: "Inserisci importo",
+      sync_info:
+        'Questa configurazione è sincronizzata con il modulo Strategia "Pay Yourself First"',
+      no_asset_warning:
+        "Nessun conto di accantonamento trovato. Completa l'onboarding per creare un conto ALLOCATION.",
+      calculated_amount: "equivale a",
+      budget_exceeds_income:
+        "Attenzione: il budget supera il totale delle entrate mensili!",
     },
   },
 };

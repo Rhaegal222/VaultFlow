@@ -6,9 +6,7 @@ import {
   BudgetCategory,
   Frequency,
 } from "../../../types";
-import { RecurrenceInput } from "./RecurrenceInput";
-import { Button, Input, InfoBox, EmptyState } from "../../../core/ui";
-import { formatCurrency } from "../../../services/financeService";
+import { Button, InputAmount, SelectFrequency } from "../../../core/ui";
 import { useTranslation } from "react-i18next";
 
 interface StepBudgetProps {
@@ -20,7 +18,7 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
   profile,
   onUpdateProfile,
 }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   // --- Subscriptions Logic ---
   const addSubscription = () => {
@@ -53,9 +51,9 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
     });
   };
 
-  const updateSubscriptionRecurrence = (
+  const updateSubscription = (
     id: string,
-    updates: { amount?: number; frequency?: Frequency }
+    updates: { name?: string; cost?: number; frequency?: Frequency }
   ) => {
     onUpdateProfile({
       ...profile,
@@ -65,7 +63,8 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
           if (s.id === id) {
             return {
               ...s,
-              cost: updates.amount !== undefined ? updates.amount : s.cost,
+              name: updates.name !== undefined ? updates.name : s.name,
+              cost: updates.cost !== undefined ? updates.cost : s.cost,
               frequency:
                 updates.frequency !== undefined
                   ? updates.frequency
@@ -74,18 +73,6 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
           }
           return s;
         }),
-      },
-    });
-  };
-
-  const updateSubscriptionName = (id: string, name: string) => {
-    onUpdateProfile({
-      ...profile,
-      lifestyle: {
-        ...profile.lifestyle,
-        subscriptions: (profile.lifestyle.subscriptions || []).map((s) =>
-          s.id === id ? { ...s, name } : s
-        ),
       },
     });
   };
@@ -121,9 +108,9 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
     });
   };
 
-  const updateCategoryRecurrence = (
+  const updateCategory = (
     id: string,
-    updates: { amount?: number; frequency?: Frequency }
+    updates: { name?: string; amount?: number; frequency?: Frequency }
   ) => {
     onUpdateProfile({
       ...profile,
@@ -134,6 +121,7 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
             if (c.id === id) {
               return {
                 ...c,
+                name: updates.name !== undefined ? updates.name : c.name,
                 amount:
                   updates.amount !== undefined ? updates.amount : c.amount,
                 frequency:
@@ -144,18 +132,6 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
             }
             return c;
           }
-        ),
-      },
-    });
-  };
-
-  const updateCategoryName = (id: string, name: string) => {
-    onUpdateProfile({
-      ...profile,
-      lifestyle: {
-        ...profile.lifestyle,
-        budgetCategories: (profile.lifestyle.budgetCategories || []).map((c) =>
-          c.id === id ? { ...c, name } : c
         ),
       },
     });
@@ -181,29 +157,43 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
           </Button>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {(profile.lifestyle.budgetCategories || []).map((cat) => (
-            <div key={cat.id} className="flex gap-3 items-start group">
+            <div key={cat.id} className="flex gap-2 items-center group">
+              {/* Name */}
               <input
                 value={cat.name}
-                onChange={(e) => updateCategoryName(cat.id, e.target.value)}
-                className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 transition-colors"
+                onChange={(e) =>
+                  updateCategory(cat.id, { name: e.target.value })
+                }
+                className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none transition-colors"
                 placeholder={t("budget.new_category_name")}
               />
 
-              <RecurrenceInput
-                amount={cat.amount}
-                frequency={cat.frequency}
-                onChange={(updates) =>
-                  updateCategoryRecurrence(cat.id, updates)
-                }
+              {/* Amount - using core/ui InputAmount */}
+              <InputAmount
+                value={cat.amount}
+                onChange={(val) => updateCategory(cat.id, { amount: val })}
+                size="sm"
+                focusColor="blue"
+                className="w-24"
               />
 
+              {/* Frequency - using core/ui SelectFrequency */}
+              <SelectFrequency
+                value={cat.frequency}
+                onChange={(val) => updateCategory(cat.id, { frequency: val })}
+                size="sm"
+                focusColor="blue"
+                className="w-32"
+              />
+
+              {/* Delete button */}
               <Button
                 onClick={() => removeCategory(cat.id)}
                 variant="ghost"
                 icon={<Trash2 size={16} />}
-                className="p-2 text-slate-300 hover:text-rose-500 transition-colors mt-0.5 h-auto w-auto"
+                className="p-2 text-slate-300 hover:text-rose-500 transition-colors h-auto w-auto"
               />
             </div>
           ))}
@@ -234,29 +224,45 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
           </Button>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {profile.lifestyle.subscriptions?.map((sub) => (
-            <div key={sub.id} className="flex gap-3 items-start group">
+            <div key={sub.id} className="flex gap-2 items-center group">
+              {/* Name */}
               <input
                 value={sub.name}
-                onChange={(e) => updateSubscriptionName(sub.id, e.target.value)}
-                className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 transition-colors"
+                onChange={(e) =>
+                  updateSubscription(sub.id, { name: e.target.value })
+                }
+                className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none transition-colors"
                 placeholder={t("defaults.new_service")}
               />
 
-              <RecurrenceInput
-                amount={sub.cost}
-                frequency={sub.frequency}
-                onChange={(updates) =>
-                  updateSubscriptionRecurrence(sub.id, updates)
-                }
+              {/* Amount - using core/ui InputAmount */}
+              <InputAmount
+                value={sub.cost}
+                onChange={(val) => updateSubscription(sub.id, { cost: val })}
+                size="sm"
+                focusColor="purple"
+                className="w-24"
               />
 
+              {/* Frequency - using core/ui SelectFrequency */}
+              <SelectFrequency
+                value={sub.frequency}
+                onChange={(val) =>
+                  updateSubscription(sub.id, { frequency: val })
+                }
+                size="sm"
+                focusColor="purple"
+                className="w-32"
+              />
+
+              {/* Delete button */}
               <Button
                 onClick={() => removeSubscription(sub.id)}
                 variant="ghost"
                 icon={<Trash2 size={16} />}
-                className="p-2 text-slate-300 hover:text-rose-500 transition-colors mt-0.5 h-auto w-auto"
+                className="p-2 text-slate-300 hover:text-rose-500 transition-colors h-auto w-auto"
               />
             </div>
           ))}

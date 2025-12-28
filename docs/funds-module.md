@@ -135,7 +135,6 @@ Editor completo per creare/modificare fondi:
 
 - Template selector (dropdown)
 - Link a asset reale (PIGGY_BANK, LIQUIDITY)
-- Lista voci con `RecurrenceInput`
 - Footer con statistiche (Target, Mensile)
 
 **Calcoli automatici**:

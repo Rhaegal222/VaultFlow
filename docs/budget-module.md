@@ -1,10 +1,15 @@
 # Modulo: Budget
 
-> **Stato:** Versione 0.2.0-alpha (Sperimentale)
+> **Stato:** Versione 0.3.0 (Stabile)
 
 ## 1. Panoramica
 
-Il modulo **Budget** gestisce la pianificazione delle spese attraverso due macro-categorie: **Costi Fissi** (abbonamenti ricorrenti) e **Costi Variabili** (budget per categorie di spesa). Supporta frequenze multiple e rollover del budget inutilizzato.
+Il modulo **Budget** gestisce la pianificazione e il tracciamento delle spese attraverso:
+
+- **Costi Fissi**: Abbonamenti ricorrenti con icone brand automatiche
+- **Costi Variabili**: Spese manuali categorizzate (cibo, trasporti, salute, ecc.)
+- **Dashboard 4 metriche**: Budget Target, Accantonato, Speso, Disponibile
+- **Collegamento Asset**: Possibilità di collegare un conto "Accantonamento" per il budget
 
 ---
 
@@ -14,33 +19,55 @@ Il modulo **Budget** gestisce la pianificazione delle spese attraverso due macro
 ┌─────────────────────────────────────────────────────────────────┐
 │                          BUDGET MODULE                          │
 ├─────────────────────────────────────────────────────────────────┤
-│  domain/types.ts      → BudgetCategory, SubscriptionItem        │
-│  locales/             → Traduzioni IT/EN                        │
+│  domain/types.ts      → BudgetCategory, SubscriptionItem,      │
+│                         BudgetExpense, BudgetConfig             │
+│  locales/             → Traduzioni IT/EN complete               │
 ├─────────────────────────────────────────────────────────────────┤
-│  BudgetDashboard      → Vista compatta per Dashboard            │
+│  BudgetDashboard      → 4 metriche + collegamento asset         │
 │  BudgetWidget         → Widget riepilogo rapido                 │
-│  FixedCostsCard       → Card abbonamenti                        │
-│  VariableCostsCard    → Card categorie budget                   │
-│  CategoryModal        → Modale CRUD categoria                   │
-│  SubscriptionModal    → Modale CRUD abbonamento                 │
+│  FixedCostsCard       → Abbonamenti + Rate BNPL                 │
+│  VariableCostsCard    → Spese manuali con categorie             │
+│  CategoryModal        → Modale categoria (legacy)               │
+│  SubscriptionModal    → Modale abbonamento                      │
+│  ExpenseModal         → Modale spesa manuale                    │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 3. Interfaccia (Types)
+## 3. Interfacce (Types)
+
+### `BudgetExpense` (NUOVO)
+
+```typescript
+interface BudgetExpense {
+  id: string;
+  date: string; // Data spesa (ISO string)
+  amount: number; // Importo
+  description: string; // Nome/descrizione
+  categoryId?: string; // Categoria (food, groceries, transport, ecc.)
+}
+```
+
+### `BudgetConfig` (NUOVO)
+
+```typescript
+interface BudgetConfig {
+  budgetAssetId?: string; // ID asset collegato per accantonamento
+  monthlyTarget?: number; // Budget mensile target
+  monthlyExpenses?: Record<string, BudgetExpense[]>; // Spese per mese (chiave: "YYYY-MM")
+}
+```
 
 ### `BudgetCategory`
 
 ```typescript
 interface BudgetCategory {
   id: string;
-  name: string; // Nome categoria (es. "Spesa Alimentare")
+  name: string; // Nome categoria
   amount: number; // Budget allocato
   frequency: Frequency; // WEEKLY | MONTHLY | ANNUAL...
-  icon: string; // Emoji o nome icona
-  rolloverEnabled?: boolean; // Budget non usato passa al mese dopo
-  rolloverBalance?: number; // Saldo rollover accumulato
+  icon?: string; // Icona (opzionale)
 }
 ```
 
@@ -49,7 +76,7 @@ interface BudgetCategory {
 ```typescript
 interface SubscriptionItem {
   id: string;
-  name: string; // Nome abbonamento (es. "Netflix")
+  name: string; // Nome abbonamento (es. "Netflix", "Spotify")
   cost: number; // Costo per periodo
   isShared: boolean; // Condiviso con altri
   renewalDay?: number; // Giorno rinnovo (1-31)
@@ -58,92 +85,165 @@ interface SubscriptionItem {
 }
 ```
 
-### `LifestyleConfig`
+---
+
+## 4. Componenti
+
+### `BudgetDashboard.tsx`
+
+Dashboard principale con 4 metriche e collegamento asset.
+
+| Metrica           | Descrizione                                 |
+| ----------------- | ------------------------------------------- |
+| **Budget Target** | Somma spese pianificate (fissi + variabili) |
+| **Accantonato**   | Saldo dell'asset collegato (ALLOCATION)     |
+| **Speso**         | Somma spese manuali del mese corrente       |
+| **Disponibile**   | Accantonato - Speso - Rate BNPL             |
+
+**Feature**: Cliccando su "Accantonato" è possibile collegare un asset ALLOCATION esistente.
+
+### `FixedCostsCard.tsx`
+
+Card abbonamenti con icone brand automatiche.
+
+**Icone Brand Supportate** (via `react-icons/si`):
+
+- Spotify, Netflix, Amazon Prime, YouTube
+- Apple, Google Drive, Dropbox
+- Adobe, Notion, Figma
+- PlayStation, Nintendo Switch, Steam, Twitch
+
+**Icone Generiche** (via Lucide):
+
+- Phone: TIM, Vodafone, Iliad, Fastweb Mobile, ecc.
+- Wifi: Fibra, Internet, ADSL
+- MonitorPlay: Sky, DAZN, HBO, Disney+
+- Zap: Luce, Gas, Enel, Eni
+- Gamepad2: Xbox, giochi generici
+
+**Sezione Rate BNPL**: Mostra rate mensili da debiti attivi.
+
+### `VariableCostsCard.tsx`
+
+Card spese manuali del mese corrente.
+
+| Elemento      | Descrizione                           |
+| ------------- | ------------------------------------- |
+| **Subtitle**  | "Spese variabili del mese corrente"   |
+| **Top Right** | Totale speso questo mese              |
+| **Lista**     | Spese con icona categoria, nome, data |
+| **Azione**    | Bottone "Aggiungi Spesa"              |
+
+### `ExpenseModal.tsx`
+
+Modale per aggiungere spese manuali.
+
+| Campo         | Descrizione                                  |
+| ------------- | -------------------------------------------- |
+| **Nome**      | Descrizione spesa (es. "Cena al ristorante") |
+| **Categoria** | Griglia 9 categorie con icone Lucide         |
+| **Importo**   | Valore in EUR                                |
+| **Data**      | Data della spesa                             |
+
+**Categorie Disponibili**:
+
+- 🍽️ Cibo (`Utensils`)
+- 🛒 Spesa (`ShoppingCart`)
+- 🚗 Trasporti (`Car`)
+- ⛽ Carburante (`Fuel`)
+- ❤️ Salute (`Heart`)
+- 🎬 Svago (`Film`)
+- 🛍️ Shopping (`ShoppingBag`)
+- 💡 Utenze (`Lightbulb`)
+- 📦 Altro (`Package`)
+
+---
+
+## 5. Hook: `useBudget`
 
 ```typescript
-interface LifestyleConfig {
-  subscriptions: SubscriptionItem[];
-  budgetCategories: BudgetCategory[];
+const {
+  // Categorie e abbonamenti
+  categories,
+  subscriptions,
+  saveCategory,
+  deleteCategory,
+  saveSubscription,
+  deleteSubscription,
+
+  // Totali
+  totalVariableMonthly,
+  totalSubsMonthly,
+  totalDebtMonthly,
+
+  // Budget tracking
+  getBudgetConfig,
+  updateBudgetConfig,
+  getAllocatedBalance,
+  getCurrentMonthExpenses,
+  getSpentThisMonth,
+  getAvailableBudget,
+  addExpense,
+  deleteExpense,
+} = useBudget();
+```
+
+---
+
+## 6. Localizzazione
+
+Chiavi principali in `locales/it.ts`:
+
+```typescript
+{
+  // Dashboard
+  target_label: "Budget Target",
+  allocated_label: "Accantonato",
+  spent_label: "Speso",
+  available_label: "Disponibile",
+
+  // Spese
+  add_expense: "Aggiungi Spesa",
+  expense_subtitle: "Registra una spesa dal budget mensile",
+  expenses_this_month: "Spese del mese",
+
+  // Categorie spese
+  cat_food: "Cibo",
+  cat_groceries: "Spesa",
+  cat_transport: "Trasporti",
+  cat_fuel: "Carburante",
+  cat_health: "Salute",
+  cat_entertainment: "Svago",
+  cat_shopping: "Shopping",
+  cat_utilities: "Utenze",
+  cat_other: "Altro",
 }
 ```
 
 ---
 
-## 4. Componenti
+## 7. Dipendenze
 
-### `FixedCostsCard.tsx`
-
-Card che elenca tutti gli abbonamenti con costo mensile normalizzato.
-
-| Prop            | Tipo                 | Descrizione                |
-| :-------------- | :------------------- | :------------------------- |
-| `subscriptions` | `SubscriptionItem[]` | Lista abbonamenti          |
-| `onEdit`        | `(item) => void`     | Callback modifica          |
-| `onAdd`         | `() => void`         | Callback nuovo abbonamento |
-
-### `VariableCostsCard.tsx`
-
-Card che elenca le categorie di budget variabile.
-
-| Prop         | Tipo               | Descrizione              |
-| :----------- | :----------------- | :----------------------- |
-| `categories` | `BudgetCategory[]` | Lista categorie          |
-| `onEdit`     | `(item) => void`   | Callback modifica        |
-| `onAdd`      | `() => void`       | Callback nuova categoria |
-
-### `CategoryModal.tsx` / `SubscriptionModal.tsx`
-
-Modali per creazione/modifica/eliminazione di voci.
-
-| Prop      | Tipo            | Descrizione           |
-| :-------- | :-------------- | :-------------------- | ---------------------------- |
-| `isOpen`  | `boolean`       | Stato apertura modale |
-| `onClose` | `() => void`    | Callback chiusura     |
-| `item?`   | `BudgetCategory | SubscriptionItem`     | Voce da modificare (se edit) |
+- **react-icons**: `react-icons/si` per icone brand (Spotify, Netflix, ecc.)
+- **lucide-react**: Icone per categorie e UI generale
 
 ---
 
-## 5. Logica Interna e Hooks
+## 8. Changelog
 
-- **State:** `useState` per gestione form nei modali.
-- **Context:** Lettura/scrittura via `useFinance()` → `configuration.profile.lifestyle`.
-- **Calcoli:**
-  - Totale mensile = Σ(normalizeToMonthly(amount, frequency))
-  - Impatto annuale = Totale mensile × 12
+### v0.3.0 (Dicembre 2024)
 
----
+- ✅ Dashboard 4 metriche (Target, Accantonato, Speso, Disponibile)
+- ✅ Collegamento asset ALLOCATION per accantonamento
+- ✅ ExpenseModal per spese manuali
+- ✅ 9 categorie spese predefinite con icone Lucide
+- ✅ Icone brand automatiche per abbonamenti (react-icons/si)
+- ✅ Sezione Rate BNPL in FixedCostsCard
+- ✅ Rollover implicito (budget rimane su asset collegato)
+- ✅ Localizzazione IT completa
 
-## 6. Esempio d'uso
+### v0.2.0
 
-```tsx
-import { FixedCostsCard } from "@/features/budget";
-
-const BudgetPage = () => {
-  const { configuration } = useFinance();
-  const subs = configuration.profile.lifestyle.subscriptions;
-
-  return (
-    <FixedCostsCard
-      subscriptions={subs}
-      onEdit={handleEdit}
-      onAdd={handleAdd}
-    />
-  );
-};
-```
-
----
-
-## 7. Stato Alpha e Debito Tecnico
-
-- [x] **Completato:**
-  - CRUD abbonamenti e categorie
-  - Supporto frequenze multiple (Weekly → Biennial)
-  - Normalizzazione a mensile
-- [ ] **Limitazioni:**
-  - Rollover non ancora implementato nella UI
-  - Manca tracking spese effettive vs budget
-- [ ] **TODO v0.3.0:**
-  - Dashboard comparativa (Budget vs Actual)
-  - Alert superamento budget
-  - Grafici andamento mensile
+- CRUD abbonamenti e categorie
+- Supporto frequenze multiple (Weekly → Biennial)
+- Normalizzazione a mensile
