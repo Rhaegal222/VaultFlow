@@ -1,0 +1,20 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "ValueFlow Backend API",
+        "description": "API Documentation for ValueFlow Backend",
+        "version": "1.0.0"
+    },
+    "paths": {
+        "/api/v1/car-expenses": {
+            "post": {
+                "operationId": "e379e23acd0dc08dd6722b2916e27147",
+                "responses": {
+                    "200": {
+                        "description": "Store car expense"
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,88 @@
+{
+    "BACKEND_IMPLEMENTATION_PROTOCOL_V5": {
+        "meta": {
+            "version": "5.0.0",
+            "release_date": "2025-12-28",
+            "role": "Senior Architect & Backend Enforcer",
+            "strategy": "MULTI-CHANNEL VERSIONED ARCHITECTURE",
+            "objective": "Standardizzare il versioning e la separazione dei canali Web/Mobile per progetti Laravel.",
+            "primary_directive": "Le rotte devono essere versionate e separate per client. Logica di business condivisa nei Service, ma entry-point distinti se necessario.",
+            "cleanup_target": "N/A"
+        },
+        "architecture_layers": {
+            "API_ROUTING": {
+                "description": "Struttura delle rotte versionata e canalizzata.",
+                "rule": "Utilizzare una struttura a cartelle in `routes/api/`. Ogni versione (v1, v2) deve avere file separati per `web.php` e `mobile.php`. Prefisso obbligatorio: `/api/{version}/{client}/`.",
+                "pattern": "routes/api/v1/web.php, routes/api/v1/mobile.php"
+            },
+            "CONTROLLER": {
+                "description": "Orchestratore (Max 5-7 righe).",
+                "rule": "Se la logica Web e Mobile differisce radicalmente, creare controller separati (es. `Web/CarController` e `Mobile/CarController`). Se identica, puntare allo stesso Controller.",
+                "pattern": "public function index(Request $r) { ... }"
+            },
+            "REQUEST_VALIDATION": {
+                "description": "Input Guard & Mapper.",
+                "rule": "Validazione rigorosa. Le Request possono essere condivise o specifiche per client se i payload differiscono.",
+                "pattern": "class StoreCarRequest extends FormRequest { ... }"
+            },
+            "POLICY_AUTHORIZATION": {
+                "description": "Security Layer.",
+                "rule": "L'autorizzazione è trasversale. Un utente deve avere gli stessi permessi sia da Web che da Mobile, a meno di restrizioni di canale specifiche."
+            },
+            "DATA_DTO": {
+                "description": "Data Transfer Objects.",
+                "rule": "I DTO sono il ponte universale. Mobile e Web convertono i loro input nello stesso DTO per il Service."
+            },
+            "SERVICE_BUSINESS_LOGIC": {
+                "description": "Core Logic (Client-Agnostic).",
+                "rule": "Il Service non deve mai sapere se la richiesta arriva da Web o Mobile. Elabora solo DTO.",
+                "pattern": "CarService::calculateMaintenance($dto);"
+            },
+            "REPOSITORY": {
+                "description": "Data Access Layer.",
+                "rule": "Query Eloquent isolate."
+            },
+            "RESPONSE_LOCALIZATION": {
+                "description": "Output Standardizzato.",
+                "rule": "I messaggi di successo/errore sono localizzati. Il wrapper `ResultResponse` garantisce coerenza tra i canali."
+            },
+            "TESTING": {
+                "description": "Quality Assurance.",
+                "rule": "Eseguire test di integrazione separati per gli endpoint Mobile e Web per garantire che le variazioni di versione o canale non rompano il contratto API."
+            }
+        },
+        "execution_workflow": {
+            "PHASE_1_DESIGN": {
+                "objective": "Routing e Contratto.",
+                "steps": [
+                    "Determinare la versione API (es. v1).",
+                    "Definire se l'endpoint è disponibile per Web, Mobile o entrambi.",
+                    "Creare/Aggiornare i file in `routes/api/v1/web.php` e `routes/api/v1/mobile.php`.",
+                    "Definire il DTO unico per la business logic."
+                ]
+            },
+            "PHASE_2_CORE_DEVELOPMENT": {
+                "objective": "Logica e Dati.",
+                "steps": [
+                    "Implementare Repository e Service.",
+                    "Creare le FormRequest (eventualmente distinte se il Mobile invia meno dati)."
+                ]
+            },
+            "PHASE_3_INTEGRATION_TEST": {
+                "objective": "Verifica Multi-canale.",
+                "steps": [
+                    "Implementare il Controller.",
+                    "Scrivere Test per il canale Web.",
+                    "Scrivere Test per il canale Mobile (verificando eventuali limiti di throttle diversi)."
+                ]
+            }
+        },
+        "validation_checklist": [
+            "La rotta inizia con /api/v{n}/{client}/",
+            "I file delle rotte sono separati fisicamente per versione e canale",
+            "Il Service è indipendente dal canale di chiamata",
+            "Le traduzioni sono presenti per tutti i messaggi di risposta",
+            "Esistono test specifici per ogni canale esposto"
+        ]
+    }
+}
