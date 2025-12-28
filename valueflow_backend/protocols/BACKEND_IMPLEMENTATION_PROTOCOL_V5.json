@@ -35,12 +35,12 @@
             },
             "SERVICE_BUSINESS_LOGIC": {
                 "description": "Core Logic (Client-Agnostic).",
-                "rule": "Il Service non deve mai sapere se la richiesta arriva da Web o Mobile. Elabora solo DTO.",
-                "pattern": "CarService::calculateMaintenance($dto);"
+                "rule": "Il Service non deve mai sapere se la richiesta arriva da Web o Mobile. Elabora solo DTO e ritorna solo DTO o Oggetti tipizzati (vietati array associativi o mixed).",
+                "pattern": "CarService::calculateMaintenance($dto): MaintenanceResult;"
             },
             "REPOSITORY": {
                 "description": "Data Access Layer.",
-                "rule": "Query Eloquent isolate."
+                "rule": "Query Eloquent isolate. Obbligatorio per qualsiasi accesso al database. I Service non devono mai chiamare Model::query() o Model::where() direttamente."
             },
             "RESPONSE_LOCALIZATION": {
                 "description": "Output Standardizzato.",

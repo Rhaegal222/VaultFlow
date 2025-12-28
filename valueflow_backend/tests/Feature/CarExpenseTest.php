@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\CarExpense;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CarExpenseTest extends TestCase
@@ -13,6 +15,8 @@ class CarExpenseTest extends TestCase
 
     public function test_it_stores_car_expense_via_web_v1()
     {
+        Sanctum::actingAs(User::factory()->create());
+
         $payload = [
             'type' => 'fixed',
             'amount' => 100.50,
@@ -39,6 +43,7 @@ class CarExpenseTest extends TestCase
 
     public function test_it_prevents_budget_overflow()
     {
+        Sanctum::actingAs(User::factory()->create());
         Config::set('app.locale', 'it');
         
         // Seed initial expense to limit

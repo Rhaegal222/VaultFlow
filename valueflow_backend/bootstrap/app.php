@@ -26,6 +26,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (Throwable $e, \Illuminate\Http\Request $request) {
             if ($request->is('api/*') || $request->wantsJson()) {
+                if ($e instanceof \Illuminate\Auth\AuthenticationException) {
+                    return new \App\Responses\ErrorResponse($e->getMessage(), 401);
+                }
+
                 $status = $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface 
                     ? $e->getStatusCode() 
                     : 500;
