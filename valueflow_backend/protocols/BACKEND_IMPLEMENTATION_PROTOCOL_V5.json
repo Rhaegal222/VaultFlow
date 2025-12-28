@@ -49,6 +49,11 @@
             "TESTING": {
                 "description": "Quality Assurance.",
                 "rule": "Eseguire test di integrazione separati per gli endpoint Mobile e Web per garantire che le variazioni di versione o canale non rompano il contratto API."
+            },
+            "DEPENDENCIES": {
+                "description": "Gestione dipendenze.",
+                "rule": "Sono consentite SOLO librerie ufficiali Laravel (`laravel/*`), Spatie (`spatie/*`), e un numero limitato di librerie verificate (es. `predis/predis`).",
+                "allowed_packages": ["laravel/*", "spatie/*", "predis/predis"]
             }
         },
         "execution_workflow": {
