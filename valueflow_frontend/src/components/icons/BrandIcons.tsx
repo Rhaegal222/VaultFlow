@@ -18,25 +18,36 @@ export const VaultFlowIcon: React.FC<IconProps> = ({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
-      {/* Corpo della Cassaforte (Vault) */}
+      {/* 1. Archetto Slanciato (SOTTO) - Altezza 15px (1-16) */}
+      {/* La punta destra finisce a y=16 per creare il gap di 3px dalla freccia */}
       <path
-        d="M7 14C7 13.4477 7.44772 13 8 13H24C24.5523 13 25 13.4477 25 14V25C25 27.2091 23.2091 29 21 29H11C8.79086 29 7 27.2091 7 25V14Z"
+        d="M8 16V8.5C8 4.35786 11.3579 1 15.5 1C19.6421 1 23 4.35786 23 8.5V16"
+        stroke="#10B981"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="stroke-emerald-500"
+      />
+
+      {/* 2. Corpo del Lucchetto (SOTTO alla freccia) - Altezza 15px (16-31) */}
+      <path
+        d="M4 16.5C4 16.2239 4.22386 16 4.5 16H27.5C27.7761 16 28 16.2239 28 16.5V26.5C28 29.2614 25.7614 31.5 23 31.5H9C6.23858 31.5 4 29.2614 4 26.5V16.5Z"
         className="fill-slate-900 dark:fill-white"
       />
 
-      {/* Linea di Crescita (dentro la cassaforte) */}
+      {/* 3. Grafico interno (Centrato nel corpo basso) */}
       <path
-        d="M11 23L14.5 19.5L17.5 22.5L21 18"
-        stroke="white"
-        strokeWidth="2"
+        d="M9 25L13 21L17 24L23 19"
+        stroke="currentColor"
+        strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="dark:stroke-slate-900"
+        className="text-white dark:text-slate-900"
       />
 
-      {/* Grillo che diventa Freccia (Flow) */}
+      {/* 4. Freccia (SOPRA al corpo) - Posizionata a y=19 (3px di overlap) */}
       <path
-        d="M10 13V9C10 5.68629 12.6863 3 16 3C18.15 3 20.05 4.13 21.12 5.85M21.5 8.5H28.5M28.5 8.5L25.5 5.5M28.5 8.5L25.5 11.5"
+        d="M21 19H30M30 19L27 16M30 19L27 22"
         stroke="#10B981"
         strokeWidth="2.5"
         strokeLinecap="round"
