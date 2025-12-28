@@ -1,0 +1,157 @@
+{
+    "BACKEND_IMPLEMENTATION_PROTOCOL_V7": {
+        "meta": {
+            "version": "7.0.0",
+            "release_date": "2025-12-28",
+            "role": "Senior Architect & Backend Enforcer",
+            "strategy": "CONTAINERIZED MULTI-CHANNEL VERSIONED ARCHITECTURE + EXTERNAL PROVIDER ABSTRACTION",
+            "objective": "Fornire un protocollo definitivo per lo sviluppo backend Laravel con Docker, PostgreSQL e isolamento delle dipendenze esterne.",
+            "primary_directive": "Ambiente Docker obbligatorio. PostgreSQL come database. Servizi esterni gestiti tramite Adapter HTTP locali. Rotte versionate e canalizzate.",
+            "cleanup_target": "N/A"
+        },
+        "environment": {
+            "DEVELOPMENT": {
+                "tool": "Laravel Sail",
+                "command": "curl -s \"https://laravel.build/{project}?with=pgsql,redis,mailpit\" | bash",
+                "start": "./vendor/bin/sail up -d",
+                "note": "Non installare PHP, Composer o PostgreSQL localmente. Tutto gira in Docker."
+            },
+            "PRODUCTION": {
+                "tool": "docker-compose.yml + Dockerfile custom",
+                "strategy": "Immagini immutabili. Il codice viene COPIATO dentro l'immagine (no volumes).",
+                "benefits": [
+                    "Parità tra sviluppo e produzione",
+                    "Test comparativi tra versioni API su porte diverse",
+                    "Mocking container per servizi esterni"
+                ]
+            },
+            "STACK": {
+                "web_server": "Nginx",
+                "php_runtime": "PHP-FPM 8.3+",
+                "database": "PostgreSQL (obbligatorio)",
+                "cache_queue": "Redis",
+                "websockets": "Laravel Reverb"
+            },
+            "FORBIDDEN": [
+                "XAMPP",
+                "MAMP",
+                "WAMP",
+                "Ambienti locali non containerizzati"
+            ]
+        },
+        "architecture_layers": {
+            "API_ROUTING": {
+                "description": "Struttura delle rotte versionata e canalizzata.",
+                "rule": "Utilizzare `routes/api/v{n}/web.php` e `routes/api/v{n}/mobile.php`. Prefisso: `/api/{version}/{client}/`.",
+                "pattern": "routes/api/v1/web.php, routes/api/v1/mobile.php"
+            },
+            "CONTROLLER": {
+                "description": "Orchestratore (Max 5-7 righe per metodo).",
+                "rule": "Thin controller. Delega tutta la logica al Service. Se Web e Mobile differiscono, creare controller separati.",
+                "pattern": "public function store(StoreRequest $r) { return new ResultResponse($this->service->create($r->toDto())); }"
+            },
+            "REQUEST_VALIDATION": {
+                "description": "Input Guard & Mapper.",
+                "rule": "Validazione rigorosa con FormRequest. Metodo `toDto()` obbligatorio per mappare a DTO.",
+                "pattern": "class StoreCarRequest extends FormRequest { public function toDto(): CarData { ... } }"
+            },
+            "POLICY_AUTHORIZATION": {
+                "description": "Security Layer.",
+                "rule": "Autorizzazione trasversale. Permessi identici Web/Mobile salvo restrizioni di canale esplicite."
+            },
+            "DATA_DTO": {
+                "description": "Data Transfer Objects (spatie/laravel-data).",
+                "rule": "DTO unico per ogni operazione. Mobile e Web mappano i loro input allo stesso DTO."
+            },
+            "SERVICE_BUSINESS_LOGIC": {
+                "description": "Core Logic (Client-Agnostic).",
+                "rule": "Elabora solo DTO, ritorna solo DTO o oggetti tipizzati. VIETATI array associativi. Riceve interfacce Provider via DI.",
+                "pattern": "public function __construct(NotificationInterface $notifier, CarRepository $repo) { ... }"
+            },
+            "REPOSITORY": {
+                "description": "Data Access Layer.",
+                "rule": "Query Eloquent isolate. OBBLIGATORIO per ogni accesso al database. I Service NON usano Model::query() direttamente."
+            },
+            "ADAPTERS_PROVIDERS": {
+                "description": "Wrapper per servizi esterni (FCM, Stripe, etc.).",
+                "rule": "Implementa interfaccia locale. Usa client HTTP nativo di Laravel. VIETATO esporre oggetti vendor.",
+                "pattern": "class FcmHttpProvider implements NotificationInterface { ... }"
+            },
+            "RESPONSE_LOCALIZATION": {
+                "description": "Output Standardizzato.",
+                "rule": "Messaggi localizzati (it/en). Wrapper `ResultResponse` e `ErrorResponse` obbligatori."
+            },
+            "TESTING": {
+                "description": "Quality Assurance.",
+                "rule": "Test di integrazione separati per Web e Mobile. Usare `Sanctum::actingAs()` per autenticazione nei test."
+            },
+            "DEPENDENCIES": {
+                "description": "Gestione dipendenze.",
+                "rule": "SOLO librerie ufficiali Laravel e Spatie. VIETATI wrapper per servizi esterni.",
+                "allowed_packages": ["laravel/*", "spatie/*", "predis/predis"],
+                "forbidden_packages": [
+                    "laravel-notification-channels/*",
+                    "altri wrapper vendor"
+                ]
+            }
+        },
+        "database_configuration": {
+            "driver": "pgsql",
+            "env_variables": [
+                "DB_CONNECTION=pgsql",
+                "DB_HOST=pgsql (in Docker) o 127.0.0.1 (locale)",
+                "DB_PORT=5432",
+                "DB_DATABASE=valueflow",
+                "DB_USERNAME=sail",
+                "DB_PASSWORD=password"
+            ],
+            "sail_service": "pgsql",
+            "note": "PostgreSQL offre migliori performance e funzionalità avanzate (JSONB, full-text search) rispetto a MySQL."
+        },
+        "execution_workflow": {
+            "PHASE_0_ENVIRONMENT_SETUP": {
+                "objective": "Configurare l'ambiente Docker.",
+                "steps": [
+                    "Eseguire: curl -s \"https://laravel.build/valueflow_backend?with=pgsql,redis,mailpit\" | bash",
+                    "Navigare nella cartella e avviare: ./vendor/bin/sail up -d",
+                    "Eseguire migrazioni: ./vendor/bin/sail artisan migrate"
+                ]
+            },
+            "PHASE_1_DESIGN": {
+                "objective": "Routing e Contratto API.",
+                "steps": [
+                    "Determinare la versione API (v1, v2...).",
+                    "Creare/Aggiornare routes/api/v{n}/web.php e mobile.php.",
+                    "Definire DTO per la business logic."
+                ]
+            },
+            "PHASE_2_CORE_DEVELOPMENT": {
+                "objective": "Logica e Dati.",
+                "steps": [
+                    "Implementare Repository e Service.",
+                    "Creare FormRequest con metodo toDto().",
+                    "Per servizi esterni, creare Interfaccia e Adapter HTTP."
+                ]
+            },
+            "PHASE_3_INTEGRATION_TEST": {
+                "objective": "Verifica Multi-canale.",
+                "steps": [
+                    "Implementare Controller thin.",
+                    "Scrivere Test Feature per Web e Mobile.",
+                    "Eseguire: ./vendor/bin/sail artisan test"
+                ]
+            }
+        },
+        "validation_checklist": [
+            "L'ambiente gira in Docker (Sail o compose)",
+            "Il database è PostgreSQL",
+            "La rotta inizia con /api/v{n}/{client}/",
+            "I Service ricevono solo DTO e ritornano solo oggetti tipizzati",
+            "Nessun Model::query() diretto nei Service",
+            "Nessun pacchetto wrapper vendor al di fuori del proprio Adapter",
+            "Le traduzioni sono presenti per tutti i messaggi",
+            "Esistono test per ogni canale esposto",
+            "Le credenziali sono SOLO nel file .env"
+        ]
+    }
+}

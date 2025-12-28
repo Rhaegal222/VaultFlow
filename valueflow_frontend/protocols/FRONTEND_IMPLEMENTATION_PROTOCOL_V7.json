@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "VaultFlow Frontend Implementation Protocol",
+  "version": "7.0.0",
+  "description": "Protocollo definitivo per lo sviluppo frontend VaultFlow con supporto Cloud",
+  "lastUpdated": "2025-12-28",
+
+  "meta": {
+    "role": "Senior Frontend Architect",
+    "strategy": "HYBRID CLIENT-SIDE WITH CLOUD SUBSCRIPTION FEATURES",
+    "objective": "Applicazione client-side (Electron/Web) con funzionalità Cloud opzionali in abbonamento",
+    "primary_directive": "Core business logic SEMPRE client-side. Il backend è SOLO per sync, backup e features premium."
+  },
+
+  "cloudArchitecture": {
+    "description": "Struttura per feature Cloud in abbonamento",
+    "principles": [
+      "Client-first: l'app funziona 100% offline",
+      "Cloud = Enhancement, non dipendenza",
+      "Dati sensibili mai trasmessi in chiaro"
+    ],
+    "layers": {
+      "src/services/api/": {
+        "description": "Client HTTP per comunicazione backend",
+        "files": {
+          "apiClient.ts": "Axios/Fetch wrapper con auth token",
+          "endpoints.ts": "Definizione endpoint API",
+          "types.ts": "DTO condivisi con backend"
+        }
+      },
+      "src/services/cloud/": {
+        "description": "Servizi Cloud premium",
+        "files": {
+          "syncService.ts": "Sincronizzazione dati",
+          "backupService.ts": "Backup/Restore cloud",
+          "subscriptionService.ts": "Gestione abbonamento"
+        }
+      },
+      "src/features/subscription/": {
+        "description": "Modulo gestione abbonamento",
+        "required": true
+      }
+    },
+    "backendAlignment": {
+      "protocol": "BACKEND_IMPLEMENTATION_PROTOCOL_V7",
+      "apiPrefix": "/api/v1/web/",
+      "auth": "Laravel Sanctum (Bearer Token)",
+      "database": "PostgreSQL (backend only)"
+    }
+  },
+
+  "architecture": {
+    "pattern": "Feature-Based Clean Architecture",
+    "directories": {
+      "src/features/[module]": "Moduli feature isolati",
+      "src/core/ui": "Componenti UI atomici riutilizzabili",
+      "src/context": "Context providers globali",
+      "src/shared": "Utilities e tipi condivisi",
+      "src/services": "Servizi globali (API, storage, cloud)",
+      "src/hooks": "Custom hooks globali"
+    },
+    "deprecated": ["src/pages/", "src/components/", "src/types/"]
+  },
+
+  "featureModule": {
+    "structure": {
+      "domain/types.ts": "Interfacce TypeScript (required)",
+      "application/use[Module].ts": "Hook principale",
+      "locales/it.ts": "Traduzioni IT (required)",
+      "locales/en.ts": "Traduzioni EN (required)",
+      "presentation/pages/": "Pagine del modulo",
+      "presentation/components/": "Componenti UI del modulo",
+      "index.ts": "Barrel export (required)"
+    }
+  },
+
+  "coreUI": {
+    "mandatory": true,
+    "components": [
+      "Button",
+      "Input",
+      "InputCurrency",
+      "Select",
+      "SelectGrouped",
+      "Toggle",
+      "Checkbox",
+      "ModalLayout",
+      "ModalFooter",
+      "FeatureHeader",
+      "EmptyState",
+      "InfoBox",
+      "ProgressBar",
+      "Card"
+    ],
+    "rules": [
+      "MAI creare componenti ad-hoc",
+      "SEMPRE importare da @/core/ui",
+      "Componenti nuovi atomici → core/ui"
+    ]
+  },
+
+  "styling": {
+    "framework": "TailwindCSS",
+    "themeSupport": {
+      "required": true,
+      "pattern": {
+        "backgrounds": "bg-white dark:bg-slate-900",
+        "borders": "border-slate-200 dark:border-slate-800",
+        "text": "text-slate-900 dark:text-white"
+      }
+    }
+  },
+
+  "localization": {
+    "required": true,
+    "languages": ["it", "en"],
+    "library": "react-i18next",
+    "rules": ["OGNI stringa visibile localizzata", "Un namespace per modulo"]
+  },
+
+  "typeScript": {
+    "strictMode": true,
+    "rules": [
+      "SEMPRE tipi espliciti per props",
+      "MAI 'any' - usare 'unknown'",
+      "DTO condivisi con backend in src/services/api/types.ts"
+    ]
+  },
+
+  "stateManagement": {
+    "global": "React Context API",
+    "contexts": [
+      "FinanceContext",
+      "PrivacyContext",
+      "AuthContext",
+      "SubscriptionContext"
+    ],
+    "local": {
+      "simple": "useState",
+      "complex": "useReducer"
+    }
+  },
+
+  "privacyMode": {
+    "required": true,
+    "constant": "PRIVACY_MASK = '******'",
+    "location": "src/shared/utils/index.ts",
+    "rules": [
+      "SEMPRE usePrivacy() per isPrivacyMode",
+      "SEMPRE passare isPrivacyMode a formatCurrency()",
+      "MAI hardcodare mascheramenti"
+    ]
+  },
+
+  "offlineFirst": {
+    "description": "L'app deve funzionare 100% offline",
+    "storage": {
+      "primary": "IndexedDB via Dexie.js o idb",
+      "secondary": "localStorage per settings"
+    },
+    "sync": {
+      "strategy": "Eventual Consistency",
+      "conflict": "Last-Write-Wins con timestamp",
+      "queue": "Operazioni offline salvate e inviate al ripristino connessione"
+    }
+  },
+
+  "subscriptionTiers": {
+    "free": {
+      "features": [
+        "Tutte le funzionalità client-side",
+        "Salvataggio locale",
+        "Import/Export"
+      ]
+    },
+    "premium": {
+      "features": [
+        "Cloud Sync",
+        "Backup automatico",
+        "Multi-device",
+        "Supporto prioritario"
+      ],
+      "backendRequired": true
+    }
+  },
+
+  "prohibited": [
+    "Creare componenti UI duplicati",
+    "Hardcodare colori senza dark:",
+    "Stringhe senza localizzazione",
+    "Usare 'any' type",
+    "Console.log in produzione",
+    "Logica business dipendente dal backend",
+    "Chiamate API senza gestire offline mode"
+  ],
+
+  "completenessChecklist": [
+    "Funzionalità testata",
+    "Struttura cartelle corretta",
+    "Localizzazione IT/EN",
+    "Supporto light/dark theme",
+    "Privacy mode supportata",
+    "Funziona offline",
+    "TypeScript senza errori"
+  ]
+}
