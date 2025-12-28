@@ -3,50 +3,57 @@
 
 services:
   # ============================================
-  # FRONTEND
+  # FRONTEND (Vite Dev Server)
   # ============================================
   frontend:
     build:
       context: ./valueflow_frontend
       dockerfile: Dockerfile.dev
     ports:
-      - "5173:5173"
+      - "5173:3000"
     volumes:
       - ./valueflow_frontend:/app
       - /app/node_modules
     environment:
-      - VITE_API_URL=http://localhost/api/v1/web
+      - VITE_API_URL=http://localhost:8000/api/v1/web
     depends_on:
       - backend
 
   # ============================================
-  # BACKEND (Laravel)
+  # BACKEND (Laravel with PHP built-in server)
   # ============================================
   backend:
-    build:
-      context: ./valueflow_backend
-      dockerfile: vendor/laravel/sail/runtimes/8.3/Dockerfile
-      args:
-        WWWGROUP: '1000'
-    image: sail-8.3/app
-    extra_hosts:
-      - 'host.docker.internal:host-gateway'
+    image: php:8.3-cli
+    working_dir: /var/www/html
     ports:
-      - '80:80'
-      - '${VITE_PORT:-5174}:${VITE_PORT:-5174}'
-    environment:
-      WWWUSER: '1000'
-      LARAVEL_SAIL: 1
-      XDEBUG_MODE: 'off'
-      XDEBUG_CONFIG: 'client_host=host.docker.internal'
-      IGNITION_LOCAL_SITES_PATH: '${PWD}/valueflow_backend'
+      - "8000:8000"
     volumes:
-      - './valueflow_backend:/var/www/html'
+      - ./valueflow_backend:/var/www/html
+    environment:
+      - DB_CONNECTION=pgsql
+      - DB_HOST=pgsql
+      - DB_PORT=5432
+      - DB_DATABASE=valueflow
+      - DB_USERNAME=sail
+      - DB_PASSWORD=password
+      - CACHE_STORE=redis
+      - QUEUE_CONNECTION=redis
+      - REDIS_HOST=redis
     networks:
       - sail
     depends_on:
-      - pgsql
-      - redis
+      pgsql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "
+        apt-get update && apt-get install -y libpq-dev libzip-dev unzip git &&
+        docker-php-ext-install pdo pdo_pgsql zip &&
+        curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer &&
+        composer install --no-interaction &&
+        php artisan serve --host=0.0.0.0 --port=8000
+      "
 
   # ============================================
   # DATABASE (PostgreSQL)
@@ -65,8 +72,9 @@ services:
     networks:
       - sail
     healthcheck:
-      test: ["CMD", "pg_isready", "-q", "-d", "valueflow", "-U", "sail"]
-      retries: 3
+      test: [ "CMD", "pg_isready", "-q", "-d", "valueflow", "-U", "sail" ]
+      interval: 5s
+      retries: 5
       timeout: 5s
 
   # ============================================
@@ -81,8 +89,9 @@ services:
     networks:
       - sail
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      retries: 3
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      retries: 5
       timeout: 5s
 
   # ============================================

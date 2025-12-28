@@ -13,6 +13,7 @@ import {
 import ThemeToggle from "@/components/ThemeToggle";
 import { AppFooter } from "@/core/ui";
 import { VaultFlowLogo, VaultFlowIcon } from "@/components/icons/BrandIcons";
+import { FaGoogleDrive } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import PasswordModal from "@/components/modals/PasswordModal";
 import { isEncryptedVaultFile, decryptData } from "@/services/cryptoService";
@@ -293,7 +294,7 @@ const LandingGate = () => {
                 {isCloudLoading ? (
                   <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                 ) : (
-                  <div className="w-5 h-5 bg-blue-500 rounded-sm" />
+                  <FaGoogleDrive size={20} />
                 )}{" "}
                 {/* Fake Drive Icon */}
                 {t("landing.drive_login")}
