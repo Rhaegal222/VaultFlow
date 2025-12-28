@@ -17,35 +17,40 @@
     "principles": [
       "Client-first: l'app funziona 100% offline",
       "Cloud = Enhancement, non dipendenza",
-      "Dati sensibili mai trasmessi in chiaro"
+      "Dati sensibili mai trasmessi in chiaro",
+      "OGNI feature gestisce i propri endpoint e DTO"
     ],
-    "layers": {
-      "src/services/api/": {
-        "description": "Client HTTP per comunicazione backend",
-        "files": {
-          "apiClient.ts": "Axios/Fetch wrapper con auth token",
-          "endpoints.ts": "Definizione endpoint API",
-          "types.ts": "DTO condivisi con backend"
-        }
-      },
-      "src/services/cloud/": {
-        "description": "Servizi Cloud premium",
-        "files": {
-          "syncService.ts": "Sincronizzazione dati",
-          "backupService.ts": "Backup/Restore cloud",
-          "subscriptionService.ts": "Gestione abbonamento"
-        }
-      },
-      "src/features/subscription/": {
-        "description": "Modulo gestione abbonamento",
-        "required": true
-      }
+    "sharedServices": {
+      "src/services/api/apiClient.ts": "UNICO file condiviso: wrapper HTTP con auth",
+      "note": "Endpoints e DTO vivono nella feature che li usa, NON qui"
     },
     "backendAlignment": {
       "protocol": "BACKEND_IMPLEMENTATION_PROTOCOL_V7",
       "apiPrefix": "/api/v1/web/",
       "auth": "Laravel Sanctum (Bearer Token)",
       "database": "PostgreSQL (backend only)"
+    }
+  },
+
+  "environment": {
+    "DEVELOPMENT": {
+      "tool": "Docker Compose unificato (VaultFlow/docker-compose.yml)",
+      "command": "docker compose up -d",
+      "note": "Avvia frontend, backend, pgsql, redis, mailpit con un solo comando"
+    },
+    "PRODUCTION": {
+      "strategy": "Immagini separate per deploy indipendente",
+      "files": {
+        "Dockerfile": "Multi-stage build (Node → Nginx)",
+        "Dockerfile.dev": "Dev server con hot-reload",
+        "nginx.conf": "SPA routing + cache headers"
+      },
+      "build": "docker build -t vaultflow-frontend .",
+      "run": "docker run -p 80:80 vaultflow-frontend"
+    },
+    "STACK": {
+      "runtime": "Node 20 (build), Nginx (serve)",
+      "bundler": "Vite"
     }
   },
 
@@ -63,15 +68,26 @@
   },
 
   "featureModule": {
+    "description": "Ogni feature deve essere COMPLETAMENTE AUTONOMA. Endpoints, costanti e tipi vivono nella feature.",
     "structure": {
-      "domain/types.ts": "Interfacce TypeScript (required)",
+      "domain/types.ts": "Interfacce e DTO TypeScript (required)",
+      "domain/constants.ts": "Costanti della feature (optional)",
+      "infrastructure/api.ts": "Endpoints e chiamate API della feature (se cloud-enabled)",
       "application/use[Module].ts": "Hook principale",
+      "application/[service].ts": "Servizi business logic",
       "locales/it.ts": "Traduzioni IT (required)",
       "locales/en.ts": "Traduzioni EN (required)",
       "presentation/pages/": "Pagine del modulo",
       "presentation/components/": "Componenti UI del modulo",
       "index.ts": "Barrel export (required)"
-    }
+    },
+    "rules": [
+      "OGNI feature deve essere funzionale A SE STESSA",
+      "Endpoints API vanno in infrastructure/api.ts, NON in services/api/",
+      "Costanti specifiche vanno in domain/constants.ts, NON in shared/",
+      "Tipi/DTO vanno in domain/types.ts, NON in services/api/types.ts",
+      "Solo apiClient (il wrapper HTTP) è condiviso in src/services/api/"
+    ]
   },
 
   "coreUI": {

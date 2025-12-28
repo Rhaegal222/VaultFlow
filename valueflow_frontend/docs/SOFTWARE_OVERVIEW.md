@@ -1,6 +1,6 @@
 # SOFTWARE OVERVIEW - VaultFlow
 
-> **Versione:** 0.3.0-alpha | **Ultima modifica:** 27 Dicembre 2024
+> **Versione:** 0.4.0-alpha | **Ultima modifica:** 28 Dicembre 2025
 
 ## Indice
 
@@ -9,13 +9,14 @@
 3. [Architettura](#architettura)
 4. [Moduli](#moduli)
 5. [Guida Rapida](#guida-rapida)
-6. [Roadmap](#roadmap)
+6. [Integrazione Cloud & Backend](#integrazione-cloud--backend)
+7. [Roadmap](#roadmap)
 
 ---
 
 ## Panoramica Progetto
 
-**VaultFlow** è un'applicazione di gestione finanziaria personale che implementa il metodo "Bancomat Inverso" per l'allocazione automatica del reddito. Permette di tracciare patrimonio, entrate, spese e obiettivi di risparmio attraverso un'interfaccia moderna e responsiva.
+**VaultFlow** è un'applicazione di gestione finanziaria personale che implementa il metodo "Bancomat Inverso" per l'allocazione automatica del reddito. L'applicazione è progettata come **client-first** con funzionalità cloud opzionali.
 
 ### Principi Chiave
 
@@ -24,10 +25,13 @@
 - 📊 **Visibilità**: Dashboard con insight in tempo reale
 - 🔄 **Automazione**: Strategy Engine per checklist mensili
 - 🔒 **Privacy**: Modalità privacy per nascondere importi
+- ☁️ **Cloud-Ready**: Funzionalità premium in abbonamento
 
 ---
 
 ## Stack Tecnologico
+
+### Frontend
 
 | Categoria      | Tecnologia          | Versione |
 | :------------- | :------------------ | :------- |
@@ -42,20 +46,36 @@
 | **Icons**      | Lucide React        | -        |
 | **Storage**    | LocalStorage (JSON) | -        |
 
+### Backend (Cloud Features)
+
+| Categoria       | Tecnologia      | Versione |
+| :-------------- | :-------------- | :------- |
+| **Framework**   | Laravel         | 11.x     |
+| **Runtime**     | PHP-FPM         | 8.3+     |
+| **Database**    | PostgreSQL      | 18       |
+| **Cache/Queue** | Redis (predis)  | -        |
+| **WebSockets**  | Laravel Reverb  | 1.x      |
+| **Auth**        | Laravel Sanctum | -        |
+| **Container**   | Docker (Sail)   | -        |
+
 ---
 
 ## Architettura
 
-### Pattern: Feature-Based Architecture
+### Pattern: Feature-Based Clean Architecture (Protocol V7)
 
-Ogni modulo segue una struttura Clean Architecture:
+Ogni modulo segue una struttura completamente autonoma:
 
 ```
 src/features/[module]/
 ├── domain/
-│   └── types.ts          # Interfacce e tipi
+│   ├── types.ts          # Interfacce e DTO
+│   └── constants.ts      # Costanti del modulo
+├── infrastructure/
+│   └── api.ts            # Endpoints API (se cloud-enabled)
 ├── application/
-│   └── services.ts       # Logica business / hooks
+│   ├── use[Module].ts    # Hook principale
+│   └── [service].ts      # Servizi business logic
 ├── locales/
 │   ├── it.ts             # Traduzioni italiane
 │   └── en.ts             # Traduzioni inglesi
@@ -64,13 +84,23 @@ src/features/[module]/
     └── pages/            # Pagine (se dedicate)
 ```
 
+### Principi Protocol V7
+
+- **Feature Autonomy**: Ogni feature è funzionale a se stessa
+- **Decoupling**: Endpoints e tipi vivono nella feature, non in `services/api/`
+- **Client-First**: Core business logic SEMPRE client-side
+- **Cloud = Enhancement**: Il backend è SOLO per sync, backup e premium
+
 ### Flusso Dati
 
 ```
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│   Storage    │────▶│   Context    │────▶│  Components  │
-│ (LocalStorage)│◀────│(FinanceCtx)  │◀────│   (React)    │
-└──────────────┘     └──────────────┘     └──────────────┘
+┌──────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+│   Storage    │────▶│   Context    │────▶│  Components  │     │   Backend    │
+│ (LocalStorage)│◀────│(FinanceCtx)  │◀────│   (React)    │◀───▶│  (Laravel)   │
+└──────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
+        │                                                              │
+        └──────────────────── OFFLINE ─────────────────────────────────┘
+                               OK
 ```
 
 ---
@@ -90,6 +120,8 @@ src/features/[module]/
 | **tax**          | Gestione fiscale          | ✅ Completo | [Link](tax-module.md)          |
 | **transactions** | Import/gestione movimenti | ✅ Completo | [Link](transactions-module.md) |
 | **cloud**        | Sincronizzazione GDrive   | ✅ Completo | [Link](cloud-sync-module.md)   |
+| **sync**         | Sync con Backend          | 🚧 WIP      | -                              |
+| **subscription** | Gestione abbonamenti      | 🚧 WIP      | -                              |
 
 ### Altre Documentazioni
 
@@ -104,49 +136,70 @@ src/features/[module]/
 
 ### Prerequisiti
 
-- Node.js 18+
-- npm 9+
+- Docker Desktop
 
-### Installazione
+### Development (Unified)
 
 ```bash
-git clone https://github.com/[user]/VaultFlow.git
 cd VaultFlow
-npm install
+docker compose up -d
+# Frontend: http://localhost:5173
+# Backend:  http://localhost
+# Mailpit:  http://localhost:8025
 ```
 
-### Avvio Development
+### Production (Separate Builds)
 
 ```bash
-npm run dev
-# → http://localhost:5173
+# Frontend
+cd valueflow_frontend
+docker build -t vaultflow-frontend .
+
+# Backend
+cd valueflow_backend
+docker build -t vaultflow-backend .
 ```
 
-### Build Produzione
+### Backend (Docker)
 
 ```bash
-npm run build
-npm run preview
+cd valueflow_backend
+docker compose up -d
+docker compose exec laravel.test php artisan migrate
+# → http://localhost
 ```
+
+---
+
+## Integrazione Cloud & Backend
+
+### Tier di Abbonamento
+
+| Tier        | Features                                                          |
+| :---------- | :---------------------------------------------------------------- |
+| **Free**    | Tutte le funzionalità client-side, salvataggio locale             |
+| **Premium** | Cloud Sync, Backup automatico, Multi-device, Supporto prioritario |
+
+### Protocollo
+
+- **Frontend**: `FRONTEND_IMPLEMENTATION_PROTOCOL_V7.json`
+- **Backend**: `BACKEND_IMPLEMENTATION_PROTOCOL_V7.json`
+- **API Prefix**: `/api/v1/web/`
+- **Auth**: Laravel Sanctum (Bearer Token)
 
 ---
 
 ## Roadmap
 
-### v0.3.0 (Attuale) - Data Integration
+### v0.4.0 (Attuale) - Cloud Integration
 
-- [x] Transazioni reali (import + manuali)
-- [x] Import CSV da 9 banche italiane
-- [x] Analytics con dati transazioni reali
-- [x] Proiezioni future con confidenza
-- [x] Export CSV/JSON
-- [x] Privacy mode
-- [x] Dashboard layout persistente
-- [x] Light/Dark theme completo
-- [x] **Cloud Sync (Google Drive)**
-- [x] Multi-device support
+- [x] Cloud Sync (Google Drive)
+- [x] Protocol V7 alignment
+- [x] Backend scaffolding (Laravel + Docker)
+- [ ] Subscription module UI
+- [ ] Backend sync API
 
-### v0.4.0 - UX Polish
+### v0.5.0 - UX Polish
 
 - [ ] Grafici interattivi drill-down
 - [ ] PWA support
@@ -155,8 +208,8 @@ npm run preview
 
 ### v1.0.0 - Production Ready
 
-- [ ] Autenticazione utente
-- [ ] Backend sync (opzionale)
+- [ ] Autenticazione completa
+- [ ] Abbonamenti live (Stripe)
 - [ ] Mobile responsive completo
 - [ ] Test coverage > 80%
 

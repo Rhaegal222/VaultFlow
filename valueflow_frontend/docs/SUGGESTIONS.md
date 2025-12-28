@@ -1,6 +1,7 @@
 # VaultFlow - Suggerimenti e Miglioramenti
 
 > Documento di raccolta idee per futuri sviluppi, organizzato per modulo.
+> **Ultimo aggiornamento:** 28 Dicembre 2025
 
 ---
 
@@ -86,7 +87,7 @@
 - [ ] **Weekly view** - Visualizzazione budget settimanale
 - [ ] **Category targets** - Obiettivo risparmio per categoria
 - [ ] **Spending alerts** - Notifica quando si supera soglia
-- [ ] **One-off Expenses** - Gestione spese una tantum (escludi da budget ricorrente)
+- [ ] **One-off Expenses** - Gestione spese una tantum
 
 ### Miglioramenti
 
@@ -182,7 +183,7 @@
 - [ ] **Onboarding wizard** - Tutorial primo avvio guidato
 - [ ] **Keyboard shortcuts** - Navigazione da tastiera
 - [ ] **PWA install** - Installazione come app nativa
-- [ ] **Offline mode** - Funzionamento offline completo
+- [x] **Offline mode** - Funzionamento offline completo
 - [ ] **Widgets home** - Widget personalizzabili homepage
 - [ ] **Multi-language** - DE, ES, FR support
 - [ ] **Regional Formats** - Formati data/numero configurabili
@@ -203,34 +204,44 @@
 
 - [ ] **Biometric lock** - FaceID/TouchID
 - [ ] **Auto-lock timeout** - Blocco automatico inattività
-- [ ] **Backup encryption** - Crittografia backup cloud
+- [x] **Backup encryption** - Crittografia backup cloud
 - [ ] **2FA** - Autenticazione due fattori
 
 ---
 
-## ☁️ Sincronizzazione
+## ☁️ Sincronizzazione & Backend
 
-### Nuove Funzionalità
+### Implementato
 
-- [x] **Google Drive sync** - Sync automatico su Drive (Implementato)
+- [x] **Google Drive sync** - Sync automatico su Drive
+- [x] **Multi-device** - Accesso da più dispositivi
+- [x] **Conflict resolution** - Gestione conflitti modifica
+- [x] **Backend Laravel** - API REST con Sanctum auth
+- [x] **Protocol V7** - Architettura feature-based decoupled
+
+### Da Implementare
+
 - [ ] **iCloud / Dropbox sync** - Supporto provider alternativi
-- [x] **Multi-device** - Accesso da più dispositivi (Implementato)
-- [x] **Conflict resolution** - Gestione conflitti modifica (Implementato, da rifinire UI)
-- [ ] **Auto-sync Timer** - Logica di background sync basata su tempo (es. ogni 5 min)
-- [ ] **Cloud Vault Format** - Formato file ottimizzato e sempre crittografato per il cloud
-- [ ] **Offline Queue** - Coda operazioni offline da sincronizzare al ritorno online
+- [ ] **Auto-sync Timer** - Background sync ogni N minuti
+- [ ] **Cloud Vault Format** - Formato ottimizzato e crittografato
+- [ ] **Offline Queue** - Coda operazioni da sincronizzare
+- [ ] **Subscription Tiers** - UI gestione abbonamenti
+- [ ] **Push Notifications** - FCM per alert real-time
+- [ ] **WebSocket Updates** - Aggiornamenti in tempo reale (Reverb)
 
 ---
 
 ## Priorità Suggerite
 
-| Priorità | Feature                      | Impatto |
-| :------- | :--------------------------- | :------ |
-| 🔴 Alta  | Income tracking checkbox     | Alto    |
-| 🟡 Media | Year comparison              | Medio   |
-| 🟡 Media | PDF reports                  | Medio   |
-| 🟡 Media | Rollover budgets             | Medio   |
-| 🟢 Bassa | PWA support                  | Basso   |
-| 🟢 Bassa | Multi-language               | Basso   |
-| 🟡 Media | Auto-sync Timer              | Medio   |
-| 🔴 Alta  | Cloud Encryption Enforcement | Alto    |
+| Priorità | Feature                     | Impatto | Note                  |
+| :------- | :-------------------------- | :------ | :-------------------- |
+| 🔴 Alta  | Subscription UI             | Alto    | Monetizzazione        |
+| 🔴 Alta  | Backend Sync API            | Alto    | Multi-device premium  |
+| 🔴 Alta  | Cloud Encryption            | Alto    | Sicurezza dati        |
+| 🟡 Media | Year comparison             | Medio   | Analytics enhancement |
+| 🟡 Media | PDF reports                 | Medio   | Export professionale  |
+| 🟡 Media | Rollover budgets            | Medio   | Richiesta comune      |
+| 🟡 Media | Auto-sync Timer             | Medio   | UX improvement        |
+| 🟡 Media | Push Notifications (FCM)    | Medio   | Engagement            |
+| 🟢 Bassa | PWA support                 | Basso   | Nice to have          |
+| 🟢 Bassa | Multi-language (DE, ES, FR) | Basso   | Espansione mercato    |

@@ -17,12 +17,19 @@
                 "note": "Non installare PHP, Composer o PostgreSQL localmente. Tutto gira in Docker."
             },
             "PRODUCTION": {
-                "tool": "docker-compose.yml + Dockerfile custom",
-                "strategy": "Immagini immutabili. Il codice viene COPIATO dentro l'immagine (no volumes).",
+                "strategy": "Immagini separate per deploy indipendente. Frontend e Backend deployabili singolarmente.",
+                "files": {
+                    "Dockerfile": "Multi-stage build (Composer → PHP-FPM + Nginx + Supervisor)",
+                    "docker/php.ini": "Configurazione PHP ottimizzata",
+                    "docker/nginx.conf": "Nginx per Laravel",
+                    "docker/supervisord.conf": "Process manager"
+                },
+                "build": "docker build -t vaultflow-backend .",
+                "run": "docker run -p 80:80 -e DB_HOST=host.docker.internal vaultflow-backend",
                 "benefits": [
-                    "Parità tra sviluppo e produzione",
-                    "Test comparativi tra versioni API su porte diverse",
-                    "Mocking container per servizi esterni"
+                    "Deploy indipendente da frontend",
+                    "Manutenzione separata",
+                    "Scale orizzontale backend-only"
                 ]
             },
             "STACK": {
