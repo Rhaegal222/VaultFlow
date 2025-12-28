@@ -13,6 +13,9 @@
 - [ ] **Budget vs Actual** - Confronto budget impostato vs spese reali
 - [ ] **PDF monthly report** - Report automatico mensile scaricabile
 - [ ] **Custom date range** - Selezione date arbitrarie oltre preset
+- [ ] **Savings Rate Tracker** - Widget per tracciare % risparmio nel tempo
+- [ ] **Trend Analysis** - Grafici trend Net Worth (3/6/12 mesi)
+- [ ] **Category Breakdown** - Pie charts top spending categories
 
 ### Miglioramenti
 
@@ -31,7 +34,7 @@
 - [ ] **Recurring transactions** - Template per transazioni ricorrenti
 - [ ] **Bank sync API** - Integrazione diretta con Open Banking
 - [ ] **Receipt attachment** - Allegare foto scontrini
-- [ ] **Search & filter** - Ricerca avanzata per descrizione/importo/data
+- [x] **Search & filter** - Ricerca avanzata per descrizione/importo/data
 - [ ] **Bulk categorization** - Categorizza multiple transazioni insieme
 
 ### Miglioramenti
@@ -83,6 +86,7 @@
 - [ ] **Weekly view** - Visualizzazione budget settimanale
 - [ ] **Category targets** - Obiettivo risparmio per categoria
 - [ ] **Spending alerts** - Notifica quando si supera soglia
+- [ ] **One-off Expenses** - Gestione spese una tantum (escludi da budget ricorrente)
 
 ### Miglioramenti
 
@@ -181,6 +185,8 @@
 - [ ] **Offline mode** - Funzionamento offline completo
 - [ ] **Widgets home** - Widget personalizzabili homepage
 - [ ] **Multi-language** - DE, ES, FR support
+- [ ] **Regional Formats** - Formati data/numero configurabili
+- [x] **Custom Date & Time Pickers** - Componenti nativi sostituiti con UI personalizzata
 
 ### Miglioramenti
 
@@ -206,21 +212,25 @@
 
 ### Nuove Funzionalità
 
-- [ ] **Google Drive sync** - Sync automatico su Drive
-- [ ] **iCloud sync** - Sync per dispositivi Apple
-- [ ] **Multi-device** - Accesso da più dispositivi
-- [ ] **Conflict resolution** - Gestione conflitti modifica
+- [x] **Google Drive sync** - Sync automatico su Drive (Implementato)
+- [ ] **iCloud / Dropbox sync** - Supporto provider alternativi
+- [x] **Multi-device** - Accesso da più dispositivi (Implementato)
+- [x] **Conflict resolution** - Gestione conflitti modifica (Implementato, da rifinire UI)
+- [ ] **Auto-sync Timer** - Logica di background sync basata su tempo (es. ogni 5 min)
+- [ ] **Cloud Vault Format** - Formato file ottimizzato e sempre crittografato per il cloud
+- [ ] **Offline Queue** - Coda operazioni offline da sincronizzare al ritorno online
 
 ---
 
 ## Priorità Suggerite
 
-| Priorità | Feature                  | Impatto |
-| :------- | :----------------------- | :------ |
-| 🔴 Alta  | Income tracking checkbox | Alto    |
-| 🔴 Alta  | Search transactions      | Alto    |
-| 🟡 Media | Year comparison          | Medio   |
-| 🟡 Media | PDF reports              | Medio   |
-| 🟡 Media | Rollover budgets         | Medio   |
-| 🟢 Bassa | PWA support              | Basso   |
-| 🟢 Bassa | Multi-language           | Basso   |
+| Priorità | Feature                      | Impatto |
+| :------- | :--------------------------- | :------ |
+| 🔴 Alta  | Income tracking checkbox     | Alto    |
+| 🟡 Media | Year comparison              | Medio   |
+| 🟡 Media | PDF reports                  | Medio   |
+| 🟡 Media | Rollover budgets             | Medio   |
+| 🟢 Bassa | PWA support                  | Basso   |
+| 🟢 Bassa | Multi-language               | Basso   |
+| 🟡 Media | Auto-sync Timer              | Medio   |
+| 🔴 Alta  | Cloud Encryption Enforcement | Alto    |

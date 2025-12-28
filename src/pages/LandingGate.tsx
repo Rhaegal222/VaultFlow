@@ -17,8 +17,11 @@ import { useTranslation } from "react-i18next";
 import PasswordModal from "@/components/modals/PasswordModal";
 import { isEncryptedVaultFile, decryptData } from "@/services/cryptoService";
 
+import { useSync } from "@/context/SyncContext";
+
 const LandingGate = () => {
   const { startSession, loadSession, addNotification } = useFinance();
+  const { loadFromCloud, config } = useSync();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -33,12 +36,43 @@ const LandingGate = () => {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [isDecrypting, setIsDecrypting] = useState(false);
 
+  // Cloud Login State
+  const [isCloudLoading, setIsCloudLoading] = useState(false);
+  const [showClientIdInput, setShowClientIdInput] = useState(false);
+  const [clientIdInput, setClientIdInput] = useState("");
+
+  const handleCloudLogin = async (clientIdToUse?: string) => {
+    const cid = clientIdToUse || config.clientId;
+
+    if (!cid) {
+      setShowClientIdInput(true);
+      return;
+    }
+
+    setIsCloudLoading(true);
+    setError(null);
+    try {
+      const success = await loadFromCloud(cid);
+      if (!success) {
+        // Connected but no file found
+        // Maybe ask to create new? For now just show error.
+        setError(t("landing.error_no_drive_file"));
+      }
+    } catch (e) {
+      console.error(e);
+      setError(t("landing.error_drive_login"));
+    } finally {
+      setIsCloudLoading(false);
+    }
+  };
+
   const processFile = (file: File) => {
+    // ... existing ...
     setError(null);
     setLegacyWarning(false);
     if (!file) return;
 
-    // Accept only .vaultflow files
+    // Accept only .vaultflow
     if (!file.name.endsWith(".vaultflow")) {
       setError(t("landing.error_json"));
       return;
@@ -76,6 +110,7 @@ const LandingGate = () => {
     reader.readAsText(file);
   };
 
+  // ... (handlePasswordConfirm, handlers) ...
   const handlePasswordConfirm = async (password: string) => {
     if (!pendingFileContent) return;
 
@@ -148,6 +183,45 @@ const LandingGate = () => {
         isLoading={isDecrypting}
       />
 
+      {/* Client ID Modal Temporary */}
+      {showClientIdInput && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl w-full max-w-sm border border-slate-200 dark:border-slate-800 shadow-2xl">
+            <h3 className="text-lg font-bold mb-4 dark:text-white">
+              {t("landing.client_id_title")}
+            </h3>
+            <p className="text-sm text-slate-500 mb-4">
+              {t("landing.client_id_desc")}
+            </p>
+            <input
+              type="text"
+              value={clientIdInput}
+              onChange={(e) => setClientIdInput(e.target.value)}
+              className="w-full text-base border border-slate-300 dark:border-slate-700 rounded-lg p-2.5 bg-transparent dark:text-white mb-4"
+              placeholder={t("landing.client_id_placeholder")}
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setShowClientIdInput(false)}
+                className="px-4 py-2 text-sm text-slate-500 hover:text-slate-900 dark:hover:text-white"
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                onClick={() => {
+                  setShowClientIdInput(false);
+                  handleCloudLogin(clientIdInput);
+                }}
+                disabled={!clientIdInput}
+                className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-500 disabled:opacity-50"
+              >
+                {t("common.confirm")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4 transition-colors duration-300">
         <div className="absolute top-4 right-4">
           <ThemeToggle />
@@ -189,9 +263,11 @@ const LandingGate = () => {
               <h3 className="text-xl font-bold text-slate-800 dark:text-white mt-4 mb-2">
                 {t("landing.upload_title")}
               </h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 flex-1">
-                {t("landing.upload_desc")}
-              </p>
+              <div className="flex-1 space-y-2">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {t("landing.upload_desc")}
+                </p>
+              </div>
 
               <input
                 type="file"
@@ -206,6 +282,21 @@ const LandingGate = () => {
                 className="w-full py-4 mt-6 bg-slate-50 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 text-slate-700 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 transition-all flex items-center justify-center gap-2 group-hover:scale-[1.02]"
               >
                 <FileJson size={20} /> {t("landing.upload_btn")}
+              </button>
+
+              {/* Login with Drive Button */}
+              <button
+                onClick={() => handleCloudLogin()}
+                disabled={isCloudLoading}
+                className="w-full py-3 mt-3 bg-blue-50 dark:bg-blue-900/10 hover:bg-blue-100 dark:hover:bg-blue-900/20 text-blue-700 dark:text-blue-300 font-bold rounded-xl border border-transparent hover:border-blue-300 transition-all flex items-center justify-center gap-2"
+              >
+                {isCloudLoading ? (
+                  <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <div className="w-5 h-5 bg-blue-500 rounded-sm" />
+                )}{" "}
+                {/* Fake Drive Icon */}
+                {t("landing.drive_login")}
               </button>
 
               <p className="mt-4 text-[10px] uppercase tracking-widest text-slate-400 dark:text-slate-500 font-semibold opacity-60 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">

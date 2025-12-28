@@ -16,6 +16,13 @@ export const resources = {
         error_json:
           "Impossibile leggere il file. Assicurati che sia un JSON valido di VaultFlow.",
         error_meta: "Formato file non valido. Manca metadati o yearsData.",
+        drive_login: "Accedi con Drive",
+        error_no_drive_file: "Nessun backup VaultFlow trovato su Google Drive.",
+        error_drive_login: "Errore durante il login a Google Drive.",
+        client_id_title: "Inserisci Google Client ID",
+        client_id_desc:
+          "Per sincronizzare con Drive è necessario un Client ID valido.",
+        client_id_placeholder: "es. 123...apps.googleusercontent.com",
       },
       sidebar: {
         annual_progress: "Completamento Annuale",
@@ -470,6 +477,12 @@ export const resources = {
         new_btn: "Create New",
         error_json: "Unable to read file. Ensure it is a valid VaultFlow JSON.",
         error_meta: "Invalid file format. Missing metadata or yearsData.",
+        drive_login: "Login with Drive",
+        error_no_drive_file: "No VaultFlow backup found on Google Drive.",
+        error_drive_login: "Error logging in to Google Drive.",
+        client_id_title: "Enter Google Client ID",
+        client_id_desc: "A valid Client ID is required to sync with Drive.",
+        client_id_placeholder: "e.g. 123...apps.googleusercontent.com",
       },
       sidebar: {
         annual_progress: "Annual Completion",

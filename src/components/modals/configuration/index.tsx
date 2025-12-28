@@ -23,6 +23,7 @@ import { StepGarage } from "./StepGarage";
 import { StepFunds } from "./StepFunds";
 import { StepRegion } from "./StepRegion";
 import { useTranslation } from "react-i18next";
+import { StepCloud } from "./StepCloud";
 
 interface ConfigurationModalProps {
   isOpen: boolean;
@@ -244,6 +245,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                 { num: 3, label: t("config.steps.budget") },
                 { num: 4, label: t("config.steps.garage") },
                 { num: 5, label: t("config.steps.funds") },
+                { num: 6, label: "Cloud" },
               ]}
               currentStep={step}
               onStepClick={(s) => setStep(s)}
@@ -295,6 +297,12 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
               onUpdateFunds={setLocalFunds}
               onUpdateFundBalances={setFundBalances}
             />
+          )}
+
+          {step === 6 && (
+            <div className="max-w-2xl mx-auto">
+              <StepCloud />
+            </div>
           )}
         </div>
 
@@ -356,7 +364,7 @@ const ConfigurationModal: React.FC<ConfigurationModalProps> = ({
                 {t("config.actions.back")}
               </Button>
             )}
-            {step < 5 ? (
+            {step < 6 ? (
               <Button
                 onClick={() => setStep(step + 1)}
                 variant="primary"

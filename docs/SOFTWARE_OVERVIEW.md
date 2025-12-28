@@ -89,6 +89,7 @@ src/features/[module]/
 | **analytics**    | Reportistica              | ✅ Completo | [Link](analytics-module.md)    |
 | **tax**          | Gestione fiscale          | ✅ Completo | [Link](tax-module.md)          |
 | **transactions** | Import/gestione movimenti | ✅ Completo | [Link](transactions-module.md) |
+| **cloud**        | Sincronizzazione GDrive   | ✅ Completo | [Link](cloud-sync-module.md)   |
 
 ### Altre Documentazioni
 
@@ -96,7 +97,6 @@ src/features/[module]/
 | :------------------------------ | :--------------------------- |
 | [Core UI](core-ui.md)           | Componenti UI riutilizzabili |
 | [Privacy Mode](privacy-mode.md) | Funzionalità privacy         |
-| [Roadmap](ROADMAP.md)           | Feature pianificate          |
 
 ---
 
@@ -143,6 +143,8 @@ npm run preview
 - [x] Privacy mode
 - [x] Dashboard layout persistente
 - [x] Light/Dark theme completo
+- [x] **Cloud Sync (Google Drive)**
+- [x] Multi-device support
 
 ### v0.4.0 - UX Polish
 

@@ -129,7 +129,9 @@ interface FinanceContextType {
   ) => void;
 }
 
-const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
+export const FinanceContext = createContext<FinanceContextType | undefined>(
+  undefined
+);
 
 interface FinanceProviderProps {
   children: ReactNode;

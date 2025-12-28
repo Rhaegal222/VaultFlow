@@ -51,12 +51,32 @@ import { VaultFlowLogo, VaultFlowIcon } from "./icons/BrandIcons";
 import { useTranslation } from "react-i18next";
 import PasswordModal from "./modals/PasswordModal";
 import { usePrivacy } from "../context/PrivacyContext";
+import { ConflictResolverModal } from "./ConflictResolverModal";
+import CloudConnectModal from "./modals/CloudConnectModal";
+import { useSync } from "../context/SyncContext";
+import { Cloud, Loader2, AlertTriangle as AlertIcon } from "lucide-react"; // Renamed to avoid name clash if needed or reuse
 
 const Layout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [configOpen, setConfigOpen] = useState(false);
   const [configStep, setConfigStep] = useState<number | undefined>(undefined);
+  const [cloudModalOpen, setCloudModalOpen] = useState(false);
+
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+
+  const handleOpenConfig = (step: number = 0) => {
+    setConfigStep(step);
+    setConfigOpen(true);
+  };
+
+  const handleOpenCloud = () => {
+    setCloudModalOpen(true);
+  };
+
+  const handleCloseConfig = () => {
+    setConfigOpen(false);
+    setConfigStep(undefined);
+  };
   const [notificationCenterOpen, setNotificationCenterOpen] = useState(false);
   const [activeNotifTab, setActiveNotifTab] = useState<"ALERTS" | "STRATEGY">(
     "ALERTS"
@@ -101,16 +121,6 @@ const Layout = () => {
 
   const unreadCount =
     notifications.filter((n) => !n.isRead).length + systemInsights.length;
-
-  const handleOpenConfig = (step?: number) => {
-    setConfigStep(step);
-    setConfigOpen(true);
-  };
-
-  const handleCloseConfig = () => {
-    setConfigOpen(false);
-    setConfigStep(undefined);
-  };
 
   React.useEffect(() => {
     if (isFirstRun) {
@@ -206,7 +216,12 @@ const Layout = () => {
       <ConfigurationModal
         isOpen={configOpen}
         onClose={handleCloseConfig}
-        initialStep={configStep}
+        initialStep={configStep || 0}
+      />
+
+      <CloudConnectModal
+        isOpen={cloudModalOpen}
+        onClose={() => setCloudModalOpen(false)}
       />
 
       <PasswordModal
@@ -216,6 +231,8 @@ const Layout = () => {
         mode={passwordModalMode}
         isLoading={isEncrypting}
       />
+
+      <ConflictResolverModal />
 
       {logoutModalOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
@@ -306,6 +323,7 @@ const Layout = () => {
             isDirty={isDirty}
             onOpenNotifications={handleOpenAlerts}
             unreadCount={unreadCount}
+            onOpenCloudSettings={handleOpenCloud}
           />
           <Outlet context={{ onOpenConfig: handleOpenConfig }} />
         </div>
@@ -724,12 +742,14 @@ const Header = ({
   isDirty,
   onOpenNotifications,
   unreadCount,
+  onOpenCloudSettings,
 }: {
   onLogout: () => void;
   onSave: () => void;
   isDirty: boolean;
   onOpenNotifications: () => void;
   unreadCount: number;
+  onOpenCloudSettings: () => void;
 }) => {
   const {
     activeYear,
@@ -740,9 +760,28 @@ const Header = ({
     finalizeYear,
     status,
   } = useFinance();
+  const { status: syncStatus } = useSync();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const { t } = useTranslation();
   const { isPrivacyMode, togglePrivacy } = usePrivacy();
+
+  const getSyncIcon = () => {
+    switch (syncStatus.state) {
+      case "SYNCING":
+        return <Loader2 size={16} className="animate-spin text-blue-500" />;
+      case "ERROR":
+        return (
+          <div title={syncStatus.error || "Errore"}>
+            <AlertIcon size={16} className="text-rose-500" />
+          </div>
+        );
+      default:
+        // Cloud icon
+        return (
+          <Cloud size={16} className="text-slate-400 dark:text-slate-500" />
+        );
+    }
+  };
 
   const handleYearChange = (year: number) => {
     changeYear(year);
@@ -765,8 +804,10 @@ const Header = ({
     setDropdownOpen(false);
   };
 
+  // ... existing code ...
+
   return (
-    <header className="hidden md:flex items-center justify-between mb-8">
+    <header className="hidden md:flex items-center justify-between">
       <div className="flex items-center gap-4">
         <div className="flex items-center gap-3">
           <h2 className="text-2xl font-bold text-slate-800 dark:text-white">
@@ -782,6 +823,15 @@ const Header = ({
             }`}
           >
             {status}
+          </div>
+
+          {/* Sync Status Indicator */}
+          <div
+            className="ml-2 p-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm cursor-pointer hover:border-blue-300 transition-colors"
+            title="Stato Cloud - Clicca per Configurare"
+            onClick={onOpenCloudSettings}
+          >
+            {getSyncIcon()}
           </div>
         </div>
 
