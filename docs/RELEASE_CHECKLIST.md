@@ -10,7 +10,8 @@ Questo documento traccia lo stato di avanzamento verso la release v1.0.0.
 
 | Area           | Completamento | Blockers               |
 | -------------- | ------------- | ---------------------- |
-| Frontend Core  | 🟢 85%        | -                      |
+| Frontend Web   | 🟢 85%        | -                      |
+| Mobile App     | 🟡 40%        | Feature parity         |
 | Backend API    | 🟡 40%        | Docker stabilizzazione |
 | Autenticazione | 🟡 30%        | Integration test       |
 | Cloud Sync     | 🟡 50%        | Backend sync API       |
@@ -41,6 +42,14 @@ Questo documento traccia lo stato di avanzamento verso la release v1.0.0.
 - [ ] Pull dati da backend
 - [ ] Conflict resolution base
 - [ ] Fallback su Google Drive (Free)
+
+### 4. Mobile App MVP
+
+- [ ] Dashboard funzionante
+- [ ] Autenticazione integrata con backend
+- [ ] Sync dati con backend/frontend web
+- [ ] Build iOS funzionante
+- [ ] Build Android funzionante
 
 ---
 
@@ -116,6 +125,27 @@ Questo documento traccia lo stato di avanzamento verso la release v1.0.0.
 - [ ] **Production Dockerfile testato**
 - [ ] **CI/CD pipeline**
 - [ ] **Health check endpoints**
+
+### Mobile App (Flutter)
+
+#### Core Features
+
+- [x] Architettura Clean Architecture
+- [x] flutter_bloc (Cubit) state management
+- [x] get_it dependency injection
+- [x] dio networking
+- [x] go_router routing
+- [ ] **Dashboard** - Widget patrimonio
+- [ ] **Auth integration** - Login/Logout Sanctum
+- [ ] **Sync feature** - Push/Pull dati
+- [ ] **Offline mode** - Coda operazioni offline
+
+#### Platform Specific
+
+- [ ] **iOS build** - TestFlight ready
+- [ ] **Android build** - Play Store ready
+- [ ] **FCM Push Notifications**
+- [ ] **Background sync** (workmanager)
 
 ---
 
@@ -212,13 +242,18 @@ Questo documento traccia lo stato di avanzamento verso la release v1.0.0.
 
 ## 📅 Timeline Stimata
 
-| Milestone        | Target   | Status         |
-| ---------------- | -------- | -------------- |
-| Backend Auth E2E | Gen 2025 | 🟡 In Progress |
-| Sync MVP         | Gen 2025 | 🔴 Not Started |
-| Subscription MVP | Feb 2025 | 🔴 Not Started |
-| Beta Testing     | Feb 2025 | 🔴 Not Started |
-| v1.0.0 Release   | Mar 2025 | 🔴 Planned     |
+| Milestone          | Target   | Status         |
+| ------------------ | -------- | -------------- |
+| Backend Auth E2E   | Gen 2025 | 🟡 In Progress |
+| Mobile App Core    | Gen 2025 | 🟡 In Progress |
+| Sync MVP           | Gen 2025 | 🔴 Not Started |
+| Mobile App Sync    | Feb 2025 | 🔴 Not Started |
+| Subscription MVP   | Feb 2025 | 🔴 Not Started |
+| Beta Testing (Web) | Feb 2025 | 🔴 Not Started |
+| Beta Testing (App) | Mar 2025 | 🔴 Not Started |
+| v1.0.0 Release     | Mar 2025 | 🔴 Planned     |
+
+> **Nota:** Il lancio v1.0.0 richiede che sia il frontend web che l'app mobile siano pronti per la release.
 
 ---
 

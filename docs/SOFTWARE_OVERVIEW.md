@@ -23,13 +23,14 @@
 
 ### Stack Tecnico
 
-| Layer     | Tecnologia                              |
-| --------- | --------------------------------------- |
-| Frontend  | React 19, TypeScript 5.8, Vite 7        |
-| Backend   | Laravel 11, PHP 8.3, PostgreSQL 17      |
-| Real-time | Laravel Reverb (WebSockets)             |
-| Auth      | Laravel Sanctum (Bearer Token)          |
-| Container | Docker Compose (Dev), Dockerfile (Prod) |
+| Layer      | Tecnologia                              |
+| ---------- | --------------------------------------- |
+| Frontend   | React 19, TypeScript 5.8, Vite 7        |
+| Mobile App | Flutter 3.x, Dart, iOS + Android        |
+| Backend    | Laravel 11, PHP 8.3, PostgreSQL 17      |
+| Real-time  | Laravel Reverb (WebSockets)             |
+| Auth       | Laravel Sanctum (Bearer Token)          |
+| Container  | Docker Compose (Dev), Dockerfile (Prod) |
 
 ## Modello di Monetizzazione
 
@@ -161,3 +162,4 @@ Il modulo **Tax** e **Expert** prevede l'integrazione di logiche validate da:
 
 - [Protocol V7 Guide](../valueflow_frontend/docs/protocol-v7-guide.md)
 - [Backend Integration](../valueflow_frontend/docs/backend-integration.md)
+- [Mobile App Implementation Plan](./MOBILE_APP_IMPLEMENTATION_PLAN.md)
