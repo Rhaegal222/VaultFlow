@@ -82,20 +82,6 @@ class AppRouter {
                       route: AppRoutes.dashboard,
                     ),
                   );
-                  // Azienda
-                  if (PermissionPolicy(AppPermissions.menu.readAzienda)
-                      .check(user)) {
-                    tabs.add(
-                      NavBarItem(
-                        icon: PhosphorIcons.briefcase(PhosphorIconsStyle.light),
-                        activeIcon:
-                            PhosphorIcons.briefcase(PhosphorIconsStyle.fill),
-                        label: 'Azienda',
-                        route: AppRoutes.company,
-                      ),
-                    );
-                  }
-
                   // Profilo (Always visible)
                   tabs.add(
                     NavBarItem(

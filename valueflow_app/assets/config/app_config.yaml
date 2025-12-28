@@ -1,10 +1,10 @@
 # assets/config/app_config.yaml
 APP_VERSION: "4.0.6"
 APP_BUILD: "43"
-APP_NAME: "KMS Mobile"
+APP_NAME: "VaultFlow"
 API_DEBUG_PORT: "3001"
-API_RELEASE_URL: "https://kms.kernelweb.it"
-PRIVACY_URL: "https://www.kernelweb.it/index.php?view=article&id=13&catid=2"
+API_RELEASE_URL: "https://api.vaultflow.app"
+PRIVACY_URL: "https://vaultflow.app/privacy"
 HTTP_TIMEOUT: "10000"
 HTTP_MAX_RETRIES: "1"
 SUPPORTED_LOCALES: "it_IT,en_US"

@@ -18,11 +18,9 @@ import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
 import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
 import 'package:vaultflow/core/logging/domain/enums/log_origin.dart';
 import 'package:vaultflow/core/logging/domain/repositories/log_repository.dart';
-import 'package:vaultflow/features/timestamp/domain/repositories/timestamp_repository.dart';
 import 'package:vaultflow/app/routing/guards/core/guards.dart';
 import 'package:vaultflow/core/tasks/infrastructure/background_task_service.dart';
 import 'package:vaultflow/app/worker/app_worker_entry_point.dart';
-import 'package:vaultflow/app/worker/app_foreground_task_handler.dart';
 import 'package:vaultflow/core/error/failure.dart';
 import 'package:vaultflow/core/logging/domain/extensions/logger_extensions.dart';
 import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
@@ -30,13 +28,10 @@ import 'package:vaultflow/core/notifications/local/local_notification_datasource
 import 'package:vaultflow/core/notifications/permission/notification_permission_service.dart';
 import 'package:vaultflow/core/notifications/ports/notification_port.dart';
 import 'package:vaultflow/core/notifications/reverb/reverb_connection_manager.dart';
-import 'package:vaultflow/features/support/notifications/support_notification_handler.dart';
-import 'package:vaultflow/core/notifications/ports/notification_message_handler.dart';
 import 'package:vaultflow/core/notifications/push/push_token_refresh_handler.dart';
 import 'package:vaultflow/core/notifications/push/register_push_token_usecase.dart';
 import 'package:vaultflow/features/auth/domain/repositories/auth_repository.dart';
 import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
-import 'package:vaultflow/features/system_health/presentation/cubit/system_health_cubit.dart';
 import 'package:vaultflow/core/infrastructure/battery_optimization_service.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -76,27 +71,7 @@ class AppInitializer {
 
     await _initUser();
 
-    // Run initial system health checks to detect issues early
-    // (connectivity, location, time sync, etc.)
-    // Fire and forget to avoid blocking startup
-    _runSystemHealthChecks();
 
-    _bootstrapped = true;
-  }
-
-  static Future<void> _runSystemHealthChecks() async {
-    try {
-      final systemHealthCubit = GetIt.I.get<SystemHealthCubit>();
-      await systemHealthCubit.checkHealth();
-    } catch (e, st) {
-      GetIt.I<LogMessageUseCase>().error(
-        'System health checks failed [$_source] ❌',
-        error: e,
-        stackTrace: st,
-      );
-      // Don't rethrow - app should continue even if checks fail
-    }
-  }
 
   static Future<void> bootstrapAndRun(Widget app) async {
     await runGuarded(() async {
@@ -176,19 +151,6 @@ class AppInitializer {
       await module.registerDependencies(sl, db);
     }
     debugPrint('  └─ All modules registered.');
-
-    // Initialize Foreground Service Entry Point
-    if (sl.isRegistered<ForegroundService>()) {
-      final service = sl<ForegroundService>();
-      service.setEntryPoint(appForegroundEntryPoint);
-      await service.initialize(
-        channelId: 'VaultFlow_foreground_service',
-        channelName: 'VaultFlow Location Tracking',
-        channelDescription: 'Running in background for location tracking',
-        iconName: 'ic_notification', // maps to @mipmap/ic_launcher
-        buttons: kDebugMode ? ['Invia Pos', 'Termina'] : ['Termina'],
-      );
-    }
 
     // 3. Notification Bindings
     // NotificationModule is now in AppModules, so it's handled above.
@@ -276,11 +238,6 @@ class AppInitializer {
       // Start Connection Manager
       if (GetIt.I.isRegistered<ReverbConnectionManager>()) {
         GetIt.I<ReverbConnectionManager>().start();
-      }
-
-      // Initialize Message Handlers
-      if (GetIt.I.isRegistered<SupportNotificationHandler>()) {
-        GetIt.I<SupportNotificationHandler>().initialize();
       }
     } catch (e) {
       debugPrint('$_source: Failed to start Reverb system: $e');

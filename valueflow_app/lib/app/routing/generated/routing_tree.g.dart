@@ -12,29 +12,17 @@ abstract class Routes {
   static const String loading = '/';
   static const String login = '/login';
   static const String errorConnection = '/error-connection';
-  static const String errorLocation = '/error-location';
-  static const String errorLocationPermission = '/error-location-permission';
   static const String errorServerUnreachable = '/error-server-unreachable';
   static const String errorTime = '/error-time';
   static const String dashboard = '/dashboard';
-  static const String company = '/company';
   static const String profile = '/profile';
   static const String debug = '/debug';
 
   // --- FULL PATHS ---
   static const String loginTwoFactorVerify = '/login/mfa-verify';
   static const String loginForgotPassword = '/login/forgot-password';
-  static const String errorServerUnreachableTimestampOffline = '/error-server-unreachable/timestamp-offline';
   static const String dashboardDesktopAuthorizationQr = '/dashboard/desktop-auth';
   static const String dashboardLoginDesktopQr = '/dashboard/desktop-qr';
-  static const String companyEmployees = '/company/employees';
-  static const String companyEmployeesPermissions = '/company/employees/permissions';
-  static const String companyActivities = '/company/activities';
-  static const String companyCompanyNotes = '/company/notes';
-  static const String companyCompanyPayments = '/company/payments';
-  static const String companyCompanyDeadlines = '/company/deadlines';
-  static const String profilePersonalPermissions = '/profile/personal-permissions';
-  static const String profilePersonalPermissionsPermissionsRequest = '/profile/personal-permissions/request';
   static const String profileCustomizations = '/profile/customizations';
   static const String profileCustomizationsTheme = '/profile/customizations/theme';
   static const String profileCustomizationsNavbar = '/profile/customizations/navbar';
@@ -45,7 +33,6 @@ abstract class Routes {
   static const String profileSupportSupportReport = '/profile/support/report';
   static const String profileSupportSupportIssues = '/profile/support/issues';
   static const String profileSupportSupportManageIssues = '/profile/support/manage-issues';
-  static const String debugDebugLocation = '/debug/location';
   static const String debugDebugLogs = '/debug/logs';
   static const String debugDebugWorker = '/debug/worker';
   static const String debugDebugWorkerDebugWorkerDetail = '/debug/worker/:workerKey';
@@ -64,17 +51,8 @@ abstract class Routes {
   // --- RELATIVE PATHS (for nested navigation) ---
   static const String twoFactorVerifyRelative = 'mfa-verify';
   static const String forgotPasswordRelative = 'forgot-password';
-  static const String timestampOfflineRelative = 'timestamp-offline';
   static const String desktopAuthorizationQrRelative = 'desktop-auth';
   static const String loginDesktopQrRelative = 'desktop-qr';
-  static const String employeesRelative = 'employees';
-  static const String permissionsRelative = 'permissions';
-  static const String activitiesRelative = 'activities';
-  static const String companyNotesRelative = 'notes';
-  static const String companyPaymentsRelative = 'payments';
-  static const String companyDeadlinesRelative = 'deadlines';
-  static const String personalPermissionsRelative = 'personal-permissions';
-  static const String permissionsRequestRelative = 'request';
   static const String customizationsRelative = 'customizations';
   static const String themeRelative = 'theme';
   static const String navbarRelative = 'navbar';
@@ -85,7 +63,6 @@ abstract class Routes {
   static const String supportReportRelative = 'report';
   static const String supportIssuesRelative = 'issues';
   static const String supportManageIssuesRelative = 'manage-issues';
-  static const String debugLocationRelative = 'location';
   static const String debugLogsRelative = 'logs';
   static const String debugWorkerRelative = 'worker';
   static const String debugWorkerDetailRelative = ':workerKey';
@@ -102,17 +79,11 @@ abstract class Routes {
   static const String debugUiLayoutActionsRelative = 'layout-actions';
 
   // --- ROUTE NAMES (for named navigation) ---
-  static const String companyActivitiesName = 'activities';
   static const String profileCustomizationsButtonsName = 'buttons';
-  static const String companyName = 'company';
-  static const String companyCompanyDeadlinesName = 'companyDeadlines';
-  static const String companyCompanyNotesName = 'companyNotes';
-  static const String companyCompanyPaymentsName = 'companyPayments';
   static const String profileCustomizationsName = 'customizations';
   static const String dashboardName = 'dashboard';
   static const String debugName = 'debug';
   static const String debugDebugDatabaseName = 'debugDatabase';
-  static const String debugDebugLocationName = 'debugLocation';
   static const String debugDebugLogsName = 'debugLogs';
   static const String debugDebugNotificationsName = 'debugNotifications';
   static const String debugDebugSystemName = 'debugSystem';
@@ -127,10 +98,7 @@ abstract class Routes {
   static const String debugDebugWorkerName = 'debugWorker';
   static const String debugDebugWorkerDebugWorkerDetailName = 'debugWorkerDetail';
   static const String dashboardDesktopAuthorizationQrName = 'desktopAuthorizationQr';
-  static const String companyEmployeesName = 'employees';
   static const String errorConnectionName = 'errorConnection';
-  static const String errorLocationName = 'errorLocation';
-  static const String errorLocationPermissionName = 'errorLocationPermission';
   static const String errorServerUnreachableName = 'errorServerUnreachable';
   static const String errorTimeName = 'errorTime';
   static const String loginForgotPasswordName = 'forgotPassword';
@@ -139,9 +107,6 @@ abstract class Routes {
   static const String loginName = 'login';
   static const String dashboardLoginDesktopQrName = 'loginDesktopQr';
   static const String profileCustomizationsNavbarName = 'navbar';
-  static const String companyEmployeesPermissionsName = 'permissions';
-  static const String profilePersonalPermissionsPermissionsRequestName = 'permissionsRequest';
-  static const String profilePersonalPermissionsName = 'personalPermissions';
   static const String profileName = 'profile';
   static const String profileCustomizationsButtonsStampButtonName = 'stampButton';
   static const String profileSupportName = 'support';
@@ -149,7 +114,6 @@ abstract class Routes {
   static const String profileSupportSupportManageIssuesName = 'supportManageIssues';
   static const String profileSupportSupportReportName = 'supportReport';
   static const String profileCustomizationsThemeName = 'theme';
-  static const String errorServerUnreachableTimestampOfflineName = 'timestampOffline';
   static const String loginTwoFactorVerifyName = 'twoFactorVerify';
 
   // --- GETTER ---
@@ -191,23 +155,6 @@ final List<AppRouteNode> generatedRouteTree = [
     path: Routes.errorServerUnreachable,
     name: Routes.errorServerUnreachableName,
     builder: (_, __) => const ErrorServerUnreachablePage(),
-    children: [
-  AppRouteNode(
-    path: Routes.timestampOfflineRelative,
-    name: Routes.errorServerUnreachableTimestampOfflineName,
-    builder: (_, __) => const TimestampPage(),
-  ),
-    ],
-  ),
-  AppRouteNode(
-    path: Routes.errorLocation,
-    name: Routes.errorLocationName,
-    builder: (_, __) => const ErrorLocationPage(),
-  ),
-  AppRouteNode(
-    path: Routes.errorLocationPermission,
-    name: Routes.errorLocationPermissionName,
-    builder: (_, __) => const ErrorLocationPermissionPage(),
   ),
   AppRouteNode(
     path: Routes.errorTime,
@@ -232,61 +179,10 @@ final List<AppRouteNode> generatedRouteTree = [
     ],
   ),
   AppRouteNode(
-    path: Routes.company,
-    name: Routes.companyName,
-    builder: (_, __) => const CompanyMenuPage(),
-    children: [
-  AppRouteNode(
-    path: Routes.employeesRelative,
-    name: Routes.companyEmployeesName,
-    builder: (_, __) => const EmployeesMenuPage(),
-    children: [
-  AppRouteNode(
-    path: Routes.permissionsRelative,
-    name: Routes.companyEmployeesPermissionsName,
-    builder: (_, __) => const EmployeesPermissionsPage(),
-  ),
-    ],
-  ),
-  AppRouteNode(
-    path: Routes.activitiesRelative,
-    name: Routes.companyActivitiesName,
-    builder: (_, __) => const ActivitiesPage(),
-  ),
-  AppRouteNode(
-    path: Routes.companyNotesRelative,
-    name: Routes.companyCompanyNotesName,
-    builder: (_, __) => const CompanyNotesPage(),
-  ),
-  AppRouteNode(
-    path: Routes.companyPaymentsRelative,
-    name: Routes.companyCompanyPaymentsName,
-    builder: (_, __) => const CompanyPaymentsPage(),
-  ),
-  AppRouteNode(
-    path: Routes.companyDeadlinesRelative,
-    name: Routes.companyCompanyDeadlinesName,
-    builder: (_, __) => const CompanyDeadlinesPage(),
-  ),
-    ],
-  ),
-  AppRouteNode(
     path: Routes.profile,
     name: Routes.profileName,
     builder: (_, __) => const ProfileMenuPage(),
     children: [
-  AppRouteNode(
-    path: Routes.personalPermissionsRelative,
-    name: Routes.profilePersonalPermissionsName,
-    builder: (_, __) => const MyPermissionsPage(),
-    children: [
-  AppRouteNode(
-    path: Routes.permissionsRequestRelative,
-    name: Routes.profilePersonalPermissionsPermissionsRequestName,
-    builder: (_, __) => const PermissionRequestPage(),
-  ),
-    ],
-  ),
   AppRouteNode(
     path: Routes.customizationsRelative,
     name: Routes.profileCustomizationsName,
@@ -350,11 +246,6 @@ final List<AppRouteNode> generatedRouteTree = [
     name: Routes.debugName,
     builder: (_, __) => const DebugMenuPage(),
     children: [
-  AppRouteNode(
-    path: Routes.debugLocationRelative,
-    name: Routes.debugDebugLocationName,
-    builder: (_, __) => const DebugLocationPage(),
-  ),
   AppRouteNode(
     path: Routes.debugLogsRelative,
     name: Routes.debugDebugLogsName,

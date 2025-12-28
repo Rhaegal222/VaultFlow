@@ -10,31 +10,22 @@ import 'package:vaultflow/core/db/registry/table_registry.dart';
 import 'package:vaultflow/core/db/offline/sync_queue_table.dart';
 import 'package:vaultflow/core/logging/data/local/tables/logs_table.dart';
 import 'package:vaultflow/core/logging/data/local/daos/log_dao.dart';
-
-// Timestamp Feature Tables
-import 'package:vaultflow/features/timestamp/timestamp_tables.dart';
-import 'package:vaultflow/features/timestamp/data/local/database/daos/timestamp_dao_impl.dart';
-
+import 'package:vaultflow/features/assets/data/local/tables/assets_table.dart';
+import 'package:vaultflow/features/transactions/data/local/tables/transactions_table.dart';
+import 'package:vaultflow/features/funds/data/local/tables/funds_table.dart';
 part 'app_database.g.dart';
 
 @DriftDatabase(
-  tables: [
-    // Core
-    SyncQueue,
-    // Log, // Removed legacy table
+  // Core
+  SyncQueue,
+  LogsTable,
 
-    // Timestamp Feature
-    TimestampType,
-    TimestampStatus,
-    TimestampSync,
-    TimestampJustification,
-    TimestampPosition,
-    TimestampErrorLog,
-    LogsTable,
-  ],
+  // VaultFlow Features
+  Assets,
+  Transactions,
+  Funds,
   daos: [
     LogDao,
-    TimestampDaoImpl,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -247,18 +238,11 @@ class AppDatabase extends _$AppDatabase {
   /// Should be called AFTER migration/schema validation.
   Future<void> seedStaticData() async {
     try {
+      /*
       await batch((batch) {
-        batch.insertAllOnConflictUpdate(timestampType, [
-          const TimestampTypeCompanion(
-              id: Value(1), descrizione: Value('LAVORATIVO')),
-          const TimestampTypeCompanion(
-              id: Value(2), descrizione: Value('STRAORDINARIO')),
-          const TimestampTypeCompanion(
-              id: Value(3), descrizione: Value("REPERIBILITA'")),
-          const TimestampTypeCompanion(
-              id: Value(4), descrizione: Value('TRASFERTA')),
-        ]);
+        // Seed initial data if needed
       });
+      */
       debugPrint('🌱 [AppDatabase] Static data seeded.');
     } catch (e) {
       debugPrint('🚨 [AppDatabase] Seeding failed: $e');

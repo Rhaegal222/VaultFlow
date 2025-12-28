@@ -41,18 +41,6 @@ routes:
         auth: private
         guards: ["auth"]
 
-  - path: "/error-location"
-    name: "errorLocation"
-    widget: "ErrorLocationPage"
-    auth: public
-    guards: ["system", "error:location_services_off"]
-
-  - path: "/error-location-permission"
-    name: "errorLocationPermission"
-    widget: "ErrorLocationPermissionPage"
-    auth: public
-    guards: ["system", "error:location_permission_denied"]
-
   - path: "/error-time"
     name: "errorTime"
     widget: "ErrorTimePage"
@@ -189,11 +177,6 @@ routes:
     shell: main
     guards: ["auth", "system", "dev_only"]
     children:
-      - path: "location"
-        name: "debugLocation"
-        widget: "DebugLocationPage"
-        guards: ["auth", "system", "dev_only"]
-
       - path: "logs"
         name: "debugLogs"
         widget: "DebugLogsPage"

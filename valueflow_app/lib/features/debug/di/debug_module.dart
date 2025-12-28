@@ -4,7 +4,6 @@ import 'package:vaultflow/app/database/app_database.dart';
 import 'package:vaultflow/core/db/core/migration_metadata.dart';
 import 'package:vaultflow/core/module/feature_module.dart';
 import 'package:vaultflow/features/debug/presentation/debug_database/cubit/database_debug_cubit.dart';
-import 'package:vaultflow/features/debug/presentation/debug_location/cubit/location_debug_cubit.dart';
 import 'package:vaultflow/features/debug/presentation/debug_logs/cubit/log_debug_cubit.dart';
 import 'package:vaultflow/features/debug/presentation/debug_worker/cubit/worker_debug_cubit.dart';
 import 'package:vaultflow/features/debug/presentation/debug_worker/cubit/worker_detail_cubit.dart';
@@ -29,9 +28,6 @@ import 'package:vaultflow/features/debug/domain/usecases/get_database_header_cou
 import 'package:vaultflow/features/debug/domain/usecases/clear_synced_data.dart';
 import 'package:vaultflow/features/debug/domain/usecases/reset_database.dart';
 import 'package:vaultflow/features/debug/domain/usecases/execute_sql_query.dart';
-import 'package:vaultflow/features/debug/domain/usecases/watch_location_debug_info.dart';
-import 'package:vaultflow/features/debug/domain/usecases/refresh_location_debug_info.dart';
-import 'package:vaultflow/features/debug/domain/usecases/send_debug_position.dart';
 import 'package:vaultflow/features/debug/domain/usecases/get_logs_debug_info.dart';
 import 'package:vaultflow/features/debug/domain/usecases/clear_all_logs.dart';
 import 'package:vaultflow/features/debug/domain/usecases/get_workers_debug_info.dart';
@@ -43,14 +39,10 @@ import 'package:vaultflow/features/debug/domain/usecases/get_worker_logs.dart';
 
 import 'package:vaultflow/features/debug/domain/repositories/database_debug_repository.dart';
 import 'package:vaultflow/features/debug/data/repositories/database_debug_repository_impl.dart';
-import 'package:vaultflow/features/debug/domain/repositories/location_debug_repository.dart';
-import 'package:vaultflow/features/debug/data/repositories/location_debug_repository_impl.dart';
 import 'package:vaultflow/features/debug/domain/repositories/worker_debug_repository.dart';
 import 'package:vaultflow/features/debug/data/repositories/worker_debug_repository_impl.dart';
 
 import 'package:vaultflow/features/debug/data/datasources/database_debug_local_data_source.dart';
-import 'package:vaultflow/features/debug/data/datasources/location_debug_local_data_source.dart';
-import 'package:vaultflow/features/debug/data/datasources/location_debug_remote_data_source.dart';
 import 'package:vaultflow/features/debug/data/datasources/worker_debug_local_data_source.dart';
 import 'package:vaultflow/features/debug/data/datasources/foreground_service_debug_datasource.dart';
 
@@ -75,13 +67,6 @@ class DebugModule extends FeatureModule {
           clearSyncedDataUseCase: sl(),
           resetDatabaseUseCase: sl(),
           executeSqlQuery: sl(),
-        ));
-
-    // Cubits - Location Debug
-    sl.registerFactory(() => LocationDebugCubit(
-          watchLocationDebugInfo: sl(),
-          refreshLocationDebugInfo: sl(),
-          sendDebugPosition: sl(),
         ));
 
     // Cubits - Logs Debug
@@ -133,11 +118,6 @@ class DebugModule extends FeatureModule {
     sl.registerLazySingleton(() => ResetDatabase(sl()));
     sl.registerLazySingleton(() => ExecuteSqlQuery(sl()));
 
-    // Use Cases - Location
-    sl.registerLazySingleton(() => WatchLocationDebugInfo(sl()));
-    sl.registerLazySingleton(() => RefreshLocationDebugInfo(sl()));
-    sl.registerLazySingleton(() => SendDebugPosition(sl()));
-
     // Use Cases - Logs
     sl.registerLazySingleton(() => GetLogsDebugInfo(sl()));
     sl.registerLazySingleton(() => ClearAllLogs(sl()));
@@ -157,12 +137,6 @@ class DebugModule extends FeatureModule {
         timestampDao: sl(),
       ),
     );
-    sl.registerLazySingleton<LocationDebugRepository>(
-      () => LocationDebugRepositoryImpl(
-        localDataSource: sl(),
-        remoteDataSource: sl(),
-      ),
-    );
 
     sl.registerLazySingleton<WorkerDebugRepository>(
       () => WorkerDebugRepositoryImpl(localDataSource: sl()),
@@ -171,16 +145,6 @@ class DebugModule extends FeatureModule {
     // Data Sources
     sl.registerLazySingleton<DatabaseDebugLocalDataSource>(
       () => DatabaseDebugLocalDataSourceImpl(appDatabase: sl()),
-    );
-    sl.registerLazySingleton<LocationDebugLocalDataSource>(
-      // Re-registering with new dependencies
-      () => LocationDebugLocalDataSourceImpl(
-        timestampLocalDataSource: sl(),
-        locationRepository: sl(),
-      ),
-    );
-    sl.registerLazySingleton<LocationDebugRemoteDataSource>(
-      () => LocationDebugRemoteDataSourceImpl(repository: sl()),
     );
 
     sl.registerLazySingleton<WorkerDebugLocalDataSource>(

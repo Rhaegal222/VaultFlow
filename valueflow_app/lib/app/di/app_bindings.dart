@@ -13,8 +13,6 @@ import 'package:vaultflow/core/network/interceptors/circuit_breaker_interceptor.
 import 'package:vaultflow/core/network/interceptors/error_mapping_interceptor.dart';
 import 'package:vaultflow/core/network/interceptors/sanitized_logging_interceptor.dart';
 import 'package:vaultflow/features/time/data/interceptors/mock_time_interceptor.dart';
-import 'package:vaultflow/features/timestamp/data/tasks/location_background_task.dart';
-import 'package:vaultflow/features/timestamp/data/tasks/timestamp_sync_background_task.dart';
 import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
 
 /// Initializes App-specific bindings (Database, Network, Feature Tasks).
@@ -87,20 +85,13 @@ Future<void> initAppBindings(GetIt sl) async {
   // BACKGROUND TASKS - FEATURE SPECIFIC
   // ===========================================================================
 
-  // Note: Location services (LocationRepository, use cases) are now registered in LocationModule
-  // Note: Timestamp services are registered in TimestampModule
-
-  // Tasks - These are background task definitions that coordinate between features
-  sl.registerFactory(() => TimestampSyncBackgroundTask(
-        timestampRepository: sl(),
-        logger: sl<LogMessageUseCase>(),
-      ));
-
-  sl.registerFactory(() => LocationBackgroundTask(
-        getCurrentPositionUseCase: sl(),
-        timestampRepository: sl(),
-        logger: sl<LogMessageUseCase>(),
-      ));
+  /*
+    // Note: This is not used in the current version
+    // Instructions for future use:
+    // 1. Register background tasks in their respective feature modules
+    // 2. Use sl.registerLazySingleton() for tasks that need to be initialized only once
+    // 3. Use sl.registerFactory() for tasks that need to be initialized each time they are used
+  */
 
   // ===========================================================================
   // PLATFORM SERVICES

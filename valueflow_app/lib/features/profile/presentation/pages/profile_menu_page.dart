@@ -15,8 +15,6 @@ import 'package:vaultflow/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vaultflow/features/auth/presentation/cubit/auth_state.dart';
 import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
 import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
-import 'package:vaultflow/features/timestamp/presentation/cubit/timestamp_cubit.dart';
-import 'package:vaultflow/features/timestamp/presentation/cubit/timestamp_state.dart';
 
 class ProfileMenuPage extends StatelessWidget {
   const ProfileMenuPage({super.key});
@@ -88,13 +86,6 @@ class ProfileMenuPage extends StatelessWidget {
       groups: [
         [
           MenuAction(
-            label: context.l10n.profile_menu_permissions,
-            subtitle: context.l10n.profile_menu_permissions_sub,
-            icon: PhosphorIcons.calendarPlus(PhosphorIconsStyle.light),
-            color: FeatureColors.getColorFor('blue', 1),
-            route: Routes.profilePersonalPermissions,
-          ),
-          MenuAction(
             label: context.l10n.profile_menu_payslips,
             subtitle: context.l10n.profile_menu_payslips_sub,
             icon: PhosphorIcons.file(PhosphorIconsStyle.light),
@@ -140,16 +131,8 @@ class ProfileMenuPage extends StatelessWidget {
 
   Future<void> _handleLogout(BuildContext context) async {
     final authCubit = context.read<AuthCubit>();
-    final timestampCubitState = context.read<TimestampCubit>().state;
 
-    // Check if there is an active timestamp directly from common state
-    final isActive = timestampCubitState is TimestampLoaded
-        ? timestampCubitState.state.isActive
-        : false;
-
-    final message = isActive
-        ? '${context.l10n.profile_logout_dialog_message}\n\n${context.l10n.profile_logout_dialog_warning_active_timestamp}'
-        : context.l10n.profile_logout_dialog_message;
+    final message = context.l10n.profile_logout_dialog_message;
 
     final confirmed = await ControlDialog.show<bool>(
           context: context,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:vaultflow/features/profile/domain/entities/navigation_bar_style.dart';
-import 'package:vaultflow/features/timestamp/presentation/notifiers/button_style_notifier.dart';
 
 /// Centralized configuration for default app customizations.
 class AppDefaults {
@@ -15,7 +14,4 @@ class AppDefaults {
 
   // Language
   static const Locale locale = Locale('it');
-
-  // Timestamp Button
-  static const ButtonInteraction timestampInteraction = ButtonInteraction.press;
 }

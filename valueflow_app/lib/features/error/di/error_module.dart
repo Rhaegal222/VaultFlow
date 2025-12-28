@@ -4,15 +4,12 @@ import 'package:vaultflow/app/database/app_database.dart';
 import 'package:vaultflow/core/db/core/migration_metadata.dart';
 import 'package:vaultflow/core/module/feature_module.dart';
 import 'package:vaultflow/features/error/presentation/cubit/connection_error_cubit.dart';
-import 'package:vaultflow/features/error/presentation/cubit/location_error_cubit.dart';
 import 'package:vaultflow/features/error/presentation/cubit/server_unreachable_error_cubit.dart';
 import 'package:vaultflow/features/error/presentation/cubit/time_error_cubit.dart';
 import 'package:vaultflow/features/error/domain/repositories/error_repository.dart';
 import 'package:vaultflow/features/error/data/repositories/error_repository_impl.dart';
 import 'package:vaultflow/features/error/domain/usecases/open_date_time_settings.dart';
-import 'package:vaultflow/features/error/domain/usecases/open_location_settings.dart';
 import 'package:vaultflow/features/error/domain/usecases/open_network_settings.dart';
-import 'package:vaultflow/features/error/domain/usecases/request_location_permissions.dart';
 import 'package:vaultflow/features/error/domain/usecases/retry_system_checks.dart';
 
 class ErrorModule extends FeatureModule {
@@ -34,13 +31,9 @@ class ErrorModule extends FeatureModule {
         openNetworkSettings: sl(),
       ),
     );
-    sl.registerFactory(
-      () => LocationErrorCubit(
-        retrySystemChecks: sl(),
-        openLocationSettings: sl(),
-        requestLocationPermissions: sl(),
-      ),
-    );
+
+    // REMOVED: LocationErrorCubit
+
     sl.registerFactory(
       () => ServerUnreachableErrorCubit(
         retrySystemChecks: sl(),
@@ -56,16 +49,15 @@ class ErrorModule extends FeatureModule {
     // Use Cases
     sl.registerLazySingleton(() => RetrySystemChecks(sl()));
     sl.registerLazySingleton(() => OpenNetworkSettings(sl()));
-    sl.registerLazySingleton(() => OpenLocationSettings(sl()));
     sl.registerLazySingleton(() => OpenDateTimeSettings(sl()));
-    sl.registerLazySingleton(() => RequestLocationPermissions(sl()));
+    // REMOVED: OpenLocationSettings, RequestLocationPermissions
 
     // Repository
     sl.registerLazySingleton<ErrorRepository>(
       () => ErrorRepositoryImpl(
         systemHealthCubit: sl(),
         systemSettingsService: sl(),
-        locationRepository: sl(),
+        // REMOVED: locationRepository
       ),
     );
   }
