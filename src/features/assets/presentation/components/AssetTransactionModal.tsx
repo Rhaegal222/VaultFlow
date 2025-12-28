@@ -12,7 +12,14 @@ import {
 import { useTranslation } from "react-i18next";
 import { AssetAccount } from "../../domain/types";
 import { Transaction } from "../../../../shared/types";
-import { Button, ModalFooter, Input, InputCurrency } from "@/core/ui";
+import {
+  Button,
+  ModalFooter,
+  Input,
+  InputCurrency,
+  DatePicker,
+  TimePicker,
+} from "@/core/ui";
 import { formatCurrency } from "@/services/financeService";
 
 interface AssetTransactionModalProps {
@@ -386,18 +393,18 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                 <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
                   {t("assetModal.date_time", "Data & Ora")}
                 </label>
-                <div className="flex gap-3">
-                  <Input
-                    type="date"
+                <div className="grid grid-cols-2 gap-4">
+                  <DatePicker
+                    label="Data"
                     value={transactionDate}
-                    onChange={(e) => setTransactionDate(e.target.value)}
-                    className="flex-1"
+                    onChange={setTransactionDate}
+                    size="sm"
                   />
-                  <Input
-                    type="time"
+                  <TimePicker
+                    label="Ora"
                     value={transactionTime}
-                    onChange={(e) => setTransactionTime(e.target.value)}
-                    className="w-32"
+                    onChange={setTransactionTime}
+                    size="sm"
                   />
                 </div>
               </div>

@@ -155,9 +155,9 @@ const TransactionList: React.FC<TransactionListProps> = ({
   }
 
   return (
-    <div className="space-y-6 overflow-hidden max-w-full">
+    <div className="space-y-6 overflow-hidden max-w-full h-full flex flex-col">
       {/* Filters & Search */}
-      <div className="flex flex-col md:flex-row gap-4">
+      <div className="flex flex-col md:flex-row gap-4 shrink-0">
         {/* Search */}
         <div className="flex-1">
           <Input
@@ -189,7 +189,7 @@ const TransactionList: React.FC<TransactionListProps> = ({
       </div>
 
       {/* Transaction Groups */}
-      <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2">
+      <div className="space-y-6 overflow-y-auto pr-2 flex-1 min-h-0 custom-scrollbar">
         {groupedByDate.map(([date, txs]) => (
           <div key={date}>
             <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3 px-1">

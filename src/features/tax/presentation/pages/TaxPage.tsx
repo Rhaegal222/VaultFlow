@@ -10,6 +10,7 @@ import {
   FeatureHeader,
   Input,
   Select,
+  DatePicker,
 } from "../../../../core/ui";
 
 const TaxPage: React.FC = () => {
@@ -148,11 +149,10 @@ const TaxPage: React.FC = () => {
             onChange={(e) => setDeadlineName(e.target.value)}
             placeholder="es. IMU Prima Rata"
           />
-          <Input
-            type="date"
+          <DatePicker
             label={t("common.date", "Data")}
             value={deadlineDate}
-            onChange={(e) => setDeadlineDate(e.target.value)}
+            onChange={(val) => setDeadlineDate(val)}
           />
           <Select
             label={t("common.type", "Tipo")}

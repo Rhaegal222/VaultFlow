@@ -139,7 +139,7 @@ const Transactions: React.FC = () => {
   }, [filteredTransactions]);
 
   return (
-    <div className="space-y-6 pb-20 animate-in fade-in duration-500 overflow-x-hidden h-full flex flex-col">
+    <div className="space-y-6 animate-in fade-in duration-500 overflow-x-hidden h-full flex flex-col">
       {/* Header with Title and Actions */}
       <FeatureHeader
         icon={<Receipt size={24} />}

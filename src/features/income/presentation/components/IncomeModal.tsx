@@ -8,6 +8,7 @@ import {
   InputCurrency,
   Select,
   Toggle,
+  DatePicker,
 } from "@/core/ui";
 import { useIncome } from "../../application/useIncome";
 import { IncomeSource, Frequency } from "../../../../types";
@@ -309,17 +310,15 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <Input
-              type="date"
+            <DatePicker
               label={t("income.start_date", "Data Inizio")}
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={setStartDate}
             />
-            <Input
-              type="date"
+            <DatePicker
               label={t("income.end_date", "Data Fine")}
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={setEndDate}
             />
           </div>
           <p className="text-[10px] text-slate-400">

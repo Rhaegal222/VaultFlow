@@ -11,6 +11,8 @@ export { default as InputCurrency } from "./InputCurrency";
 export { default as SelectFrequency } from "./SelectFrequency";
 export { default as Dropdown } from "./Dropdown";
 export { default as GroupedDropdown } from "./GroupedDropdown";
+export { default as DatePicker } from "./DatePicker";
+export { default as TimePicker } from "./TimePicker";
 export { default as InfoBox } from "./InfoBox";
 export { default as EmptyState } from "./EmptyState";
 export { default as ModalLayout } from "./ModalLayout";

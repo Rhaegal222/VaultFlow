@@ -8,6 +8,7 @@ import {
   SelectGrouped,
   InputCurrency,
   Toggle,
+  DatePicker,
   ModalFooter,
   ModalLayout,
 } from "@/core/ui";
@@ -532,16 +533,13 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
                       size="sm"
                     />
                     {step.scheduledDate !== undefined && (
-                      <Input
-                        type="date"
+                      <DatePicker
                         value={step.scheduledDate}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           updateStep(step.id, {
-                            scheduledDate: e.target.value || today,
+                            scheduledDate: val || today,
                           })
                         }
-                        size="sm"
-                        fullWidth={false}
                         className="w-40"
                       />
                     )}
