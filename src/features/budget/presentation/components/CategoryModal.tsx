@@ -3,7 +3,12 @@ import { X, ShoppingBag } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BudgetCategory } from "../../domain/types";
 import { Frequency } from "../../../../shared/types";
-import { Button, InputCurrency, SelectFrequency } from "../../../../core/ui";
+import {
+  Button,
+  Input,
+  InputCurrency,
+  SelectFrequency,
+} from "../../../../core/ui";
 import ModalFooter from "../../../../core/ui/ModalFooter";
 import { normalizeToMonthly, formatCurrency } from "../../../../shared/utils";
 
@@ -92,15 +97,11 @@ const CategoryModal: React.FC<CategoryModalProps> = ({
         <div className="p-6 space-y-5">
           {/* Category Name */}
           <div>
-            <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-              {t("budget.category_name_label", "Nome Categoria")}
-            </label>
-            <input
-              type="text"
+            <Input
+              label={t("budget.category_name_label", "Nome Categoria")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("budget.new_category_name", "Nuova Categoria")}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-blue-500 outline-none font-medium transition-colors"
             />
           </div>
 

@@ -9,7 +9,7 @@ import {
   Bug,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Button, ModalFooter, ModalLayout, Toggle } from "../../core/ui";
+import { Button, ModalFooter, ModalLayout, Toggle, Input } from "@/core/ui";
 
 // Debug password for development only
 const DEBUG_PASSWORD = "7xyZ#OiQl199";
@@ -175,11 +175,10 @@ const PasswordModal: React.FC<PasswordModalProps> = ({
             {t("crypto.password_label")}
           </label>
           <div className="relative">
-            <input
+            <Input
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all pr-12 disabled:opacity-50 disabled:cursor-not-allowed"
               placeholder={
                 mode === "DECRYPT"
                   ? t("crypto.placeholder_decrypt")
@@ -220,11 +219,10 @@ const PasswordModal: React.FC<PasswordModalProps> = ({
             <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               {t("crypto.confirm_label")}
             </label>
-            <input
+            <Input
               type={showPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition-all"
               placeholder={t("crypto.placeholder_confirm")}
               disabled={isLoading}
             />

@@ -1,9 +1,16 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, CreditCard, Trash2, Calendar, ChevronDown } from "lucide-react";
+import { Plus, CreditCard, Trash2, Calendar } from "lucide-react";
 import { useDebt } from "../../application/useDebt";
 import { formatCurrency } from "../../../../shared/utils";
-import { Button, ModalLayout, FeatureHeader } from "../../../../core/ui";
+import {
+  Button,
+  ModalLayout,
+  FeatureHeader,
+  Input,
+  InputCurrency,
+  Select,
+} from "../../../../core/ui";
 import {
   DebtItem,
   DebtType,
@@ -159,74 +166,40 @@ const DebtPage = () => {
         title={t("debt.add_modal_title", "Nuovo Impegno")}
       >
         <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Nome
-            </label>
-            <input
-              type="text"
-              className="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-lg p-3 outline-none focus:ring-2 focus:ring-amber-500"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="es. Acquisto iPhone"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Importo Totale
-            </label>
-            <input
-              type="number"
-              className="w-full bg-slate-50 dark:bg-slate-800 border-none rounded-lg p-3 outline-none focus:ring-2 focus:ring-amber-500"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0.00"
-            />
-          </div>
+          <Input
+            label="Nome"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="es. Acquisto iPhone"
+          />
+          <InputCurrency
+            label="Importo Totale"
+            value={parseFloat(amount) || 0}
+            onChange={(val) => setAmount(String(val))}
+            focusColor="amber"
+          />
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Tipo
-              </label>
-              <div className="relative">
-                <select
-                  className="appearance-none w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 pr-10 text-sm outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 hover:border-slate-400 dark:hover:border-slate-600 transition-all cursor-pointer"
-                  value={type}
-                  onChange={(e) => setType(e.target.value as DebtType)}
-                >
-                  <option value="BNPL">Buy Now Pay Later</option>
-                  <option value="LOAN">Prestito Personale</option>
-                  <option value="MORTGAGE">Mutuo</option>
-                </select>
-                <ChevronDown
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
-                  size={16}
-                />
-              </div>
-            </div>
+            <Select
+              label="Tipo"
+              value={type}
+              onChange={(e) => setType(e.target.value as DebtType)}
+              options={[
+                { value: "BNPL", label: "Buy Now Pay Later" },
+                { value: "LOAN", label: "Prestito Personale" },
+                { value: "MORTGAGE", label: "Mutuo" },
+              ]}
+            />
             {type === "BNPL" && (
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Provider
-                </label>
-                <div className="relative">
-                  <select
-                    className="appearance-none w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 pr-10 text-sm outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 hover:border-slate-400 dark:hover:border-slate-600 transition-all cursor-pointer"
-                    value={provider}
-                    onChange={(e) =>
-                      setProvider(e.target.value as BnplProvider)
-                    }
-                  >
-                    <option value="PAYPAL">PayPal</option>
-                    <option value="KLARNA">Klarna</option>
-                    <option value="SCALAPAY">Scalapay</option>
-                  </select>
-                  <ChevronDown
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"
-                    size={16}
-                  />
-                </div>
-              </div>
+              <Select
+                label="Provider"
+                value={provider}
+                onChange={(e) => setProvider(e.target.value as BnplProvider)}
+                options={[
+                  { value: "PAYPAL", label: "PayPal" },
+                  { value: "KLARNA", label: "Klarna" },
+                  { value: "SCALAPAY", label: "Scalapay" },
+                ]}
+              />
             )}
           </div>
           <Button className="w-full mt-4" onClick={handleAdd}>

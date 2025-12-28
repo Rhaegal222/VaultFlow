@@ -6,7 +6,7 @@ import {
   BudgetCategory,
   Frequency,
 } from "../../../types";
-import { Button, InputCurrency, SelectFrequency } from "../../../core/ui";
+import { Button, Input, InputCurrency, SelectFrequency } from "@/core/ui";
 import { useTranslation } from "react-i18next";
 
 interface StepBudgetProps {
@@ -161,14 +161,17 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
           {(profile.lifestyle.budgetCategories || []).map((cat) => (
             <div key={cat.id} className="flex gap-2 items-center group">
               {/* Name */}
-              <input
-                value={cat.name}
-                onChange={(e) =>
-                  updateCategory(cat.id, { name: e.target.value })
-                }
-                className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none transition-colors"
-                placeholder={t("budget.new_category_name")}
-              />
+              {/* Name */}
+              <div className="flex-1">
+                <Input
+                  value={cat.name}
+                  onChange={(e) =>
+                    updateCategory(cat.id, { name: e.target.value })
+                  }
+                  placeholder={t("budget.new_category_name")}
+                  size="sm"
+                />
+              </div>
 
               {/* Amount - using core/ui InputCurrency */}
               <InputCurrency
@@ -228,14 +231,17 @@ export const StepBudget: React.FC<StepBudgetProps> = ({
           {profile.lifestyle.subscriptions?.map((sub) => (
             <div key={sub.id} className="flex gap-2 items-center group">
               {/* Name */}
-              <input
-                value={sub.name}
-                onChange={(e) =>
-                  updateSubscription(sub.id, { name: e.target.value })
-                }
-                className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none transition-colors"
-                placeholder={t("defaults.new_service")}
-              />
+              {/* Name */}
+              <div className="flex-1">
+                <Input
+                  value={sub.name}
+                  onChange={(e) =>
+                    updateSubscription(sub.id, { name: e.target.value })
+                  }
+                  size="sm"
+                  placeholder={t("defaults.new_service")}
+                />
+              </div>
 
               {/* Amount - using core/ui InputCurrency */}
               <InputCurrency

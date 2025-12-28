@@ -17,8 +17,9 @@ import {
 } from "recharts";
 import { useProjections } from "../../application/useProjections";
 import { useTranslation } from "react-i18next";
-import { formatCurrency } from "../../../../shared/utils";
+import { formatCurrency } from "@/shared/utils";
 import { TrendingUp, Calendar } from "lucide-react";
+import { Toggle } from "@/core/ui";
 
 interface ProjectionsChartProps {
   projectionMonths?: number;
@@ -90,15 +91,19 @@ const ProjectionsChart: React.FC<ProjectionsChartProps> = ({
           </span>
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
-          <input
-            type="checkbox"
+        <div className="flex items-center gap-2">
+          <Toggle
             checked={showConfidence}
-            onChange={(e) => setShowConfidence(e.target.checked)}
-            className="rounded border-slate-600"
+            onChange={setShowConfidence}
+            size="sm"
           />
-          {t("analytics.show_confidence", "Mostra intervallo di confidenza")}
-        </label>
+          <span
+            className="text-xs text-slate-400 cursor-pointer"
+            onClick={() => setShowConfidence(!showConfidence)}
+          >
+            {t("analytics.show_confidence", "Mostra intervallo di confidenza")}
+          </span>
+        </div>
       </div>
 
       {/* Chart */}

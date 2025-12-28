@@ -1,9 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Wallet, CalendarRange, ArrowRight } from "lucide-react";
-import ModalLayout from "../../../../core/ui/ModalLayout";
-import ModalFooter from "../../../../core/ui/ModalFooter";
-import { Input, InputCurrency, Select, Toggle } from "../../../../core/ui";
+import {
+  ModalLayout,
+  ModalFooter,
+  Input,
+  InputCurrency,
+  Select,
+  Toggle,
+} from "@/core/ui";
 import { useIncome } from "../../application/useIncome";
 import { IncomeSource, Frequency } from "../../../../types";
 
@@ -258,13 +263,13 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
                   : t("income.day_start")}
               </label>
               <div className="relative">
-                <input
+                <Input
                   type="number"
                   min={1}
                   max={31}
                   value={dayStart}
                   onChange={(e) => setDayStart(parseInt(e.target.value) || 1)}
-                  className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-center font-mono text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                  className="!w-full !text-center !font-mono !text-sm !font-bold"
                 />
               </div>
             </div>
@@ -279,13 +284,13 @@ const IncomeModal: React.FC<IncomeModalProps> = ({
                     {t("income.day_end")}
                   </label>
                   <div className="relative">
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       max={31}
                       value={dayEnd}
                       onChange={(e) => setDayEnd(parseInt(e.target.value) || 1)}
-                      className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-center font-mono text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                      className="!w-full !text-center !font-mono !text-sm !font-bold"
                     />
                   </div>
                 </div>

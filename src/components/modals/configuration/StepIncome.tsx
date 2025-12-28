@@ -8,7 +8,7 @@ import {
   EmptyState,
   InputCurrency,
   SelectFrequency,
-} from "../../../core/ui";
+} from "@/core/ui";
 import { useTranslation } from "react-i18next";
 
 interface StepIncomeProps {
@@ -118,7 +118,8 @@ export const StepIncome: React.FC<StepIncomeProps> = ({
                 </span>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-slate-400">dal</span>
-                  <input
+                  <span className="text-xs text-slate-400">dal</span>
+                  <Input
                     type="number"
                     min="1"
                     max="31"
@@ -131,10 +132,11 @@ export const StepIncome: React.FC<StepIncomeProps> = ({
                         },
                       })
                     }
-                    className="w-12 text-sm p-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-center font-mono text-slate-900 dark:text-white"
+                    fullWidth={false}
+                    className="!w-12 text-sm p-1.5 text-center font-mono"
                   />
                   <span className="text-xs text-slate-400">al</span>
-                  <input
+                  <Input
                     type="number"
                     min="1"
                     max="31"
@@ -148,7 +150,8 @@ export const StepIncome: React.FC<StepIncomeProps> = ({
                         },
                       })
                     }
-                    className="w-12 text-sm p-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-center font-mono text-slate-900 dark:text-white"
+                    fullWidth={false}
+                    className="!w-12 text-sm p-1.5 text-center font-mono"
                   />
                   <span className="text-xs text-slate-400">del mese</span>
                 </div>

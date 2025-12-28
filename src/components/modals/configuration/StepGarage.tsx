@@ -3,11 +3,12 @@ import { Car, Plus, Trash2, ChevronDown, ChevronRight } from "lucide-react";
 import { UserProfile, Vehicle, Frequency } from "../../../types";
 import {
   Button,
+  Input,
   InputCurrency,
+  SelectFrequency,
   InfoBox,
-  Select,
   EmptyState,
-} from "../../../core/ui";
+} from "@/core/ui";
 import { useTranslation } from "react-i18next";
 import {
   formatCurrency,
@@ -152,13 +153,13 @@ export const StepGarage: React.FC<StepGarageProps> = ({
                   )}
                 </div>
                 <div className="flex-1">
-                  <input
+                  <Input
                     value={vehicle.name}
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) =>
                       updateVehicle(vehicle.id, { name: e.target.value })
                     }
-                    className="bg-transparent font-bold text-slate-800 dark:text-white outline-none placeholder-slate-500 w-full text-base"
+                    className="!bg-transparent !border-none !ring-0 !shadow-none !px-0 font-bold text-base placeholder-slate-500"
                     placeholder={t("garage.vehicle_name_placeholder")}
                   />
                 </div>
@@ -208,30 +209,15 @@ export const StepGarage: React.FC<StepGarageProps> = ({
                           />
                         </div>
                         <div className="flex-1">
-                          <Select
+                          <SelectFrequency
                             value={vehicle.costs.insuranceFreq || "ANNUAL"}
-                            onChange={(e) =>
+                            onChange={(val) =>
                               updateVehicleCost(
                                 vehicle.id,
                                 "insuranceFreq",
-                                e.target.value as Frequency
+                                val
                               )
                             }
-                            options={[
-                              {
-                                value: "MONTHLY",
-                                label: t("frequency.monthly"),
-                              },
-                              {
-                                value: "QUARTERLY",
-                                label: t("frequency.quarterly"),
-                              },
-                              {
-                                value: "BIANNUAL",
-                                label: t("frequency.biannual"),
-                              },
-                              { value: "ANNUAL", label: t("frequency.annual") },
-                            ]}
                             size="sm"
                           />
                         </div>
@@ -262,22 +248,15 @@ export const StepGarage: React.FC<StepGarageProps> = ({
                           />
                         </div>
                         <div className="flex-1">
-                          <Select
+                          <SelectFrequency
                             value={vehicle.costs.maintenanceFreq || "ANNUAL"}
-                            onChange={(e) =>
+                            onChange={(val) =>
                               updateVehicleCost(
                                 vehicle.id,
                                 "maintenanceFreq",
-                                e.target.value as Frequency
+                                val
                               )
                             }
-                            options={[
-                              {
-                                value: "MONTHLY",
-                                label: t("frequency.monthly"),
-                              },
-                              { value: "ANNUAL", label: t("frequency.annual") },
-                            ]}
                             size="sm"
                           />
                         </div>

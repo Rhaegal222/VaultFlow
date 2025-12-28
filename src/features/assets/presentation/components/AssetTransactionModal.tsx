@@ -12,7 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { AssetAccount } from "../../domain/types";
 import { Transaction } from "../../../../shared/types";
-import { Button, ModalFooter } from "@/core/ui";
+import { Button, ModalFooter, Input, InputCurrency } from "@/core/ui";
 import { formatCurrency } from "@/services/financeService";
 
 interface AssetTransactionModalProps {
@@ -354,36 +354,20 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
 
               {/* Amount Input */}
               <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-                  {t("assetModal.amount", "Importo")}
-                </label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg">
-                    €
-                  </span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="0,00"
-                    className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-xl font-mono text-slate-900 dark:text-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 outline-none transition-all"
-                    autoFocus
-                  />
-                </div>
+                <InputCurrency
+                  label={t("assetModal.amount", "Importo")}
+                  value={amount}
+                  onChange={(val) => setAmount(String(val))}
+                  focusColor="emerald"
+                  autoFocus
+                  placeholder="0.00"
+                />
               </div>
 
               {/* Description */}
               <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
-                <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-                  {t("assetModal.description", "Descrizione")}{" "}
-                  <span className="text-slate-400 font-normal lowercase">
-                    ({t("common.optional", "opzionale")})
-                  </span>
-                </label>
-                <input
-                  type="text"
+                <Input
+                  label={t("assetModal.description", "Descrizione")}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder={
@@ -393,7 +377,7 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                       ? "Es. Spesa"
                       : "Rettifica"
                   }
-                  className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 focus:ring-2 focus:ring-slate-500/30 outline-none transition-all"
+                  hint={t("common.optional", "opzionale")}
                 />
               </div>
 
@@ -403,17 +387,17 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                   {t("assetModal.date_time", "Data & Ora")}
                 </label>
                 <div className="flex gap-3">
-                  <input
+                  <Input
                     type="date"
                     value={transactionDate}
                     onChange={(e) => setTransactionDate(e.target.value)}
-                    className="flex-1 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 focus:ring-2 focus:ring-slate-500/30 outline-none transition-all cursor-pointer"
+                    className="flex-1"
                   />
-                  <input
+                  <Input
                     type="time"
                     value={transactionTime}
                     onChange={(e) => setTransactionTime(e.target.value)}
-                    className="w-28 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl py-2.5 px-4 text-sm text-slate-900 dark:text-white focus:border-slate-500 focus:ring-2 focus:ring-slate-500/30 outline-none transition-all cursor-pointer"
+                    className="w-32"
                   />
                 </div>
               </div>
@@ -435,20 +419,15 @@ const AssetTransactionModal: React.FC<AssetTransactionModalProps> = ({
                   {t("assetModal.current_rate", "Tasso Attuale")}:{" "}
                   <span className="text-emerald-500">{currentRate}%</span>
                 </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={newRate}
-                    onChange={(e) => setNewRate(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl py-2.5 px-4 pr-10 text-lg font-mono text-slate-900 dark:text-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30 outline-none transition-all"
-                  />
-                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">
-                    %
-                  </span>
-                </div>
+                <Input
+                  type="number"
+                  value={newRate}
+                  onChange={(e) => setNewRate(e.target.value)}
+                  placeholder="0.00"
+                  iconRight={
+                    <span className="text-slate-400 font-bold">%</span>
+                  }
+                />
               </div>
             </div>
           )}

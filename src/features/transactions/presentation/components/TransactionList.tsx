@@ -3,9 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Search, Plus, Upload, Trash2, Edit } from "lucide-react";
 import { Transaction, TransactionType } from "../../domain/types";
 import TransactionCard from "./TransactionCard";
-import { Button, EmptyState } from "../../../../core/ui";
-import ContextMenu, { ContextMenuItem } from "../../../../core/ui/ContextMenu";
-import { useFinance } from "../../../../context/FinanceContext";
+import { Button, EmptyState, Input } from "@/core/ui";
+import ContextMenu, { ContextMenuItem } from "@/core/ui/ContextMenu";
+import { useFinance } from "@/context/FinanceContext";
 
 export type FilterType = "ALL" | TransactionType;
 
@@ -159,34 +159,31 @@ const TransactionList: React.FC<TransactionListProps> = ({
       {/* Filters & Search */}
       <div className="flex flex-col md:flex-row gap-4">
         {/* Search */}
-        <div className="flex-1 relative">
-          <Search
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            type="text"
+        <div className="flex-1">
+          <Input
+            icon={<Search size={18} />}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("transactions.list.search_placeholder")}
-            className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
           />
         </div>
 
         {/* Type Filters */}
         <div className="flex flex-wrap gap-2">
           {filterButtons.map((btn) => (
-            <button
+            <Button
               key={btn.type}
               onClick={() => onFilterChange(btn.type)}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+              variant={filterType === btn.type ? "primary" : "secondary"}
+              size="sm"
+              className={
                 filterType === btn.type
-                  ? "bg-blue-500 text-white"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
-              }`}
+                  ? ""
+                  : "bg-slate-100 dark:bg-slate-800 border-none"
+              }
             >
               {btn.label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

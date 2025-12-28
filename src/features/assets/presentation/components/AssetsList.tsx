@@ -10,7 +10,14 @@ import { useAssets } from "../../application/useAssets";
 import { AssetAccount, AssetType, Transaction } from "../../domain/types";
 import { useFinance } from "@context/FinanceContext";
 import { usePrivacy } from "@context/PrivacyContext";
-import { Button, OffCanvas, Input, FeatureHeader } from "@/core/ui";
+import {
+  Button,
+  OffCanvas,
+  Input,
+  FeatureHeader,
+  Toggle,
+  Select,
+} from "@/core/ui";
 
 type TransactionType = "DEPOSIT" | "WITHDRAW" | "SET";
 
@@ -143,17 +150,12 @@ const AssetsList = () => {
         color="emerald"
         actions={
           <>
-            <div className="relative w-full sm:w-64">
-              <Search
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                size={16}
-              />
-              <input
-                type="text"
+            <div className="w-full sm:w-64">
+              <Input
+                icon={<Search size={16} />}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t("common.search", "Cerca...")}
-                className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-sm transition-all shadow-sm"
               />
             </div>
 
@@ -227,30 +229,16 @@ const AssetsList = () => {
             <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
               Ordina per
             </label>
-            <div className="space-y-2">
-              {[
-                { id: "type", label: "Tipo" },
-                { id: "balance", label: "Saldo (Decrescente)" },
-                { id: "name", label: "Nome (A-Z)" },
-              ].map((opt) => (
-                <label
-                  key={opt.id}
-                  className="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                  <input
-                    type="radio"
-                    name="sortBy"
-                    value={opt.id}
-                    checked={sortBy === opt.id}
-                    onChange={() => setSortBy(opt.id as SortOption)}
-                    className="text-emerald-500 focus:ring-emerald-500"
-                  />
-                  <span className="text-sm text-slate-600 dark:text-slate-300">
-                    {opt.label}
-                  </span>
-                </label>
-              ))}
-            </div>
+            <Select
+              label="Ordina per"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              options={[
+                { value: "type", label: "Tipo" },
+                { value: "balance", label: "Saldo (Decrescente)" },
+                { value: "name", label: "Nome (A-Z)" },
+              ]}
+            />
           </div>
 
           <hr className="border-slate-200 dark:border-slate-800" />
@@ -264,20 +252,12 @@ const AssetsList = () => {
               <span className="text-sm text-slate-600 dark:text-slate-300">
                 Raggruppa per tipo
               </span>
-              <button
-                onClick={() => setGroupBy(groupBy === "none" ? "type" : "none")}
-                className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors duration-200 ${
-                  groupBy === "type"
-                    ? "bg-emerald-500"
-                    : "bg-slate-300 dark:bg-slate-600"
-                }`}
-              >
-                <div
-                  className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ${
-                    groupBy === "type" ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </button>
+              <Toggle
+                checked={groupBy === "type"}
+                onChange={() =>
+                  setGroupBy(groupBy === "none" ? "type" : "none")
+                }
+              />
             </div>
           </div>
 

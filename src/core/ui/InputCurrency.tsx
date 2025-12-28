@@ -1,6 +1,10 @@
 import React from "react";
 
-interface InputCurrencyProps {
+interface InputCurrencyProps
+  extends Omit<
+    React.InputHTMLAttributes<HTMLInputElement>,
+    "onChange" | "value" | "size"
+  > {
   label?: string;
   value: number | string;
   onChange: (value: number) => void;
@@ -30,6 +34,7 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
   focusColor = "blue",
   disabled = false,
   className = "",
+  ...props
 }) => {
   const sizeStyles = {
     sm: "py-1.5 pl-7 pr-3 text-sm",
@@ -84,6 +89,7 @@ const InputCurrency: React.FC<InputCurrencyProps> = ({
               ? "bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-800 text-slate-400 cursor-not-allowed"
               : ""
           }`}
+          {...props}
         />
       </div>
       {hint && <p className="text-xs text-slate-500 mt-1 ml-1">{hint}</p>}

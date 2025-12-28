@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
-import { useFinance } from "../context/FinanceContext";
-import { ProtocolData } from "../types";
+import { useFinance } from "@/context/FinanceContext";
+import { ProtocolData } from "@/types";
 import {
   ShieldCheck,
   Upload,
@@ -10,12 +10,12 @@ import {
   Lock,
   Info,
 } from "lucide-react";
-import ThemeToggle from "../components/ThemeToggle";
-import { AppFooter } from "../core/ui";
-import { VaultFlowLogo, VaultFlowIcon } from "../components/icons/BrandIcons";
+import ThemeToggle from "@/components/ThemeToggle";
+import { AppFooter } from "@/core/ui";
+import { VaultFlowLogo, VaultFlowIcon } from "@/components/icons/BrandIcons";
 import { useTranslation } from "react-i18next";
-import PasswordModal from "../components/modals/PasswordModal";
-import { isEncryptedVaultFile, decryptData } from "../services/cryptoService";
+import PasswordModal from "@/components/modals/PasswordModal";
+import { isEncryptedVaultFile, decryptData } from "@/services/cryptoService";
 
 const LandingGate = () => {
   const { startSession, loadSession, addNotification } = useFinance();

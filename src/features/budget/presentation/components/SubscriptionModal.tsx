@@ -3,7 +3,12 @@ import { X, CalendarClock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { SubscriptionItem } from "../../domain/types";
 import { Frequency } from "../../../../shared/types";
-import { Button, InputCurrency, SelectFrequency } from "../../../../core/ui";
+import {
+  Button,
+  Input,
+  InputCurrency,
+  SelectFrequency,
+} from "../../../../core/ui";
 import ModalFooter from "../../../../core/ui/ModalFooter";
 import { normalizeToMonthly, formatCurrency } from "../../../../shared/utils";
 import { getBrandIconWithFallback } from "../utils/brandIcons";
@@ -106,15 +111,11 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
 
           {/* Service Name */}
           <div>
-            <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block">
-              {t("budget.service_name_label", "Nome Servizio")}
-            </label>
-            <input
-              type="text"
+            <Input
+              label={t("budget.service_name_label", "Nome Servizio")}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("defaults.new_service", "Nuovo Servizio")}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-900 dark:text-white focus:border-purple-500 outline-none font-medium transition-colors"
             />
           </div>
 

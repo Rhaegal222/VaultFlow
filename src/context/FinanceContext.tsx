@@ -8,7 +8,6 @@ import React, {
 } from "react";
 import {
   FinancialState,
-  AuctionItem,
   Transaction,
   AppConfiguration,
   YearlyData,
@@ -52,7 +51,7 @@ interface FinanceContextType {
   configuration: AppConfiguration;
   transactions: Transaction[];
   status: StatementStatus;
-  auctions: AuctionItem[];
+
   notifications: Notification[];
   activeYear: number;
   availableYears: number[];
@@ -80,8 +79,7 @@ interface FinanceContextType {
   updateFinancials: (data: Partial<FinancialState>) => void;
   updateConfiguration: (data: Partial<AppConfiguration>) => void;
   toggleTask: (taskId: string) => void;
-  addAuction: (auction: AuctionItem) => void;
-  removeAuction: (id: string) => void;
+
   initializeYear: (
     assetBalances: Record<string, number>,
     fundBalances: Record<string, number>,
@@ -151,7 +149,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
   const [activeYear, setActiveYear] = useState<number>(currentSystemYear);
   const [viewMonth, setViewMonth] = useState<number>(currentSystemMonth); // Default to current month
   const [yearsData, setYearsData] = useState<Record<number, YearlyData>>({});
-  const [auctions, setAuctions] = useState<AuctionItem[]>([]);
+
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isFirstRun, setIsFirstRun] = useState(true);
 
@@ -192,7 +190,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
     setYearsData({ [currentSystemYear]: initialYear });
     setActiveYear(currentSystemYear);
     setViewMonth(currentSystemMonth);
-    setAuctions([]);
+
     setNotifications([
       {
         id: "welcome-fresh",
@@ -343,7 +341,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         });
 
         setYearsData(migratedYears);
-        setAuctions(data.auctions || []);
+
         setNotifications(data.notifications || []);
         setActiveYear(data.activeYear);
 
@@ -391,7 +389,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
 
   const endSession = useCallback(() => {
     setYearsData({});
-    setAuctions([]);
+
     setNotifications([]);
     setSessionActive(false);
     setIsDirty(false);
@@ -427,12 +425,12 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
       },
       activeYear,
       yearsData,
-      auctions,
+
       notifications,
       ...(dashboardLayout && { dashboardLayout }),
       ...(privacyMode !== undefined && { privacyMode }),
     };
-  }, [activeYear, yearsData, auctions, notifications]);
+  }, [activeYear, yearsData, notifications]);
 
   // Derived Accessors (SSOT: Month-aware)
   const currentData =
@@ -895,16 +893,6 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         `Rendiconto ${year} chiuso con successo.`
       );
     }
-  };
-
-  const addAuction = (auction: AuctionItem) => {
-    setAuctions((prev) => [...prev, auction]);
-    setIsDirty(true);
-  };
-
-  const removeAuction = (id: string) => {
-    setAuctions((prev) => prev.filter((a) => a.id !== id));
-    setIsDirty(true);
   };
 
   const deleteTransaction = (transactionId: string) => {
@@ -1612,7 +1600,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         financials,
         configuration,
         transactions,
-        auctions,
+
         activeYear,
         viewMonth,
         status,
@@ -1631,8 +1619,7 @@ export const FinanceProvider: React.FC<FinanceProviderProps> = ({
         updateFinancials,
         updateConfiguration,
         toggleTask,
-        addAuction,
-        removeAuction,
+
         initializeYear,
 
         isFirstRun,

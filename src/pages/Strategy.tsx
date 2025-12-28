@@ -264,7 +264,7 @@ const Strategy = () => {
               disabled={!activeStrategy || isMonthFinalized}
               className="border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Settings size={16} /> {t("common.options", "Opzioni")}
+              <Settings size={16} /> {t("common.edit", "Modifica")}
             </button>
 
             {/* Create button - far right */}

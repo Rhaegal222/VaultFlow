@@ -49,13 +49,13 @@ const SelectGrouped: React.FC<SelectGroupedProps> = ({
   };
 
   const selectStyles = `
-    w-full appearance-none bg-slate-900 border rounded-xl text-white
+    w-full appearance-none bg-white dark:bg-slate-900 border rounded-xl text-slate-900 dark:text-white
     focus:outline-none focus:ring-2 cursor-pointer
     transition-all disabled:opacity-50 disabled:cursor-not-allowed
     ${
       error
         ? "border-rose-500 focus:ring-rose-500/30 focus:border-rose-500"
-        : "border-slate-700 focus:ring-blue-500/30 focus:border-blue-500 hover:border-slate-600"
+        : "border-slate-300 dark:border-slate-700 focus:ring-blue-500/30 focus:border-blue-500 hover:border-slate-400 dark:hover:border-slate-600"
     }
     ${sizeStyles[size]}
   `;

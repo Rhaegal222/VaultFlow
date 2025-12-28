@@ -19,8 +19,7 @@ import {
   Transaction,
 } from "../../domain/types";
 import { useAssets } from "../../application/useAssets";
-import ModalFooter from "@/core/ui/ModalFooter";
-import { Button } from "@/core/ui";
+import { ModalFooter, Button, Input, InputCurrency, Toggle } from "@/core/ui";
 import { formatCurrency, normalizeToMonthly } from "@services/financeService";
 
 interface AssetEditModalProps {
@@ -125,13 +124,10 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
 
         <div className="p-6 space-y-4">
           <div>
-            <label className="block text-xs uppercase font-bold text-slate-500 mb-2">
-              {t("config.assets.name_label")}
-            </label>
-            <input
+            <Input
+              label={t("config.assets.name_label")}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50"
             />
           </div>
 
@@ -160,46 +156,29 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
 
           {/* Balance Override */}
           <div>
-            <label className="block text-xs uppercase font-bold text-slate-500 mb-2">
-              {t("config.assets.balance_label")}
-            </label>
-            <input
-              type="number"
+            <InputCurrency
+              label={t("config.assets.balance_label")}
               value={balance}
-              onChange={(e) => setBalance(parseFloat(e.target.value))}
-              className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white font-mono text-right focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              onChange={(val) => setBalance(val)}
             />
           </div>
 
           {/* Interest Toggle */}
-          <div className="flex items-center justify-between p-3 bg-slate-800 rounded-lg">
-            <span className="text-sm font-bold text-slate-300">
+          <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-800">
+            <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
               Interessi Attivi
             </span>
-            <button
-              onClick={() => setInterestEnabled(!interestEnabled)}
-              className={`w-10 h-5 rounded-full relative transition-colors ${
-                interestEnabled ? "bg-emerald-500" : "bg-slate-600"
-              }`}
-            >
-              <div
-                className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${
-                  interestEnabled ? "left-6" : "left-1"
-                }`}
-              />
-            </button>
+            <Toggle checked={interestEnabled} onChange={setInterestEnabled} />
           </div>
 
           {interestEnabled && (
             <div>
-              <label className="block text-xs uppercase font-bold text-slate-500 mb-2">
-                {t("assets.rate")} (%)
-              </label>
-              <input
+              <Input
+                label={`${t("assets.rate")} (%)`}
                 type="number"
                 value={annualRate}
                 onChange={(e) => setAnnualRate(parseFloat(e.target.value))}
-                className="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                iconRight="%"
               />
             </div>
           )}

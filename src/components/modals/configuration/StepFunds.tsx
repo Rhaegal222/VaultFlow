@@ -14,7 +14,7 @@ import {
   InputCurrency,
   SelectFrequency,
   InfoBox,
-} from "../../../core/ui";
+} from "@/core/ui";
 import { FUND_TEMPLATES } from "../../../constants";
 import {
   formatCurrency,
@@ -259,11 +259,11 @@ export const StepFunds: React.FC<StepFundsProps> = ({
                   )}
                 </div>
                 <div className="flex-1">
-                  <input
+                  <Input
                     value={fund.name}
                     onClick={(e) => e.stopPropagation()}
                     onChange={(e) => updateFundName(fund.id, e.target.value)}
-                    className="bg-transparent font-bold text-slate-900 dark:text-white outline-none placeholder-slate-400 dark:placeholder-slate-500 w-full text-base"
+                    className="!bg-transparent !border-none !ring-0 !shadow-none !px-0 font-bold text-base placeholder-slate-400 dark:placeholder-slate-500"
                     placeholder="Nome Fondo (es. Auto)"
                   />
                 </div>

@@ -10,7 +10,7 @@ import {
   ChevronRight,
   Loader2,
 } from "lucide-react";
-import { Button, Select } from "../../../../core/ui";
+import { Button, Select } from "@/core/ui";
 import { ITALIAN_BANKS, getBankProfile } from "../../application/bankProfiles";
 import {
   parseCSV,
