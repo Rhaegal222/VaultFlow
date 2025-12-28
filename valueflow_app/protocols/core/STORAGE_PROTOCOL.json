@@ -1,0 +1,21 @@
+{
+  "STORAGE_PROTOCOL_COMPLETE_VERBOSE": {
+    "meta": {
+      "version": "1.0.0",
+      "strategy": "REPOSITORY PATTERN FOR LOCAL STORAGE"
+    },
+    "execution_workflow": {
+      "PHASE_1_KEY_VALUE_STORE": {
+        "files": ["lib/core/storage/kv_store.dart"],
+        "instruction": "Creare interfaccia astratta `KeyValueStore`. Implementazione con `SharedPreferences` (per flag semplici) e `FlutterSecureStorage` (per token/password). Metodi: `getString`, `putString`, `delete`, `clear`."
+      },
+      "PHASE_2_DATABASE_SETUP": {
+        "files": ["lib/core/database/app_database.dart"],
+        "instruction": "Configurare `Drift` (o `Isar`). Creare singleton `AppDatabase`. Configurare le migrazioni automatiche (schema versioning). Esporre i DAO per le feature."
+      },
+      "PHASE_3_TYPE_CONVERTERS": {
+        "instruction": "Implementare convertitori JSON per salvare oggetti complessi (es. Liste, Enum) nelle colonne del DB."
+      }
+    }
+  }
+}

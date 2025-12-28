@@ -1,0 +1,14 @@
+# Local Configuration Override
+# This file is gitignored - use it for environment-specific settings
+# Copy this to app_config.local.yaml and modify as needed
+
+# WebSocket port for Reverb
+# At work: 8080
+# At home: 8081
+REVERB_WS_PORT: 8081
+REVERB_KEY: ""
+
+# You can override any setting from app_config.yaml here
+# Examples:
+# API_DEBUG_PORT: "3002"
+# LOG_LEVEL: "debug"

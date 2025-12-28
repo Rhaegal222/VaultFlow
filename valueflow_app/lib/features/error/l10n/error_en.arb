@@ -1,0 +1,45 @@
+{
+  "@@locale": "en",
+  "error_title": "Error",
+  "@error_title": {
+    "description": "Title for the error feature"
+  },
+  "retry": "Retry",
+  "errorMessage": "Error: {message}",
+  "@errorMessage": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "serverUnreachableTitle": "Server Unreachable",
+  "serverUnreachableSubtitle": "Check Internet Connection or DNS",
+  "serverUnreachableMessage": "Could not reach the server. This could be a network issue, DNS block, or temporary service disruption.",
+  "serverUnreachableTips": "  •  If using VPN or proxy, try disabling them.\n  •  Try switching networks or using a hotspot.",
+  "offlineTimesheet": "Offline Timesheet",
+  "noConnectionTitle": "No Connection",
+  "noConnectionSubtitle": "Check Network or Airplane Mode",
+  "noConnectionMessage": "It seems that the device is not connected to the Internet.\nCheck Wi-Fi/Mobile Data and try again.",
+  "instructionsTitle": "Instructions:",
+  "noConnectionTips": "  •  Disable/enable Wi-Fi or mobile data.\n  •  Turn off airplane mode.\n  •  Restart the router or use another network.",
+  "openNetworkSettings": "Open Network Settings",
+  "locationDisabledTitle": "Location Disabled",
+  "locationDisabledSubtitle": "Allow Location Access",
+  "locationDisabledMessage": "To continue, location is required. Enable GPS and grant location permissions to the app.",
+  "locationDisabledTips": "  •  Enable GPS (high accuracy if available).\n  •  Grant location permission to the app.\n  •  Ensure Google services are up to date.",
+  "openGpsSettings": "Open GPS Settings",
+  "locationPermissionDeniedTitle": "Location Permission Denied",
+  "locationPermissionDeniedSubtitleIos": "Allow location permissions to continue",
+  "locationPermissionDeniedSubtitleAndroid": "Allow location permissions",
+  "locationPermissionDeniedMessageIos": "Location services are active, but the app does not have the necessary permissions. Grant \"While Using the App\" from system settings to enable tracking.",
+  "locationPermissionDeniedMessageAndroid": "Location services are active, but the app does not have the necessary permissions. Grant location access from system settings to enable tracking.",
+  "locationPermissionDeniedTipsIos": "  •  Grant location access in iOS settings.\n  •  Ensure location services are enabled for the app.\n  •  Check for battery saving or privacy restrictions.",
+  "locationPermissionDeniedTipsAndroid": "  •  Grant location access in Android settings.\n  •  Set high precision or use Google location services.\n  •  Check for battery saving restrictions on the app.",
+  "allow": "Allow use",
+  "invalidSystemTimeTitle": "Invalid System Time",
+  "invalidSystemTimeSubtitle": "Sync Automatic Date and Time",
+  "invalidSystemTimeMessage": "The device date/time is not synchronized. Enable automatic synchronization from network or Internet and try again.",
+  "invalidSystemTimeTips": "  •  Set automatic date and time.\n  •  Verify correct time zone.\n  •  Restart device if the problem persists.",
+  "openDateTimeSettings": "Open Date/Time Settings"
+}

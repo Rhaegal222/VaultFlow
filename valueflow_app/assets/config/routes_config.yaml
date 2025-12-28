@@ -1,0 +1,266 @@
+routes:
+  # --- Route Pubbliche e di Sistema ---
+  - path: "/"
+    name: "loading"
+    widget: "LoadingPage"
+    auth: public
+    guards: [] # nessuna guardia
+
+  - path: "/login"
+    name: "login"
+    widget: "LoginPage"
+    auth: public
+    guards: ["system:connection", "system:timeok"] # controlla conn/time, ignora location
+    children:
+      - path: "mfa-verify"
+        name: "twoFactorVerify"
+        widget: "TwoFactorVerifyPage"
+        guards: [] # pubblico, parte del login
+
+      - path: "forgot-password"
+        name: "forgotPassword"
+        widget: "ForgotPasswordPage"
+        guards: [] # pubblico
+
+  # --- Pagine di Errore ---
+  - path: "/error-connection"
+    name: "errorConnection"
+    widget: "ErrorConnectionPage"
+    auth: public
+    guards: ["system", "error:no_connection"]
+
+  - path: "/error-server-unreachable"
+    name: "errorServerUnreachable"
+    widget: "ErrorServerUnreachablePage"
+    auth: public
+    guards: ["system", "error:server_unreachable"]
+    children:
+      - path: "timestamp-offline"
+        name: "timestampOffline"
+        widget: "TimestampPage"
+        auth: private
+        guards: ["auth"]
+
+  - path: "/error-location"
+    name: "errorLocation"
+    widget: "ErrorLocationPage"
+    auth: public
+    guards: ["system", "error:location_services_off"]
+
+  - path: "/error-location-permission"
+    name: "errorLocationPermission"
+    widget: "ErrorLocationPermissionPage"
+    auth: public
+    guards: ["system", "error:location_permission_denied"]
+
+  - path: "/error-time"
+    name: "errorTime"
+    widget: "ErrorTimePage"
+    auth: public
+    guards: ["system", "error:time_sync_error"]
+
+  # --- Rotte Autenticate ---
+  - path: "/dashboard"
+    name: "dashboard"
+    widget: "DashboardPage"
+    auth: private
+    shell: main
+    guards: ["auth", "system"]
+    children:
+      - path: "desktop-auth"
+        name: "desktopAuthorizationQr"
+        widget: "DesktopAuthorizationQrPage"
+        guards: ["auth", "system"]
+
+      - path: "desktop-qr"
+        name: "loginDesktopQr"
+        widget: "DesktopLoginQrPage"
+        guards: ["auth", "system"]
+
+  - path: "/company"
+    name: "company"
+    widget: "CompanyMenuPage"
+    auth: private
+    shell: main
+    guards: ["auth", "system"]
+    children:
+      - path: "employees"
+        name: "employees"
+        widget: "EmployeesMenuPage"
+        guards: ["auth", "system"]
+        children:
+          - path: "permissions"
+            name: "permissions"
+            widget: "EmployeesPermissionsPage"
+            guards: ["auth", "system"]
+      - path: "activities"
+        name: "activities"
+        widget: "ActivitiesPage"
+        guards: ["auth", "system"]
+        children:
+          - path: ":activityKey"
+            name: "activityDetail"
+            widget: "ActivityDetailPage"
+            guards: ["auth", "system"]
+      - path: "notes"
+        name: "companyNotes"
+        widget: "CompanyNotesPage"
+        guards: ["auth", "system"]
+
+      - path: "payments"
+        name: "companyPayments"
+        widget: "CompanyPaymentsPage"
+        guards: ["auth", "system"]
+
+      - path: "deadlines"
+        name: "companyDeadlines"
+        widget: "CompanyDeadlinesPage"
+        guards: ["auth", "system"]
+
+  - path: "/profile"
+    name: "profile"
+    widget: "ProfileMenuPage"
+    auth: private
+    shell: main
+    guards: ["auth", "system"]
+    children:
+      - path: "personal-permissions"
+        name: "personalPermissions"
+        widget: "MyPermissionsPage"
+        guards: ["auth", "system"]
+        children:
+          - path: "request"
+            name: "permissionsRequest"
+            widget: "PermissionRequestPage"
+            guards: ["auth", "system"]
+
+      - path: "customizations"
+        name: "customizations"
+        widget: "CustomizationsMenuPage"
+        guards: ["auth", "system", "dev_only"] # restrizione ambiente
+        children:
+          - path: "theme"
+            name: "theme"
+            widget: "CustomizationsThemePage"
+            guards: ["auth", "system", "dev_only"]
+
+          - path: "navbar"
+            name: "navbar"
+            widget: "CustomizationsNavbarPage"
+            guards: ["auth", "system", "dev_only"]
+
+          - path: "language"
+            name: "language"
+            widget: "CustomizationsLanguagePage"
+            guards: ["auth", "system", "dev_only"]
+
+          - path: "buttons"
+            name: "buttons"
+            widget: "CustomizationsButtonPage"
+            guards: ["auth", "system", "dev_only"]
+            children:
+              - path: "stamp-button"
+                name: "stampButton"
+                widget: "CustomizationsStampButtonPage"
+                guards: ["auth", "system", "dev_only"]
+
+      - path: "support"
+        name: "support"
+        widget: "SupportMenuPage"
+        guards: ["auth", "system"]
+        children:
+          - path: "report"
+            name: "supportReport"
+            widget: "ReportIssuePage"
+            guards: ["auth", "system"]
+          - path: "issues"
+            name: "supportIssues"
+            widget: "MyIssuesPage"
+            guards: ["auth", "system"]
+          - path: "manage-issues"
+            name: "supportManageIssues"
+            widget: "ManageIssuesPage"
+            guards: ["auth", "system", "dev_only"]
+
+  - path: "/debug"
+    name: "debug"
+    widget: "DebugMenuPage"
+    auth: private
+    shell: main
+    guards: ["auth", "system", "dev_only"]
+    children:
+      - path: "location"
+        name: "debugLocation"
+        widget: "DebugLocationPage"
+        guards: ["auth", "system", "dev_only"]
+
+      - path: "logs"
+        name: "debugLogs"
+        widget: "DebugLogsPage"
+        guards: ["auth", "system", "dev_only"]
+
+      - path: "worker"
+        name: "debugWorker"
+        widget: "DebugWorkerPage"
+        guards: ["auth", "system", "dev_only"]
+        children:
+          - path: ":workerKey"
+            name: "debugWorkerDetail"
+            widget: "WorkerDetailPage"
+            guards: ["auth", "system", "dev_only"]
+
+      - path: "notifications"
+        name: "debugNotifications"
+        widget: "NotificationDebugPage"
+        guards: ["auth", "system", "dev_only"]
+
+      - path: "system"
+        name: "debugSystem"
+        widget: "DebugSystemPage"
+        guards: ["auth", "system", "dev_only"]
+
+      - path: "time-travel"
+        name: "debugTimeTravel"
+        widget: "TimeTravelPage"
+        guards: ["auth", "system", "dev_only"]
+
+      # --- Rotta Aggiunta ---
+      - path: "database"
+        name: "debugDatabase"
+        widget: "DebugDatabasePage"
+        guards: ["auth", "system", "dev_only"]
+
+      - path: "debug-ui"
+        name: "debugUi"
+        widget: "DebugUiMenuPage"
+        guards: ["auth", "system", "dev_only"]
+        children:
+          - path: "inputs"
+            name: "debugUiInputs"
+            widget: "DebugUiInputsPage"
+            guards: ["auth", "system", "dev_only"]
+
+          - path: "selection"
+            name: "debugUiSelection"
+            widget: "DebugUiSelectionPage"
+            guards: ["auth", "system", "dev_only"]
+
+          - path: "datetime"
+            name: "debugUiDatetime"
+            widget: "DebugUiDatetimePage"
+            guards: ["auth", "system", "dev_only"]
+
+          - path: "loaders"
+            name: "debugUiLoaders"
+            widget: "DebugUiLoadersPage"
+            guards: ["auth", "system", "dev_only"]
+
+          - path: "display"
+            name: "debugUiDisplay"
+            widget: "DebugUiDisplayPage"
+            guards: ["auth", "system", "dev_only"]
+
+          - path: "layout-actions"
+            name: "debugUiLayoutActions"
+            widget: "DebugUiLayoutActionsPage"
+            guards: ["auth", "system", "dev_only"]

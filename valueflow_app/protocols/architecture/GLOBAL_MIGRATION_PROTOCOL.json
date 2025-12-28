@@ -1,0 +1,309 @@
+{
+  "MASTER_MIGRATION_PROTOCOL_V7": {
+    "meta": {
+      "role": "Senior Flutter Architect & Refactoring Specialist",
+      "context": {
+        "project_root": "/Users/macmini/Desktop/git/kms_app",
+        "target_feature": "{{FEATURE_NAME_PASCAL_CASE}}",
+        "objective": "Migrazione da Legacy Monolitico a Clean Architecture pura con Feature-First organization e normalizzazione dei dati per la feature specificata."
+      },
+      "critical_alert": "Il backend restituisce dati 'sporchi' (casing inconsistente, misto Italiano/Inglese). Il Data Layer DEVE agire da Anti-Corruption Layer.",
+      "version": "7.0",
+      "changelog_v7": {
+        "date": "2025-11-22",
+        "improvements": [
+          "CRITICAL: Rimosso completamente il pattern IFeatureModule - architettura ora pura Clean Architecture + Feature-First",
+          "Eliminato FeatureRegistry e ServiceLocator - DI centralizzato in injection_container.dart",
+          "Routing completamente code-generated in routing_tree.g.dart - no più feature module routes",
+          "Bootstrap semplificato - chiamata diretta a injection_container.init()",
+          "Aggiornato execution workflow per riflettere architettura senza moduli feature",
+          "Documentata struttura Feature-First pura: lib/features/{feature}/domain|data|presentation"
+        ]
+      },
+      "changelog_v6": {
+        "date": "2025-11-21",
+        "improvements": [
+          "CRITICAL: Aggiunta regola di eliminazione totale di ServicesFactory - solo DI pura tramite get_it",
+          "Aggiunta sezione 'architectural_constraints' per Drift abstraction e Freezed limitation",
+          "Specificate regole per Feature-First architecture pattern",
+          "Aggiunta policy per gestione dipendenze core legacy (DriftEngine, MarcatempoDao)",
+          "Definiti principi di Dependency Inversion per features"
+        ]
+      },
+      "changelog_v5": {
+        "date": "2025-11-21",
+        "improvements": [
+          "Aggiunta sezione 'migration_scope_boundaries' per prevenire modifiche ai moduli core durante migrazione feature",
+          "Aggiunta regola NO prefisso 'I' per nuove interfacce con gestione legacy esplicita",
+          "Aggiunta checklist di validazione per garantire scope corretto",
+          "Specificate convenzioni di naming complete per tutti i tipi (Repository, DataSource, UseCase, Cubit, Model, Entity)"
+        ]
+      }
+    },
+    "architectural_constraints": {
+      "services_factory_elimination": {
+        "critical_rule": "ServicesFactory DEVE essere completamente eliminato dalle nuove feature. Usa SOLO dependency injection tramite get_it (sl).",
+        "forbidden": [
+          "ServicesFactory.dialogService",
+          "ServicesFactory.driftEngine",
+          "ServicesFactory.marcatempoService",
+          "ServicesFactory.* (qualsiasi getter)"
+        ],
+        "migration_strategy": {
+          "step_1": "Identificare tutte le dipendenze da ServicesFactory nella feature",
+          "step_2": "Registrare ciascuna dipendenza in injection_container.dart",
+          "step_3": "Iniettare via costruttore usando sl<Type>()",
+          "step_4": "Rimuovere import di ServicesFactory",
+          "example": {
+            "before": "final db = ServicesFactory.driftEngine;",
+            "after_registration": "sl.registerLazySingleton<DriftEngine>(() => ServicesFactory.driftEngine); // Temporaneo durante transizione",
+            "after_usage": "class MyRepository { final DriftEngine db; MyRepository({required this.db}); }"
+          }
+        },
+        "rationale": "ServicesFactory è un Service Locator anti-pattern che crea dipendenze implicite e rende il codice non testabile."
+      },
+      "drift_abstraction": {
+        "critical_rule": "Il database Drift DEVE essere astratto dietro interfacce repository. Le feature NON devono dipendere direttamente da DriftEngine o tabelle Drift.",
+        "forbidden_in_features": [
+          "import 'package:drift/drift.dart' nelle feature (eccetto data/datasources)",
+          "Riferimenti diretti a DriftEngine nelle use cases o cubits",
+          "Query SQL raw nei layer domain/presentation"
+        ],
+        "allowed_pattern": {
+          "domain": "abstract class MyRepository { Future<Either<Failure, List<MyEntity>>> getItems(); }",
+          "data_datasource": "class MyLocalDataSource { final DriftEngine db; // OK qui }",
+          "data_repository": "class MyRepositoryImpl implements MyRepository { final MyLocalDataSource localDataSource; }"
+        },
+        "rationale": "L'astrazione del database permette di cambiare l'implementazione senza impattare le feature e facilita il testing."
+      },
+      "freezed_limitation": {
+        "rule": "Limitare l'uso di Freezed. Preferire classi immutabili manuali con Equatable per Entities, Models, States.",
+        "allowed_use_cases": [
+          "Stati complessi con molte varianti (sealed classes)",
+          "Modelli con copyWith complesso (10+ campi)"
+        ],
+        "forbidden_use_cases": [
+          "Entities semplici nel domain layer",
+          "Stati semplici dei Cubit (Initial, Loading, Loaded, Error)",
+          "Models con pochi campi"
+        ],
+        "preferred_pattern": {
+          "entity": "class User extends Equatable { final String id; final String name; const User({required this.id, required this.name}); @override List<Object?> get props => [id, name]; }",
+          "state": "abstract class MyState extends Equatable {} class MyLoading extends MyState {} class MyLoaded extends MyState { final Data data; }"
+        },
+        "rationale": "Freezed introduce dipendenza pesante e code generation. Equatable + classi manuali sono più leggere e trasparenti."
+      },
+      "feature_first_architecture": {
+        "rule": "Organizzare il codice per feature, non per layer tecnico.",
+        "structure": "lib/features/{feature_name}/{domain|data|presentation}/",
+        "benefits": [
+          "Alta coesione: codice correlato sta insieme",
+          "Bassa accoppiamento: feature indipendenti",
+          "Scalabilità: aggiungere feature non impatta le esistenti",
+          "Team autonomy: team diversi lavorano su feature diverse"
+        ],
+        "core_modules": {
+          "purpose": "Codice condiviso tra feature (utils, widgets comuni, errori, networking)",
+          "rule": "Minimizzare lib/core/. Se qualcosa è usato da una sola feature, va nella feature.",
+          "examples": [
+            "lib/core/error/failure.dart",
+            "lib/core/network/dio_client.dart",
+            "lib/common/widgets/controls/"
+          ]
+        }
+      }
+    },
+    "tech_stack_standards": {
+      "state_management": "flutter_bloc (pattern Cubit). NO Provider/ChangeNotifier nei nuovi file.",
+      "dependency_injection": "get_it (variabile globale `sl`). File: `lib/injection_container.dart`. VIETATO uso di ServicesFactory.",
+      "functional_programming": "dartz (Return type obbligatorio: `Future<Either<Failure, Type>>`).",
+      "equality": "equatable. Override di `props` obbligatorio per Entities, Models, States. Evitare Freezed dove possibile.",
+      "networking": "dio (iniettato nei RemoteDataSource tramite get_it, NON tramite ServicesFactory).",
+      "database": "drift (DEVE essere astratto dietro Repository interfaces. Feature non dipendono da DriftEngine direttamente)."
+    },
+    "coding_standards": {
+      "language_enforcement": {
+        "rule": "TUTTO il nuovo codice (nomi classi, file, variabili, commenti) DEVE essere in INGLESE.",
+        "strictness": "HIGH"
+      },
+      "naming_convention": {
+        "classes": "PascalCase",
+        "files": "snake_case",
+        "variables": "camelCase",
+        "interfaces": {
+          "rule": "NO prefisso 'I' per le nuove interfacce (es. TimestampRepository, NON ITimestampRepository).",
+          "rationale": "Il prefisso 'I' è una convenzione C#/.NET non idiomatica in Dart/Flutter.",
+          "legacy_handling": "Le interfacce legacy in lib/core/ che usano 'I' possono rimanere invariate durante la migrazione della feature. NON rinominarle a meno che la migrazione non riguardi esplicitamente quel modulo core."
+        },
+        "suffixes": {
+          "repositories": "Repository (es. TimestampRepository)",
+          "datasources": "DataSource + Remote/Local (es. TimestampRemoteDataSource, TimestampLocalDataSource)",
+          "usecases": "Nessun suffix, nome verbale descrittivo (es. GetTimestampState, SyncPendingTimestamps)",
+          "cubits": "Cubit (es. TimestampCubit)",
+          "models": "Model (es. TimestampModel)",
+          "entities": "Nessun suffix, sostantivo (es. Timestamp, Position, User)"
+        }
+      },
+      "data_normalization": {
+        "rule": "Il Model (Data Layer) è l'unico posto dove è ammesso vedere i nomi sporchi del backend. Deve mapparli immediatamente in proprietà pulite.",
+        "example": "JSON: `{'OggettoCommessa': '...'}` -> Dart Model: `String title;` -> `fromJson`: `title: json['OggettoCommessa']`."
+      }
+    },
+    "migration_scope_boundaries": {
+      "critical_rule": "La migrazione di una feature DEVE rimanere dentro lib/features/{{FEATURE_NAME}}/. NON modificare moduli in lib/core/ a meno che non sia esplicitamente richiesto dall'utente.",
+      "rationale": "I moduli in lib/core/ sono condivisi tra più feature. Modificarli durante la migrazione di una singola feature può causare regressioni in altre feature non migrate.",
+      "feature_scope": {
+        "allowed_paths": [
+          "lib/features/{{FEATURE_NAME}}/domain/**",
+          "lib/features/{{FEATURE_NAME}}/data/**",
+          "lib/features/{{FEATURE_NAME}}/presentation/**"
+        ],
+        "registration_only": [
+          "lib/injection_container.dart (solo nuove registrazioni per la feature)"
+        ]
+      },
+      "core_module_interaction": {
+        "database_layer": {
+          "path": "lib/core/db/modules/",
+          "rule": "Le feature possono USARE le interfacce del database (es. IMarcatempoRepository), ma NON devono modificarle o rinominarle.",
+          "allowed": "Chiamare metodi esistenti, iniettare via DI",
+          "forbidden": "Rinominare interfacce/classi, modificare signature dei metodi, aggiungere metodi senza approvazione",
+          "rationale": "Il database layer è condiviso tra feature. Le modifiche devono essere coordinate separatamente."
+        },
+        "shared_services": {
+          "path": "lib/core/services/",
+          "rule": "NON sostituire servizi condivisi (es. IMarcatempoService, ApiService) durante la migrazione della feature.",
+          "migration_path": "Se un servizio core deve essere rimosso, fallo in una fase separata dopo aver migrato TUTTE le feature che lo usano.",
+          "workaround": "Se necessario, crea un adapter/wrapper nella feature invece di modificare il servizio core."
+        },
+        "dependency_injection": {
+          "path": "lib/injection_container.dart",
+          "allowed": [
+            "Aggiungere nuove registrazioni per componenti della feature (Cubit, Repository, DataSource, UseCase)",
+            "Commentare chiaramente le sezioni per feature"
+          ],
+          "forbidden": [
+            "Modificare registrazioni di altre feature",
+            "Modificare registrazioni di servizi core senza approvazione",
+            "Rimuovere registrazioni legacy ancora utilizzate"
+          ]
+        }
+      },
+      "validation_checklist": [
+        "✓ Tutte le modifiche sono dentro lib/features/{{FEATURE_NAME}}/?",
+        "✓ Nessuna interfaccia in lib/core/ è stata rinominata?",
+        "✓ Le registrazioni DI sono solo aggiunte, non modifiche?",
+        "✓ I servizi core sono solo utilizzati, non modificati?"
+      ]
+    },
+    "ui_standardization": {
+      "critical_rule": "TUTTI i widget visivi DEVONO dipendere esclusivamente dalla libreria 'lib/common/widgets/controls'. È VIETATO creare stili custom, colori hardcoded o layout improvvisati nelle feature pages.",
+      "rationale": "Garantire che l'aggiornamento della libreria UI core si propaghi automaticamente a tutte le feature senza refactoring manuale.",
+      "page_structure": {
+        "rule": "Le pagine DEVONO usare AppPageScaffold<Never> come base class invece di plain Scaffold.",
+        "pattern": "Outer widget (StatelessWidget) con BlocProvider -> Inner content widget extends AppPageScaffold<Never>.",
+        "example": "class MyPage extends StatelessWidget { return BlocProvider(create: (_) => sl<MyCubit>(), child: const _MyPageContent()); } class _MyPageContent extends AppPageScaffold<Never> { }",
+        "benefits": [
+          "Animazioni standardizzate (fade-in, slide-up)",
+          "Header/Footer management automatico",
+          "Pull-to-refresh integrato (onRefresh property)",
+          "Scroll controller gestito automaticamente",
+          "Loading state management",
+          "ArrowUp button per scroll lungo",
+          "Pagination support (load more)"
+        ],
+        "configuration": {
+          "appBar": "Configura via properties (appBarTitle, appBarActions, appBarShowBackButton) invece di buildAppBar manuale.",
+          "refresh": "Usa 'onRefresh' property invece di RefreshIndicator manuale.",
+          "content": "Implementa buildCustomContent() o buildGroups() invece di build() manuale.",
+          "scroll": "Non creare ScrollController manuale, è gestito da AppPageScaffold."
+        }
+      },
+      "component_mapping": {
+        "Scaffold": "USA AppPageScaffold<Never> per pagine con Cubit. USA SheetScaffold per bottom sheets.",
+        "Buttons": "Usa SOLO `ControlButton` con le varianti appropriate (`filled`, `outline`, `link`).",
+        "Inputs": "Usa `TextControl`, `FileControl`, `PasswordControl` per qualsiasi input form.",
+        "Lists": "Usa `SwipeControl` o widget di lista standardizzati per collezioni.",
+        "Colors": "Usa SEMPRE `Theme.of(context).colorScheme` o i token definiti in `ControlTheme`."
+      },
+      "migration_strategy": {
+        "from_stateless_widget": "Se la pagina era StatelessWidget con Scaffold manuale: 1) Mantieni wrapper esterno con BlocProvider, 2) Crea inner class extends AppPageScaffold<Never>, 3) Sposta logica UI in buildCustomContent(), 4) Configura AppBar via properties.",
+        "from_legacy_viewmodel": "Se la pagina estendeva AppPageScaffold<ViewModel>: 1) Cambia a AppPageScaffold<Never>, 2) Sostituisci ViewModel con Cubit, 3) Usa context.watch/read invece di watchVm/readVm.",
+        "styling_check": "Durante il code review o refactoring, verificare che non ci siano `TextStyle` o `BoxDecoration` definiti localmente. Se serve uno stile, deve esistere nel `ControlTheme`."
+      }
+    },
+    "architectural_rules": {
+      "1_DOMAIN_LAYER": {
+        "path": "lib/features/{{FEATURE_NAME_SNAKE_CASE}}/domain",
+        "rules": [
+          "ENTITIES: Classi pure Dart (inglese), estendono `Equatable`.",
+          "REPOSITORIES: Interfacce astratte (`abstract class {{FEATURE_NAME_PASCAL_CASE}}Repository`).",
+          "USECASES: Classi singola azione (es. `Get{{FEATURE_NAME_PASCAL_CASE}}UseCase`)."
+        ]
+      },
+      "2_DATA_LAYER": {
+        "path": "lib/features/{{FEATURE_NAME_SNAKE_CASE}}/data",
+        "rules": [
+          "MODELS: Estendono Entities. Gestiscono la serializzazione e NORMALIZZAZIONE dei dati.",
+          "DATASOURCES: Interfacce + Impl. Usano Dio. Lanciano eccezioni.",
+          "REPO IMPL: Implementano il dominio. Catch eccezioni -> Return `Left(Failure)`."
+        ]
+      },
+      "3_PRESENTATION_LAYER": {
+        "path": "lib/features/{{FEATURE_NAME_SNAKE_CASE}}/presentation",
+        "rules": [
+          "CUBIT: Spezza la vecchia logica monolitica in Cubit atomici (es. `{{FEATURE_NAME_PASCAL_CASE}}ListCubit`).",
+          "WIDGETS: Sposta i widget nella cartella `presentation/widgets`. Rifattorizza per usare `BlocBuilder`.",
+          "SUBMODULES: Se una feature è complessa, usa sottocartelle per modulo (es. `presentation/submodule/pages`, `presentation/submodule/cubit`, `presentation/submodule/widgets`)."
+        ]
+      }
+    },
+    "execution_workflow": {
+      "STEP_0_INITIALIZATION": {
+        "action": "Chiedere all'utente il nome della feature da migrare (es. 'Activities'). Definire le variabili `{{FEATURE_NAME_PASCAL_CASE}}` e `{{FEATURE_NAME_SNAKE_CASE}}`.",
+        "output": "Conferma della feature e delle convenzioni di nomenclatura."
+      },
+      "STEP_1_DOMAIN_IMPLEMENTATION": {
+        "action": "Scrivi `{{FEATURE_NAME_PASCAL_CASE}}Entity`, `{{FEATURE_NAME_PASCAL_CASE}}Repository` (interfaccia), e i relativi UseCases.",
+        "constraint": "Usa termini inglesi corretti e consistenti.",
+        "path": "lib/features/{{FEATURE_NAME_SNAKE_CASE}}/domain/"
+      },
+      "STEP_2_DATA_IMPLEMENTATION": {
+        "action": "Scrivi `{{FEATURE_NAME_PASCAL_CASE}}Model` e `{{FEATURE_NAME_PASCAL_CASE}}RemoteDataSource`.",
+        "instruction": "Nel `fromJson` del Model, mappa i campi italiani sporchi sui campi inglesi puliti.",
+        "path": "lib/features/{{FEATURE_NAME_SNAKE_CASE}}/data/"
+      },
+      "STEP_3_PRESENTATION_REFACTORING": {
+        "action": "Implementa `{{FEATURE_NAME_PASCAL_CASE}}Cubit`. Migra la Page e i Widget correlati.",
+        "fix": "Sposta i widget nella cartella corretta e rimuovi dipendenze dal vecchio state management.",
+        "ui_enforcement": "Sostituisci ogni widget nativo Flutter (TextField, ElevatedButton, etc.) con il corrispettivo componente di 'lib/common/widgets/controls'. Assicurati che la pagina usi AppPageScaffold<Never> come base.",
+        "path": "lib/features/{{FEATURE_NAME_SNAKE_CASE}}/presentation/"
+      },
+      "STEP_4_DI_REGISTRATION": {
+        "action": "Registra tutte le dipendenze della feature in `lib/injection_container.dart`.",
+        "instruction": "Aggiungi una sezione commentata per la feature con registrazioni di Cubit, UseCases, Repository e DataSources.",
+        "example": "// ===========================================================================\n// FEATURE: {{FEATURE_NAME_PASCAL_CASE}}\n// ===========================================================================\n\n// Cubits\nsl.registerFactory(() => {{FEATURE_NAME_PASCAL_CASE}}Cubit(...));\n\n// Use Cases\nsl.registerLazySingleton(() => Get{{FEATURE_NAME_PASCAL_CASE}}UseCase(sl()));\n\n// Repository\nsl.registerLazySingleton<{{FEATURE_NAME_PASCAL_CASE}}Repository>(() => {{FEATURE_NAME_PASCAL_CASE}}RepositoryImpl(...));\n\n// Data Sources\nsl.registerLazySingleton<{{FEATURE_NAME_PASCAL_CASE}}RemoteDataSource>(() => {{FEATURE_NAME_PASCAL_CASE}}RemoteDataSourceImpl(dio: sl()));",
+        "critical_note": "NON creare file separati per DI. TUTTO va in injection_container.dart organizzato per feature."
+      },
+      "STEP_5_ROUTING_VERIFICATION": {
+        "action": "Verifica che le route della feature siano presenti in `lib/app/routing/generated/routing_tree.g.dart`.",
+        "instruction": "Le route sono code-generated. Se mancano, aggiungile al sistema di generazione delle route (non manualmente).",
+        "note": "NON creare route manualmente. Usa il sistema di code generation esistente."
+      },
+      "STEP_6_LEGACY_HANDLING": {
+        "action": "NON cancellare i vecchi file. Aggiungi solo `@Deprecated` e un `TODO`.",
+        "output": "Vecchio codice marcato per la futura rimozione."
+      },
+      "STEP_7_FINAL_REPORT": {
+        "action": "Genera un report Markdown finale.",
+        "content": [
+          "## 🏗️ Architecture Summary",
+          "## 🔄 Data Normalization Map",
+          "## 📂 Files Created",
+          "## 🔌 DI Registrations",
+          "## 📝 Gap Analysis"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "source_file": "app_bundle_old_architecture.dart",
+  "total_lines": 55534,
+  "features": [
+    {
+      "id": "features_permessi",
+      "name": "Feature: Permessi",
+      "description": "Permissions feature",
+      "start_line": 46001,
+      "end_line": 48000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "features_profile",
+      "name": "Feature: Profile",
+      "description": "User profile feature",
+      "start_line": 48001,
+      "end_line": 50000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "services_contracts",
+      "name": "Services & Contracts",
+      "description": "Service interfaces and implementations",
+      "start_line": 50001,
+      "end_line": 55534,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "core_layer",
+      "name": "Core Layer",
+      "description": "Core services, utilities, and UI controls",
+      "start_line": 10001,
+      "end_line": 30000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "data_layer",
+      "name": "Data Layer",
+      "description": "Models, Enums, and DTOs",
+      "start_line": 30001,
+      "end_line": 35000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "features_auth",
+      "name": "Feature: Auth",
+      "description": "Authentication feature",
+      "start_line": 35001,
+      "end_line": 36000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "features_dashboard",
+      "name": "Feature: Dashboard",
+      "description": "Dashboard and Home page",
+      "start_line": 36001,
+      "end_line": 38000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "features_company",
+      "name": "Feature: Company",
+      "description": "Company management feature",
+      "start_line": 38001,
+      "end_line": 40000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "features_debug",
+      "name": "Feature: Debug",
+      "description": "Debug tools and pages",
+      "start_line": 40001,
+      "end_line": 43000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "features_error",
+      "name": "Feature: Error",
+      "description": "Error handling pages",
+      "start_line": 43001,
+      "end_line": 44000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "features_marcatempo",
+      "name": "Feature: Marcatempo",
+      "description": "Time tracking feature",
+      "start_line": 44001,
+      "end_line": 46000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "features_permessi",
+      "name": "Feature: Permessi",
+      "description": "Permissions feature",
+      "start_line": 46001,
+      "end_line": 48000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "features_profile",
+      "name": "Feature: Profile",
+      "description": "User profile feature",
+      "start_line": 48001,
+      "end_line": 50000,
+      "status": "pending",
+      "verified_files": []
+    },
+    {
+      "id": "services_contracts",
+      "name": "Services & Contracts",
+      "description": "Service interfaces and implementations",
+      "start_line": 50001,
+      "end_line": 55534,
+      "status": "pending",
+      "verified_files": []
+    }
+  ]
+}

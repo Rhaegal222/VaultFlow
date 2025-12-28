@@ -1,0 +1,682 @@
+{
+  "NOTIFICATION_PROTOCOL_V4": {
+    "meta": {
+      "version": "4.0.0",
+      "role": "Mobile Notification Architect",
+      "strategy": "UNIFIED PUSH, LOCAL NOTIFICATIONS & REAL-TIME REVERB LAYER",
+      "objective": "Definire uno strato di notifiche unificato (push, locali e real-time via Laravel Reverb) per Flutter, tipizzato, configurabile per ambiente e disaccoppiato dai feature module.",
+      "cleanup_target": "NOTIFICATION_PROTOCOL_V3.json"
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/core/NOTIFICATION_PROTOCOL_V4.json",
+      "code_definition": "JSON Standard",
+      "security_level": "HIGH",
+      "naming": {
+        "feature": "NOTIFICATION",
+        "file_pattern": "NOTIFICATION_PROTOCOL_V{MAJOR}.json"
+      }
+    },
+    "execution_workflow": {
+      "PHASE_1_FOUNDATION_SETUP": {
+        "objective": "Configurare il layer base di notifiche (push + locali) e i punti di estensione.",
+        "steps": [
+          {
+            "action": "DEFINE_CORE_INTERFACES",
+            "files": [
+              "lib/core/notifications/ports/notification_service_port.dart",
+              "lib/core/notifications/ports/push_token_provider_port.dart"
+            ],
+            "instruction": "Definire interfacce astratte per la gestione di notifiche (mostra, programma, cancella) e per l’accesso al push token, evitando dipendenze dirette da plugin nei feature module."
+          },
+          {
+            "action": "CHOOSE_NOTIFICATION_PLUGINS",
+            "files": ["pubspec.yaml"],
+            "instruction": "Selezionare i plugin standard (es. firebase_messaging, flutter_local_notifications o equivalenti) e aggiungerli alle dipendenze, mantenendo l’accesso incapsulato in adapter concreti."
+          },
+          {
+            "action": "CREATE_NOTIFICATION_CONFIG",
+            "files": ["lib/core/notifications/notification_config.dart"],
+            "instruction": "Definire una config centralizzata per canali (Android), categorie (iOS), priorità, sound, badge, gruppi e regole di comportamento per ambiente DEV/STAGE/PROD."
+          }
+        ]
+      },
+      "PHASE_2_PERMISSIONS_AND_ONBOARDING": {
+        "objective": "Gestire richieste permessi in modo coerente e non invasivo.",
+        "steps": [
+          {
+            "action": "PERMISSION_ABSTRACTION",
+            "files": [
+              "lib/core/notifications/permission/notification_permission_service.dart"
+            ],
+            "instruction": "Implementare un servizio che incapsula la richiesta dei permessi di notifica per iOS e Android, esponendo uno stream/stato (granted/denied/provisional)."
+          },
+          {
+            "action": "ONBOARDING_FLOW",
+            "files": [
+              "lib/features/onboarding/presentation/notification_onboarding_page.dart"
+            ],
+            "instruction": "Definire una schermata di onboarding che spiega il valore delle notifiche prima di chiedere i permessi, evitando richieste a freddo all’avvio dell’app."
+          },
+          {
+            "action": "SETTINGS_ENTRYPOINT",
+            "files": [
+              "lib/core/notifications/ui/notification_settings_entry.dart"
+            ],
+            "instruction": "Creare un entrypoint standard nelle impostazioni app che porta l’utente alle impostazioni di notifica (in-app o sistema) con fallback per piattaforma."
+          }
+        ]
+      },
+      "PHASE_3_PUSH_INFRASTRUCTURE": {
+        "objective": "Gestire FCM/APNs token, registrazione backend e rinnovo.",
+        "steps": [
+          {
+            "action": "TOKEN_RETRIEVAL",
+            "files": ["lib/core/notifications/push/push_token_provider.dart"],
+            "instruction": "Implementare la logica per ottenere, aggiornare e invalidare il push token dispositivo (FCM token per Android/iOS, APNs gestito via FCM o diretto)."
+          },
+          {
+            "action": "BACKEND_REGISTRATION",
+            "files": [
+              "lib/core/notifications/push/push_registration_service.dart"
+            ],
+            "instruction": "Definire un servizio che registra/aggiorna il token sul backend associandolo all’utente autenticato, gestendo deviceId, piattaforma, appVersion e permessi correnti."
+          },
+          {
+            "action": "TOKEN_REFRESH_HANDLING",
+            "files": [
+              "lib/core/notifications/push/push_token_refresh_handler.dart"
+            ],
+            "instruction": "Gestire gli eventi di refresh token (es. callback di firebase_messaging) inviando un update immediato al backend e aggiornando lo storage locale."
+          }
+        ]
+      },
+      "PHASE_4_MESSAGE_HANDLERS": {
+        "objective": "Unificare la gestione dei messaggi push in foreground, background e terminated.",
+        "steps": [
+          {
+            "action": "FOREGROUND_HANDLER",
+            "files": [
+              "lib/core/notifications/handlers/foreground_notification_handler.dart"
+            ],
+            "instruction": "Definire come comportarsi quando un push arriva in foreground (banner in-app, snackbar, dialog, o trasformazione in notifica di sistema) in base al tipo di messaggio."
+          },
+          {
+            "action": "BACKGROUND_HANDLER",
+            "files": [
+              "lib/core/notifications/handlers/background_notification_handler.dart"
+            ],
+            "instruction": "Implementare il callback background richiesto dal plugin push (compreso l’entrypoint top-level) occupandosi di logging, sync dati critici e aggiornamento badge se necessario."
+          },
+          {
+            "action": "TERMINATED_LAUNCH_HANDLER",
+            "files": [
+              "lib/core/notifications/handlers/launch_notification_handler.dart"
+            ],
+            "instruction": "Gestire il caso di app avviata da notifica tappata quando era terminata, ripristinando il routing corretto e la ricostruzione dello stato minimo necessario."
+          }
+        ]
+      },
+      "PHASE_5_ROUTING_AND_DEEPLINKS": {
+        "objective": "Mappare i payload delle notifiche in azioni di routing e deeplink di dominio.",
+        "steps": [
+          {
+            "action": "PAYLOAD_SCHEMA",
+            "files": [
+              "lib/core/notifications/models/notification_payload.dart"
+            ],
+            "instruction": "Definire un modello tipizzato per il payload (type, entityId, extra, deeplink) con validazione e fallback sicuri se i campi mancano o sono invalidi."
+          },
+          {
+            "action": "ROUTER_INTEGRATION",
+            "files": [
+              "lib/core/notifications/routing/notification_router.dart"
+            ],
+            "instruction": "Implementare un router che, dato un payload, richiama le route dell’app (es. go_router, AutoRoute o router custom) senza esporre plugin ai feature module."
+          },
+          {
+            "action": "DEEPLINK_COMPATIBILITY",
+            "files": [
+              "lib/core/deeplink/deeplink_parser.dart",
+              "lib/core/deeplink/deeplink_handler.dart"
+            ],
+            "instruction": "Garantire che i payload possano essere convertiti in deeplink (o viceversa) per mantenere una sola fonte di verità sul routing profondo."
+          }
+        ]
+      },
+      "PHASE_6_LOCAL_NOTIFICATIONS_AND_SCHEDULING": {
+        "objective": "Gestire notifiche locali schedulate e reminder in-app.",
+        "steps": [
+          {
+            "action": "LOCAL_NOTIFICATION_ADAPTER",
+            "files": [
+              "lib/core/notifications/local/local_notification_service.dart"
+            ],
+            "instruction": "Wrappare il plugin di notifiche locali esponendo metodi per mostrare notifiche immediate, schedulate e periodiche con ID, titolo, body e payload tipizzato."
+          },
+          {
+            "action": "SCHEDULING_API",
+            "files": [
+              "lib/core/notifications/local/notification_scheduler.dart"
+            ],
+            "instruction": "Definire una API per programmare reminder (es. scadenze, eventi, task) con gestione di timezone, ripetizioni e cancellazione specifica o massiva."
+          },
+          {
+            "action": "CHANNEL_AND_CATEGORY_SETUP",
+            "files": ["lib/core/notifications/notification_config.dart"],
+            "instruction": "Configurare canali Android (id, name, importance, sound) e categorie iOS (actions, groups) garantendo che ogni tipo di notifica usi un canale coerente."
+          }
+        ]
+      },
+      "PHASE_7_USER_PREFERENCES_AND_OPT_OUT": {
+        "objective": "Permettere all’utente di controllare granularmente le categorie di notifica.",
+        "steps": [
+          {
+            "action": "PREFERENCES_MODEL",
+            "files": [
+              "lib/core/notifications/models/notification_preferences.dart"
+            ],
+            "instruction": "Definire un modello per le preferenze (per categoria/tipo, es. marketing, system, transactional) con valori on/off e livello di priorità."
+          },
+          {
+            "action": "PREFERENCES_STORAGE",
+            "files": [
+              "lib/core/notifications/preferences/notification_preferences_storage.dart"
+            ],
+            "instruction": "Implementare uno storage locale persistente per le preferenze, sincronizzato con il backend se previsto, in modo da applicarle alla ricezione/mostra delle notifiche."
+          },
+          {
+            "action": "RUNTIME_FILTERING",
+            "files": [
+              "lib/core/notifications/filters/notification_filter.dart"
+            ],
+            "instruction": "Applicare le preferenze prima di mostrare qualunque notifica (push o locale), scartando o degradando quelle non permesse dall’utente."
+          }
+        ]
+      },
+      "PHASE_8_OBSERVABILITY_AND_ANALYTICS": {
+        "objective": "Rendere osservabile il sistema di notifiche per monitorare consegna, tap e opt-out.",
+        "steps": [
+          {
+            "action": "DELIVERY_LOGGING",
+            "files": [
+              "lib/core/notifications/observability/notification_logger.dart"
+            ],
+            "instruction": "Loggare eventi chiave (ricezione push, mostra notifica, tap, dismiss, fallimenti di scheduling) in modo strutturato, senza includere dati sensibili nel payload."
+          },
+          {
+            "action": "ANALYTICS_EVENTS",
+            "files": [
+              "lib/core/notifications/observability/notification_analytics_adapter.dart"
+            ],
+            "instruction": "Inviare eventi di analytics (impression, click-through rate, categorie più usate) al sistema di analytics scelto, rispettando le preferenze privacy dell’utente."
+          }
+        ]
+      },
+      "PHASE_9_DI_INTEGRATION_AND_BOUNDARIES": {
+        "objective": "Integrare il sistema notifiche nel DI mantenendo chiari i confini di dominio.",
+        "steps": [
+          {
+            "action": "REGISTER_SERVICES",
+            "files": ["lib/core/di/core_module.dart"],
+            "instruction": "Registrare come singleton i servizi di notifiche (push, locali, permission, router, scheduler, preferences) usando le interfacce `Port` come tipo esposto verso il dominio."
+          },
+          {
+            "action": "FEATURE_USAGE_GUIDELINES",
+            "files": [
+              "lib/core/notifications/docs/notification_usage_guidelines.md"
+            ],
+            "instruction": "Documentare come i feature module possono richiedere notifiche (esporre solo comandi ad alto livello tipo `notifyOrderShipped(orderId)` e vietare accesso diretto ai plugin)."
+          }
+        ]
+      },
+      "PHASE_10_TESTING_STRATEGY": {
+        "objective": "Garantire affidabilità tramite test unitari e di integrazione.",
+        "steps": [
+          {
+            "action": "UNIT_TEST_HANDLERS",
+            "files": [
+              "test/core/notifications/handlers/foreground_notification_handler_test.dart",
+              "test/core/notifications/handlers/background_notification_handler_test.dart"
+            ],
+            "instruction": "Scrivere test unitari per verificare il mapping corretto dei payload in azioni (routing, mostra/not-mostra, aggiornamento badge)."
+          },
+          {
+            "action": "MOCK_PUSH_AND_LOCAL_PLUGINS",
+            "files": [
+              "test/core/notifications/mocks/mock_push_plugin.dart",
+              "test/core/notifications/mocks/mock_local_notification_plugin.dart"
+            ],
+            "instruction": "Creare mock/fake per i plugin di push e notifiche locali per testare senza dipendere da servizi esterni o device reali."
+          },
+          {
+            "action": "END_TO_END_SCENARIOS",
+            "files": [
+              "test/core/notifications/e2e/notification_flow_test.dart"
+            ],
+            "instruction": "Definire scenari end-to-end (notifica ricevuta -> filtrata -> mostrata -> tap -> routing) per i casi critici di business."
+          }
+        ]
+      },
+      "PHASE_11_CONFIGURATION_AND_ENVIRONMENT": {
+        "objective": "Raffinare la configurazione delle notifiche per ambiente e feature flag.",
+        "steps": [
+          {
+            "action": "ENV_SPECIFIC_BEHAVIOR",
+            "files": ["lib/core/notifications/notification_config.dart"],
+            "instruction": "Definire differenze di comportamento tra DEV/STAGE/PROD (es. canali meno rumorosi in DEV, disabilitare notifiche marketing in DEV, endpoint backend differenti per registrazione token)."
+          },
+          {
+            "action": "REMOTE_CONFIG_INTEGRATION",
+            "files": [
+              "lib/core/notifications/config/notification_remote_config_adapter.dart"
+            ],
+            "instruction": "Integrare un sistema di remote config per abilitare/disabilitare categorie di notifica, strategie di foreground handling e sperimentazioni senza rilasciare una nuova versione dell’app."
+          }
+        ]
+      },
+      "PHASE_12_DATA_MODELING_AND_PAYLOADS": {
+        "objective": "Rendere esplicita la modellazione dei payload e delle risposte legate alle notifiche.",
+        "steps": [
+          {
+            "action": "RICH_PAYLOAD_MODEL",
+            "files": [
+              "lib/core/notifications/models/notification_payload.dart"
+            ],
+            "instruction": "Estendere il modello di payload per includere campi per immagini, azioni multiple, grouping key e metadati di tracking, mantenendo backward compatibility con i payload esistenti."
+          },
+          {
+            "action": "BACKEND_CONTRACTS_DOC",
+            "files": [
+              "lib/core/notifications/docs/notification_payload_contracts.md"
+            ],
+            "instruction": "Documentare lo schema JSON atteso per ciascun tipo di notifica, così che il backend possa generare payload coerenti e versionati."
+          }
+        ]
+      },
+      "PHASE_13_ERROR_HANDLING": {
+        "objective": "Standardizzare la gestione degli errori nel flusso di notifiche.",
+        "steps": [
+          {
+            "action": "ERROR_HIERARCHY",
+            "files": [
+              "lib/core/notifications/errors/notification_exceptions.dart"
+            ],
+            "instruction": "Definire una gerarchia di eccezioni (es. NotificationPermissionDeniedException, NotificationTokenRegistrationFailedException, NotificationDisplayFailedException) con messaggi user-friendly mappabili sulla UI."
+          },
+          {
+            "action": "RETRY_POLICIES",
+            "files": [
+              "lib/core/notifications/retry/notification_retry_policy.dart"
+            ],
+            "instruction": "Definire politiche di retry con backoff per operazioni critiche lato client (es. registrazione token al backend), con limiti massimi e logging strutturato dei fallimenti."
+          }
+        ]
+      },
+      "PHASE_14_AUTHORIZATION_AND_SCOPING": {
+        "objective": "Garantire che le notifiche rispettino l’autorizzazione e lo scope utente.",
+        "steps": [
+          {
+            "action": "USER_SCOPE_VALIDATION",
+            "files": [
+              "lib/core/notifications/security/notification_scope_validator.dart"
+            ],
+            "instruction": "Validare che il payload sia coerente con lo scope dell’utente corrente (ruoli, permessi, tenant) prima di eseguire il routing o mostrare contenuti sensibili."
+          },
+          {
+            "action": "TENANT_AND_ACCOUNT_SUPPORT",
+            "files": [
+              "lib/core/notifications/security/multi_tenant_notification_strategy.dart"
+            ],
+            "instruction": "Gestire correttamente scenari multi-tenant o multi-account, assicurando che token, canali e routing tengano conto del tenant/account selezionato."
+          }
+        ]
+      },
+      "PHASE_15_SECURITY_AND_PRIVACY": {
+        "objective": "Proteggere dati sensibili e rispettare privacy e compliance.",
+        "steps": [
+          {
+            "action": "PAYLOAD_MINIMIZATION",
+            "files": [
+              "lib/core/notifications/security/notification_payload_sanitizer.dart"
+            ],
+            "instruction": "Imporre che i payload non contengano PII o dati sensibili in chiaro quando non necessario (es. usare ID e recupero dati lato app invece di includere l’intero contenuto)."
+          },
+          {
+            "action": "GDPR_AND_COMPLIANCE",
+            "files": [
+              "lib/core/notifications/security/notification_compliance_policy.md"
+            ],
+            "instruction": "Documentare regole di retention, opt-out espliciti, tracciamento del consenso e flusso di revoca in linea con GDPR e altre normative rilevanti."
+          }
+        ]
+      },
+      "PHASE_16_RESILIENCE_AND_OFFLINE_BEHAVIOR": {
+        "objective": "Definire il comportamento in condizioni di rete instabile o limitazioni di piattaforma.",
+        "steps": [
+          {
+            "action": "BACKGROUND_LIMITATIONS_HANDLING",
+            "files": [
+              "lib/core/notifications/resilience/platform_constraints_handler.dart"
+            ],
+            "instruction": "Gestire i limiti di iOS (Focus, Notification Summary) e Android (Doze, App Standby) documentando cosa è garantito e cosa è best-effort per ciascun tipo di notifica."
+          },
+          {
+            "action": "LOCAL_FALLBACKS",
+            "files": [
+              "lib/core/notifications/resilience/local_fallback_strategy.dart"
+            ],
+            "instruction": "Per scenari critici (es. reminder scadenze), prevedere fallback basati su notifiche locali o scheduler in caso di mancata ricezione push."
+          }
+        ]
+      },
+      "PHASE_17_ARCHITECTURE_AND_BOUNDARIES_ENFORCEMENT": {
+        "objective": "Rafforzare i confini architetturali tra layer di notifica e feature module.",
+        "steps": [
+          {
+            "action": "DOMAIN_LEVEL_APIS",
+            "files": [
+              "lib/core/notifications/ports/domain_notification_usecases.dart"
+            ],
+            "instruction": "Esporre verso il dominio solo use case ad alto livello (es. notifyOrderShipped, notifyTimesheetReminder) che incapsulano totalmente payload, canali e routing."
+          },
+          {
+            "action": "STATIC_ANALYSIS_RULES",
+            "files": ["analysis_options.yaml"],
+            "instruction": "Aggiungere regole (lint o commenti TODO per strumenti futuri) per evitare import diretti di plugin di notifica nei feature module."
+          }
+        ]
+      },
+      "PHASE_18_OBSERVABILITY_METRICS_AND_ALERTING": {
+        "objective": "Estendere osservabilità con metriche e alert su problemi di notifica.",
+        "steps": [
+          {
+            "action": "METRICS_EXPORT",
+            "files": [
+              "lib/core/notifications/observability/notification_metrics_recorder.dart"
+            ],
+            "instruction": "Registrare metriche come tasso di tap per tipo, failure rate nella registrazione token, failure di scheduling locale e tempi medi tra invio e tap quando disponibile."
+          },
+          {
+            "action": "ALERTING_HOOKS",
+            "files": [
+              "lib/core/notifications/observability/notification_alerting_adapter.dart"
+            ],
+            "instruction": "Prevedere hook per inviare alert all’osservabilità centrale se il sistema rileva pattern anomali (es. crollo dei tap o aumento significativo dei fallimenti)."
+          }
+        ]
+      },
+      "PHASE_19_SPECIAL_CASES_AND_PLATFORM_LIMITATIONS": {
+        "objective": "Gestire casi particolari e differenze sottili tra piattaforme.",
+        "steps": [
+          {
+            "action": "PLATFORM_MATRIX_DOC",
+            "files": [
+              "lib/core/notifications/docs/platform_capabilities_matrix.md"
+            ],
+            "instruction": "Mantenere una matrice di funzionalità che indichi, per ciascun tipo di notifica, il supporto su iOS/Android (immagini, azioni, badge, gruppi, summary, ecc.)."
+          },
+          {
+            "action": "MIGRATION_STRATEGIES",
+            "files": [
+              "lib/core/notifications/docs/notification_migration_guidelines.md"
+            ],
+            "instruction": "Documentare come migrare in modo sicuro canali, categorie e payload quando si introducono breaking change, minimizzando notifiche rotte o duplicate."
+          }
+        ]
+      },
+
+      "PHASE_20_REVERB_CLIENT_SETUP": {
+        "objective": "Integrare un client WebSocket compatibile con Laravel Reverb (protocollo Pusher) per Flutter.",
+        "steps": [
+          {
+            "action": "SELECT_REVERB_CLIENT",
+            "files": ["pubspec.yaml"],
+            "instruction": "Aggiungere una dipendenza Flutter compatibile con Laravel Reverb, ad esempio `jitter` (client Reverb per Flutter) o un client Pusher Channels compatibile, assicurandosi che supporti il protocollo Pusher usato da Reverb."
+          },
+          {
+            "action": "DEFINE_REVERB_CONFIG",
+            "files": ["lib/core/realtime/reverb/reverb_config.dart"],
+            "instruction": "Definire una config tipizzata contenente appKey, host, port, scheme, path, abilitaTLS, e mapping da env Flutter ai valori di configurazione Laravel (REVERB_APP_KEY, REVERB_HOST, REVERB_PORT, REVERB_SCHEME)."
+          },
+          {
+            "action": "WIRE_UP_ENV",
+            "files": ["lib/core/config/app_env.dart"],
+            "instruction": "Esporre nel layer di configurazione Flutter le stesse variabili usate in Laravel (REVERB_APP_KEY, REVERB_HOST, REVERB_PORT, REVERB_SCHEME) in modo da poter usare gli stessi valori per DEV/STAGE/PROD."
+          }
+        ]
+      },
+
+      "PHASE_21_REVERB_CONNECTION_LAYER": {
+        "objective": "Gestire la connessione WebSocket a Laravel Reverb con riconnessioni e stato di health.",
+        "steps": [
+          {
+            "action": "CONNECTION_SERVICE",
+            "files": [
+              "lib/core/realtime/reverb/reverb_connection_service.dart"
+            ],
+            "instruction": "Implementare un servizio che incapsula il client Reverb (Jitter o Pusher-like), gestendo connect/disconnect, riconnessioni con backoff esponenziale e broadcasting di uno stream di stato (connected, connecting, disconnected)."
+          },
+          {
+            "action": "KEEP_ALIVE_AND_PING",
+            "files": [
+              "lib/core/realtime/reverb/reverb_connection_service.dart"
+            ],
+            "instruction": "Configurare heartbeat/keep-alive (ping periodico) in linea con i parametri suggeriti dal client e dalla configurazione Reverb, aggiornando lo stato quando non arriva risposta entro la finestra attesa."
+          },
+          {
+            "action": "INTEGRATE_WITH_CONNECTIVITY",
+            "files": [
+              "lib/core/realtime/reverb/reverb_connectivity_bridge.dart"
+            ],
+            "instruction": "Collegare il servizio Reverb al servizio di connettività di sistema per sospendere i tentativi di riconnessione quando il device è offline e riprenderli quando torna online."
+          }
+        ]
+      },
+
+      "PHASE_22_REVERB_CHANNELS_AND_EVENTS": {
+        "objective": "Standardizzare la sottoscrizione a canali Reverb (public/private/presence) e il mapping degli eventi Laravel.",
+        "steps": [
+          {
+            "action": "CHANNEL_NAMING_CONVENTIONS",
+            "files": ["lib/core/realtime/reverb/reverb_channel_names.dart"],
+            "instruction": "Definire costanti e helper per i nomi canali in linea con Laravel (es. `public.notifications`, `private.notifications.user.{id}`, `presence.team.{teamId}`) mantenendo compatibilità con le definizioni in `routes/channels.php`."
+          },
+          {
+            "action": "CHANNEL_SERVICE",
+            "files": ["lib/core/realtime/reverb/reverb_channel_service.dart"],
+            "instruction": "Implementare un servizio che offra API ad alto livello per iscriversi/disiscriversi a canali public/private/presence e per registrare callback sugli eventi (es. `onNotification`, `onBadgeUpdated`)."
+          },
+          {
+            "action": "EVENT_NAME_MAPPING",
+            "files": ["lib/core/realtime/reverb/reverb_event_mapper.dart"],
+            "instruction": "Mappare i nomi eventi Laravel (es. `App\\\\Events\\\\UserNotificationCreated`) in tipi di dominio (es. `RealtimeNotificationEvent`) per evitare che i feature module conoscano i nomi delle classi Laravel."
+          }
+        ]
+      },
+
+      "PHASE_23_REVERB_AUTH_AND_SECURITY": {
+        "objective": "Gestire l’autenticazione ai canali Reverb private/presence riusando il modulo network e l’auth di Laravel.",
+        "steps": [
+          {
+            "action": "AUTH_ENDPOINT_INTEGRATION",
+            "files": [
+              "lib/core/realtime/reverb/reverb_auth_delegate.dart",
+              "lib/core/network/api_endpoints.dart"
+            ],
+            "instruction": "Configurare il client Reverb per usare l’endpoint di auth Laravel (tipicamente `/broadcasting/auth`) per la sottoscrizione a canali private/presence, riusando i token di autenticazione già gestiti dal modulo network."
+          },
+          {
+            "action": "SECURE_HEADERS",
+            "files": ["lib/core/realtime/reverb/reverb_auth_delegate.dart"],
+            "instruction": "Includere negli header di auth gli stessi header di sicurezza usati nel resto delle API (Authorization Bearer, X-Tenant-Id, X-Device-Id), evitando di duplicare la logica di costruzione degli header nel layer Reverb."
+          },
+          {
+            "action": "AUTH_FAILURE_HANDLING",
+            "files": ["lib/core/realtime/reverb/reverb_auth_delegate.dart"],
+            "instruction": "Gestire i casi di 401/403 dai canali Reverb notificando il layer auth (es. logout forzato o revoca canale) e non tentando riconnessioni infinite in assenza di permessi."
+          }
+        ]
+      },
+
+      "PHASE_24_REVERB_NOTIFICATION_INTEGRATION": {
+        "objective": "Integrare gli eventi Reverb nel sistema di notifiche esistente (in-app e, quando serve, OS-level).",
+        "steps": [
+          {
+            "action": "REVERB_TO_NOTIFICATION_MAPPING",
+            "files": [
+              "lib/core/realtime/reverb/reverb_notification_adapter.dart",
+              "lib/core/notifications/models/notification_payload.dart"
+            ],
+            "instruction": "Implementare un adapter che converte gli eventi ricevuti dai canali Reverb in `NotificationPayload` riutilizzando lo stesso schema delle notifiche push per garantire uniformità lato dominio/UI."
+          },
+          {
+            "action": "IN_APP_REALTIME_FEED",
+            "files": [
+              "lib/core/notifications/realtime/realtime_notification_feed_service.dart"
+            ],
+            "instruction": "Creare un servizio che mantenga un feed in-app di notifiche real-time (es. lista notifiche in una schermata dedicata) usando come sorgente primaria gli eventi Reverb, con fallback a fetch REST dove necessario."
+          },
+          {
+            "action": "OPTIONAL_OS_LEVEL_ESCALATION",
+            "files": [
+              "lib/core/notifications/realtime/realtime_to_local_escalation_service.dart"
+            ],
+            "instruction": "Per eventi critici ricevuti via Reverb (es. incidenti, messaggi urgenti), opzionalmente trasformarli anche in notifiche locali OS-level se l’app è in background, rispettando le preferenze utente."
+          }
+        ]
+      },
+
+      "PHASE_25_REVERB_RESILIENCE_AND_REPLAY": {
+        "objective": "Gestire disconnessioni, perdita di eventi e rientro in sync del feed notifiche.",
+        "steps": [
+          {
+            "action": "RESUBSCRIBE_ON_RECONNECT",
+            "files": [
+              "lib/core/realtime/reverb/reverb_connection_service.dart"
+            ],
+            "instruction": "Alla riconnessione, rieseguire automaticamente la sottoscrizione a tutti i canali registrati, mantenendo una registry interna degli abbonamenti attivi per l’utente corrente."
+          },
+          {
+            "action": "EVENT_GAP_RECOVERY",
+            "files": [
+              "lib/core/notifications/realtime/realtime_sync_service.dart",
+              "lib/core/network/dio_client.dart"
+            ],
+            "instruction": "Quando viene rilevato un gap temporale significativo (disconnesso per X minuti), eseguire una chiamata REST di sync notifiche dal backend per recuperare gli eventi persi e riallineare il feed locale."
+          },
+          {
+            "action": "BACKPRESSURE_AND_THROTTLING",
+            "files": [
+              "lib/core/notifications/realtime/realtime_backpressure_strategy.dart"
+            ],
+            "instruction": "Se arriva un volume elevato di eventi Reverb, applicare strategie di batching/throttling per aggiornare la UI senza saturare il main thread o creare troppi rebuild."
+          }
+        ]
+      },
+
+      "PHASE_26_REVERB_OBSERVABILITY_AND_METRICS": {
+        "objective": "Monitorare lo stato della connessione Reverb e la qualità del flusso real-time.",
+        "steps": [
+          {
+            "action": "CONNECTION_LOGGING",
+            "files": ["lib/core/realtime/reverb/reverb_logger.dart"],
+            "instruction": "Loggare cambi di stato connessione (connect, disconnect, reconnect, errori) con cause note (network down, auth failure, server unreachable) integrandosi col sistema di logging centrale."
+          },
+          {
+            "action": "REALTIME_METRICS",
+            "files": ["lib/core/realtime/reverb/reverb_metrics_recorder.dart"],
+            "instruction": "Registrare metriche come tempo medio di connessione, numero medio di riconnessioni per sessione, tasso di errore di auth canali, e throughput eventi notifiche per canale."
+          }
+        ]
+      },
+
+      "PHASE_27_REVERB_TESTING_STRATEGY": {
+        "objective": "Garantire che l’integrazione Reverb sia testata end-to-end e contrattualmente allineata al backend Laravel.",
+        "steps": [
+          {
+            "action": "MOCK_REVERB_SERVER",
+            "files": [
+              "test/core/realtime/reverb/mocks/mock_reverb_server.dart"
+            ],
+            "instruction": "Implementare un mock/fake server che emuli il protocollo Pusher/Reverb per test locali, permettendo di simulare connect, eventi, errori e chiusure connessione senza dipendere da un server reale."
+          },
+          {
+            "action": "CONTRACT_TESTS_WITH_LARAVEL",
+            "files": ["test/core/realtime/reverb/reverb_contract_tests.dart"],
+            "instruction": "Definire test contrattuali che verifichino la compatibilità tra eventi broadcast Laravel (nomi canali, nomi eventi, forma payload) e il mapper Flutter (`reverb_event_mapper`, `reverb_notification_adapter`)."
+          },
+          {
+            "action": "E2E_NOTIFICATION_FLOW_WITH_REVERB",
+            "files": [
+              "test/core/notifications/e2e/reverb_notification_flow_test.dart"
+            ],
+            "instruction": "Scrivere test end-to-end che coprano il flusso completo: evento Laravel -> Reverb -> client Flutter -> mapping in NotificationPayload -> aggiornamento UI/routing."
+          }
+        ]
+      },
+
+      "PHASE_28_SCHEDULING_ENHANCEMENTS": {
+        "objective": "Semplificare lo scheduling delle notifiche locali con auto-cancellazione, payload strutturati e cancellazione per tipologia.",
+        "rationale": "Le feature come Timestamp ripetevano costantemente pattern come cancelNotification prima di scheduleNotification, costruzione manuale del payload JSON, e inserimento di hasActions nel payload. Questi pattern sono ora automatizzati nel core.",
+        "steps": [
+          {
+            "action": "REPLACE_EXISTING_PARAMETER",
+            "files": [
+              "lib/core/notifications/ports/notification_port.dart",
+              "lib/core/notifications/local/local_notification_datasource.dart"
+            ],
+            "instruction": "Aggiungere il parametro 'replaceExisting: bool = true' a scheduleNotification. Quando true (default), il core cancella automaticamente qualsiasi notifica esistente con lo stesso ID prima di programmarne una nuova. Le feature non devono più chiamare cancelNotification prima di scheduleNotification."
+          },
+          {
+            "action": "NOTIFICATION_PAYLOAD_ENHANCEMENTS",
+            "files": [
+              "lib/core/notifications/domain/models/notification_payload.dart"
+            ],
+            "instruction": "Estendere NotificationPayload con: (1) metodo toMap() per serializzazione, (2) metodo toJsonString() per uso diretto nel parametro payload, (3) factory NotificationPayload.forScheduling(type, metadata, route) per creare payload standardizzati con createdAt automatico."
+          },
+          {
+            "action": "CANCEL_BY_TYPE_API",
+            "files": [
+              "lib/core/notifications/ports/notification_port.dart",
+              "lib/core/notifications/local/local_notification_datasource.dart"
+            ],
+            "instruction": "Aggiungere metodo cancelNotificationsByType(String typePattern) che cancella tutte le notifiche pendenti il cui payload.type corrisponde al pattern glob (es. 'shift_*' cancella shift_start_reminder, shift_end_reminder, shift_late_reminder). Implementare parsing del pattern in regex."
+          },
+          {
+            "action": "AUTO_INJECT_HAS_ACTIONS",
+            "files": [
+              "lib/core/notifications/local/local_notification_datasource.dart"
+            ],
+            "instruction": "Nel metodo scheduleNotification, iniettare automaticamente 'hasActions: true/false' nel payload basandosi sulla presenza di actions nel parametro. Questo permette a forceNotification di replicare correttamente il comportamento originale."
+          },
+          {
+            "action": "DOCUMENTATION_UPDATE",
+            "files": [
+              "lib/core/notifications/docs/notification_usage_guidelines.md"
+            ],
+            "instruction": "Creare/aggiornare le linee guida con changelog before/after, esempi di API nuove, e best practices per le feature che usano il sistema di notifiche."
+          }
+        ],
+        "migration_notes": {
+          "replaceExisting": "Le feature possono rimuovere le chiamate a cancelNotification(id) prima di scheduleNotification se usano lo stesso ID.",
+          "cancelAllShiftReminders": "Deprecato. Usare cancelNotificationsByType('shift_*') che è più flessibile e generico.",
+          "payload_construction": "Preferire NotificationPayload.forScheduling(type, metadata).toJsonString() invece di jsonEncode(payloadMap).",
+          "hasActions": "Rimuovere 'hasActions' dai payload delle feature - il core lo inietta automaticamente."
+        }
+      }
+    },
+    "validation_checklist": [
+      "Verificare che il nome del file rispetti il pattern NOTIFICATION_PROTOCOL_V{MAJOR}.json (qui: NOTIFICATION_PROTOCOL_V3.json).",
+      "Controllare che il root key sia NOTIFICATION_PROTOCOL_V3.",
+      "Verificare che esistano le sezioni meta, configuration_layer, execution_workflow, validation_checklist.",
+      "Verificare che tutte le fasi della V2 (PHASE_1..PHASE_19) siano ancora presenti e semanticamente equivalenti o raffinate.",
+      "Verificare che le nuove fasi PHASE_20..PHASE_27 coprano in modo completo l’integrazione con Laravel Reverb: client WebSocket, configurazione env, canali, eventi, auth, resilienza, osservabilità e test.",
+      "Verificare che la configurazione Reverb Flutter (appKey, host, port, scheme) sia allineata alla configurazione Laravel broadcasting/reverb nel file broadcasting.php e nelle variabili REVERB_*. ",
+      "Verificare che l’endpoint di auth Reverb per canali private/presence sia raggiungibile e riutilizzi la stessa autenticazione (token, header) del modulo network HTTP.",
+      "Verificare che gli eventi broadcast Laravel più critici siano mappati in modo stabile verso NotificationPayload e use case di dominio.",
+      "Check META rules: versione incrementata da 2.0.0 a 3.0.0, cleanup_target valorizzato verso NOTIFICATION_PROTOCOL_V2.json, struttura conforme al template (meta, configuration_layer, execution_workflow, validation_checklist).",
+      "CRITICO: Verificare che la dimensione del nuovo file non sia inferiore all’80% della V2 (NewSize >= 0.8 * OldSize).",
+      "Validare la sintassi JSON con formatter/linter."
+    ]
+  }
+}

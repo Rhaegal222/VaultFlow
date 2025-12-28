@@ -1,0 +1,320 @@
+{
+  "LOCALIZATION_PROTOCOL_V3": {
+    "meta": {
+      "version": "3.0.0",
+      "release_date": "2025-11-25",
+      "role": "Localization Architect",
+      "strategy": "DISTRIBUTED ARB + MERGE SCRIPT + FLUTTER GEN_L10N",
+      "objective": "Definire un layer di localizzazione completo, modulare e allineato a Clean Architecture, con ARB distribuiti per feature, script di merge centralizzato, supporto plurali/genere, tooling, test e integrazione in CI/CD.",
+      "cleanup_target": "LOCALIZATION_PROTOCOL_V2.json"
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/core/LOCALIZATION_PROTOCOL_V3.json",
+      "code_definition": "JSON Standard",
+      "security_level": "MEDIUM",
+      "naming": {
+        "feature": "LOCALIZATION",
+        "file_pattern": "LOCALIZATION_PROTOCOL_V{MAJOR}.json"
+      }
+    },
+    "supported_by": [
+      "META_PROTOCOL_V3.json",
+      "FEATURE_IMPLEMENTATION_PROTOCOL_V2.json",
+      "GLOBAL_MIGRATION_PROTOCOL.json",
+      "NAMING_AND_STRUCTURE_PROTOCOL_V2.json"
+    ],
+    "execution_workflow": {
+      "PHASE_0_ALIGNMENT_AND_SCOPE": {
+        "objective": "Allineare la localizzazione alle regole di naming, struttura e migrazione globale.",
+        "steps": [
+          {
+            "action": "ENFORCE_FEATURE_FIRST_STRUCTURE",
+            "files": [
+              "lib/core/localization/**",
+              "lib/features/**/l10n/**",
+              "lib/l10n/**"
+            ],
+            "instruction": "Organizzare il codice secondo Feature-First: i file di localizzazione core vivono in `lib/core/localization/` (servizi, helper), i file ARB di feature in `lib/features/{feature_name_snake_case}/l10n/`, i file ARB mergati in `lib/l10n/`, rispettando snake_case per file e cartelle."
+          },
+          {
+            "action": "RESPECT_MIGRATION_BOUNDARIES",
+            "files": [
+              "lib/core/localization/**",
+              "lib/features/**/l10n/**",
+              "lib/injection_container.dart"
+            ],
+            "instruction": "Le modifiche per localizzazione devono rimanere in `lib/core/localization/`, `lib/features/{feature}/l10n/` e `lib/l10n/`. In `lib/injection_container.dart` è permessa solo l'aggiunta di registrazioni per servizi di localization, senza modificare altre feature o moduli core esistenti."
+          },
+          {
+            "action": "APPLY_NAMING_CONVENTIONS",
+            "files": ["lib/core/localization/**", "lib/features/**/l10n/**"],
+            "instruction": "Usare nomi in inglese per file, classi e variabili. File e cartelle in snake_case (es. `locale_cubit.dart`, `merge_l10n.dart`), classi in PascalCase (`LocaleCubit`, `LocalizationService`), metodi e variabili in camelCase (`loadLocale`, `currentLocale`)."
+          }
+        ]
+      },
+
+      "PHASE_1_SETUP": {
+        "objective": "Abilitare gen_l10n, creare la base ARB e configurare il tooling di merge.",
+        "steps": [
+          {
+            "action": "ENABLE_LOCALIZATIONS",
+            "files": ["pubspec.yaml", "lib/main.dart"],
+            "instruction": "Abilitare `flutter_localizations` nelle dipendenze Flutter e configurare `localizationsDelegates`, `supportedLocales` e `localeResolutionCallback` in `MaterialApp`/`CupertinoApp`."
+          },
+          {
+            "action": "CREATE_MERGE_TOOL",
+            "files": ["lib/tools/merge_l10n.dart"],
+            "instruction": "Creare script Dart che scansiona `lib/features/**/l10n/*.arb` e `lib/core/**/l10n/*.arb`, unendoli in `lib/l10n/app_{lang}.arb`. Lo script deve fallire in caso di chiavi duplicate tra feature/core e produrre output deterministico (chiavi ordinate alfabeticamente)."
+          },
+          {
+            "action": "CONFIGURE_SCRIPTS",
+            "files": ["pubspec.yaml"],
+            "instruction": "Aggiungere script `merge-l10n: dart lib/tools/merge_l10n.dart` nella sezione `scripts` o documentazione tooling, e assicurarsi che `flutter: generate: true` sia abilitato."
+          },
+          {
+            "action": "CREATE_BASE_ARB",
+            "files": ["l10n.yaml", "lib/l10n/app_en.arb"],
+            "instruction": "Definire il file `.arb` di base generato dal merge (non modificato manualmente) e configurare `l10n.yaml` con `arb-dir: lib/l10n`, `template-arb-file: app_en.arb`, `output-localization-file: app_localizations.dart`, `output-class: AppLocalizations`, `use-deferred-loading` opzionale."
+          }
+        ]
+      },
+
+      "PHASE_2_EXTENSIONS": {
+        "objective": "Esporre un accesso ergonomico alle stringhe localizzate.",
+        "steps": [
+          {
+            "action": "BUILD_CONTEXT_EXTENSION",
+            "files": ["lib/core/localization/l10n_extensions.dart"],
+            "instruction": "Creare estensione su `BuildContext` (`context.l10n`) che restituisce `AppLocalizations.of(context)`, evitando import diretti di `AppLocalizations` in tutti i widget."
+          }
+        ]
+      },
+
+      "PHASE_3_LOCALE_CUBIT": {
+        "objective": "Gestire il cambio lingua a runtime.",
+        "steps": [
+          {
+            "action": "IMPLEMENT_LOCALE_CUBIT",
+            "files": [
+              "lib/core/localization/locale_cubit.dart",
+              "lib/core/localization/locale_state.dart"
+            ],
+            "instruction": "Implementare un Cubit/Bloc per cambiare lingua a runtime, con stati per locale attuale, locale di sistema e possibili errori di caricamento. Il Cubit deve essere registrato in `injection_container.dart` usando `sl.registerFactory(() => LocaleCubit(...))`."
+          },
+          {
+            "action": "PERSIST_LOCALE",
+            "files": ["lib/core/localization/locale_repository.dart"],
+            "instruction": "Salvare la scelta dell’utente in un `KeyValueStore` (SharedPreferences o SecureStorage, in base alla sensibilità dei dati) e supportare l’opzione 'System Default' mappando la locale di sistema al primo match disponibile in `supportedLocales`."
+          }
+        ]
+      },
+
+      "PHASE_4_GEN_L10N_CONFIGURATION": {
+        "objective": "Configurare in modo completo gen_l10n.",
+        "steps": [
+          {
+            "action": "PUBSPEC_GEN_L10N",
+            "files": ["pubspec.yaml"],
+            "instruction": "Aggiungere la sezione `flutter.gen_l10n` specificando `arb-dir: lib/l10n`, `template-arb-file: app_en.arb`, `output-localization-file: app_localizations.dart`, `output-class: AppLocalizations` e eventuali `preferred-supported-locales`."
+          },
+          {
+            "action": "L10N_YAML_DETAILS",
+            "files": ["l10n.yaml"],
+            "instruction": "Configurare `l10n.yaml` per allineare directory ARB, file template, output e opzioni come `use-deferred-loading: true` per ottimizzare bundle web quando le lingue sono molte."
+          }
+        ]
+      },
+
+      "PHASE_5_DISTRIBUTED_ARB_STRUCTURE": {
+        "objective": "Standardizzare la struttura dei file ARB distribuiti per feature.",
+        "steps": [
+          {
+            "action": "FEATURE_ARB_FILES",
+            "files": [
+              "lib/features/{feature_name_snake_case}/l10n/{feature_name_snake_case}_en.arb",
+              "lib/features/{feature_name_snake_case}/l10n/{feature_name_snake_case}_it.arb"
+            ],
+            "instruction": "Per ogni feature, creare file ARB in `lib/features/{feature}/l10n/`. Usare namespace obbligatorio `{feature}_{key}` (es. `auth_loginTitle`, `timesheet_listEmptyMessage`) per evitare collisioni tra feature."
+          },
+          {
+            "action": "CORE_ARB_FILES",
+            "files": [
+              "lib/core/localization/l10n/core_en.arb",
+              "lib/core/localization/l10n/core_it.arb"
+            ],
+            "instruction": "Creare file ARB core per stringhe condivise (es. `common_cancel`, `common_confirm`, errori di rete)."
+          },
+          {
+            "action": "RUN_MERGE",
+            "instruction": "Eseguire `dart lib/tools/merge_l10n.dart` per aggiornare i file centrali in `lib/l10n/` prima di lanciare `flutter gen-l10n` e prima di qualsiasi build/CI."
+          }
+        ]
+      },
+
+      "PHASE_6_PLURALS_AND_GENDER": {
+        "objective": "Gestire plurali, genere e selettori complessi.",
+        "steps": [
+          {
+            "action": "PLURAL_MESSAGES",
+            "files": [
+              "lib/features/{feature_name_snake_case}/l10n/{feature_name_snake_case}_en.arb"
+            ],
+            "instruction": "Utilizzare la sintassi ICU per i plurali (`{count, plural, =0 {...} =1 {...} other {...}}`) per tutte le stringhe che dipendono da quantità, evitando concatenazioni manuali."
+          },
+          {
+            "action": "GENDER_AND_SELECT",
+            "files": [
+              "lib/features/{feature_name_snake_case}/l10n/{feature_name_snake_case}_en.arb"
+            ],
+            "instruction": "Usare costrutti `select` (es. `{gender, select, male {...} female {...} other {...}}`) per messaggi che variano in base al genere o ad altri parametri discreti."
+          }
+        ]
+      },
+
+      "PHASE_7_METADATA_AND_DOCS": {
+        "objective": "Arricchire le chiavi con metadati per i traduttori.",
+        "steps": [
+          {
+            "action": "ARB_METADATA",
+            "files": [
+              "lib/features/{feature_name_snake_case}/l10n/{feature_name_snake_case}_en.arb"
+            ],
+            "instruction": "Per ogni chiave, definire la sezione `@key` con `description` e `placeholders` (nome, type, example) per fornire contesto ai traduttori e prevenire fraintendimenti."
+          },
+          {
+            "action": "LOCALIZATION_GUIDE",
+            "files": ["lib/core/localization/docs/localization_guide.md"],
+            "instruction": "Documentare linee guida per la creazione di nuove chiavi, naming convention (feature_prefix), uso dello script di merge, e come testare la presenza delle nuove chiavi."
+          }
+        ]
+      },
+
+      "PHASE_8_RUNTIME_LOCALE_BEHAVIOR": {
+        "objective": "Definire il comportamento dell’app al cambio lingua.",
+        "steps": [
+          {
+            "action": "LOCALE_RESOLUTION",
+            "files": [
+              "lib/core/localization/locale_resolution.dart",
+              "lib/main.dart"
+            ],
+            "instruction": "Implementare una `localeResolutionCallback` che scelga la locale supportata più vicina alla locale di sistema (es. usare `it` se `it_IT` non è supportato), con fallback alla lingua base."
+          },
+          {
+            "action": "RUNTIME_SWITCHING",
+            "files": ["lib/core/localization/locale_cubit.dart"],
+            "instruction": "Garantire che il cambio lingua a runtime notifichi il `MaterialApp` (tramite Provider/BlocBuilder) in modo da ricostruire il widget tree con la nuova locale, senza riavviare l’app."
+          }
+        ]
+      },
+
+      "PHASE_9_RTL_AND_LAYOUT": {
+        "objective": "Supportare lingue RTL e adattamento layout.",
+        "steps": [
+          {
+            "action": "RTL_SUPPORT",
+            "files": ["lib/main.dart"],
+            "instruction": "Verificare che `Directionality` sia basata sulla locale corrente e che l’app gestisca correttamente lingue RTL (allineamenti, icone di navigazione, ordine degli elementi)."
+          }
+        ]
+      },
+
+      "PHASE_10_TOOLING_AND_EXPORT": {
+        "objective": "Preparare il workflow con strumenti di traduzione esterni.",
+        "steps": [
+          {
+            "action": "MERGE_AUTOMATION",
+            "files": ["lib/tools/merge_l10n.dart"],
+            "instruction": "Rendere lo script di merge idempotente e deterministico (ordinamento chiavi, stessa struttura output) per ridurre i conflitti di merge in Git e facilitare i diff."
+          },
+          {
+            "action": "L10N_LINT_SETUP",
+            "files": ["analysis_options.yaml"],
+            "instruction": "Aggiungere regole o plugin (es. l10n-specific lint) per individuare stringhe hardcoded e chiavi l10n non usate, integrandole nel flusso `flutter analyze`."
+          }
+        ]
+      },
+
+      "PHASE_11_TESTING_STRATEGY": {
+        "objective": "Garantire che la localization sia verificata tramite test.",
+        "steps": [
+          {
+            "action": "WIDGET_TESTS_WITH_LOCALIZATIONS",
+            "files": ["test/localization/localized_widget_test.dart"],
+            "instruction": "Scrivere widget test che includano delegati di localizzazione e verifichino che le stringhe visualizzate cambino correttamente al variare della locale."
+          },
+          {
+            "action": "KEYS_CONSISTENCY_TEST",
+            "files": ["test/localization/arb_keys_consistency_test.dart"],
+            "instruction": "Creare test che confrontano le chiavi tra file ARB distribuiti e file mergati (`lib/l10n/app_*.arb`), fallendo in caso di chiavi mancanti o extra."
+          }
+        ]
+      },
+
+      "PHASE_12_PERFORMANCE_AND_DEFERRED_LOADING": {
+        "objective": "Ottimizzare bundle e caricamento delle localizzazioni.",
+        "steps": [
+          {
+            "action": "DEFERRED_LOADING_WEB",
+            "files": ["l10n.yaml"],
+            "instruction": "Abilitare `use-deferred-loading: true` quando molte lingue sono supportate e l’app è distribuita su web, per caricare solo i pacchetti di localizzazione necessari."
+          }
+        ]
+      },
+
+      "PHASE_13_INTL_FORMATTING": {
+        "objective": "Standardizzare formattazione di date, numeri e valute.",
+        "steps": [
+          {
+            "action": "DATE_NUMBER_FORMATS",
+            "files": [
+              "lib/core/localization/formatters/date_formatters.dart",
+              "lib/core/localization/formatters/number_formatters.dart"
+            ],
+            "instruction": "Creare helper basati su `intl` (`DateFormat`, `NumberFormat`) per formattare date e numeri in base alla locale corrente, evitando formati hardcoded nei widget."
+          }
+        ]
+      },
+
+      "PHASE_14_KEYS_LIFECYCLE_AND_MAINTENANCE": {
+        "objective": "Gestire il ciclo di vita delle chiavi di localizzazione.",
+        "steps": [
+          {
+            "action": "DEPRECATION_POLICY",
+            "files": ["lib/core/localization/docs/localization_keys_policy.md"],
+            "instruction": "Definire una policy di deprecazione per le chiavi (marcatura, periodo di grazia, rimozione) e collegarla a test/lint che segnalano l’uso di chiavi deprecate."
+          }
+        ]
+      },
+
+      "PHASE_15_VALIDATION_AND_CI_INTEGRATION": {
+        "objective": "Integrare localizzazione e merge script in CI/CD.",
+        "steps": [
+          {
+            "action": "CI_PIPELINE_STEPS",
+            "files": [".github/workflows/ci.yml", ".gitlab-ci.yml"],
+            "instruction": "Aggiornare la pipeline CI per eseguire, in ordine: `dart lib/tools/merge_l10n.dart`, `flutter gen-l10n`, `flutter analyze`, `flutter test`, fallendo la build se uno qualsiasi dei passaggi restituisce errore."
+          },
+          {
+            "action": "PRE_COMMIT_HOOKS",
+            "files": [".hooks/pre-commit"],
+            "instruction": "Opzionale ma consigliato: aggiungere un hook pre-commit che verifica che `merge_l10n.dart` sia stato eseguito (nessun diff pendente su `lib/l10n/app_*.arb`)."
+          }
+        ]
+      }
+    },
+    "validation_checklist": [
+      "Verificare che il nome del file sia LOCALIZATION_PROTOCOL_V3.json e che il root key sia LOCALIZATION_PROTOCOL_V3.",
+      "Controllare che le sezioni meta, configuration_layer, supported_by, execution_workflow e validation_checklist siano presenti.",
+      "Verificare che lo scope delle modifiche per localizzazione rispetti le regole di GLOBAL_MIGRATION_PROTOCOL (niente modifiche non necessarie in lib/core/ fuori da localization, nessuna violazione dei migration_scope_boundaries).",
+      "Verificare che tutte le directory e i file di localization rispettino NAMING_AND_STRUCTURE_PROTOCOL_V2 (snake_case per file/cartelle, PascalCase per classi, inglese ovunque).",
+      "Verificare che `lib/tools/merge_l10n.dart` esista, sia idempotente e fallisca in caso di chiavi duplicate o placeholder incoerenti tra lingue.",
+      "Verificare che `flutter gen-l10n` generi correttamente `AppLocalizations` dopo il merge e che `context.l10n` sia accessibile e tipizzato.",
+      "Verificare che il cambio lingua a runtime funzioni, che la scelta sia persistita e che l’opzione 'System Default' usi correttamente la locale di sistema.",
+      "Verificare che esistano test per widget localizzati e test di consistenza chiavi ARB (distribuite vs merged).",
+      "Check META rules: versione incrementata da 2.0.0 a 3.0.0, cleanup_target valorizzato verso LOCALIZATION_PROTOCOL_V2.json, struttura conforme a META_PROTOCOL_V3.",
+      "CRITICO: Verificare che la dimensione di LOCALIZATION_PROTOCOL_V3.json non sia inferiore all’80% della V2 (NewSize >= 0.8 * OldSize).",
+      "Validare la sintassi JSON con formatter/linter."
+    ]
+  }
+}

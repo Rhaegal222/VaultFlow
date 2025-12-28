@@ -1,0 +1,37 @@
+{
+  "THEMING_PROTOCOL_V2": {
+    "meta": {
+      "version": "2.0.0",
+      "strategy": "PREMIUM SPATIAL MINIMAL",
+      "objective": "Definire regole per un'interfaccia moderna, pulita e gerarchica.",
+      "cleanup_target": "THEMING_PROTOCOL.json"
+    },
+    "typography_system": {
+      "headings": {
+        "font_family": "Outfit",
+        "usage": "Titoli principali, Greeting, schede in evidenza. Stile: Geometrico, Friendly.",
+        "directive": "Usare `Theme.of(context).textTheme.headline/title` configurati con Outfit."
+      },
+      "body": {
+        "font_family": "Inter",
+        "usage": "Testo generico, descrizioni, input. Stile: Neutro, Leggibile.",
+        "directive": "Usare `Theme.of(context).textTheme.body/label` configurati con Inter."
+      },
+      "mono": {
+        "font_family": "JetBrains Mono",
+        "usage": "Dati tecnici, orari, codici, statistiche. Stile: Tecnico, Preciso.",
+        "directive": "Usare `Theme.of(context).extension<TypographyExtension>()!.monoData`."
+      }
+    },
+    "execution_workflow": {
+      "PHASE_1_PALETTE": {
+        "files": ["lib/common/widgets/theme/colors/colors.dart"],
+        "instruction": "Mantenere palette colori separata. Colori premium, basso contrasto per sfondi, alto per accenti."
+      },
+      "PHASE_2_THEME_DATA": {
+        "files": ["lib/common/widgets/theme/theme.dart"],
+        "instruction": "Configurare `ThemeData` con `GoogleFonts`. Estendere `ThemeData` con `TypographyExtension` per stili custom (es. mono)."
+      }
+    }
+  }
+}

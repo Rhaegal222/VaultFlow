@@ -1,0 +1,22 @@
+{
+  "THEMING_PROTOCOL_COMPLETE_VERBOSE": {
+    "meta": {
+      "version": "1.0.0",
+      "strategy": "MATERIAL 3 DESIGN SYSTEM"
+    },
+    "execution_workflow": {
+      "PHASE_1_PALETTE": {
+        "files": ["lib/core/theme/app_colors.dart"],
+        "instruction": "Definire classi statiche `AppPalette` con colori primitivi (hex) e `AppColors` che mappa i primitivi a semantica (primary, onPrimary, error)."
+      },
+      "PHASE_2_THEME_DATA": {
+        "files": ["lib/core/theme/app_theme.dart"],
+        "instruction": "Creare factory `AppTheme.light()` e `AppTheme.dark()`. Configurare `ColorScheme`, `Typography` (usare Google Fonts), `InputDecorationTheme`, `ButtonTheme`. Assicurarsi che `useMaterial3: true` sia attivo."
+      },
+      "PHASE_3_THEME_CUBIT": {
+        "files": ["lib/core/theme/cubit/theme_cubit.dart"],
+        "instruction": "Cubit che persiste la preferenza utente (System, Light, Dark) su `KeyValueStore` e emette il `ThemeMode` corretto al `MaterialApp`."
+      }
+    }
+  }
+}

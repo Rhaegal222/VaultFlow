@@ -1,0 +1,134 @@
+{
+  "ERROR_HANDLING_PROTOCOL_V5": {
+    "meta": {
+      "version": "5.0.0",
+      "release_date": "2025-11-30",
+      "role": "Error Handling Standard",
+      "strategy": "USER-CENTRIC, SECURE & RESILIENT",
+      "objective": "Standardizzare la gestione degli errori in tutte le pagine UI, garantendo un'esperienza utente coerente, sicura e facilmente manutenibile. Include gestione Auth, Offline e QA.",
+      "cleanup_target": "ERROR_HANDLING_PROTOCOL_V4.json"
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/core/ERROR_HANDLING_PROTOCOL_V5.json",
+      "code_definition": "JSON Standard",
+      "security_level": "HIGH",
+      "naming_conventions": {
+        "file_name": "ERROR_HANDLING_PROTOCOL_V{N}.json",
+        "key_format": "SNAKE_CASE",
+        "version_format": "SEMVER (X.Y.Z)"
+      }
+    },
+    "core_principles": {
+      "user_centricity": "Gli errori devono essere presentati in modo comprensibile, sintetico e azionabile per l’utente, evitando gergo tecnico.",
+      "security": "In produzione non devono mai essere mostrati stack trace, dettagli interni delle eccezioni, nomi di classi o riferimenti ad endpoint.",
+      "consistency": "Tutte le interazioni di errore, conferma e input legate agli errori usano i componenti `ControlDialog` in modo coerente tra le pagine.",
+      "resilience": "L'app deve gestire graziosamente assenza di rete e sessioni scadute senza crashare.",
+      "scope": "Il protocollo si applica a tutti i file `lib/features/*/presentation/pages/*_page.dart`, escludendo i file `*_menu_page.dart` e usando `dashboard_page.dart` come reference implementation."
+    },
+    "implementation_rules": {
+      "dialog_usage": {
+        "error": "Usare sempre `ControlDialog.showError(context, message: ...)` per mostrare errori bloccanti o critici. Evitare `ScaffoldMessenger.showSnackBar` per gli errori critici.",
+        "confirmation": "Usare `ControlDialog.showConfirmation(context, ...)` per azioni che comportano modifiche significative.",
+        "input": "Usare `ControlDialog.showTextInput(context, ...)` per raccogliere input semplici legati agli errori.",
+        "accessibility": "Il dialog deve garantire il focus trap sul contenuto e il focus iniziale sull'azione primaria o sul titolo. I messaggi devono essere letti correttamente dagli screen reader."
+      },
+      "bloc_listener_pattern": {
+        "description": "La gestione degli errori deve passare attraverso stati dedicati dei Cubit/BLoC, ascoltati da `BlocListener` o `MultiBlocListener` agganciati al layout di pagina.",
+        "placement": "Usare la proprietà `errorListener` di `TiledPageScaffold` (o una sezione equivalente in `PageScaffold`) per istanziare i listener di errore.",
+        "listen_when": "Specificare sempre `listenWhen` per evitare rebuild inutili (es. `listenWhen: (p, c) => c.errorMessage != null && c.errorMessage != p.errorMessage`)."
+      },
+      "state_contracts": {
+        "error_state_shape": "Ogni stato di errore deve esporre almeno: `String? errorMessage` (messaggio user-friendly), `ErrorKind? errorKind` (opzionale, per logica UI), `bool canRetry` (opzionale).",
+        "field_level_errors": "Per i form, usare campi dedicati nello stato (es. `emailError`, `passwordError`) mappati ai widget di input."
+      },
+      "exception_mapping": {
+        "network_error": "Mostrare un messaggio generico 'Problema di connessione'. Se possibile, offrire un'azione 'Riprova'.",
+        "server_error": "Mostrare un messaggio generico 'Servizio non disponibile'.",
+        "validation_error": "Mostrare il messaggio di validazione backend se user-friendly.",
+        "auth_error": "Per 401/403 o token scaduto: Mostrare dialog 'Sessione scaduta' -> Al chiudere, redirigere a `LoginPage` (o eseguire logout forzato).",
+        "unknown_error": "Mostrare un messaggio generico 'Si è verificato un errore imprevisto'.",
+        "offline_mode": "Se l'app è offline (rilevato da `ConnectivityCubit` o simile), mostrare stato offline non bloccante (es. banner o icona) o dialog bloccante solo se l'azione richiede rete.",
+        "global_error": "Per errori di inizializzazione app (es. main fallito), usare una schermata di errore nativa o `ErrorWidget.builder` custom, non un dialog."
+      },
+      "post_dialog_behavior": {
+        "retry": "Se l'errore è transitorio (Network, Server 5xx), il dialog può avere un tasto 'Riprova' che riesegue l'azione.",
+        "close": "Se l'errore è fatale per l'azione corrente ma non per l'app (Validation, Unknown), la chiusura del dialog lascia l'utente nella schermata attuale (stato consistente).",
+        "navigation": "Se l'errore invalida la schermata (Auth, Resource Not Found), alla chiusura del dialog navigare indietro (`Navigator.pop`) o alla login."
+      },
+      "logging_and_telemetry": {
+        "logging": "Ogni `showError` deve essere preceduto da un log applicativo (es. `AppLogger.error`).",
+        "telemetry": "Errori critici inviati a Sentry/Crashlytics.",
+        "sensitive_data": "NO PII/Token nei log."
+      }
+    },
+    "qa_guidelines": {
+      "testing_requirements": {
+        "unit_test": "Verificare che i Cubit emettano stati di errore corretti per le varie eccezioni (Network, Auth, Server).",
+        "widget_test": "Verificare che, dato uno stato di errore, il `ControlDialog` venga mostrato (pumpAndSettle).",
+        "integration_test": "Simulare flow di errore (es. login fallito) e verificare apparizione dialog."
+      },
+      "verification_checklist": [
+        "Auth Error (401) -> Redirect Login?",
+        "Offline -> Messaggio appropriato?",
+        "Dialog Focus -> Accessibile (Focus Trap)?",
+        "Log -> Presente per ogni errore mostrato?",
+        "Global Error -> Schermata dedicata?",
+        "Unknown Error -> Messaggio generico?"
+      ]
+    },
+    "execution_workflow": {
+      "PHASE_1_IDENTIFICATION": {
+        "objective": "Individuare pagine non conformi.",
+        "steps": [
+          {
+            "action": "SCAN",
+            "instruction": "Cercare usi di SnackBar per errori o catch non gestiti in `lib/features/*/presentation/pages/*_page.dart`."
+          },
+          {
+            "action": "EXCLUDE",
+            "instruction": "Ignorare esplicitamente `*_menu_page.dart` e `dashboard_page.dart` e tutte quelle pagine che non comunicano con il backend quindi non hanno errori come in `debug_ui_display_page.dart` o simili."
+          }
+        ]
+      },
+      "PHASE_2_REFACTORING": {
+        "objective": "Applicare V5.",
+        "steps": [
+          {
+            "action": "LISTENER",
+            "instruction": "Aggiungere BlocListener per errori con `listenWhen`."
+          },
+          {
+            "action": "DIALOG",
+            "instruction": "Sostituire UI errori con ControlDialog."
+          },
+          {
+            "action": "AUTH_HANDLE",
+            "instruction": "Gestire specificamente errori Auth (logout/redirect)."
+          },
+          {
+            "action": "LOGGING",
+            "instruction": "Aggiungere log prima del dialog."
+          }
+        ]
+      },
+      "PHASE_3_CLEANUP": {
+        "objective": "Rimuovere vecchi protocolli.",
+        "steps": [
+          {
+            "action": "DELETE",
+            "instruction": "Rimuovere `protocols/core/ERROR_HANDLING_PROTOCOL.json` (V3), `protocols/core/ERROR_HANDLING_PROTOCOL_V4.json` e `protocols/ERROR_HANDLING_PROTOCOL_V1.json`"
+          }
+        ]
+      }
+    },
+    "validation_checklist": [
+      "Tutte le pagine usano `ControlDialog` per errori?",
+      "Errori Auth gestiti con redirect?",
+      "Offline gestito?",
+      "Logging presente?",
+      "Vecchi protocolli rimossi?",
+      "Accessibilità (Focus Trap) verificata?",
+      "Unknown Error gestito?"
+    ]
+  }
+}

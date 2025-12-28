@@ -1,0 +1,1268 @@
+{
+  "@@locale": "en",
+  "@debug_title": {
+    "description": "Title for the debug feature"
+  },
+  "debug_title": "Debug",
+  "@debug_mapTitle": {
+    "description": "Title of the map widget"
+  },
+  "debug_mapTitle": "Visual Map",
+  "@debug_addressUnavailable": {
+    "description": "Text shown when address is unavailable"
+  },
+  "debug_addressUnavailable": "Address unavailable",
+  "@debug_positionUnavailable": {
+    "description": "Message shown when position is null"
+  },
+  "debug_positionUnavailable": "Position not yet available to display map.",
+  "@debug_currentPosition": {
+    "description": "Title of the current position marker"
+  },
+  "debug_currentPosition": "Current Position",
+  "@debug_workerPosition": {
+    "description": "Title of the worker position marker"
+  },
+  "debug_workerPosition": "Worker Position",
+  "@debug_workerStatusTitle": {
+    "description": "Title of the worker status page"
+  },
+  "debug_workerStatusTitle": "Worker Status",
+  "@debug_activeWorkers": {
+    "description": "Title of active workers section"
+  },
+  "debug_activeWorkers": "ACTIVE",
+  "@debug_scheduledWorkersSubtitle": {
+    "description": "Subtitle of active workers section",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_scheduledWorkersSubtitle": "{count} scheduled workers",
+  "@debug_inactiveWorkers": {
+    "description": "Title of inactive workers section"
+  },
+  "debug_inactiveWorkers": "UNSCHEDULED",
+  "@debug_inactiveWorkersSubtitle": {
+    "description": "Subtitle of inactive workers section",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_inactiveWorkersSubtitle": "{count} inactive workers",
+  "@debug_everyMinutes": {
+    "description": "Interval format in minutes",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_everyMinutes": "Every {minutes} minutes",
+  "@debug_everyHours": {
+    "description": "Interval format in hours",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_everyHours": "Every {hours} {hours, plural, =1{hour} other{hours}}",
+  "@debug_datetime_title": {
+    "description": "Title for Date & Time debug page"
+  },
+  "debug_datetime_title": "Date & Time",
+  "@debug_datetime_sectionDate": {
+    "description": "Section title for date selection"
+  },
+  "debug_datetime_sectionDate": "DATE SELECTION",
+  "@debug_datetime_sectionTime": {
+    "description": "Section title for time selection"
+  },
+  "debug_datetime_sectionTime": "TIME SELECTION",
+  "@debug_datetime_sectionCombinations": {
+    "description": "Section title for combinations"
+  },
+  "debug_datetime_sectionCombinations": "COMBINATIONS",
+  "@debug_datetime_labelBirthDate": {
+    "description": "Label for birth date control"
+  },
+  "debug_datetime_labelBirthDate": "Birth Date",
+  "@debug_datetime_labelDeadline": {
+    "description": "Label for deadline date control"
+  },
+  "debug_datetime_labelDeadline": "Deadline Date",
+  "@debug_datetime_labelStartTime": {
+    "description": "Label for start time control"
+  },
+  "debug_datetime_labelStartTime": "Start Time",
+  "@debug_datetime_labelDate": {
+    "description": "Label for date in combination"
+  },
+  "debug_datetime_labelDate": "Date",
+  "@debug_datetime_labelTime": {
+    "description": "Label for time in combination"
+  },
+  "debug_datetime_labelTime": "Time",
+  "@debug_datetime_subtitleSelectDate": {
+    "description": "Subtitle for date selection"
+  },
+  "debug_datetime_subtitleSelectDate": "Select a date",
+  "@debug_datetime_subtitleWithin30Days": {
+    "description": "Subtitle for deadline within 30 days"
+  },
+  "debug_datetime_subtitleWithin30Days": "Within 30 days",
+  "@debug_datetime_subtitleSelectTime": {
+    "description": "Subtitle for time selection"
+  },
+  "debug_datetime_subtitleSelectTime": "Select time",
+  "@debug_menu_title": {
+    "description": "Title for UI Catalog menu page"
+  },
+  "debug_menu_title": "UI Catalog",
+  "@debug_menu_inputsLabel": {
+    "description": "Label for inputs menu item"
+  },
+  "debug_menu_inputsLabel": "Input & File",
+  "@debug_menu_inputsSubtitle": {
+    "description": "Subtitle for inputs menu item"
+  },
+  "debug_menu_inputsSubtitle": "Text fields, password and attachments",
+  "@debug_menu_selectionLabel": {
+    "description": "Label for selection menu item"
+  },
+  "debug_menu_selectionLabel": "Selection",
+  "@debug_menu_selectionSubtitle": {
+    "description": "Subtitle for selection menu item"
+  },
+  "debug_menu_selectionSubtitle": "Toggles, switches and dropdowns",
+  "@debug_menu_datetimeLabel": {
+    "description": "Label for datetime menu item"
+  },
+  "debug_menu_datetimeLabel": "Date & Time",
+  "@debug_menu_datetimeSubtitle": {
+    "description": "Subtitle for datetime menu item"
+  },
+  "debug_menu_datetimeSubtitle": "Date and time pickers",
+  "@debug_menu_loadersLabel": {
+    "description": "Label for loaders menu item"
+  },
+  "debug_menu_loadersLabel": "Loading",
+  "@debug_menu_loadersSubtitle": {
+    "description": "Subtitle for loaders menu item"
+  },
+  "debug_menu_loadersSubtitle": "Status and progress indicators",
+  "@debug_menu_layoutLabel": {
+    "description": "Label for layout menu item"
+  },
+  "debug_menu_layoutLabel": "Layout & Actions",
+  "@debug_menu_layoutSubtitle": {
+    "description": "Subtitle for layout menu item"
+  },
+  "debug_menu_layoutSubtitle": "Buttons, cards, navigation and swipe",
+  "@debug_menu_displayLabel": {
+    "description": "Label for display components menu item"
+  },
+  "debug_menu_displayLabel": "Display Components",
+  "@debug_menu_displaySubtitle": {
+    "description": "Subtitle for display components menu item"
+  },
+  "debug_menu_displaySubtitle": "Badges, avatars and empty states",
+  "@debug_inputs_title": {
+    "description": "Title for Inputs & File debug page"
+  },
+  "debug_inputs_title": "Input & File",
+  "@debug_inputs_sectionBase": {
+    "description": "Section title for base fields"
+  },
+  "debug_inputs_sectionBase": "BASE FIELDS",
+  "@debug_inputs_sectionTextarea": {
+    "description": "Section title for textarea"
+  },
+  "debug_inputs_sectionTextarea": "TEXTAREA",
+  "@debug_inputs_sectionAttachments": {
+    "description": "Section title for attachments"
+  },
+  "debug_inputs_sectionAttachments": "ATTACHMENTS",
+  "@debug_inputs_labelUsername": {
+    "description": "Label for username field"
+  },
+  "debug_inputs_labelUsername": "Username",
+  "@debug_inputs_labelPassword": {
+    "description": "Label for password field"
+  },
+  "debug_inputs_labelPassword": "Password",
+  "@debug_inputs_labelDisabled": {
+    "description": "Label for disabled field"
+  },
+  "debug_inputs_labelDisabled": "Disabled Field",
+  "@debug_inputs_labelTextarea": {
+    "description": "Label for textarea field"
+  },
+  "debug_inputs_labelTextarea": "Textarea",
+  "@debug_inputs_labelAttachments": {
+    "description": "Label for attachments field"
+  },
+  "debug_inputs_labelAttachments": "Attachments",
+  "@debug_inputs_placeholderUsername": {
+    "description": "Placeholder for username field"
+  },
+  "debug_inputs_placeholderUsername": "e.g., John Doe",
+  "@debug_inputs_placeholderTextarea": {
+    "description": "Placeholder for textarea field"
+  },
+  "debug_inputs_placeholderTextarea": "Write your notes here...",
+  "@debug_inputs_initialText": {
+    "description": "Initial text for text control"
+  },
+  "debug_inputs_initialText": "Initial text",
+  "@debug_inputs_notEditable": {
+    "description": "Text for non-editable field"
+  },
+  "debug_inputs_notEditable": "Not editable",
+  "@debug_inputs_textareaExample": {
+    "description": "Example text for textarea"
+  },
+  "debug_inputs_textareaExample": "This is a textarea example.\\nYou can freely add line breaks.",
+  "@debug_selection_title": {
+    "description": "Title for Selection debug page"
+  },
+  "debug_selection_title": "Selection",
+  "@debug_selection_labelNotifications": {
+    "description": "Label for push notifications toggle"
+  },
+  "debug_selection_labelNotifications": "Push Notifications",
+  "@debug_selection_subtitleNotifications": {
+    "description": "Subtitle for push notifications"
+  },
+  "debug_selection_subtitleNotifications": "Receive important updates",
+  "@debug_selection_labelCategory": {
+    "description": "Label for category selector"
+  },
+  "debug_selection_labelCategory": "Category",
+  "@debug_selection_hintCategory": {
+    "description": "Hint for category selector"
+  },
+  "debug_selection_hintCategory": "Select a category",
+  "@debug_selection_sheetTitle": {
+    "description": "Title for category selection sheet"
+  },
+  "debug_selection_sheetTitle": "Select category",
+  "@debug_selection_sheetReset": {
+    "description": "Reset action in sheet"
+  },
+  "debug_selection_sheetReset": "Reset",
+  "@debug_selection_headerCategories": {
+    "description": "Header for available categories"
+  },
+  "debug_selection_headerCategories": "Available categories",
+  "@debug_selection_option1": {
+    "description": "Option 1 label"
+  },
+  "debug_selection_option1": "Option 1",
+  "@debug_selection_option2": {
+    "description": "Option 2 label"
+  },
+  "debug_selection_option2": "Option 2",
+  "@debug_selection_option3": {
+    "description": "Option 3 label"
+  },
+  "debug_selection_option3": "Option 3",
+  "@debug_loaders_title": {
+    "description": "Title for Loaders & Progress debug page"
+  },
+  "debug_loaders_title": "Loaders & Progress",
+  "@debug_loaders_sectionCircular": {
+    "description": "Section title for circular progress"
+  },
+  "debug_loaders_sectionCircular": "CIRCULAR PROGRESS",
+  "@debug_loaders_sectionLinear": {
+    "description": "Section title for linear progress"
+  },
+  "debug_loaders_sectionLinear": "LINEAR PROGRESS",
+  "@debug_loaders_sectionCustom": {
+    "description": "Section title for custom loaders"
+  },
+  "debug_loaders_sectionCustom": "CUSTOM LOADERS",
+  "@debug_loaders_sectionInline": {
+    "description": "Section title for inline loaders"
+  },
+  "debug_loaders_sectionInline": "INLINE LOADERS",
+  "@debug_loaders_labelLoading": {
+    "description": "Label for loading"
+  },
+  "debug_loaders_labelLoading": "Loading",
+  "@debug_loaders_labelDownload": {
+    "description": "Label for download in progress"
+  },
+  "debug_loaders_labelDownload": "Download in progress",
+  "@debug_loaders_labelQuickLoading": {
+    "description": "Label for quick loading"
+  },
+  "debug_loaders_labelQuickLoading": "Quick loading",
+  "@debug_loaders_labelSync": {
+    "description": "Label for synchronization"
+  },
+  "debug_loaders_labelSync": "Synchronization",
+  "@debug_loaders_labelUpload": {
+    "description": "Label for file upload"
+  },
+  "debug_loaders_labelUpload": "File upload",
+  "@debug_loaders_labelProcessing": {
+    "description": "Label for processing"
+  },
+  "debug_loaders_labelProcessing": "Processing",
+  "@debug_loaders_labelAnimated": {
+    "description": "Label for animated loading"
+  },
+  "debug_loaders_labelAnimated": "Animated loading",
+  "@debug_loaders_labelSaving": {
+    "description": "Label for saving in progress"
+  },
+  "debug_loaders_labelSaving": "Saving in progress...",
+  "@debug_loaders_labelDataUpdate": {
+    "description": "Label for data update"
+  },
+  "debug_loaders_labelDataUpdate": "Data update",
+  "@debug_loaders_completed": {
+    "description": "Text for completed progress"
+  },
+  "debug_loaders_completed": "completed",
+  "@debug_loaders_backgroundSync": {
+    "description": "Text for background synchronization"
+  },
+  "debug_loaders_backgroundSync": "Background synchronization...",
+  "@debug_layout_title": {
+    "description": "Title for Layout & Actions debug page"
+  },
+  "debug_layout_title": "Layout & Actions",
+  "@debug_layout_sectionButtons": {
+    "description": "Section title for buttons"
+  },
+  "debug_layout_sectionButtons": "BUTTONS",
+  "@debug_layout_sectionBase": {
+    "description": "Section title for base layout"
+  },
+  "debug_layout_sectionBase": "BASE LAYOUT",
+  "@debug_layout_sectionCustom": {
+    "description": "Section title for custom controls"
+  },
+  "debug_layout_sectionCustom": "CUSTOM CONTROLS",
+  "@debug_layout_buttonSave": {
+    "description": "Save changes button label"
+  },
+  "debug_layout_buttonSave": "Save Changes",
+  "@debug_layout_buttonCancel": {
+    "description": "Cancel button label"
+  },
+  "debug_layout_buttonCancel": "Cancel",
+  "@debug_layout_buttonDelete": {
+    "description": "Delete account button label"
+  },
+  "debug_layout_buttonDelete": "Delete Account",
+  "@debug_layout_buttonHelp": {
+    "description": "Help button label"
+  },
+  "debug_layout_buttonHelp": "Need help?",
+  "@debug_layout_buttonDisabled": {
+    "description": "Disabled action button label"
+  },
+  "debug_layout_buttonDisabled": "Disabled Action",
+  "@debug_layout_navSettings": {
+    "description": "Profile settings navigation label"
+  },
+  "debug_layout_navSettings": "Profile Settings",
+  "@debug_layout_navSettingsSub": {
+    "description": "Profile settings navigation subtitle"
+  },
+  "debug_layout_navSettingsSub": "Edit your personal information",
+  "@debug_layout_canvasLeft": {
+    "description": "Left canvas button label"
+  },
+  "debug_layout_canvasLeft": "Canvas Left",
+  "@debug_layout_canvasRight": {
+    "description": "Right canvas button label"
+  },
+  "debug_layout_canvasRight": "Canvas Right",
+  "@debug_layout_swipeLabel": {
+    "description": "Swipe element label"
+  },
+  "debug_layout_swipeLabel": "Swipe element",
+  "@debug_layout_swipeSubtitle": {
+    "description": "Swipe element subtitle"
+  },
+  "debug_layout_swipeSubtitle": "Drag left/right, long-press to select",
+  "@debug_layout_swipeApprove": {
+    "description": "Approve swipe action"
+  },
+  "debug_layout_swipeApprove": "Approve",
+  "@debug_layout_swipeReject": {
+    "description": "Reject swipe action"
+  },
+  "debug_layout_swipeReject": "Reject",
+  "@debug_layout_customAdvanced": {
+    "description": "Show advanced details label"
+  },
+  "debug_layout_customAdvanced": "Show Advanced Details",
+  "@debug_layout_customAdvancedContent": {
+    "description": "Advanced details content"
+  },
+  "debug_layout_customAdvancedContent": "These are the advanced details that were hidden. You can insert any widget here.",
+  "@debug_layout_customLabel": {
+    "description": "Details with label control label"
+  },
+  "debug_layout_customLabel": "Details with Label",
+  "@debug_layout_customLabelContent": {
+    "description": "Details with label content"
+  },
+  "debug_layout_customLabelContent": "Example content with \\\"Pillow\\\" label.",
+  "@debug_layout_customTextarea": {
+    "description": "Show textarea label"
+  },
+  "debug_layout_customTextarea": "Show Textarea",
+  "@debug_layout_customTextareaLabel": {
+    "description": "Nested textarea label"
+  },
+  "debug_layout_customTextareaLabel": "Nested textarea",
+  "@debug_layout_customFile": {
+    "description": "Attachments section label"
+  },
+  "debug_layout_customFile": "Attachments Section",
+  "@debug_layout_customFileLabel": {
+    "description": "Attach file label"
+  },
+  "debug_layout_customFileLabel": "Attach file",
+  "@debug_layout_pillowLabel": {
+    "description": "Pillow label text"
+  },
+  "debug_layout_pillowLabel": "Pillow",
+  "@debug_layout_pillowOptional": {
+    "description": "Optional pillow text"
+  },
+  "debug_layout_pillowOptional": "Optional",
+  "@debug_layout_offcanvasTitle": {
+    "description": "Offcanvas panel title"
+  },
+  "debug_layout_offcanvasTitle": "Offcanvas Panel",
+  "@debug_layout_offcanvasContent": {
+    "description": "Offcanvas panel content"
+  },
+  "debug_layout_offcanvasContent": "This is example content centered vertically and horizontally.",
+  "@debug_display_title": {
+    "description": "Title for Display & Tags debug page"
+  },
+  "debug_display_title": "Display & Tags",
+  "@debug_display_sectionBadges": {
+    "description": "Section title for status badges"
+  },
+  "debug_display_sectionBadges": "STATUS BADGES",
+  "@debug_display_sectionAvatars": {
+    "description": "Section title for avatar groups"
+  },
+  "debug_display_sectionAvatars": "AVATAR GROUPS",
+  "@debug_display_sectionEmpty": {
+    "description": "Section title for empty states"
+  },
+  "debug_display_sectionEmpty": "EMPTY STATES",
+  "@debug_display_sectionFilterChips": {
+    "description": "Section title for filter chips"
+  },
+  "debug_display_sectionFilterChips": "FILTER CHIPS",
+  "@debug_display_sectionActionChips": {
+    "description": "Section title for action chips"
+  },
+  "debug_display_sectionActionChips": "ACTION CHIPS",
+  "@debug_display_sectionTimeline": {
+    "description": "Section title for timeline sections"
+  },
+  "debug_display_sectionTimeline": "TIMELINE SECTIONS",
+  "@debug_display_sectionCombined": {
+    "description": "Section title for combined examples"
+  },
+  "debug_display_sectionCombined": "COMBINED EXAMPLES",
+  "@debug_display_badgeDot": {
+    "description": "Badge with dot label"
+  },
+  "debug_display_badgeDot": "Badge with Dot",
+  "@debug_display_badgeDotDesc": {
+    "description": "Badge with dot description"
+  },
+  "debug_display_badgeDotDesc": "Variant with colored dot",
+  "@debug_display_badgeFilled": {
+    "description": "Filled badge label"
+  },
+  "debug_display_badgeFilled": "Filled Badge",
+  "@debug_display_badgeFilledDesc": {
+    "description": "Filled badge description"
+  },
+  "debug_display_badgeFilledDesc": "Colored background with contrasted text",
+  "@debug_display_badgeOutline": {
+    "description": "Outline badge label"
+  },
+  "debug_display_badgeOutline": "Outline Badge",
+  "@debug_display_badgeOutlineDesc": {
+    "description": "Outline badge description"
+  },
+  "debug_display_badgeOutlineDesc": "Colored border with text",
+  "@debug_display_statusHigh": {
+    "description": "High status"
+  },
+  "debug_display_statusHigh": "High",
+  "@debug_display_statusMedium": {
+    "description": "Medium status"
+  },
+  "debug_display_statusMedium": "Medium",
+  "@debug_display_statusLow": {
+    "description": "Low status"
+  },
+  "debug_display_statusLow": "Low",
+  "@debug_display_statusTodo": {
+    "description": "To-do status"
+  },
+  "debug_display_statusTodo": "To Do",
+  "@debug_display_statusInProgress": {
+    "description": "In progress status"
+  },
+  "debug_display_statusInProgress": "In Progress",
+  "@debug_display_statusCompleted": {
+    "description": "Completed status"
+  },
+  "debug_display_statusCompleted": "Completed",
+  "@debug_display_statusInWork": {
+    "description": "In work status (lowercase)"
+  },
+  "debug_display_statusInWork": "in work",
+  "@debug_display_avatarSmall": {
+    "description": "Small group avatar label"
+  },
+  "debug_display_avatarSmall": "Small group",
+  "@debug_display_avatarSmallDesc": {
+    "description": "Small group avatar description"
+  },
+  "debug_display_avatarSmallDesc": "Three team members",
+  "@debug_display_avatarOverflow": {
+    "description": "Group with overflow label"
+  },
+  "debug_display_avatarOverflow": "Group with overflow",
+  "@debug_display_avatarOverflowDesc": {
+    "description": "Group with overflow description"
+  },
+  "debug_display_avatarOverflowDesc": "6 members, show 4 + counter",
+  "@debug_display_avatarSizes": {
+    "description": "Different sizes label"
+  },
+  "debug_display_avatarSizes": "Different sizes",
+  "@debug_display_avatarSizesDesc": {
+    "description": "Different sizes description"
+  },
+  "debug_display_avatarSizesDesc": "Small, medium and large avatars",
+  "@debug_display_teamDesign": {
+    "description": "Design team name"
+  },
+  "debug_display_teamDesign": "Design Team",
+  "@debug_display_teamDevelopment": {
+    "description": "Development team name with member count"
+  },
+  "debug_display_teamDevelopment": "Development Team (6 members)",
+  "@debug_display_emptyTaskTitle": {
+    "description": "Empty task title"
+  },
+  "debug_display_emptyTaskTitle": "No tasks available",
+  "@debug_display_emptyTaskMessage": {
+    "description": "Empty task message"
+  },
+  "debug_display_emptyTaskMessage": "Create your first task to start organizing your work",
+  "@debug_display_emptyTaskAction": {
+    "description": "Create task action"
+  },
+  "debug_display_emptyTaskAction": "Create Task",
+  "@debug_display_emptySearchTitle": {
+    "description": "Empty search title"
+  },
+  "debug_display_emptySearchTitle": "No results",
+  "@debug_display_emptySearchMessage": {
+    "description": "Empty search message"
+  },
+  "debug_display_emptySearchMessage": "Try modifying the search filters",
+  "@debug_display_emptyFolderTitle": {
+    "description": "Empty folder title"
+  },
+  "debug_display_emptyFolderTitle": "Empty folder",
+  "@debug_display_emptyFolderMessage": {
+    "description": "Empty folder message"
+  },
+  "debug_display_emptyFolderMessage": "There are no files in this folder",
+  "@debug_display_chipFilterLabel": {
+    "description": "Filter chips with horizontal scroll label"
+  },
+  "debug_display_chipFilterLabel": "Filter Chips with horizontal scroll",
+  "@debug_display_chipFilterDesc": {
+    "description": "Filter chips description"
+  },
+  "debug_display_chipFilterDesc": "New component with FilterOption",
+  "@debug_display_chipNoIconLabel": {
+    "description": "Chips without icons label"
+  },
+  "debug_display_chipNoIconLabel": "Chips without icons",
+  "@debug_display_chipNoIconDesc": {
+    "description": "Chips without icons description"
+  },
+  "debug_display_chipNoIconDesc": "Text only, horizontal scroll",
+  "@debug_display_chipDisabledLabel": {
+    "description": "Disabled chip label"
+  },
+  "debug_display_chipDisabledLabel": "Disabled chip",
+  "@debug_display_chipDisabledDesc": {
+    "description": "Disabled chip description"
+  },
+  "debug_display_chipDisabledDesc": "isEnabled: false",
+  "@debug_display_filterTasks": {
+    "description": "Filter tasks label"
+  },
+  "debug_display_filterTasks": "Filter tasks",
+  "@debug_display_filterAllTasks": {
+    "description": "All tasks filter option"
+  },
+  "debug_display_filterAllTasks": "All Tasks",
+  "@debug_display_filterActive": {
+    "description": "Active filter option"
+  },
+  "debug_display_filterActive": "Active",
+  "@debug_display_filterArchived": {
+    "description": "Archived filter option"
+  },
+  "debug_display_filterArchived": "Archived",
+  "@debug_display_filterToday": {
+    "description": "Today filter option"
+  },
+  "debug_display_filterToday": "Today",
+  "@debug_display_filterWeek": {
+    "description": "This week filter option"
+  },
+  "debug_display_filterWeek": "This Week",
+  "@debug_display_filterMonth": {
+    "description": "This month filter option"
+  },
+  "debug_display_filterMonth": "This Month",
+  "@debug_display_actionOutlineLabel": {
+    "description": "Action chips outline label"
+  },
+  "debug_display_actionOutlineLabel": "Action Chips Outline",
+  "@debug_display_actionOutlineDesc": {
+    "description": "Action chips outline description"
+  },
+  "debug_display_actionOutlineDesc": "For toolbar actions",
+  "@debug_display_actionFilledLabel": {
+    "description": "Action chips filled label"
+  },
+  "debug_display_actionFilledLabel": "Action Chips Filled",
+  "@debug_display_actionFilledDesc": {
+    "description": "Action chips filled description"
+  },
+  "debug_display_actionFilledDesc": "Filled variant",
+  "@debug_display_actionSort": {
+    "description": "Sort action"
+  },
+  "debug_display_actionSort": "Sort",
+  "@debug_display_actionFilter": {
+    "description": "Filter action"
+  },
+  "debug_display_actionFilter": "Filter",
+  "@debug_display_actionExport": {
+    "description": "Export action"
+  },
+  "debug_display_actionExport": "Export",
+  "@debug_display_actionDelete": {
+    "description": "Delete action"
+  },
+  "debug_display_actionDelete": "Delete",
+  "@debug_display_actionSave": {
+    "description": "Save action"
+  },
+  "debug_display_actionSave": "Save",
+  "@debug_display_actionShare": {
+    "description": "Share action"
+  },
+  "debug_display_actionShare": "Share",
+  "@debug_display_timelineStandup": {
+    "description": "Team standup event"
+  },
+  "debug_display_timelineStandup": "Team Standup",
+  "@debug_display_timelineReview": {
+    "description": "Design review event"
+  },
+  "debug_display_timelineReview": "Design Review",
+  "@debug_display_timelineMeeting": {
+    "description": "Client meeting event"
+  },
+  "debug_display_timelineMeeting": "Client Meeting",
+  "@debug_display_projectName": {
+    "description": "Example project name"
+  },
+  "debug_display_projectName": "Pizza & Pints App",
+  "@debug_display_projectProgress": {
+    "description": "Progress label"
+  },
+  "debug_display_projectProgress": "Progress",
+  "@debug_display_projectTasks": {
+    "description": "Project tasks count"
+  },
+  "debug_display_projectTasks": "14 of 22 tasks",
+  "@debug_display_projectAdd": {
+    "description": "Add button label"
+  },
+  "debug_display_projectAdd": "Add",
+  "@debug_display_projectAllTask": {
+    "description": "All task filter"
+  },
+  "debug_display_projectAllTask": "All Task",
+  "@debug_display_projectOngoing": {
+    "description": "On-going filter"
+  },
+  "debug_display_projectOngoing": "On-going",
+  "@debug_workerLogsTitle": {
+    "description": "Title for worker logs page"
+  },
+  "debug_workerLogsTitle": "Worker Logs",
+  "@debug_workerMenuTitle": {
+    "description": "Title for worker menu sheet"
+  },
+  "debug_workerMenuTitle": "Worker Menu",
+  "@debug_refreshTooltip": {
+    "description": "Tooltip for refresh button"
+  },
+  "debug_refreshTooltip": "Refresh",
+  "@debug_menuTooltip": {
+    "description": "Tooltip for menu button"
+  },
+  "debug_menuTooltip": "Menu",
+  "@debug_clearLogsTooltip": {
+    "description": "Tooltip for clear logs button"
+  },
+  "debug_clearLogsTooltip": "Clear Logs",
+  "@debug_refreshAll": {
+    "description": "Refresh all workers action"
+  },
+  "debug_refreshAll": "Refresh All",
+  "@debug_deleteAllWorkers": {
+    "description": "Delete all workers action"
+  },
+  "debug_deleteAllWorkers": "Delete All Workers",
+  "@debug_workerLogsMenuTitle": {
+    "description": "Title for worker logs menu sheet"
+  },
+  "debug_workerLogsMenuTitle": "Log Options",
+  "@debug_copyLogs": {
+    "description": "Copy logs action"
+  },
+  "debug_copyLogs": "Copy Logs",
+  "@debug_clearLogs": {
+    "description": "Clear logs action"
+  },
+  "debug_clearLogs": "Clear Logs",
+  "@debug_logsCopied": {
+    "description": "Message shown when logs are copied"
+  },
+  "debug_logsCopied": "Logs copied to clipboard",
+  "debug_forceRunTitle": "Force Run",
+  "debug_cancelWorkerTitle": "Cancel Worker",
+  "debug_forceRunAction": "forced execution",
+  "debug_cancelWorkerAction": "cancellation",
+  "debug_runAction": "Run",
+  "debug_cancelAction": "Cancel",
+  "debug_confirmWorkerAction": "Do you confirm the {action} of the worker?\n\n",
+  "debug_workerLabel": "Worker: ",
+  "debug_irreversibleAction": "This action cannot be undone.",
+  "debug_errorPrefix": "Error: {message}",
+  "debug_clearLogsConfirmation": "Are you sure you want to clear all logs?",
+  "debug_workerLogsTitleDynamic": "Worker Logs: {workerKey}",
+  "@debug_location_title": {
+    "description": "Title for Location Status page"
+  },
+  "debug_location_title": "Location Status",
+  "@debug_location_retry": {
+    "description": "Label for retry button"
+  },
+  "debug_location_retry": "Retry",
+  "@debug_location_error": {
+    "description": "Error message with placeholder",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "debug_location_error": "Error: {message}",
+  "debug_logs_title": "System Logs",
+  "@debug_menu_locationStatus": {
+    "description": "Label for location status menu item"
+  },
+  "debug_menu_locationStatus": "Location Status",
+  "@debug_menu_locationSubtitle": {
+    "description": "Subtitle for location status menu item"
+  },
+  "debug_menu_locationSubtitle": "View coordinates and GPS accuracy",
+  "@debug_menu_logViewer": {
+    "description": "Label for log viewer menu item"
+  },
+  "debug_menu_logViewer": "Log Viewer",
+  "@debug_menu_logViewerSubtitle": {
+    "description": "Subtitle for log viewer menu item"
+  },
+  "debug_menu_logViewerSubtitle": "Show app debug logs",
+  "@debug_menu_workerStatus": {
+    "description": "Label for worker status menu item"
+  },
+  "debug_menu_workerStatus": "Worker Status",
+  "@debug_menu_workerSubtitle": {
+    "description": "Subtitle for worker status menu item"
+  },
+  "debug_menu_workerSubtitle": "Show background workers status",
+  "@debug_menu_notifications": {
+    "description": "Label for notifications debug menu item"
+  },
+  "debug_menu_notifications": "Debug Notifications",
+  "@debug_menu_notificationsSubtitle": {
+    "description": "Subtitle for notifications debug menu item"
+  },
+  "debug_menu_notificationsSubtitle": "Test immediate and scheduled notifications",
+  "@debug_menu_systemBridge": {
+    "description": "Label for system bridge menu item"
+  },
+  "debug_menu_systemBridge": "Debug System",
+  "@debug_menu_systemBridgeSubtitle": {
+    "description": "Subtitle for system bridge menu item"
+  },
+  "debug_menu_systemBridgeSubtitle": "Integration bridge status with system",
+  "@debug_menu_databaseStatus": {
+    "description": "Label for database status menu item"
+  },
+  "debug_menu_databaseStatus": "Database Status",
+  "@debug_menu_databaseSubtitle": {
+    "description": "Subtitle for database status menu item"
+  },
+  "debug_menu_databaseSubtitle": "Inspect pending and synchronized data",
+  "@debug_menu_timeTravel": {
+    "description": "Label for time travel menu item"
+  },
+  "debug_menu_timeTravel": "Time Travel",
+  "@debug_menu_timeTravelSubtitle": {
+    "description": "Subtitle for time travel menu item"
+  },
+  "debug_menu_timeTravelSubtitle": "Mock device date and time",
+  "@debug_menu_uiCatalog": {
+    "description": "Label for UI catalog menu item"
+  },
+  "debug_menu_uiCatalog": "UI Catalog",
+  "@debug_menu_uiCatalogSubtitle": {
+    "description": "Subtitle for UI catalog menu item"
+  },
+  "debug_menu_uiCatalogSubtitle": "Explore user interface controls",
+  "@debug_system_title": {
+    "description": "Title for System Debug page"
+  },
+  "debug_system_title": "Debug System",
+  "@debug_system_settings_app": {
+    "description": "Label for app settings button"
+  },
+  "debug_system_settings_app": "App Settings",
+  "@debug_system_settings_appSubtitle": {
+    "description": "Subtitle for app settings button"
+  },
+  "debug_system_settings_appSubtitle": "Open app settings",
+  "@debug_system_settings_appSubtitleIos": {
+    "description": "Subtitle for app settings button (iOS fallback)"
+  },
+  "debug_system_settings_appSubtitleIos": "Open app settings (iOS fallback)",
+  "@debug_system_settings_appSubtitleSystem": {
+    "description": "Subtitle for system apps settings button"
+  },
+  "debug_system_settings_appSubtitleSystem": "Open system application settings",
+  "@debug_system_settings_location": {
+    "description": "Label for location settings button"
+  },
+  "debug_system_settings_location": "Location",
+  "@debug_system_settings_locationSubtitle": {
+    "description": "Subtitle for location settings button"
+  },
+  "debug_system_settings_locationSubtitle": "Open system GPS settings",
+  "@debug_system_settings_network": {
+    "description": "Label for network settings button"
+  },
+  "debug_system_settings_network": "Network",
+  "@debug_system_settings_networkSubtitle": {
+    "description": "Subtitle for network settings button"
+  },
+  "debug_system_settings_networkSubtitle": "Open Wi-Fi/Network settings",
+  "@debug_system_settings_datetime": {
+    "description": "Label for datetime settings button"
+  },
+  "debug_system_settings_datetime": "Date/Time",
+  "@debug_system_settings_datetimeSubtitle": {
+    "description": "Subtitle for datetime settings button"
+  },
+  "debug_system_settings_datetimeSubtitle": "Open date and time settings",
+  "@debug_database_title": {
+    "description": "Title for Database Inspector page"
+  },
+  "debug_database_title": "Database Inspector",
+  "@debug_database_selectTable": {
+    "description": "Message to select a table"
+  },
+  "debug_database_selectTable": "Select a table",
+  "@debug_database_selectTableMessage": {
+    "description": "Detailed message to select a table"
+  },
+  "debug_database_selectTableMessage": "Open filters to select a table to view",
+  "@debug_database_openFilters": {
+    "description": "Label for open filters button"
+  },
+  "debug_database_openFilters": "Open Filters",
+  "@debug_database_noData": {
+    "description": "Message when no data is found"
+  },
+  "debug_database_noData": "No data",
+  "@debug_database_noDataMessage": {
+    "description": "Detailed message when table has no data",
+    "placeholders": {
+      "tableName": {
+        "type": "String"
+      }
+    }
+  },
+  "debug_database_noDataMessage": "Table \"{tableName}\" contains no data",
+  "@debug_database_records": {
+    "description": "Label for records section"
+  },
+  "debug_database_records": "Records",
+  "@debug_database_recordsCount": {
+    "description": "Count of loaded records",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_database_recordsCount": "{count} loaded",
+  "debug_copyToClipboard": "Copy",
+  "@debug_copyToClipboard": {
+    "description": "Tooltip for copy to clipboard action"
+  },
+  "debug_logDetails_data": "Data",
+  "@debug_logDetails_data": {
+    "description": "Label for data section in log details"
+  },
+  "debug_logDetails_error": "Error",
+  "@debug_logDetails_error": {
+    "description": "Label for error section in log details"
+  },
+  "debug_logDetails_stackTrace": "Stack Trace",
+  "@debug_logDetails_stackTrace": {
+    "description": "Label for stack trace section in log details"
+  },
+  "debug_logs_filter": "Filter",
+  "debug_logs_listSummary": "{displayed} shown / {total} total",
+  "debug_workerLogsEmptyTitle": "No logs found",
+  "debug_workerLogsEmptyMessage": "Try changing filters or refreshing",
+  "debug_filter_searchPlaceholder": "Search logs...",
+  "debug_filter_searchLabel": "Search",
+  "debug_filter_logLevelLabel": "Log Level",
+  "debug_filter_fromDateLabel": "From",
+  "debug_filter_toDateLabel": "To",
+  "debug_filter_limitLabel": "Limit: {count}",
+  "debug_filter_sortNewest": "Newest",
+  "debug_filter_sortOldest": "Oldest",
+  "debug_filter_selectedCount": "{count} selected",
+  "@debug_notification_title": {
+    "description": "Title for notifications debug page"
+  },
+  "debug_notification_title": "Debug Notifications",
+  "@debug_notification_cancelAllTooltip": {
+    "description": "Tooltip for cancel all button"
+  },
+  "debug_notification_cancelAllTooltip": "Cancel All",
+  "@debug_notification_pendingTooltip": {
+    "description": "Tooltip for pending notifications button"
+  },
+  "debug_notification_pendingTooltip": "Pending Notifications",
+  "@debug_notification_immediateSection": {
+    "description": "Section title for immediate notifications"
+  },
+  "debug_notification_immediateSection": "Immediate Notifications Test",
+  "@debug_notification_showNow": {
+    "description": "Button label to show notification now"
+  },
+  "debug_notification_showNow": "Show Notification Now",
+  "debug_notification_body": "This is a test notification",
+  "@debug_notification_body": {
+    "description": "Body for test notification"
+  },
+  "debug_notification_past_date_error": "Selected date is in the past.",
+  "@debug_notification_past_date_error": {
+    "description": "Error when selecting past date"
+  },
+  "debug_notification_pending_title": "Pending Notifications",
+  "@debug_notification_pending_title": {
+    "description": "Title for pending list"
+  },
+  "debug_notification_no_pending": "No pending notifications.",
+  "@debug_notification_no_pending": {
+    "description": "Empty state for pending list"
+  },
+  "debug_notification_custom_button": "Schedule Custom",
+  "@debug_notification_custom_button": {
+    "description": "Button to schedule custom notification"
+  },
+  "debug_notification_schedule_5s": "In 5 seconds",
+  "@debug_notification_schedule_5s": {
+    "description": "Button label 5s"
+  },
+  "debug_notification_schedule_1m": "In 1 minute",
+  "@debug_notification_schedule_1m": {
+    "description": "Button label 1m"
+  },
+  "@debug_notification_scheduledSection": {
+    "description": "Section title for scheduled notifications"
+  },
+  "debug_notification_scheduledSection": "Scheduled Notifications Test",
+  "@debug_notification_schedule1Min": {
+    "description": "Button label to schedule in 1 minute"
+  },
+  "debug_notification_schedule1Min": "Schedule in 1 Minute",
+  "@debug_notification_schedule5Min": {
+    "description": "Button label to schedule in 5 minutes"
+  },
+  "debug_notification_schedule5Min": "Schedule in 5 Minutes",
+  "@debug_notification_scheduleCustom": {
+    "description": "Button label to schedule custom"
+  },
+  "debug_notification_scheduleCustom": "Schedule Custom",
+  "debug_notification_date": "Date",
+  "@debug_notification_date": {
+    "description": "Label for date picker"
+  },
+  "debug_notification_time": "Time",
+  "@debug_notification_time": {
+    "description": "Label for time picker"
+  },
+  "@debug_notification_shiftSection": {
+    "description": "Section title for shift reminders"
+  },
+  "debug_notification_shiftSection": "Shift Reminders Test",
+  "@debug_notification_shiftTest": {
+    "description": "Button label for shift reminder test"
+  },
+  "debug_notification_shiftTest": "Test Shift Reminder (Tomorrow 9:00)",
+  "@debug_notification_pendingTitle": {
+    "description": "Title for pending notifications list",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_notification_pendingTitle": "Pending Notifications ({count})",
+  "@debug_notification_empty": {
+    "description": "Message when no pending notifications"
+  },
+  "debug_notification_empty": "No pending notifications",
+  "@debug_notification_force": {
+    "description": "Force action label"
+  },
+  "debug_notification_force": "Force",
+  "@debug_notification_pastDateError": {
+    "description": "Error message for past date selection"
+  },
+  "debug_notification_pastDateError": "The selected date/time is in the past",
+  "debug_workerLogsEmptyTitle": "No logs available",
+  "debug_workerLogsEmptyMessage": "Worker logs will appear here",
+  "debug_workerLogsCount": "{count} logs",
+  "@debug_workerLogsCount": {
+    "description": "Log count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_dateToday": "Today",
+  "debug_dateYesterday": "Yesterday",
+  "debug_logs_title": "Application Logs",
+  "debug_logs_count_summary": "{displayed} displayed / {total} total logs",
+  "@debug_logs_count_summary": {
+    "placeholders": {
+      "displayed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_httpLog_request": "Request",
+  "@debug_httpLog_request": {
+    "description": "Section title for HTTP request details"
+  },
+  "debug_httpLog_response": "Response",
+  "@debug_httpLog_response": {
+    "description": "Section title for HTTP response details"
+  },
+  "debug_httpLog_method": "Method",
+  "@debug_httpLog_method": {
+    "description": "Label for HTTP method"
+  },
+  "debug_httpLog_headers": "Headers",
+  "@debug_httpLog_headers": {
+    "description": "Label for HTTP headers"
+  },
+  "debug_httpLog_body": "Body",
+  "@debug_httpLog_body": {
+    "description": "Label for HTTP body"
+  },
+  "debug_httpLog_statusCode": "Status Code",
+  "@debug_httpLog_statusCode": {
+    "description": "Label for HTTP status code"
+  },
+  "debug_httpLog_serverMessage": "Server Message",
+  "@debug_httpLog_serverMessage": {
+    "description": "Label for server error message"
+  },
+  "debug_httpLog_errorCode": "Error Code",
+  "@debug_httpLog_errorCode": {
+    "description": "Label for error code"
+  },
+  "debug_notification_immediateWithActions": "Immediate with Actions",
+  "@debug_notification_immediateWithActions": {
+    "description": "Label for immediate notification with actions"
+  },
+  "debug_notification_customScheduleSection": "Custom Schedule",
+  "@debug_notification_customScheduleSection": {
+    "description": "Section title for custom schedule"
+  },
+  "debug_notification_withActions": "With Actions",
+  "@debug_notification_withActions": {
+    "description": "Toggle label for actions"
+  },
+  "debug_notification_diagnosticsSection": "Diagnostics",
+  "@debug_notification_diagnosticsSection": {
+    "description": "Section title for diagnostics"
+  },
+  "debug_notification_timezoneDetection": "Timezone Detection",
+  "@debug_notification_timezoneDetection": {
+    "description": "Label for timezone detection"
+  },
+  "debug_notification_requestExactAlarm": "Request Exact Alarm Permission",
+  "@debug_notification_requestExactAlarm": {
+    "description": "Label for exact alarm permission request"
+  },
+  "debug_foreground_title": "Foreground Service",
+  "@debug_foreground_title": {
+    "description": "Title for foreground service debug card"
+  },
+  "debug_foreground_subtitle": "GPS Tracking in Background",
+  "@debug_foreground_subtitle": {
+    "description": "Subtitle for foreground service debug card"
+  },
+  "debug_foreground_statusRunning": "RUNNING",
+  "@debug_foreground_statusRunning": {
+    "description": "Status when foreground service is running"
+  },
+  "debug_foreground_statusStopped": "STOPPED",
+  "@debug_foreground_statusStopped": {
+    "description": "Status when foreground service is stopped"
+  },
+  "debug_foreground_gpsInterval": "GPS Interval",
+  "@debug_foreground_gpsInterval": {
+    "description": "Label for GPS tracking interval"
+  },
+  "debug_foreground_gpsSent": "Positions Sent",
+  "@debug_foreground_gpsSent": {
+    "description": "Label for number of GPS positions sent"
+  },
+  "debug_foreground_lastGps": "Last GPS",
+  "@debug_foreground_lastGps": {
+    "description": "Label for last GPS send timestamp"
+  },
+  "debug_foreground_lastStatus": "Last Status",
+  "@debug_foreground_lastStatus": {
+    "description": "Label for last status"
+  },
+  "debug_foreground_startService": "Start Service",
+  "@debug_foreground_startService": {
+    "description": "Button to start foreground service"
+  },
+  "debug_foreground_stopService": "Stop Service",
+  "@debug_foreground_stopService": {
+    "description": "Button to stop foreground service"
+  },
+  "debug_foreground_forceGps": "Force GPS",
+  "@debug_foreground_forceGps": {
+    "description": "Button to force GPS tracking"
+  },
+  "debug_foreground_sendingGps": "Sending GPS...",
+  "@debug_foreground_sendingGps": {
+    "description": "Loading state for GPS sending"
+  },
+  "debug_foreground_intervalMinutes": "Every {minutes} min",
+  "@debug_foreground_intervalMinutes": {
+    "description": "GPS interval in minutes",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_foreground_intervalHours": "Every {hours} hour",
+  "@debug_foreground_intervalHours": {
+    "description": "GPS interval in hours",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_foreground_never": "Never",
+  "@debug_foreground_never": {
+    "description": "Text when something never happened"
+  },
+  "debug_foreground_secondsAgo": "{seconds}s ago",
+  "@debug_foreground_secondsAgo": {
+    "description": "Time ago in seconds",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_foreground_minutesAgo": "{minutes}m ago",
+  "@debug_foreground_minutesAgo": {
+    "description": "Time ago in minutes",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_foreground_hoursAgo": "{hours}h ago",
+  "@debug_foreground_hoursAgo": {
+    "description": "Time ago in hours",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "debug_foreground_daysAgo": "{days}d ago",
+  "@debug_foreground_daysAgo": {
+    "description": "Time ago in days",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  }
+}

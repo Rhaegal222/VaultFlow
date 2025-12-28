@@ -1,0 +1,1880 @@
+{
+  "@activities_apply": {
+    "description": "Etichetta pulsante applica"
+  },
+  "@activities_applyFilters": {
+    "description": "Etichetta pulsante applica filtri"
+  },
+  "@activities_dateRangeLabel": {
+    "description": "Label per filtro date"
+  },
+  "@activities_detailTitle": {
+    "description": "Titolo dettaglio attività"
+  },
+  "@activities_endDateLabel": {
+    "description": "Label data fine"
+  },
+  "@activities_errorLoading": {
+    "description": "Messaggio mostrato quando si verifica un errore"
+  },
+  "@activities_filter": {
+    "description": "Etichetta per il pulsante filtro"
+  },
+  "@activities_filterTitle": {
+    "description": "Titolo dello sheet dei filtri"
+  },
+  "@activities_filterTooltip": {
+    "description": "Tooltip bottone filtro"
+  },
+  "@activities_goToDate": {
+    "description": "Label per pulsante vai alla data"
+  },
+  "@activities_managerLabel": {
+    "description": "Label per filtro responsabile"
+  },
+  "@activities_noActivitiesFound": {
+    "description": "Messaggio mostrato quando la lista è vuota"
+  },
+  "@activities_notes": {
+    "description": "Label per sezione note"
+  },
+  "@activities_reset": {
+    "description": "Etichetta pulsante reset"
+  },
+  "@activities_resetFilters": {
+    "description": "Etichetta pulsante reset filtri"
+  },
+  "@activities_retry": {
+    "description": "Etichetta per il pulsante riprova"
+  },
+  "@activities_searchLabel": {
+    "description": "Label campo ricerca"
+  },
+  "@activities_searchPlaceholder": {
+    "description": "Placeholder per la barra di ricerca"
+  },
+  "@activities_startDateLabel": {
+    "description": "Label data inizio"
+  },
+  "@activities_statusLabel": {
+    "description": "Label per filtro stato"
+  },
+  "@activities_title": {
+    "description": "Titolo della pagina Attività"
+  },
+  "@activities_typeLabel": {
+    "description": "Label per filtro tipo"
+  },
+  "@auth_backToLogin": {
+    "description": "Bottone torna al login"
+  },
+  "@auth_emailLabel": {
+    "description": "Etichetta input email"
+  },
+  "@auth_emailPlaceholder": {
+    "description": "Placeholder input email"
+  },
+  "@auth_forgotPassword_backButton": {
+    "description": "Bottone torna indietro"
+  },
+  "@auth_forgotPassword_newPasswordLabel": {
+    "description": "Label input nuova password"
+  },
+  "@auth_forgotPassword_newPasswordSubtitle": {
+    "description": "Sottotitolo step nuova password"
+  },
+  "@auth_forgotPassword_newPasswordTitle": {
+    "description": "Titolo step nuova password"
+  },
+  "@auth_forgotPassword_pageTitle": {
+    "description": "Titolo pagina recupero password"
+  },
+  "@auth_forgotPassword_recoverSubtitle": {
+    "description": "Sottotitolo step recupero"
+  },
+  "@auth_forgotPassword_recoverTitle": {
+    "description": "Titolo step recupero"
+  },
+  "@auth_forgotPassword_resendButton": {
+    "description": "Bottone reinvia"
+  },
+  "@auth_forgotPassword_resendTimer": {
+    "description": "Bottone reinvia con timer",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@auth_forgotPassword_resetButton": {
+    "description": "Bottone reimposta password"
+  },
+  "@auth_forgotPassword_sendCodeButton": {
+    "description": "Bottone invia codice"
+  },
+  "@auth_forgotPassword_successMessage": {
+    "description": "Messaggio toast successo"
+  },
+  "@auth_forgotPassword_successSubtitle": {
+    "description": "Sottotitolo step successo"
+  },
+  "@auth_forgotPassword_successTitle": {
+    "description": "Titolo step successo"
+  },
+  "@auth_forgotPassword_verifyButton": {
+    "description": "Bottone verifica codice"
+  },
+  "@auth_forgotPassword_verifyCodeLabel": {
+    "description": "Label input codice verifica"
+  },
+  "@auth_forgotPassword_verifyCodeSubtitle": {
+    "description": "Sottotitolo step verifica codice"
+  },
+  "@auth_forgotPassword_verifyCodeTitle": {
+    "description": "Titolo step verifica codice"
+  },
+  "@auth_loginTitle": {
+    "description": "Titolo per la schermata di login"
+  },
+  "@auth_password": {
+    "description": "Etichetta per input password"
+  },
+  "@auth_twoFactor_codeLabel": {
+    "description": "Etichetta campo codice 2FA"
+  },
+  "@auth_twoFactor_errorMissingToken": {
+    "description": "Errore token mancante"
+  },
+  "@auth_twoFactor_resendButton": {
+    "description": "Testo pulsante reinvia"
+  },
+  "@auth_twoFactor_resendTimer": {
+    "description": "Bottone reinvia con timer",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "@auth_twoFactor_subtitle": {
+    "description": "Sottotitolo pagina 2FA"
+  },
+  "@auth_twoFactor_title": {
+    "description": "Titolo pagina 2FA"
+  },
+  "@auth_twoFactor_verifyButton": {
+    "description": "Testo pulsante verifica"
+  },
+  "@auth_username": {
+    "description": "Etichetta per input nome utente"
+  },
+  "@common_back": {
+    "description": "Testo per un'azione comune per tornare indietro"
+  },
+  "@common_cancel": {
+    "description": "Testo per un'azione comune di annullamento"
+  },
+  "@common_close": {
+    "description": "Testo per un'azione comune di chiusura"
+  },
+  "@common_confirm": {
+    "description": "Testo per un'azione comune di conferma"
+  },
+  "@common_error": {
+    "description": "Testo per un messaggio di errore comune"
+  },
+  "@common_loading": {
+    "description": "Testo per un indicatore di caricamento comune"
+  },
+  "@common_ok": {
+    "description": "Testo per un'azione comune di OK"
+  },
+  "@common_update_available_message": {
+    "description": "Messaggio di aggiornamento disponibile"
+  },
+  "@common_update_available_title": {
+    "description": "Titolo dialogo aggiornamento disponibile"
+  },
+  "@common_update_later": {
+    "description": "Etichetta pulsante aggiorna più tardi"
+  },
+  "@common_update_now": {
+    "description": "Etichetta pulsante aggiorna ora"
+  },
+  "@core_unexpected_error": {
+    "description": "Messaggio di errore generico da mostrare in produzione"
+  },
+  "@dashboard_afternoon": {
+    "description": "Etichetta turno pomeriggio"
+  },
+  "@dashboard_anomaly": {
+    "description": "Testo pillola percentuale anomalia mensile",
+    "placeholders": {
+      "percentage": {
+        "type": "int"
+      }
+    }
+  },
+  "@dashboard_comingSoon": {
+    "description": "Messaggio placeholder funzionalità in arrivo"
+  },
+  "@dashboard_earlyExitMessage": {
+    "description": "Messaggio dialogo conferma uscita anticipata",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "scheduled": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboard_earlyExitTitle": {
+    "description": "Titolo dialogo conferma uscita anticipata"
+  },
+  "@dashboard_enterReasonHint": {
+    "description": "Suggerimento testo inserisci motivo"
+  },
+  "@dashboard_enterReasonMessage": {
+    "description": "Messaggio prompt inserisci motivo"
+  },
+  "@dashboard_greeting": {
+    "description": "Messaggio di benventuno con nome utente"
+  },
+  "@dashboard_justificationRequiredMessage": {
+    "description": "Messaggio dialogo giustificazione richiesta"
+  },
+  "@dashboard_justificationRequiredTitle": {
+    "description": "Titolo dialogo giustificazione richiesta"
+  },
+  "@dashboard_justificationSaved": {
+    "description": "Messaggio successo dopo salvataggio giustificazione"
+  },
+  "@dashboard_justifyDelayTitle": {
+    "description": "Titolo dialogo giustifica ritardo arrivo"
+  },
+  "@dashboard_justifyExitTitle": {
+    "description": "Titolo dialogo giustifica uscita"
+  },
+  "@dashboard_menuDesktopAccess": {
+    "description": "Etichetta voce menu accesso desktop"
+  },
+  "@dashboard_menuDesktopAccessSub": {
+    "description": "Sottotitolo voce menu accesso desktop"
+  },
+  "@dashboard_menuUpdateApp": {
+    "description": "Etichetta voce menu aggiorna app"
+  },
+  "@dashboard_menuUpdateAppSub": {
+    "description": "Sottotitolo voce menu aggiorna app"
+  },
+  "@dashboard_morning": {
+    "description": "Etichetta turno mattina"
+  },
+  "@dashboard_noSchedule": {
+    "description": "Messaggio quando manca la configurazione orari"
+  },
+  "@dashboard_reasonRequired": {
+    "description": "Errore validazione motivo vuoto"
+  },
+  "@dashboard_reasonTooShort": {
+    "description": "Errore validazione motivo troppo corto"
+  },
+  "@dashboard_scheduleSummaryMultiple": {
+    "description": "Riepilogo orari per più slot",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@dashboard_scheduleSummaryOne": {
+    "description": "Riepilogo orari per singolo slot",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboard_scheduleSummaryTwo": {
+    "description": "Riepilogo orari per due slot",
+    "placeholders": {
+      "morningStart": {
+        "type": "String"
+      },
+      "morningEnd": {
+        "type": "String"
+      },
+      "afternoonStart": {
+        "type": "String"
+      },
+      "afternoonEnd": {
+        "type": "String"
+      }
+    }
+  },
+  "@dashboard_scheduleTitle": {
+    "description": "Titolo per la card orari di lavoro"
+  },
+  "@dashboard_shift": {
+    "description": "Etichetta turno generico con numero",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@dashboard_shifts": {
+    "description": "Etichetta numero turni"
+  },
+  "@dashboard_timeSlots": {
+    "description": "Titolo sezione fasce orarie"
+  },
+  "@dashboard_title": {
+    "description": "Titolo per la schermata dashboard"
+  },
+  "@dashboard_totalHours": {
+    "description": "Etichetta ore totali lavorate"
+  },
+  "@desktopAuthorization_error": {
+    "description": "Messaggio errore autorizzazione",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@desktopAuthorization_success": {
+    "description": "Messaggio successo autorizzazione"
+  },
+  "@desktopLogin_loggingIn": {
+    "description": "Messaggio stato accesso"
+  },
+  "@desktopLogin_scanInstruction": {
+    "description": "Istruzione per scansione QR"
+  },
+  "@desktopLogin_title": {
+    "description": "Titolo per pagina login desktop"
+  },
+  "@permissions_approveMessage": {
+    "description": "Messaggio per il dialogo di conferma approvazione"
+  },
+  "@permissions_approveSuccess": {
+    "description": "Messaggio di successo dopo l'approvazione"
+  },
+  "@permissions_approveTitle": {
+    "description": "Titolo per il dialogo di conferma approvazione"
+  },
+  "@permissions_cardApproved": {
+    "description": "Testo pillola stato approvato"
+  },
+  "@permissions_cardAttachFile": {
+    "description": "Etichetta per allegato file"
+  },
+  "@permissions_cardCertificateSent": {
+    "description": "Messaggio di successo dopo il caricamento del certificato"
+  },
+  "@permissions_cardJustification": {
+    "description": "Etichetta per giustificazione nella card"
+  },
+  "@permissions_cardNoJustification": {
+    "description": "Placeholder quando non c'è giustificazione"
+  },
+  "@permissions_cardSend": {
+    "description": "Etichetta pulsante invia"
+  },
+  "@permissions_cardSendError": {
+    "description": "Messaggio di errore durante l'invio"
+  },
+  "@permissions_cardSendErrorDetail": {
+    "description": "Messaggio di errore con dettaglio",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@permissions_cardTimeExpired": {
+    "description": "Messaggio quando il tempo è scaduto"
+  },
+  "@permissions_cardUploadWithinHours": {
+    "description": "Scadenza caricamento in ore e minuti",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@permissions_cardUploadWithinMinutes": {
+    "description": "Scadenza caricamento in minuti",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@permissions_dateFrom": {
+    "description": "Prefisso data 'Dal'"
+  },
+  "@permissions_dateOn": {
+    "description": "Prefisso data 'Il'"
+  },
+  "@permissions_dateTo": {
+    "description": "Prefisso data 'al'"
+  },
+  "@permissions_detailTitle": {
+    "description": "Title for the details section"
+  },
+  "@permissions_employeeNameFallback": {
+    "description": "Nome fallback per dipendente",
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "123"
+      }
+    }
+  },
+  "@permissions_employeesTitle": {
+    "description": "Titolo per la pagina permessi dipendenti"
+  },
+  "@permissions_endDate": {
+    "description": "Etichetta per la data di fine"
+  },
+  "@permissions_endTime": {
+    "description": "Etichetta per l'ora di fine"
+  },
+  "@permissions_filterAll": {
+    "description": "Opzione filtro tutti"
+  },
+  "@permissions_filterApproved": {
+    "description": "Opzione filtro approvati"
+  },
+  "@permissions_filterByDate": {
+    "description": "Titolo sezione filtra per data"
+  },
+  "@permissions_filterByStatus": {
+    "description": "Titolo sezione filtra per stato"
+  },
+  "@permissions_filterDateFrom": {
+    "description": "Etichetta data da"
+  },
+  "@permissions_filterDateReset": {
+    "description": "Pulsante resetta filtro data"
+  },
+  "@permissions_filterDateTo": {
+    "description": "Etichetta data a"
+  },
+  "@permissions_filterPastRequests": {
+    "description": "Etichetta toggle richieste passate"
+  },
+  "@permissions_filterPastRequestsSub": {
+    "description": "Sottotitolo toggle richieste passate"
+  },
+  "@permissions_filterPending": {
+    "description": "Opzione filtro in attesa"
+  },
+  "@permissions_filterRejected": {
+    "description": "Opzione filtro rifiutati"
+  },
+  "@permissions_filterReset": {
+    "description": "Pulsante resetta filtri"
+  },
+  "@permissions_filterSheetTitle": {
+    "description": "Titolo foglio filtri"
+  },
+  "@permissions_filterTooltip": {
+    "description": "Tooltip per il pulsante filtri"
+  },
+  "@permissions_filterViewOptions": {
+    "description": "Titolo sezione opzioni visualizzazione"
+  },
+  "@permissions_infoSection": {
+    "description": "Title for the info section"
+  },
+  "@permissions_justification": {
+    "description": "Etichetta per il campo giustificazione"
+  },
+  "@permissions_justificationPlaceholder": {
+    "description": "Placeholder per l'area di testo giustificazione"
+  },
+  "@permissions_myTitle": {
+    "description": "Titolo per la pagina I Miei Permessi"
+  },
+  "@permissions_newRequestTooltip": {
+    "description": "Tooltip per il pulsante nuova richiesta"
+  },
+  "@permissions_noteLabel": {
+    "description": "Label for note section"
+  },
+  "@permissions_permissionDate": {
+    "description": "Etichetta per la data del permesso"
+  },
+  "@permissions_rejectMessage": {
+    "description": "Messaggio per il dialogo di conferma rifiuto"
+  },
+  "@permissions_rejectSuccess": {
+    "description": "Messaggio di successo dopo il rifiuto"
+  },
+  "@permissions_rejectTitle": {
+    "description": "Titolo per il dialogo di conferma rifiuto"
+  },
+  "@permissions_requestNew": {
+    "description": "Pulsante per richiedere un nuovo permesso"
+  },
+  "@permissions_requestSent": {
+    "description": "Messaggio di successo dopo l'invio della richiesta"
+  },
+  "@permissions_requestTitle": {
+    "description": "Titolo per la pagina Richiesta Permesso"
+  },
+  "@permissions_required": {
+    "description": "Sottotitolo che indica campo obbligatorio"
+  },
+  "@permissions_searchEmployee": {
+    "description": "Etichetta ricerca dipendente"
+  },
+  "@permissions_searchEmployeePlaceholder": {
+    "description": "Placeholder ricerca dipendente"
+  },
+  "@permissions_selectActionMessage": {
+    "description": "Messaggio del dialogo di selezione azione",
+    "placeholders": {
+      "user": {
+        "type": "String",
+        "example": "Mario Rossi"
+      }
+    }
+  },
+  "@permissions_selectActionTitle": {
+    "description": "Titolo del dialogo di selezione azione dopo il tap"
+  },
+  "@permissions_sortBy": {
+    "description": "Etichetta per l'ordinamento"
+  },
+  "@permissions_sortNewest": {
+    "description": "Opzione ordinamento più recenti"
+  },
+  "@permissions_sortNotImplemented": {
+    "description": "Messaggio mostrato quando l'ordinamento non è implementato"
+  },
+  "@permissions_sortOldest": {
+    "description": "Opzione ordinamento meno recenti"
+  },
+  "@permissions_sortTooltip": {
+    "description": "Tooltip per il pulsante ordina"
+  },
+  "@permissions_startDate": {
+    "description": "Etichetta per la data di inizio"
+  },
+  "@permissions_startTime": {
+    "description": "Etichetta per l'ora di inizio"
+  },
+  "@permissions_statusApproved": {
+    "description": "Visualizzazione stato approvato"
+  },
+  "@permissions_statusPending": {
+    "description": "Visualizzazione stato in attesa"
+  },
+  "@permissions_statusRejected": {
+    "description": "Visualizzazione stato rifiutato"
+  },
+  "@permissions_submitRequest": {
+    "description": "Etichetta pulsante per inviare la richiesta"
+  },
+  "@permissions_submitting": {
+    "description": "Etichetta pulsante durante l'invio"
+  },
+  "@permissions_swipeApprove": {
+    "description": "Azione swipe per approvare"
+  },
+  "@permissions_swipeReject": {
+    "description": "Azione swipe per rifiutare"
+  },
+  "@permissions_timeFrom": {
+    "description": "Prefisso ora 'dalle'"
+  },
+  "@permissions_timeTo": {
+    "description": "Prefisso ora 'alle'"
+  },
+  "@permissions_title": {
+    "description": "Titolo per la funzionalità permessi"
+  },
+  "@permissions_typeHint": {
+    "description": "Suggerimento per il selettore tipo permesso"
+  },
+  "@permissions_typeIllness": {
+    "description": "Tipo permesso malattia"
+  },
+  "@permissions_typeIllnessDisplay": {
+    "description": "Visualizzazione tipo malattia maiuscolo"
+  },
+  "@permissions_typeLabel": {
+    "description": "Etichetta per il selettore tipo permesso"
+  },
+  "@permissions_typeLeaveDisplay": {
+    "description": "Visualizzazione tipo permesso maiuscolo"
+  },
+  "@permissions_typeOther": {
+    "description": "Tipo permesso altro"
+  },
+  "@permissions_typeOtherDisplay": {
+    "description": "Visualizzazione tipo altro maiuscolo"
+  },
+  "@permissions_typePermesso": {
+    "description": "Tipo permesso orario"
+  },
+  "@permissions_typeSheetTitle": {
+    "description": "Titolo del foglio di selezione tipo"
+  },
+  "@permissions_typeVacation": {
+    "description": "Tipo permesso ferie"
+  },
+  "@permissions_typeVacationDisplay": {
+    "description": "Visualizzazione tipo ferie maiuscolo"
+  },
+  "@profile_buttons_stamp": {
+    "description": "Opzione personalizzazione pulsante timbratura"
+  },
+  "@profile_buttons_stamp_sub": {
+    "description": "Sottotitolo per personalizzazione pulsante timbratura"
+  },
+  "@profile_buttons_title": {
+    "description": "Titolo per la pagina pulsanti azione"
+  },
+  "@profile_customizations_buttons": {
+    "description": "Opzione personalizzazione pulsanti azione"
+  },
+  "@profile_customizations_buttons_sub": {
+    "description": "Sottotitolo per personalizzazione pulsanti azione"
+  },
+  "@profile_customizations_language": {
+    "description": "Opzione personalizzazione lingua"
+  },
+  "@profile_customizations_navbar": {
+    "description": "Opzione personalizzazione barra di navigazione"
+  },
+  "@profile_customizations_navbar_sub": {
+    "description": "Sottotitolo per personalizzazione barra di navigazione"
+  },
+  "@profile_customizations_theme": {
+    "description": "Opzione personalizzazione tema"
+  },
+  "@profile_customizations_theme_sub": {
+    "description": "Sottotitolo per personalizzazione tema"
+  },
+  "@profile_customizations_title": {
+    "description": "Titolo per la pagina personalizzazioni"
+  },
+  "@profile_email_fallback": {
+    "description": "Testo di fallback per l'email"
+  },
+  "@profile_language_en": {
+    "description": "Opzione lingua inglese"
+  },
+  "@profile_language_it": {
+    "description": "Opzione lingua italiano"
+  },
+  "@profile_logout_dialog_cancel": {
+    "description": "Pulsante annulla per il dialogo di logout"
+  },
+  "@profile_logout_dialog_confirm": {
+    "description": "Pulsante conferma per il dialogo di logout"
+  },
+  "@profile_logout_dialog_message": {
+    "description": "Messaggio per il dialogo di conferma logout"
+  },
+  "@profile_logout_dialog_title": {
+    "description": "Titolo per il dialogo di conferma logout"
+  },
+  "@profile_logout_dialog_warning_active_timestamp": {
+    "description": "Messaggio di avviso aggiuntivo se il marcatempo è attivo"
+  },
+  "@profile_menu_customizations": {
+    "description": "Voce di menu per le personalizzazioni"
+  },
+  "@profile_menu_customizations_sub": {
+    "description": "Sottotitolo per la voce di menu personalizzazioni"
+  },
+  "@profile_menu_logout": {
+    "description": "Voce di menu per il logout"
+  },
+  "@profile_menu_logout_sub": {
+    "description": "Sottotitolo per la voce di menu logout"
+  },
+  "@profile_menu_notifications": {
+    "description": "Voce di menu per le notifiche"
+  },
+  "@profile_menu_notifications_sub": {
+    "description": "Sottotitolo per la voce di menu notifiche"
+  },
+  "@profile_menu_payslips": {
+    "description": "Voce di menu per le buste paga"
+  },
+  "@profile_menu_payslips_sub": {
+    "description": "Sottotitolo per la voce di menu buste paga"
+  },
+  "@profile_menu_permissions": {
+    "description": "Voce di menu per i permessi"
+  },
+  "@profile_menu_permissions_sub": {
+    "description": "Sottotitolo per la voce di menu permessi"
+  },
+  "@profile_menu_support": {
+    "description": "Voce di menu per il supporto"
+  },
+  "@profile_menu_support_sub": {
+    "description": "Sottotitolo per la voce di menu supporto"
+  },
+  "@profile_navbar_description": {
+    "description": "Descrizione per impostazioni barra di navigazione"
+  },
+  "@profile_navbar_error": {
+    "description": "Messaggio di errore caricamento stile navbar"
+  },
+  "@profile_navbar_preview_home": {
+    "description": "Etichetta Home per anteprima navbar"
+  },
+  "@profile_navbar_preview_profile": {
+    "description": "Etichetta profilo per anteprima navbar"
+  },
+  "@profile_navbar_style_attached": {
+    "description": "Etichetta per stile navbar attaccato"
+  },
+  "@profile_navbar_style_dot": {
+    "description": "Etichetta per stile navbar punto"
+  },
+  "@profile_navbar_style_rounded": {
+    "description": "Etichetta per stile navbar rotondo"
+  },
+  "@profile_navbar_style_standard": {
+    "description": "Etichetta per stile navbar standard"
+  },
+  "@profile_navbar_title": {
+    "description": "Titolo per la pagina impostazioni barra di navigazione"
+  },
+  "@profile_notifications_enable": {
+    "description": "Toggle per abilitare notifiche"
+  },
+  "@profile_notifications_enable_sub": {
+    "description": "Sottotitolo per toggle abilita notifiche"
+  },
+  "@profile_notifications_error": {
+    "description": "Messaggio di errore generico con parametro",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "@profile_notifications_shifts": {
+    "description": "Toggle per promemoria turni"
+  },
+  "@profile_notifications_shifts_sub": {
+    "description": "Sottotitolo per toggle promemoria turni"
+  },
+  "@profile_notifications_sound": {
+    "description": "Toggle per suoni notifiche"
+  },
+  "@profile_notifications_sound_sub": {
+    "description": "Sottotitolo per toggle suoni notifiche"
+  },
+  "@profile_notifications_title": {
+    "description": "Titolo per la pagina impostazioni notifiche"
+  },
+  "@profile_notifications_vibration": {
+    "description": "Toggle per vibrazione notifiche"
+  },
+  "@profile_notifications_vibration_sub": {
+    "description": "Sottotitolo per toggle vibrazione notifiche"
+  },
+  "@profile_stamp_button_title": {
+    "description": "Titolo per la pagina impostazioni pulsante timbratura"
+  },
+  "@profile_stamp_interaction": {
+    "description": "Etichetta per impostazione interazione pulsante"
+  },
+  "@profile_stamp_interaction_sub": {
+    "description": "Sottotitolo per impostazione interazione pulsante"
+  },
+  "@profile_theme_colors": {
+    "description": "Titolo sezione tema e colori"
+  },
+  "@profile_theme_colors_sub": {
+    "description": "Sottotitolo sezione tema e colori"
+  },
+  "@profile_theme_customization": {
+    "description": "Titolo sezione personalizzazione effetti"
+  },
+  "@profile_theme_customization_sub": {
+    "description": "Sottotitolo sezione personalizzazione effetti"
+  },
+  "@profile_theme_dark": {
+    "description": "Opzione tema scuro"
+  },
+  "@profile_theme_effects": {
+    "description": "Titolo sezione effetti grafici"
+  },
+  "@profile_theme_effects_sub": {
+    "description": "Sottotitolo sezione effetti grafici"
+  },
+  "@profile_theme_font": {
+    "description": "Opzione personalizzazione font"
+  },
+  "@profile_theme_font_sub": {
+    "description": "Sottotitolo per personalizzazione font"
+  },
+  "@profile_theme_light": {
+    "description": "Opzione tema chiaro"
+  },
+  "@profile_theme_system": {
+    "description": "Opzione tema sistema"
+  },
+  "@profile_theme_system_sub": {
+    "description": "Sottotitolo opzione tema sistema"
+  },
+  "@profile_theme_title": {
+    "description": "Titolo per la pagina impostazioni tema"
+  },
+  "@profile_userName_fallback": {
+    "description": "Testo di fallback per il nome utente"
+  },
+  "@timestamp_afternoon": {
+    "description": "Etichetta turno pomeriggio"
+  },
+  "@timestamp_completedAt": {
+    "description": "Percentuale completamento turno",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "@timestamp_dayCompletedMultiple": {
+    "description": "Più turni registrati",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@timestamp_dayCompletedOne": {
+    "description": "1 turno registrato"
+  },
+  "@timestamp_entry": {
+    "description": "Etichetta ora entrata"
+  },
+  "@timestamp_exit": {
+    "description": "Etichetta ora uscita"
+  },
+  "@timestamp_inProgress": {
+    "description": "Badge stato in corso"
+  },
+  "@timestamp_interaction_press": {
+    "description": "Etichetta per modalità interazione pressione"
+  },
+  "@timestamp_interaction_slide": {
+    "description": "Etichetta per modalità interazione scorrimento"
+  },
+  "@timestamp_localDataNotSynced": {
+    "description": "Messaggio dati locali non sincronizzati"
+  },
+  "@timestamp_localDataWaitingSync": {
+    "description": "Messaggio per dati locali in attesa di sincronizzazione"
+  },
+  "@timestamp_morning": {
+    "description": "Etichetta turno mattina"
+  },
+  "@timestamp_noActivity": {
+    "description": "Messaggio quando nessuna attività"
+  },
+  "@timestamp_noWorkScheduled": {
+    "description": "Messaggio per nessun lavoro previsto"
+  },
+  "@timestamp_nonWorkingDay": {
+    "description": "Etichetta per giorno non lavorativo"
+  },
+  "@timestamp_notification_missedStartBody": {
+    "description": "Testo notifica mancato start"
+  },
+  "@timestamp_notification_missedStartTitle": {
+    "description": "Titolo notifica mancato start"
+  },
+  "@timestamp_notification_reminderEndBody": {
+    "description": "Testo notifica fine turno"
+  },
+  "@timestamp_notification_reminderEndTitle": {
+    "description": "Titolo notifica fine turno"
+  },
+  "@timestamp_notification_reminderStartBody": {
+    "description": "Testo notifica promemoria inizio turno",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@timestamp_notification_reminderStartTitle": {
+    "description": "Titolo notifica promemoria inizio turno"
+  },
+  "@timestamp_notification_shiftStartedBody": {
+    "description": "Testo notifica per inizio turno"
+  },
+  "@timestamp_notification_shiftStartedTitle": {
+    "description": "Titolo notifica per inizio turno"
+  },
+  "@timestamp_notification_shiftStoppedBody": {
+    "description": "Testo notifica per fine turno"
+  },
+  "@timestamp_notification_shiftStoppedTitle": {
+    "description": "Titolo notifica per fine turno"
+  },
+  "@timestamp_offline": {
+    "description": "Badge stato offline"
+  },
+  "@timestamp_overtime": {
+    "description": "Etichetta turno straordinario"
+  },
+  "@timestamp_permission_hourlyLeave": {
+    "description": "Tipo permesso orario"
+  },
+  "@timestamp_permission_illness": {
+    "description": "Tipo permesso malattia"
+  },
+  "@timestamp_permission_leave": {
+    "description": "Tipo permesso congedo"
+  },
+  "@timestamp_permission_other": {
+    "description": "Tipo permesso altro"
+  },
+  "@timestamp_permission_vacation": {
+    "description": "Tipo permesso ferie"
+  },
+  "@timestamp_plannedActivity": {
+    "description": "Etichetta per attività pianificata"
+  },
+  "@timestamp_press_justify": {
+    "description": "Etichetta per premi per giustificare"
+  },
+  "@timestamp_press_start": {
+    "description": "Etichetta per premi per iniziare"
+  },
+  "@timestamp_press_stop": {
+    "description": "Etichetta per premi per fermare"
+  },
+  "@timestamp_scheduledMultiple": {
+    "description": "Programmati con più turni",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@timestamp_scheduledOne": {
+    "description": "Programmato con un turno"
+  },
+  "@timestamp_shift": {
+    "description": "Etichetta turno generico con numero",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@timestamp_shiftProgress": {
+    "description": "Etichetta progresso turno"
+  },
+  "@timestamp_slide_delay": {
+    "description": "Etichetta per scorri per giustificare"
+  },
+  "@timestamp_slide_entry": {
+    "description": "Etichetta per scorrere per timbrare entrata"
+  },
+  "@timestamp_slide_exit": {
+    "description": "Etichetta per scorrere per timbrare uscita"
+  },
+  "@timestamp_title": {
+    "description": "Titolo per la funzionalità timestamp"
+  },
+  "@timestamp_travel": {
+    "description": "Etichetta turno trasferta"
+  },
+  "@timestamp_waitingSync": {
+    "description": "Messaggio quando offline in attesa di sync"
+  },
+  "@timestamp_yourDay": {
+    "description": "Etichetta card per la card timestamp giornaliera"
+  },
+  "activities_activityType": "Tipo Attività",
+  "activities_apply": "Applica",
+  "activities_applyFilters": "Applica Filtri",
+  "activities_assignedEmployees": "Dipendenti Assegnati",
+  "activities_assignedVehicles": "Veicoli Assegnati",
+  "activities_back": "Indietro",
+  "activities_birthDate": "Data di Nascita",
+  "activities_birthPlace": "Luogo di Nascita",
+  "activities_client": "Cliente",
+  "activities_collaboratorsCount": "{count, plural, =1 {1 Collaboratore} other {{count} Collaboratori}}",
+  "activities_company": "Azienda",
+  "activities_contacts": "Contatti",
+  "activities_contract": "Contratto",
+  "activities_contractExpiry": "Scadenza Contratto",
+  "activities_date": "Data",
+  "activities_dateNotAvailable": "Data N/D",
+  "activities_dateRangeLabel": "Intervallo Date",
+  "activities_detailTitle": "Dettaglio Attività",
+  "activities_details": "Dettagli",
+  "activities_detailsTitle": "Dettaglio Attività",
+  "activities_education": "Titolo di Studio",
+  "activities_email": "Email",
+  "activities_employee": "Dipendente",
+  "activities_employeeHours": "Orario Dipendente",
+  "activities_endDate": "Al",
+  "activities_endDateLabel": "Al",
+  "activities_endTime": "Ora Fine",
+  "activities_errorLoading": "Errore durante il caricamento delle attività",
+  "activities_errorTitle": "Errore",
+  "activities_externalCompanies": "Aziende Esterne",
+  "activities_filter": "Filtra",
+  "activities_filterTitle": "Filtra Attività",
+  "activities_filterTooltip": "Filtra",
+  "activities_fromTime": "Dalle",
+  "activities_generalInfo": "Info Generali",
+  "activities_goToDate": "Vai alla data",
+  "activities_hiringDate": "Data Assunzione",
+  "activities_hoursDetails": "Dettaglio Orari",
+  "activities_idLabel": "ID",
+  "activities_internalCompanies": "Aziende Interne",
+  "activities_job": "Commessa",
+  "activities_jobLabel": "Commessa",
+  "activities_logistics": "Logistica",
+  "activities_managerLabel": "Responsabile",
+  "activities_membersCount": "{count, plural, =1 {1 membro} other {{count} membri}}",
+  "activities_model": "Modello",
+  "activities_myHours": "I Miei Orari",
+  "activities_name": "Nome",
+  "activities_nameLabel": "Nome",
+  "activities_noActivitiesFound": "Nessuna attività trovata",
+  "activities_noActivitiesMessage": "Non ci sono attività per questa data.",
+  "activities_noActivitiesTitle": "Nessuna attività",
+  "activities_notAvailable": "N/D",
+  "activities_notes": "Note",
+  "activities_numberLabel": "Numero",
+  "activities_personalInfo": "Info Personali",
+  "activities_phone": "Telefono",
+  "activities_planningTypeLabel": "Tipo Pianificazione",
+  "activities_plate": "Targa",
+  "activities_reset": "Reimposta",
+  "activities_resetFilters": "Rimuovi Filtri",
+  "activities_responsible": "Responsabile",
+  "activities_retry": "Riprova",
+  "activities_searchLabel": "Cerca",
+  "activities_searchPlaceholder": "Cerca attività...",
+  "activities_selected": "Selezionati",
+  "activities_sortBy": "Ordina per",
+  "activities_sortNewest": "Più recenti",
+  "activities_sortOldest": "Meno recenti",
+  "activities_specialization": "Specializzazione",
+  "activities_startDate": "Dal",
+  "activities_startDateLabel": "Dal",
+  "activities_startTime": "Ora Inizio",
+  "activities_statsCompleted": "Completate",
+  "activities_statsTotal": "Totale",
+  "activities_status": "Stato",
+  "activities_statusCancelled": "Annullata",
+  "activities_statusCompleted": "Completata",
+  "activities_statusInProgress": "In Corso",
+  "activities_statusLabel": "Stato",
+  "activities_statusRegistered": "Registrata",
+  "activities_statusScheduled": "Pianificata",
+  "activities_supervisor": "Preposto",
+  "activities_team": "Squadra",
+  "activities_time": "Orario",
+  "activities_title": "Attività",
+  "activities_titleLabel": "Titolo",
+  "activities_toTime": "Alle",
+  "activities_today": "Oggi",
+  "activities_type": "Tipo",
+  "activities_typeLabel": "Tipo Attività",
+  "activities_vehicle": "Veicolo",
+  "activities_vehicleNumber": "Numero Veicolo",
+  "activities_vehicles": "Veicoli",
+  "activities_vehiclesAndOthers": "+{count} altri",
+  "activities_vehiclesCount": "{count, plural, =1 {1 Veicolo} other {{count} Veicoli}}",
+  "activities_viewAll": "Tutte le Attività",
+  "activities_viewDaily": "Vista Giornaliera",
+  "activities_viewHours": "Visualizza Orari",
+  "activities_viewList": "Vista Elenco",
+  "activities_viewMine": "Le Mie Attività",
+  "activities_workDetails": "Dettagli Lavoro",
+  "activities_workLocation": "Sede di Lavoro",
+  "allow": "Consenti l’uso",
+  "auth_backToLogin": "Torna al login",
+  "auth_emailLabel": "E-mail",
+  "auth_emailPlaceholder": "Inserisci e-mail",
+  "auth_forgotPassword_backButton": "Torna indietro",
+  "auth_forgotPassword_newPasswordLabel": "Nuova Password",
+  "auth_forgotPassword_newPasswordSubtitle": "Inserisci la tua nuova password.",
+  "auth_forgotPassword_newPasswordTitle": "Nuova Password",
+  "auth_forgotPassword_pageTitle": "Recupera Password",
+  "auth_forgotPassword_recoverSubtitle": "Inserisci la tua e-mail per ricevere il codice di reset.",
+  "auth_forgotPassword_recoverTitle": "Recupera password",
+  "auth_forgotPassword_resendButton": "Invia di nuovo",
+  "auth_forgotPassword_resendTimer": "Invia ({seconds} s)",
+  "auth_forgotPassword_resetButton": "Reimposta Password",
+  "auth_forgotPassword_sendCodeButton": "Invia codice",
+  "auth_forgotPassword_successMessage": "Password reimpostata con successo",
+  "auth_forgotPassword_successSubtitle": "La tua password è stata aggiornata con successo. Ora puoi effettuare il login.",
+  "auth_forgotPassword_successTitle": "Password reimpostata!",
+  "auth_forgotPassword_verifyButton": "Verifica Codice",
+  "auth_forgotPassword_verifyCodeLabel": "Codice di verifica",
+  "auth_forgotPassword_verifyCodeSubtitle": "Inserisci il codice inviato alla tua email.",
+  "auth_forgotPassword_verifyCodeTitle": "Verifica codice",
+  "auth_loginTitle": "Accedi",
+  "auth_password": "Password",
+  "auth_twoFactor_codeLabel": "Codice 2FA",
+  "auth_twoFactor_errorMissingToken": "Errore: Token 2FA mancante",
+  "auth_twoFactor_resendButton": "Invia di nuovo",
+  "auth_twoFactor_resendTimer": "Invia di nuovo ({seconds} s)",
+  "auth_twoFactor_subtitle": "Inserisci il codice a 6 cifre che ti è stato inviato via email",
+  "auth_twoFactor_title": "Autenticazione a due fattori",
+  "auth_twoFactor_verifyButton": "Verifica",
+  "auth_username": "Nome utente",
+  "common_back": "Indietro",
+  "common_cancel": "Annulla",
+  "common_close": "Chiudi",
+  "common_confirm": "Conferma",
+  "common_error": "Errore",
+  "common_loading": "Caricamento...",
+  "common_ok": "OK",
+  "common_update_available_message": "È disponibile una nuova versione dell'applicazione. Aggiornala per ottenere le ultime funzionalità e correzioni.",
+  "common_update_available_title": "Aggiornamento Disponibile",
+  "common_update_later": "Più tardi",
+  "common_update_now": "Aggiorna Ora",
+  "company_deadlines_body": "Calendario scadenze",
+  "company_deadlines_title": "Scadenze",
+  "company_employees_permissions_label": "Permessi dipendenti",
+  "company_employees_permissions_subtitle": "Gestisci richieste e approvazioni dei permessi",
+  "company_employees_title": "Dipendenti",
+  "company_menu_activities_label": "Attività",
+  "company_menu_activities_subtitle": "Pianificazione e gestione attività",
+  "company_menu_deadlines_label": "Scadenze",
+  "company_menu_deadlines_subtitle": "Calendario e promemoria",
+  "company_menu_employees_label": "Dipendenti",
+  "company_menu_employees_subtitle": "Organigramma e gestione staff",
+  "company_menu_notes_label": "Appunti",
+  "company_menu_notes_subtitle": "Note interne e memo",
+  "company_menu_payments_label": "Pagamenti",
+  "company_menu_payments_subtitle": "Fatture, note spese, incassi",
+  "company_notes_body": "Note aziendali",
+  "company_notes_title": "Appunti",
+  "company_payments_body": "Gestione pagamenti",
+  "company_payments_title": "Pagamenti",
+  "company_title": "Azienda",
+  "core_unexpected_error": "Si è verificato un errore imprevisto. Riprova più tardi o contatta l'assistenza.",
+  "dashboard_afternoon": "Pomeriggio",
+  "dashboard_anomaly": "Anomalia {percentage}%",
+  "dashboard_comingSoon": "Funzionalità in arrivo...",
+  "dashboard_defaultUser": "Utente",
+  "dashboard_earlyExitMessage": "Stai uscendo alle {now} prima delle {scheduled}. Confermi?",
+  "dashboard_earlyExitTitle": "Uscita anticipata",
+  "dashboard_enterReasonHint": "Inserisci il motivo",
+  "dashboard_enterReasonMessage": "Inserisci il motivo della giustificazione",
+  "dashboard_greeting": "Ciao",
+  "dashboard_hours": "{hours}h",
+  "dashboard_hoursMinutes": "{hours}h {minutes}m",
+  "dashboard_justificationRequiredMessage": "Il sistema richiede una giustificazione per l'uscita (es. Straordinario).",
+  "dashboard_justificationRequiredTitle": "Giustificazione richiesta",
+  "dashboard_justificationSaved": "Giustificazione salvata",
+  "dashboard_justifyDelayTitle": "Giustifica Ritardo",
+  "dashboard_justifyExitTitle": "Giustifica Uscita",
+  "dashboard_menuDesktopAccess": "Accedi da Desktop",
+  "dashboard_menuDesktopAccessSub": "Inquadra il QR Code per accedere",
+  "dashboard_menuUpdateApp": "Aggiorna App",
+  "dashboard_menuUpdateAppSub": "Scarica la versione più recente",
+  "dashboard_morning": "Mattina",
+  "dashboard_noSchedule": "Configurazione non disponibile",
+  "dashboard_reasonRequired": "Il motivo è obbligatorio",
+  "dashboard_reasonTooShort": "Motivo troppo corto (min 3 caratteri)",
+  "dashboard_scheduleSummaryMultiple": "{count} fasce orarie",
+  "dashboard_scheduleSummaryOne": "{start} - {end} • {duration}",
+  "dashboard_scheduleSummaryTwo": "Orari: {morningStart}-{morningEnd} e {afternoonStart}-{afternoonEnd}",
+  "dashboard_scheduleTitle": "Orari di lavoro",
+  "dashboard_shift": "Turno {number}",
+  "dashboard_shifts": "Turni",
+  "dashboard_timeSlots": "Fasce orarie",
+  "dashboard_title": "Dashboard",
+  "dashboard_totalHours": "Ore totali",
+  "debug_activeWorkers": "ATTIVI",
+  "debug_addressUnavailable": "Indirizzo non disponibile",
+  "debug_cancelAction": "Cancella",
+  "debug_cancelWorkerAction": "la cancellazione",
+  "debug_cancelWorkerTitle": "Cancella Worker",
+  "debug_clearLogs": "Pulisci Log",
+  "debug_clearLogsConfirmation": "Sei sicuro di voler cancellare tutti i log?",
+  "debug_clearLogsTooltip": "Cancella Log",
+  "debug_confirmWorkerAction": "Confermi {action} del worker?\n\n",
+  "debug_copyLogs": "Copia Log",
+  "debug_copyToClipboard": "Copia",
+  "debug_currentPosition": "Posizione Corrente",
+  "debug_database_noData": "Nessun dato",
+  "debug_database_noDataMessage": "La tabella \"{tableName}\" non contiene dati",
+  "debug_database_openFilters": "Apri Filtri",
+  "debug_database_records": "Records",
+  "debug_database_recordsCount": "{count} caricati",
+  "debug_database_selectTable": "Seleziona una tabella",
+  "debug_database_selectTableMessage": "Apri i filtri per selezionare una tabella da visualizzare",
+  "debug_database_title": "Database Inspector",
+  "debug_dateToday": "Oggi",
+  "debug_dateYesterday": "Ieri",
+  "debug_datetime_labelBirthDate": "Data di Nascita",
+  "debug_datetime_labelDate": "Data",
+  "debug_datetime_labelDeadline": "Data Scadenza",
+  "debug_datetime_labelStartTime": "Orario Inizio",
+  "debug_datetime_labelTime": "Ora",
+  "debug_datetime_sectionCombinations": "COMBINAZIONI",
+  "debug_datetime_sectionDate": "SELEZIONE DATA",
+  "debug_datetime_sectionTime": "SELEZIONE ORA",
+  "debug_datetime_subtitleSelectDate": "Seleziona una data",
+  "debug_datetime_subtitleSelectTime": "Seleziona orario",
+  "debug_datetime_subtitleWithin30Days": "Entro 30 giorni",
+  "debug_datetime_title": "Data e Ora",
+  "debug_deleteAllWorkers": "Cancella Tutti i Worker",
+  "debug_display_actionDelete": "Cancella",
+  "debug_display_actionExport": "Esporta",
+  "debug_display_actionFilledDesc": "Variante filled",
+  "debug_display_actionFilledLabel": "Action Chips Filled",
+  "debug_display_actionFilter": "Filtra",
+  "debug_display_actionOutlineDesc": "Per azioni toolbar",
+  "debug_display_actionOutlineLabel": "Action Chips Outline",
+  "debug_display_actionSave": "Salva",
+  "debug_display_actionShare": "Condividi",
+  "debug_display_actionSort": "Ordina",
+  "debug_display_avatarOverflow": "Gruppo con overflow",
+  "debug_display_avatarOverflowDesc": "6 membri, mostra 4 + counter",
+  "debug_display_avatarSizes": "Dimensioni diverse",
+  "debug_display_avatarSizesDesc": "Avatar piccoli, medi e grandi",
+  "debug_display_avatarSmall": "Gruppo piccolo",
+  "debug_display_avatarSmallDesc": "Tre membri del team",
+  "debug_display_badgeDot": "Badge con Dot",
+  "debug_display_badgeDotDesc": "Variante con pallino colorato",
+  "debug_display_badgeFilled": "Badge Filled",
+  "debug_display_badgeFilledDesc": "Background colorato con testo contrastato",
+  "debug_display_badgeOutline": "Badge Outline",
+  "debug_display_badgeOutlineDesc": "Border colorato con testo",
+  "debug_display_chipDisabledDesc": "isEnabled: false",
+  "debug_display_chipDisabledLabel": "Chip disabilitato",
+  "debug_display_chipFilterDesc": "Nuovo componente con FilterOption",
+  "debug_display_chipFilterLabel": "Filter Chips con scroll orizzontale",
+  "debug_display_chipNoIconDesc": "Solo testo, scroll orizzontale",
+  "debug_display_chipNoIconLabel": "Chips senza icone",
+  "debug_display_emptyFolderMessage": "Non ci sono file in questa cartella",
+  "debug_display_emptyFolderTitle": "Cartella vuota",
+  "debug_display_emptySearchMessage": "Prova a modificare i filtri di ricerca",
+  "debug_display_emptySearchTitle": "Nessun risultato",
+  "debug_display_emptyTaskAction": "Crea Task",
+  "debug_display_emptyTaskMessage": "Crea il tuo primo task per iniziare a organizzare il lavoro",
+  "debug_display_emptyTaskTitle": "Nessun task disponibile",
+  "debug_display_filterActive": "Attivi",
+  "debug_display_filterAllTasks": "Tutti i Tasks",
+  "debug_display_filterArchived": "Archiviati",
+  "debug_display_filterMonth": "Questo Mese",
+  "debug_display_filterTasks": "Filtra tasks",
+  "debug_display_filterToday": "Oggi",
+  "debug_display_filterWeek": "Questa Settimana",
+  "debug_display_projectAdd": "Add",
+  "debug_display_projectAllTask": "All Task",
+  "debug_display_projectName": "Pizza & Pints App",
+  "debug_display_projectOngoing": "On-going",
+  "debug_display_projectProgress": "Progress",
+  "debug_display_projectTasks": "14 of 22 tasks",
+  "debug_display_sectionActionChips": "ACTION CHIPS",
+  "debug_display_sectionAvatars": "AVATAR GROUPS",
+  "debug_display_sectionBadges": "STATUS BADGES",
+  "debug_display_sectionCombined": "ESEMPI COMBINATI",
+  "debug_display_sectionEmpty": "EMPTY STATES",
+  "debug_display_sectionFilterChips": "FILTER CHIPS",
+  "debug_display_sectionTimeline": "TIMELINE SECTIONS",
+  "debug_display_statusCompleted": "Completata",
+  "debug_display_statusHigh": "Alta",
+  "debug_display_statusInProgress": "In Corso",
+  "debug_display_statusInWork": "in lavorazione",
+  "debug_display_statusLow": "Bassa",
+  "debug_display_statusMedium": "Media",
+  "debug_display_statusTodo": "Da Fare",
+  "debug_display_teamDesign": "Design Team",
+  "debug_display_teamDevelopment": "Development Team (6 membri)",
+  "debug_display_timelineMeeting": "Client Meeting",
+  "debug_display_timelineReview": "Design Review",
+  "debug_display_timelineStandup": "Team Standup",
+  "debug_display_title": "Display e Tag",
+  "debug_errorPrefix": "Errore: {message}",
+  "debug_everyHours": "Ogni {hours} {hours, plural, =1{ora} other{ore}}",
+  "debug_everyMinutes": "Ogni {minutes} minuti",
+  "debug_filter_fromDateLabel": "Da",
+  "debug_filter_limitLabel": "Limite: {count}",
+  "debug_filter_logLevelLabel": "Livello Log",
+  "debug_filter_searchLabel": "Cerca",
+  "debug_filter_searchPlaceholder": "Cerca nei log...",
+  "debug_filter_selectedCount": "{count} selezionati",
+  "debug_filter_sortNewest": "Più recenti",
+  "debug_filter_sortOldest": "Più vecchi",
+  "debug_filter_toDateLabel": "A",
+  "debug_forceRunAction": "l'esecuzione forzata",
+  "debug_forceRunTitle": "Forza Esecuzione",
+  "debug_foreground_daysAgo": "{days}g fa",
+  "debug_foreground_forceGps": "Forza Invio GPS",
+  "debug_foreground_gpsInterval": "Intervallo GPS",
+  "debug_foreground_gpsSent": "Posizioni Inviate",
+  "debug_foreground_hoursAgo": "{hours}h fa",
+  "debug_foreground_intervalHours": "Ogni {hours} ora",
+  "debug_foreground_intervalMinutes": "Ogni {minutes} min",
+  "debug_foreground_lastGps": "Ultimo Invio GPS",
+  "debug_foreground_lastStatus": "Ultimo Stato",
+  "debug_foreground_minutesAgo": "{minutes}m fa",
+  "debug_foreground_never": "Mai",
+  "debug_foreground_secondsAgo": "{seconds}s fa",
+  "debug_foreground_sendingGps": "Invio GPS...",
+  "debug_foreground_startService": "Avvia Servizio",
+  "debug_foreground_statusRunning": "ATTIVO",
+  "debug_foreground_statusStopped": "FERMO",
+  "debug_foreground_stopService": "Ferma Servizio",
+  "debug_foreground_subtitle": "GPS Tracking in Background",
+  "debug_foreground_title": "Foreground Service",
+  "debug_httpLog_body": "Body",
+  "debug_httpLog_errorCode": "Codice Errore",
+  "debug_httpLog_headers": "Headers",
+  "debug_httpLog_method": "Metodo",
+  "debug_httpLog_request": "Richiesta",
+  "debug_httpLog_response": "Risposta",
+  "debug_httpLog_serverMessage": "Messaggio Server",
+  "debug_httpLog_statusCode": "Codice Stato",
+  "debug_inactiveWorkers": "NON SCHEDULATI",
+  "debug_inactiveWorkersSubtitle": "{count} worker non attivi",
+  "debug_inputs_initialText": "Testo iniziale",
+  "debug_inputs_labelAttachments": "Allegati",
+  "debug_inputs_labelDisabled": "Campo Disabilitato",
+  "debug_inputs_labelPassword": "Password",
+  "debug_inputs_labelTextarea": "Textarea",
+  "debug_inputs_labelUsername": "Nome Utente",
+  "debug_inputs_notEditable": "Non editabile",
+  "debug_inputs_placeholderTextarea": "Scrivi qui le tue note...",
+  "debug_inputs_placeholderUsername": "e.g., Mario Rossi",
+  "debug_inputs_sectionAttachments": "ALLEGATI",
+  "debug_inputs_sectionBase": "CAMPI BASE",
+  "debug_inputs_sectionTextarea": "TEXTAREA",
+  "debug_inputs_textareaExample": "Questo è un esempio di textarea.\\nPuoi andare a capo liberamente.",
+  "debug_inputs_title": "Input e File",
+  "debug_irreversibleAction": "Questa azione non può essere annullata.",
+  "debug_layout_buttonCancel": "Annulla",
+  "debug_layout_buttonDelete": "Elimina Account",
+  "debug_layout_buttonDisabled": "Azione Disabilitata",
+  "debug_layout_buttonHelp": "Hai bisogno di aiuto?",
+  "debug_layout_buttonSave": "Salva Modifiche",
+  "debug_layout_canvasLeft": "Canvas SX",
+  "debug_layout_canvasRight": "Canvas DX",
+  "debug_layout_customAdvanced": "Mostra Dettagli Avanzati",
+  "debug_layout_customAdvancedContent": "Questi sono i dettagli avanzati che erano nascosti. Puoi inserire qualsiasi widget qui dentro.",
+  "debug_layout_customFile": "Sezione Allegati",
+  "debug_layout_customFileLabel": "Allega file",
+  "debug_layout_customLabel": "Dettagli con Etichetta",
+  "debug_layout_customLabelContent": "Esempio di contenuto con etichetta \\\"Pillow\\\".",
+  "debug_layout_customTextarea": "Mostra Textarea",
+  "debug_layout_customTextareaLabel": "Textarea annidata",
+  "debug_layout_navSettings": "Impostazioni Profilo",
+  "debug_layout_navSettingsSub": "Modifica i tuoi dati personali",
+  "debug_layout_offcanvasContent": "Questo è un contenuto di esempio centrato verticalmente e orizzontalmente.",
+  "debug_layout_offcanvasTitle": "Pannello Offcanvas",
+  "debug_layout_pillowLabel": "Pillow",
+  "debug_layout_pillowOptional": "Opzionale",
+  "debug_layout_sectionBase": "LAYOUT DI BASE",
+  "debug_layout_sectionButtons": "PULSANTI",
+  "debug_layout_sectionCustom": "CONTROLLI CUSTOM",
+  "debug_layout_swipeApprove": "Approva",
+  "debug_layout_swipeLabel": "Elemento swipe",
+  "debug_layout_swipeReject": "Rifiuta",
+  "debug_layout_swipeSubtitle": "Trascina a sinistra/destra, long-press per selezione",
+  "debug_layout_title": "Layout e Azioni",
+  "debug_loaders_backgroundSync": "Sincronizzazione in background...",
+  "debug_loaders_completed": "completato",
+  "debug_loaders_labelAnimated": "Caricamento animato",
+  "debug_loaders_labelDataUpdate": "Aggiornamento dati",
+  "debug_loaders_labelDownload": "Download in corso",
+  "debug_loaders_labelLoading": "Caricamento",
+  "debug_loaders_labelProcessing": "Elaborazione",
+  "debug_loaders_labelQuickLoading": "Caricamento rapido",
+  "debug_loaders_labelSaving": "Salvataggio in corso...",
+  "debug_loaders_labelSync": "Sincronizzazione",
+  "debug_loaders_labelUpload": "Upload file",
+  "debug_loaders_sectionCircular": "CIRCULAR PROGRESS",
+  "debug_loaders_sectionCustom": "CUSTOM LOADERS",
+  "debug_loaders_sectionInline": "INLINE LOADERS",
+  "debug_loaders_sectionLinear": "LINEAR PROGRESS",
+  "debug_loaders_title": "Caricamento e Progresso",
+  "debug_location_error": "Errore: {message}",
+  "debug_location_retry": "Riprova",
+  "debug_location_title": "Stato Posizione",
+  "debug_logDetails_data": "Dati",
+  "debug_logDetails_error": "Errore",
+  "debug_logDetails_stackTrace": "Stack Trace",
+  "debug_logsCopied": "Log copiati negli appunti",
+  "debug_logs_count_summary": "{displayed} visualizzati / {total} totali",
+  "debug_logs_filter": "Filtra",
+  "debug_logs_listSummary": "{displayed} visualizzati / {total} totali",
+  "debug_logs_title": "Log Applicazione",
+  "debug_mapTitle": "Mappa Visiva",
+  "debug_menuTooltip": "Menu",
+  "debug_menu_databaseStatus": "Stato Database",
+  "debug_menu_databaseSubtitle": "Ispeziona i dati pendenti e sincronizzati",
+  "debug_menu_datetimeLabel": "Data e Ora",
+  "debug_menu_datetimeSubtitle": "Selettori di date e orari",
+  "debug_menu_displayLabel": "Componenti Visuali",
+  "debug_menu_displaySubtitle": "Badge, avatar e stati vuoti",
+  "debug_menu_inputsLabel": "Input e File",
+  "debug_menu_inputsSubtitle": "Campi testo, password e allegati",
+  "debug_menu_layoutLabel": "Layout e Azioni",
+  "debug_menu_layoutSubtitle": "Bottoni, card, navigazione e swipe",
+  "debug_menu_loadersLabel": "Caricamento",
+  "debug_menu_loadersSubtitle": "Indicatori di stato e progresso",
+  "debug_menu_locationStatus": "Stato Posizione",
+  "debug_menu_locationSubtitle": "Visualizza coordinate e precisione GPS",
+  "debug_menu_logViewer": "Visualizzatore Log",
+  "debug_menu_logViewerSubtitle": "Mostra i log di debug dell'app",
+  "debug_menu_notifications": "Debug Notifiche",
+  "debug_menu_notificationsSubtitle": "Testa notifiche immediate e schedulate",
+  "debug_menu_selectionLabel": "Selezione",
+  "debug_menu_selectionSubtitle": "Toggle, switch e menu a tendina",
+  "debug_menu_systemBridge": "Debug System",
+  "debug_menu_systemBridgeSubtitle": "Stato integrazione sistema",
+  "debug_menu_timeTravel": "Viaggio nel Tempo",
+  "debug_menu_timeTravelSubtitle": "Mock data e ora del dispositivo",
+  "debug_menu_title": "Catalogo UI",
+  "debug_menu_uiCatalog": "Catalogo UI",
+  "debug_menu_uiCatalogSubtitle": "Esplora componenti UI",
+  "debug_menu_workerStatus": "Stato Worker",
+  "debug_menu_workerSubtitle": "Mostra lo stato dei background worker",
+  "debug_notification_body": "Questa è una notifica di test",
+  "debug_notification_cancelAllTooltip": "Cancella Tutte",
+  "debug_notification_customScheduleSection": "Programma Personalizzato",
+  "debug_notification_custom_button": "Programma Personalizzata",
+  "debug_notification_date": "Data",
+  "debug_notification_diagnosticsSection": "Diagnostica",
+  "debug_notification_empty": "Nessuna notifica in attesa",
+  "debug_notification_force": "Forza",
+  "debug_notification_immediateSection": "Test Notifiche Immediate",
+  "debug_notification_immediateWithActions": "Immediata con Azioni",
+  "debug_notification_no_pending": "Nessuna notifica in attesa.",
+  "debug_notification_pastDateError": "La data/ora selezionata è nel passato",
+  "debug_notification_past_date_error": "La data selezionata è nel passato.",
+  "debug_notification_pendingTitle": "Notifiche In Attesa ({count})",
+  "debug_notification_pendingTooltip": "Notifiche In Attesa",
+  "debug_notification_pending_title": "Notifiche in Attesa",
+  "debug_notification_requestExactAlarm": "Richiedi Permesso Allarme Esatto",
+  "debug_notification_schedule1Min": "Schedula tra 1 Minuto",
+  "debug_notification_schedule5Min": "Schedula tra 5 Minuti",
+  "debug_notification_scheduleCustom": "Schedula Custom",
+  "debug_notification_schedule_1m": "Tra 1 minuto",
+  "debug_notification_schedule_5s": "Tra 5 secondi",
+  "debug_notification_scheduledSection": "Test Notifiche Schedulate",
+  "debug_notification_shiftSection": "Test Shift Reminders",
+  "debug_notification_shiftTest": "Test Reminder Turno (Domani 9:00)",
+  "debug_notification_showNow": "Mostra Notifica Ora",
+  "debug_notification_time": "Ora",
+  "debug_notification_timezoneDetection": "Rilevamento Timezone",
+  "debug_notification_title": "Debug Notifiche",
+  "debug_notification_withActions": "Con Azioni",
+  "debug_positionUnavailable": "Posizione non ancora disponibile per visualizzare la mappa.",
+  "debug_refreshAll": "Aggiorna Tutto",
+  "debug_refreshTooltip": "Aggiorna",
+  "debug_runAction": "Esegui",
+  "debug_scheduledWorkersSubtitle": "{count} worker schedulati",
+  "debug_selection_headerCategories": "Categorie disponibili",
+  "debug_selection_hintCategory": "Seleziona una categoria",
+  "debug_selection_labelCategory": "Categoria",
+  "debug_selection_labelNotifications": "Notifiche Push",
+  "debug_selection_option1": "Opzione 1",
+  "debug_selection_option2": "Opzione 2",
+  "debug_selection_option3": "Opzione 3",
+  "debug_selection_sheetReset": "Reset",
+  "debug_selection_sheetTitle": "Seleziona categoria",
+  "debug_selection_subtitleNotifications": "Ricevi aggiornamenti importanti",
+  "debug_selection_title": "Selezione",
+  "debug_system_settings_app": "Impostazioni App",
+  "debug_system_settings_appSubtitle": "Apre impostazioni dell'app",
+  "debug_system_settings_appSubtitleIos": "Apre le impostazioni dell'app (fallback iOS)",
+  "debug_system_settings_appSubtitleSystem": "Apre impostazioni applicazioni di sistema",
+  "debug_system_settings_datetime": "Data/Ora",
+  "debug_system_settings_datetimeSubtitle": "Apre le impostazioni di data e ora",
+  "debug_system_settings_location": "Localizzazione",
+  "debug_system_settings_locationSubtitle": "Apre le impostazioni GPS del sistema",
+  "debug_system_settings_network": "Rete",
+  "debug_system_settings_networkSubtitle": "Apre le impostazioni Wi-Fi/Rete",
+  "debug_system_title": "Debug System",
+  "debug_timeTravel_adjustOffset": "Regola Offset",
+  "debug_timeTravel_appTime": "Ora App",
+  "debug_timeTravel_customTime": "Ora Personalizzata",
+  "debug_timeTravel_date": "Data",
+  "debug_timeTravel_debugger": "Debugger Viaggio nel Tempo",
+  "debug_timeTravel_deviceTime": "Ora Dispositivo",
+  "debug_timeTravel_mocked": "SIMULATO",
+  "debug_timeTravel_offset": "Offset",
+  "debug_timeTravel_reset": "Ripristina Ora Reale",
+  "debug_timeTravel_time": "Ora",
+  "debug_timeTravel_title": "Viaggio nel Tempo",
+  "debug_title": "Debug",
+  "debug_workerLabel": "Worker: ",
+  "debug_workerLogsCount": "{count} log",
+  "debug_workerLogsEmptyMessage": "I log del worker appariranno qui",
+  "debug_workerLogsEmptyTitle": "Nessun log disponibile",
+  "debug_workerLogsMenuTitle": "Opzioni Log",
+  "debug_workerLogsTitle": "Log Worker",
+  "debug_workerLogsTitleDynamic": "Log Worker: {workerKey}",
+  "debug_workerMenuTitle": "Menu Worker",
+  "debug_workerPosition": "Posizione Worker",
+  "debug_workerStatusTitle": "Stato Worker",
+  "desktopAuthorization_error": "Autorizzazione fallita: {error}",
+  "desktopAuthorization_success": "Autorizzazione riuscita",
+  "desktopLogin_loggingIn": "Accesso in corso...",
+  "desktopLogin_scanInstruction": "Scansiona il codice QR mostrato sul desktop",
+  "desktopLogin_title": "Login Desktop",
+  "errorMessage": "Errore: {message}",
+  "error_title": "Errore",
+  "instructionsTitle": "Istruzioni:",
+  "invalidSystemTimeMessage": "Data/ora del dispositivo non sincronizzate. Abilita sincronizzazione automatica da rete o Internet e riprova.",
+  "invalidSystemTimeSubtitle": "Sincronizza Data e Ora Automatiche",
+  "invalidSystemTimeTips": "  •  Imposta data e ora automatiche.\n  •  Verifica fuso orario corretto.\n  •  Riavvia dispositivo se il problema persiste.",
+  "invalidSystemTimeTitle": "Orario di Sistema Non Valido",
+  "locationDisabledMessage": "Per continuare è richiesta la posizione. Abilita il GPS e concedi i permessi all'app.",
+  "locationDisabledSubtitle": "Consenti Accesso Posizione",
+  "locationDisabledTips": "  •  Abilita GPS (alta precisione se disponibile).\n  •  Concedi permesso posizione all'app.\n  •  Assicurati che i servizi Google siano aggiornati.",
+  "locationDisabledTitle": "Posizione Disabilitata",
+  "locationPermissionDeniedMessageAndroid": "I servizi di localizzazione sono attivi, ma l'app non ha i permessi necessari. Concedi l'accesso alla posizione dalle impostazioni per abilitare il tracciamento.",
+  "locationPermissionDeniedMessageIos": "I servizi di localizzazione sono attivi, ma l'app non ha i permessi necessari. Concedi l'accesso alla posizione \"Mentre l'app è in uso\" dalle impostazioni per abilitare il tracciamento.",
+  "locationPermissionDeniedSubtitleAndroid": "Consenti l'uso della posizione",
+  "locationPermissionDeniedSubtitleIos": "Consenti l’uso della posizione per continuare",
+  "locationPermissionDeniedTipsAndroid": "  •  Concedi l'accesso alla posizione nelle impostazioni Android.\n  •  Imposta alta precisione o usa servizi Google.\n  •  Controlla restrizioni risparmio batteria sull'app.",
+  "locationPermissionDeniedTipsIos": "  •  Concedi l'accesso alla posizione nelle impostazioni iOS.\n  •  Assicurati che i servizi di localizzazione siano abilitati per l'app.\n  •  Controlla restrizioni privacy o risparmio batteria.",
+  "locationPermissionDeniedTitle": "Permesso Posizione Negato",
+  "noConnectionMessage": "Sembra che il dispositivo non sia connesso a Internet.\nControlla Wi-Fi/Dati Mobili e riprova.",
+  "noConnectionSubtitle": "Controlla Rete o Modalità Aereo",
+  "noConnectionTips": "  •  Abilita Wi-Fi o dati mobili.\n  •  Disattiva modalità aereo.\n  •  Riavvia il router o usa un'altra rete.",
+  "noConnectionTitle": "Nessuna Connessione",
+  "offlineTimesheet": "Marcatempo Offline",
+  "openDateTimeSettings": "Apri Impostazioni Data/Ora",
+  "openGpsSettings": "Apri Impostazioni GPS",
+  "openNetworkSettings": "Apri Impostazioni Rete",
+  "permissions_applicantLabel": "Richiedente: ",
+  "permissions_approvalActionName": "l'approvazione",
+  "permissions_approveAction": "Approva",
+  "permissions_approveMessage": "Sei sicuro di voler approvare questo permesso?",
+  "permissions_approveSuccess": "Richiesta approvata con successo",
+  "permissions_approveTitle": "Approva Permesso",
+  "permissions_cancelAction": "Annulla",
+  "permissions_cardApproved": "APPROVATO",
+  "permissions_cardAttachFile": "Allega file",
+  "permissions_cardCertificateSent": "Certificato inviato.",
+  "permissions_cardJustification": "Giustificazione",
+  "permissions_cardNoJustification": "Nessuna giustificazione",
+  "permissions_cardSend": "Invia",
+  "permissions_cardSendError": "Errore durante l'invio.",
+  "permissions_cardSendErrorDetail": "Errore durante l'invio: {error}",
+  "permissions_cardTimeExpired": "Tempo scaduto",
+  "permissions_cardUploadWithinHours": "Carica il certificato entro: {hours}h {minutes}m",
+  "permissions_cardUploadWithinMinutes": "Carica il certificato entro: {minutes}m",
+  "permissions_confirmTitle": "Confermi {action} del permesso?\n\n",
+  "permissions_dateFrom": "Dal:",
+  "permissions_dateOn": "Il",
+  "permissions_dateTo": "al:",
+  "permissions_detailTitle": "Dettagli",
+  "permissions_employeeNameFallback": "Dipendente {id}",
+  "permissions_employeesTitle": "Permessi Dipendenti",
+  "permissions_employees_emptyMessage": "Nessuna richiesta di permesso trovata per questo periodo.",
+  "permissions_employees_emptyTitle": "Nessuna richiesta",
+  "permissions_employees_onlySubordinatesAlert": "Visualizzazione solo delle richieste dei collaboratori diretti",
+  "permissions_employees_viewDaily": "Giornaliero",
+  "permissions_emptyStateFiltered": "Nessuna richiesta trovata con i filtri attuali. Prova a modificare i filtri.",
+  "permissions_emptyStateInstrStep1": "Tocca il pulsante + in alto",
+  "permissions_emptyStateInstrStep2": "Seleziona il tipo e le date",
+  "permissions_emptyStateInstrStep3": "Invia la richiesta al tuo responsabile",
+  "permissions_emptyStateInstructions": "Come richiedere un permesso:",
+  "permissions_emptyStateSubtitle": "Per iniziare, segui le istruzioni qui sotto.",
+  "permissions_emptyStateTitle": "Nessuna richiesta di permesso",
+  "permissions_endDate": "Al",
+  "permissions_endTime": "Alle",
+  "permissions_filterAll": "Tutti",
+  "permissions_filterApproved": "Approvati",
+  "permissions_filterByDate": "Filtra per data",
+  "permissions_filterByStatus": "Stato",
+  "permissions_filterDateFrom": "Dal",
+  "permissions_filterDateReset": "Reset",
+  "permissions_filterDateTo": "A",
+  "permissions_filterPastRequests": "Richieste passate",
+  "permissions_filterPastRequestsSub": "Mostra anche le richieste scadute",
+  "permissions_filterPending": "In Attesa",
+  "permissions_filterRejected": "Rifiutati",
+  "permissions_filterReset": "Reset",
+  "permissions_filterSheetTitle": "Filtra permessi",
+  "permissions_filterTooltip": "Filtri",
+  "permissions_filterViewOptions": "Opzioni visualizzazione",
+  "permissions_infoSection": "Informazioni",
+  "permissions_justification": "Giustificazione",
+  "permissions_justificationPlaceholder": "Inserisci la motivazione...",
+  "permissions_missingToday": "Chi manca oggi?",
+  "permissions_myTitle": "I Miei Permessi",
+  "permissions_newRequestTooltip": "Nuova richiesta",
+  "permissions_noteLabel": "Note",
+  "permissions_onlySubordinates": "Solo Sottoposti",
+  "permissions_periodLabel": "Periodo: ",
+  "permissions_permissionDate": "Data del permesso",
+  "permissions_rejectAction": "Rifiuta",
+  "permissions_rejectMessage": "Sei sicuro di voler rifiutare questa richiesta?",
+  "permissions_rejectSuccess": "Permesso rifiutato",
+  "permissions_rejectTitle": "Rifiuta Permesso",
+  "permissions_rejectionActionName": "il rifiuto",
+  "permissions_requestNew": "Richiedi Permesso",
+  "permissions_requestSent": "Richiesta inviata correttamente",
+  "permissions_requestTitle": "Richiedi un permesso",
+  "permissions_required": "Obbligatorio",
+  "permissions_searchEmployee": "Cerca dipendente",
+  "permissions_searchEmployeePlaceholder": "Nome dipendente...",
+  "permissions_selectActionMessage": "Cosa desideri fare con la richiesta di {user}?",
+  "permissions_selectActionTitle": "Gestione Permesso",
+  "permissions_selectDate": "Seleziona data",
+  "permissions_sortBy": "Ordina per",
+  "permissions_sortNewest": "Più recenti",
+  "permissions_sortNotImplemented": "Ordinamento non ancora implementato",
+  "permissions_sortOldest": "Meno recenti",
+  "permissions_sortTooltip": "Ordina",
+  "permissions_startDate": "Dal",
+  "permissions_startTime": "Dalle",
+  "permissions_statusApproved": "APPROVATO",
+  "permissions_statusPending": "IN ATTESA",
+  "permissions_statusRejected": "RIFIUTATO",
+  "permissions_submitRequest": "Invia richiesta",
+  "permissions_submitting": "Invio in corso...",
+  "permissions_subordinateWarning": "non risulti responsabile diretto di {user}.",
+  "permissions_swipeApprove": "Approva",
+  "permissions_swipeReject": "Rifiuta",
+  "permissions_thisUser": "questo utente",
+  "permissions_timeFrom": "dalle:",
+  "permissions_timeTo": "alle:",
+  "permissions_title": "Permessi",
+  "permissions_typeHint": "Seleziona un tipo",
+  "permissions_typeIllness": "Malattia",
+  "permissions_typeIllnessDisplay": "MALATTIA",
+  "permissions_typeLabel": "Tipo di permesso",
+  "permissions_typeLeaveDisplay": "PERMESSO",
+  "permissions_typeOther": "Altro",
+  "permissions_typeOtherDisplay": "ALTRO",
+  "permissions_typePermesso": "Permesso",
+  "permissions_typeSheetTitle": "Seleziona tipo",
+  "permissions_typeVacation": "Ferie",
+  "permissions_typeVacationDisplay": "FERIE",
+  "permissions_userFallback": "Utente {userId}",
+  "permissions_viewAll": "Tutti",
+  "permissions_viewPending": "In Attesa",
+  "permissions_warningLabel": "ATTENZIONE: ",
+  "profile_buttons_stamp": "Pulsante di timbratura",
+  "profile_buttons_stamp_sub": "Personalizza l'aspetto del pulsante di timbratura",
+  "profile_buttons_title": "Pulsanti di azione",
+  "profile_customizations_buttons": "Pulsanti di azione",
+  "profile_customizations_buttons_sub": "Modifica stile e interazione dei pulsanti",
+  "profile_customizations_language": "Lingua",
+  "profile_customizations_navbar": "Barra di navigazione",
+  "profile_customizations_navbar_sub": "Personalizza l'aspetto della barra di navigazione",
+  "profile_customizations_theme": "Tema",
+  "profile_customizations_theme_sub": "Scegli tra chiaro, scuro o tema di sistema",
+  "profile_customizations_title": "Personalizzazioni",
+  "profile_email_fallback": "email@example.com",
+  "profile_language_en": "Inglese",
+  "profile_language_it": "Italiano",
+  "profile_logout_dialog_cancel": "Annulla",
+  "profile_logout_dialog_confirm": "Esci",
+  "profile_logout_dialog_message": "Sei sicuro di voler disconnetterti dal tuo account?",
+  "profile_logout_dialog_title": "Conferma disconnessione",
+  "profile_logout_dialog_warning_active_timestamp": "Attenzione: hai un marcatempo attivo. Procedendo con il logout, il marcatempo verrà fermato.",
+  "profile_menu_customizations": "Personalizzazioni",
+  "profile_menu_customizations_sub": "Personalizza la tua esperienza",
+  "profile_menu_logout": "Esci",
+  "profile_menu_logout_sub": "Disconnetti il tuo account",
+  "profile_menu_notifications": "Notifiche",
+  "profile_menu_notifications_sub": "Personalizza le tue notifiche",
+  "profile_menu_payslips": "Buste Paga",
+  "profile_menu_payslips_sub": "Consulta i tuoi cedolini",
+  "profile_menu_permissions": "Permessi",
+  "profile_menu_permissions_sub": "Gestisci le tue richieste",
+  "profile_menu_support": "Supporto",
+  "profile_menu_support_sub": "Ottieni aiuto e assistenza",
+  "profile_navbar_description": "Personalizza l'aspetto della barra di navigazione principale. Scegli lo stile che trovi più comodo e intuitivo.",
+  "profile_navbar_error": "Errore nel caricamento dello stile",
+  "profile_navbar_preview_home": "Home",
+  "profile_navbar_preview_profile": "Profilo",
+  "profile_navbar_style_attached": "Attaccato",
+  "profile_navbar_style_dot": "Punto",
+  "profile_navbar_style_rounded": "Rotondo",
+  "profile_navbar_style_standard": "Standard",
+  "profile_navbar_title": "Barra di navigazione",
+  "profile_notifications_enable": "Abilita Notifiche",
+  "profile_notifications_enable_sub": "Ricevi notifiche push e locali",
+  "profile_notifications_error": "Errore: {message}",
+  "profile_notifications_shifts": "Turni di Lavoro",
+  "profile_notifications_shifts_sub": "Promemoria inizio e fine turno",
+  "profile_notifications_sound": "Suoni",
+  "profile_notifications_sound_sub": "Riproduci suoni alla ricezione",
+  "profile_notifications_title": "Notifiche",
+  "profile_notifications_vibration": "Vibrazione",
+  "profile_notifications_vibration_sub": "Vibra alla ricezione",
+  "profile_stamp_button_title": "Pulsante di timbratura",
+  "profile_stamp_interaction": "Interazione del pulsante",
+  "profile_stamp_interaction_sub": "Scegli il tipo di interazione preferito",
+  "profile_theme_colors": "Tema e Colori",
+  "profile_theme_colors_sub": "Modalità chiara, scura o automatica",
+  "profile_theme_customization": "Personalizzazione Effetti",
+  "profile_theme_customization_sub": "Modifica intensità e stili degli effetti",
+  "profile_theme_dark": "Scuro",
+  "profile_theme_effects": "Effetti Grafici",
+  "profile_theme_effects_sub": "Stile visivo di card e componenti",
+  "profile_theme_font": "Font",
+  "profile_theme_font_sub": "Scegli la tipografia dell'app",
+  "profile_theme_light": "Chiaro",
+  "profile_theme_system": "Segui il sistema",
+  "profile_theme_system_sub": "Cambia automaticamente con il dispositivo",
+  "profile_theme_title": "Tema e Stile",
+  "profile_userName_fallback": "Nome Utente",
+  "retry": "Riprova",
+  "serverUnreachableMessage": "Impossibile raggiungere il server. Potrebbe trattarsi di un problema di rete, blocco DNS o disservizio temporaneo.",
+  "serverUnreachableSubtitle": "Controlla Connessione Internet o DNS",
+  "serverUnreachableTips": "  •  Se usi VPN o proxy, prova a disabilitarli.\n  •  Prova a cambiare rete o usa un hotspot.",
+  "serverUnreachableTitle": "Server Non Raggiungibile",
+  "support_categoryBug": "Bug",
+  "support_categoryOther": "Altro",
+  "support_categorySuggestion": "Suggerimento",
+  "support_categoryTimestamp": "Problema con il Marcatempo",
+  "support_detailCategory": "Categoria",
+  "support_detailDate": "Data",
+  "support_detailDescription": "Descrizione",
+  "support_detailDeviceInfo": "Info Dispositivo",
+  "support_detailStatus": "Stato",
+  "support_detailTitle": "Dettaglio Segnalazione",
+  "support_detailUser": "Utente",
+  "support_detailUserFallback": "Utente #{userId}",
+  "support_deviceAppVersion": "Versione App",
+  "support_deviceBuildNumber": "Build",
+  "support_deviceManufacturer": "Produttore",
+  "support_deviceModel": "Modello",
+  "support_devicePlatform": "Piattaforma",
+  "support_deviceSdk": "SDK",
+  "support_deviceVersion": "Versione",
+  "support_filterByCategory": "Filtra per categoria",
+  "support_filterByStatus": "Filtra per stato",
+  "support_issuesEmpty": "Nessuna segnalazione presente",
+  "support_issuesNewTooltip": "Nuova segnalazione",
+  "support_issuesTitle": "Segnalazioni",
+  "support_issuesTitleManage": "Gestisci segnalazioni",
+  "support_issuesTitleMy": "Le mie segnalazioni",
+  "support_menuManageIssues": "Gestisci segnalazioni",
+  "support_menuManageIssuesSub": "Tutte le segnalazioni",
+  "support_menuMyIssues": "Le mie segnalazioni",
+  "support_menuMyIssuesSub": "Le tue segnalazioni inviate",
+  "support_menuTitle": "Supporto",
+  "support_reportCategoryLabel": "Categoria",
+  "support_reportDescriptionHint": "Descrivi il problema in dettaglio...",
+  "support_reportDescriptionLabel": "Descrizione",
+  "support_reportSubmit": "Invia Segnalazione",
+  "support_reportSubmitting": "Invio in corso...",
+  "support_reportSuccessMessage": "Grazie! La tua segnalazione è stata inviata. Il nostro team la esaminerà a breve.",
+  "support_reportSuccessTitle": "Segnalazione Inviata",
+  "support_reportTitle": "Segnala Problema",
+  "support_reportTitleHint": "Breve descrizione del problema",
+  "support_reportTitleLabel": "Titolo",
+  "support_searchPlaceholder": "Cerca segnalazioni...",
+  "support_sortNewest": "Più recenti",
+  "support_sortOldest": "Più vecchi",
+  "support_statusClosed": "Chiusa",
+  "support_statusInProgress": "In Lavorazione",
+  "support_statusOpen": "Aperta",
+  "support_statusResolved": "Risolta",
+  "support_viewDetails": "Visualizza dettagli",
+  "systemHealth_title": "Stato Sistema",
+  "timestamp_afternoon": "Pomeriggio",
+  "timestamp_completedAt": "Completato al {percent}%",
+  "timestamp_dayCompletedMultiple": "{count} Turni registrati",
+  "timestamp_dayCompletedOne": "1 Turno registrato",
+  "timestamp_entry": "Entrata",
+  "timestamp_error_connectionError": "Errore di connessione. Verifica la rete e riprova.",
+  "timestamp_error_employee_not_active": "Dipendente non attivo o non associato all'utente.",
+  "timestamp_error_generic": "Si è verificato un errore. Riprova più tardi.",
+  "timestamp_error_invalid_employee_config": "Dipendente non valido o senza orari configurati.",
+  "timestamp_error_justification_not_required": "Non è necessario salvare una giustificazione.",
+  "timestamp_error_missing_justification_delay": "Inserire la giustificazione per l'ingresso in ritardo.",
+  "timestamp_error_noConnection": "Nessuna connessione disponibile. Riprova più tardi.",
+  "timestamp_error_no_active_timestamp": "Nessun marcatempo attivo trovato.",
+  "timestamp_error_no_working_hours": "Oggi non hai orario lavorativo disponibile per timbrare.",
+  "timestamp_error_offlineFallback": "Operazione salvata localmente. Verrà sincronizzata quando online.",
+  "timestamp_error_offline_fallback_failed": "Fallback offline non riuscito.",
+  "timestamp_error_offline_save_failed": "Impossibile salvare il marcatempo offline.",
+  "timestamp_error_offline_stop_failed": "Impossibile fermare il marcatempo offline. Riprova.",
+  "timestamp_error_permission_active_wait": "Hai un permesso attivo, attendi la finestra di tolleranza.",
+  "timestamp_error_permission_in_progress": "Permesso in corso, non puoi timbrare ora.",
+  "timestamp_error_permission_too_close": "Hai un permesso approvato entro 30 minuti.",
+  "timestamp_error_position_date_mismatch": "La posizione deve essere registrata oggi.",
+  "timestamp_error_position_interval_too_short": "Troppo presto per salvare un'altra posizione.",
+  "timestamp_error_timestamp_already_active": "Hai già un marcatempo attivo. Ferma prima quello attuale.",
+  "timestamp_error_timestamp_already_justified": "Il marcatempo è già giustificato.",
+  "timestamp_exit": "Uscita",
+  "timestamp_inProgress": "IN CORSO",
+  "timestamp_interaction_press": "Premi",
+  "timestamp_interaction_slide": "Scorri",
+  "timestamp_localDataNotSynced": "Dati locali non sincronizzati",
+  "timestamp_localDataWaitingSync": "Dati locali - In attesa di sincronizzazione",
+  "timestamp_morning": "Mattina",
+  "timestamp_noActivity": "Nessuna attività",
+  "timestamp_noWorkScheduled": "Oggi non è previsto lavoro",
+  "timestamp_nonWorkingDay": "Giorno non lavorativo",
+  "timestamp_notification_missedStartBody": "Il tuo turno è iniziato da 10 minuti. Ricordati di timbrare START!",
+  "timestamp_notification_missedStartTitle": "Avviso Mancato Start",
+  "timestamp_notification_reminderEndBody": "Il tuo turno è terminato 5 minuti fa. Ricordati di timbrare STOP!",
+  "timestamp_notification_reminderEndTitle": "Promemoria Fine Turno",
+  "timestamp_notification_reminderStartBody": "Il tuo turno inizia tra 5 minuti (ore {time})",
+  "timestamp_notification_reminderStartTitle": "Promemoria Inizio Turno",
+  "timestamp_notification_shiftStartedBody": "Il tuo turno di lavoro è appena iniziato. Ricordati di terminare la timbratura quando avrai finito.",
+  "timestamp_notification_shiftStartedTitle": "Il tuo turno è iniziato",
+  "timestamp_notification_shiftStoppedBody": "Ti auguriamo un buon proseguimento e ti ricordiamo di avviare nuovamente la timbratura quando riprenderai a lavorare, se previsto.",
+  "timestamp_notification_shiftStoppedTitle": "Il tuo turno è terminato",
+  "timestamp_offline": "OFFLINE",
+  "timestamp_overtime": "Straordinario",
+  "timestamp_permission_hourlyLeave": "Permesso Orario",
+  "timestamp_permission_illness": "Malattia",
+  "timestamp_permission_leave": "Congedo",
+  "timestamp_permission_other": "Altro",
+  "timestamp_permission_vacation": "Ferie",
+  "timestamp_plannedActivity": "Attività Pianificata",
+  "timestamp_press_justify": "Giustifica",
+  "timestamp_press_start": "Inizio",
+  "timestamp_press_stop": "Stop",
+  "timestamp_scheduledMultiple": "Programmati • {count} turni da completare",
+  "timestamp_scheduledOne": "Programmato • 1 turno da completare",
+  "timestamp_shift": "Turno {number}",
+  "timestamp_shiftProgress": "Progresso turno",
+  "timestamp_slide_delay": "Scorri per giustificare",
+  "timestamp_slide_entry": "Scorri per timbrare l'entrata",
+  "timestamp_slide_exit": "Scorri per timbrare l'uscita",
+  "timestamp_title": "Timestamp",
+  "timestamp_travel": "Trasferta",
+  "timestamp_type_onCall": "REPERIBILITÁ",
+  "timestamp_type_other": "ALTRO",
+  "timestamp_type_overtime": "STRAORDINARIO",
+  "timestamp_type_travel": "TRASFERTA",
+  "timestamp_type_work": "LAVORATIVO",
+  "timestamp_waitingSync": "In attesa di sincronizzazione",
+  "timestamp_warning_duration_too_short": "Il marcatempo è durato meno di 15 minuti ed è stato cancellato.",
+  "timestamp_yourDay": "La tua giornata"
+}

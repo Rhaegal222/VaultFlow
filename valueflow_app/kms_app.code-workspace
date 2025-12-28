@@ -1,0 +1,18 @@
+{
+  "folders": [
+    {
+      "path": "."
+    },
+    {
+      "path": "../kms_backend"
+    },
+    {
+      "path": "../CRM"
+    }
+  ],
+  "settings": {
+    "java.import.gradle.enabled": false,
+    "java.import.maven.enabled": false,
+    "java.configuration.updateBuildConfiguration": "automatic"
+  }
+}

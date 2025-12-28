@@ -1,0 +1,51 @@
+{
+  "@@locale": "en",
+  "common_cancel": "Cancel",
+  "@common_cancel": {
+    "description": "Common cancel button label"
+  },
+  "common_confirm": "Confirm",
+  "@common_confirm": {
+    "description": "Common confirm button label"
+  },
+  "common_error": "Error",
+  "@common_error": {
+    "description": "Common error title"
+  },
+  "common_loading": "Loading...",
+  "@common_loading": {
+    "description": "Common loading message"
+  },
+  "common_close": "Close",
+  "@common_close": {
+    "description": "Common close button label"
+  },
+  "common_back": "Back",
+  "@common_back": {
+    "description": "Common back button label"
+  },
+  "common_ok": "OK",
+  "@common_ok": {
+    "description": "Common ok button label"
+  },
+  "core_unexpected_error": "An unexpected error occurred. Please try again later or contact support.",
+  "@core_unexpected_error": {
+    "description": "Generic error message shown in production"
+  },
+  "common_update_available_message": "A new version of the application is available. Please update to get the latest features and fixes.",
+  "@common_update_available_message": {
+    "description": "Message shown when an update is available"
+  },
+  "common_update_available_title": "Update Available",
+  "@common_update_available_title": {
+    "description": "Title for update available dialog"
+  },
+  "common_update_later": "Later",
+  "@common_update_later": {
+    "description": "Label for update later button"
+  },
+  "common_update_now": "Update Now",
+  "@common_update_now": {
+    "description": "Label for update now button"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "@@locale": "it",
+  "common_cancel": "Annulla",
+  "@common_cancel": {
+    "description": "Testo per un'azione comune di annullamento"
+  },
+  "common_confirm": "Conferma",
+  "@common_confirm": {
+    "description": "Testo per un'azione comune di conferma"
+  },
+  "common_error": "Errore",
+  "@common_error": {
+    "description": "Testo per un messaggio di errore comune"
+  },
+  "common_loading": "Caricamento...",
+  "@common_loading": {
+    "description": "Testo per un indicatore di caricamento comune"
+  },
+  "common_close": "Chiudi",
+  "@common_close": {
+    "description": "Testo per un'azione comune di chiusura"
+  },
+  "common_back": "Indietro",
+  "@common_back": {
+    "description": "Testo per un'azione comune per tornare indietro"
+  },
+  "common_ok": "OK",
+  "@common_ok": {
+    "description": "Testo per un'azione comune di OK"
+  },
+  "core_unexpected_error": "Si è verificato un errore imprevisto. Riprova più tardi o contatta l'assistenza.",
+  "@core_unexpected_error": {
+    "description": "Messaggio di errore generico da mostrare in produzione"
+  },
+  "common_update_available_message": "È disponibile una nuova versione dell'applicazione. Aggiornala per ottenere le ultime funzionalità e correzioni.",
+  "@common_update_available_message": {
+    "description": "Messaggio di aggiornamento disponibile"
+  },
+  "common_update_available_title": "Aggiornamento Disponibile",
+  "@common_update_available_title": {
+    "description": "Titolo dialogo aggiornamento disponibile"
+  },
+  "common_update_later": "Più tardi",
+  "@common_update_later": {
+    "description": "Etichetta pulsante aggiorna più tardi"
+  },
+  "common_update_now": "Aggiorna Ora",
+  "@common_update_now": {
+    "description": "Etichetta pulsante aggiorna ora"
+  }
+}

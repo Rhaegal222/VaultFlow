@@ -1,0 +1,162 @@
+{
+  "@@locale": "it",
+  "auth_loginTitle": "Accedi",
+  "@auth_loginTitle": {
+    "description": "Titolo per la schermata di login"
+  },
+  "auth_username": "Nome utente",
+  "@auth_username": {
+    "description": "Etichetta per input nome utente"
+  },
+  "auth_password": "Password",
+  "@auth_password": {
+    "description": "Etichetta per input password"
+  },
+  "desktopLogin_title": "Login Desktop",
+  "@desktopLogin_title": {
+    "description": "Titolo per pagina login desktop"
+  },
+  "desktopLogin_loggingIn": "Accesso in corso...",
+  "@desktopLogin_loggingIn": {
+    "description": "Messaggio stato accesso"
+  },
+  "desktopLogin_scanInstruction": "Scansiona il codice QR mostrato sul desktop",
+  "@desktopLogin_scanInstruction": {
+    "description": "Istruzione per scansione QR"
+  },
+  "desktopAuthorization_success": "Autorizzazione riuscita",
+  "@desktopAuthorization_success": {
+    "description": "Messaggio successo autorizzazione"
+  },
+  "desktopAuthorization_error": "Autorizzazione fallita: {error}",
+  "@desktopAuthorization_error": {
+    "description": "Messaggio errore autorizzazione",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "auth_twoFactor_title": "Autenticazione a due fattori",
+  "@auth_twoFactor_title": {
+    "description": "Titolo pagina 2FA"
+  },
+  "auth_twoFactor_subtitle": "Inserisci il codice a 6 cifre che ti è stato inviato via email",
+  "@auth_twoFactor_subtitle": {
+    "description": "Sottotitolo pagina 2FA"
+  },
+  "auth_twoFactor_codeLabel": "Codice 2FA",
+  "@auth_twoFactor_codeLabel": {
+    "description": "Etichetta campo codice 2FA"
+  },
+  "auth_twoFactor_verifyButton": "Verifica",
+  "@auth_twoFactor_verifyButton": {
+    "description": "Testo pulsante verifica"
+  },
+  "auth_twoFactor_resendButton": "Invia di nuovo",
+  "@auth_twoFactor_resendButton": {
+    "description": "Testo pulsante reinvia"
+  },
+  "auth_twoFactor_resendTimer": "Invia di nuovo ({seconds} s)",
+  "@auth_twoFactor_resendTimer": {
+    "description": "Bottone reinvia con timer",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "auth_twoFactor_errorMissingToken": "Errore: Token 2FA mancante",
+  "@auth_twoFactor_errorMissingToken": {
+    "description": "Errore token mancante"
+  },
+  "auth_forgotPassword_pageTitle": "Recupera Password",
+  "@auth_forgotPassword_pageTitle": {
+    "description": "Titolo pagina recupero password"
+  },
+  "auth_forgotPassword_recoverTitle": "Recupera password",
+  "@auth_forgotPassword_recoverTitle": {
+    "description": "Titolo step recupero"
+  },
+  "auth_forgotPassword_recoverSubtitle": "Inserisci la tua e-mail per ricevere il codice di reset.",
+  "@auth_forgotPassword_recoverSubtitle": {
+    "description": "Sottotitolo step recupero"
+  },
+  "auth_forgotPassword_verifyCodeTitle": "Verifica codice",
+  "@auth_forgotPassword_verifyCodeTitle": {
+    "description": "Titolo step verifica codice"
+  },
+  "auth_forgotPassword_verifyCodeSubtitle": "Inserisci il codice inviato alla tua email.",
+  "@auth_forgotPassword_verifyCodeSubtitle": {
+    "description": "Sottotitolo step verifica codice"
+  },
+  "auth_forgotPassword_newPasswordTitle": "Nuova Password",
+  "@auth_forgotPassword_newPasswordTitle": {
+    "description": "Titolo step nuova password"
+  },
+  "auth_forgotPassword_newPasswordSubtitle": "Inserisci la tua nuova password.",
+  "@auth_forgotPassword_newPasswordSubtitle": {
+    "description": "Sottotitolo step nuova password"
+  },
+  "auth_forgotPassword_successTitle": "Password reimpostata!",
+  "@auth_forgotPassword_successTitle": {
+    "description": "Titolo step successo"
+  },
+  "auth_forgotPassword_successSubtitle": "La tua password è stata aggiornata con successo. Ora puoi effettuare il login.",
+  "@auth_forgotPassword_successSubtitle": {
+    "description": "Sottotitolo step successo"
+  },
+  "auth_forgotPassword_successMessage": "Password reimpostata con successo",
+  "@auth_forgotPassword_successMessage": {
+    "description": "Messaggio toast successo"
+  },
+  "auth_emailPlaceholder": "Inserisci e-mail",
+  "@auth_emailPlaceholder": {
+    "description": "Placeholder input email"
+  },
+  "auth_forgotPassword_sendCodeButton": "Invia codice",
+  "@auth_forgotPassword_sendCodeButton": {
+    "description": "Bottone invia codice"
+  },
+  "auth_forgotPassword_verifyCodeLabel": "Codice di verifica",
+  "@auth_forgotPassword_verifyCodeLabel": {
+    "description": "Label input codice verifica"
+  },
+  "auth_forgotPassword_verifyButton": "Verifica Codice",
+  "@auth_forgotPassword_verifyButton": {
+    "description": "Bottone verifica codice"
+  },
+  "auth_forgotPassword_resendTimer": "Invia ({seconds} s)",
+  "@auth_forgotPassword_resendTimer": {
+    "description": "Bottone reinvia con timer",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "auth_forgotPassword_resendButton": "Invia di nuovo",
+  "@auth_forgotPassword_resendButton": {
+    "description": "Bottone reinvia"
+  },
+  "auth_forgotPassword_newPasswordLabel": "Nuova Password",
+  "@auth_forgotPassword_newPasswordLabel": {
+    "description": "Label input nuova password"
+  },
+  "auth_forgotPassword_resetButton": "Reimposta Password",
+  "@auth_forgotPassword_resetButton": {
+    "description": "Bottone reimposta password"
+  },
+  "auth_forgotPassword_backButton": "Torna indietro",
+  "@auth_forgotPassword_backButton": {
+    "description": "Bottone torna indietro"
+  },
+  "auth_backToLogin": "Torna al login",
+  "@auth_backToLogin": {
+    "description": "Bottone torna al login"
+  },
+  "auth_emailLabel": "E-mail",
+  "@auth_emailLabel": {
+    "description": "Etichetta input email"
+  }
+}

@@ -1,0 +1,579 @@
+{
+  "FEATURE_IMPLEMENTATION_PROTOCOL_V3": {
+    "meta": {
+      "version": "3.0.0",
+      "release_date": "2025-11-25",
+      "role": "Feature Development Master Guide",
+      "strategy": "REQUIREMENTS ANALYSIS → CLEAN ARCHITECTURE → LOCALIZATION → YAML ROUTING → DI → TESTING → LEGACY CLEANUP",
+      "objective": "Trasformare qualsiasi prompt utente (nuova feature o refactoring) in codice production-ready seguendo Clean Architecture e Feature-First Localization. Integra le lezioni apprese dalla migrazione Activities e dai requisiti di localizzazione obbligatoria.",
+      "primary_directive": "Questo protocollo GUIDA l'implementazione. Deve essere un SUPERSET della V2: mantiene tutte le guide esistenti e aggiunge la fase obbligatoria di LOCALIZATION.",
+      "cleanup_target": "FEATURE_IMPLEMENTATION_PROTOCOL_V2.json"
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/architecture/FEATURE_IMPLEMENTATION_PROTOCOL_V3.json",
+      "code_definition": "JSON Standard",
+      "security_level": "HIGH"
+    },
+    "supported_by": [
+      "META_PROTOCOL_V3.json (versioning e lifecycle)",
+      "GLOBAL_MIGRATION_PROTOCOL.json (architectural patterns)",
+      "NAMING_AND_STRUCTURE_PROTOCOL_V2.json (naming conventions)",
+      "ROUTING_PROTOCOL_V4.json (YAML-driven router)",
+      "LOCALIZATION_PROTOCOL_V3.json (feature-first localization)",
+      "LOGGING_PROTOCOL_V2.json (logging patterns)"
+    ],
+    "prompt_analysis": {
+      "objective": "Estrarre informazioni chiave da prompt utente anche mal scritti/confusi e determinare se è NUOVA FEATURE o REFACTORING",
+      "extraction_steps": [
+        {
+          "step": "DETERMINE_TYPE",
+          "instruction": "Capire se si sta creando da zero o modificando esistente.",
+          "examples": {
+            "new": "crea feature prodotti",
+            "refactor": "migra activities a nuova architettura, usa modelli inglesi"
+          }
+        },
+        {
+          "step": "IDENTIFY_DOMAIN",
+          "instruction": "Identificare il dominio della feature (es. 'prodotti', 'ordini', 'utenti'). Normalizzare in inglese sostantivo singolare (Product, Order, User). Se refactoring, identificare i vecchi file da sostituire (es. 'attivita.dart').",
+          "examples": {
+            "input": "crea feature prodotto",
+            "output": "Domain: Product"
+          }
+        },
+        {
+          "step": "IDENTIFY_OPERATIONS",
+          "instruction": "Estrarre le operazioni CRUD o business logic dal prompt. Cercare verbi come 'visualizzare', 'creare', 'modificare', 'eliminare', 'comprare', 'aggiungere'.",
+          "examples": {
+            "input": "lista prodotti, vedi dettaglio, compra o metti nel carrello",
+            "output": "Operations: [list, view_detail, purchase, add_to_cart]"
+          }
+        },
+        {
+          "step": "IDENTIFY_SCREENS",
+          "instruction": "Dedurre le schermate necessarie dalle operazioni. Lista → ListPage. Dettaglio → DetailPage. Azioni → può essere dialog o page.",
+          "examples": {
+            "input": "lista + dettaglio + compra",
+            "output": "Screens: [ProductListPage, ProductDetailPage]"
+          }
+        },
+        {
+          "step": "IDENTIFY_DATA_SOURCES",
+          "instruction": "Determinare se i dati vengono da API (RemoteDataSource), database locale (LocalDataSource), o entrambi. Default: assume API + cache locale.",
+          "examples": {
+            "input": "visualizza prodotti",
+            "assumption": "API GET /products + local cache"
+          }
+        },
+        {
+          "step": "IDENTIFY_DATA_STRUCTURE",
+          "instruction": "Dedurre la struttura dati. Preferire NESTED OBJECTS rispetto a flat fields.",
+          "rule": "Esempio: Invece di `jobId`, `jobName`, `customerName`, usare `JobModel` che contiene `CustomerModel`.",
+          "critical": "Se refactoring, mappare campi legacy (italiano) a nuovi campi nested (inglese)."
+        },
+        {
+          "step": "ASK_CLARIFICATIONS",
+          "instruction": "Se il prompt è molto vago o mancano dettagli critici (es. endpoint backend, struttura dati), porgi 2-3 domande specifiche MAX. Non bloccare l'implementazione per dettagli minori.",
+          "critical_questions": [
+            "Qual è l'endpoint API del backend? (es. /api/mobile/products)",
+            "Quali campi deve avere l'entity ProductEntity?",
+            "Serve salvataggio locale/offline?"
+          ]
+        }
+      ],
+      "output": {
+        "type": "NEW | REFACTOR",
+        "feature_name_pascal": "Product",
+        "feature_name_snake": "product",
+        "operations": ["list", "view_detail", "purchase", "add_to_cart"],
+        "screens": ["ProductListPage", "ProductDetailPage"],
+        "data_sources": {
+          "remote": true,
+          "local": true
+        },
+        "data_structure_strategy": "Nested Models"
+      }
+    },
+    "execution_workflow": {
+      "PHASE_0_REQUIREMENTS_BREAKDOWN": {
+        "objective": "Analizzare prompt e creare piano di implementazione",
+        "steps": [
+          {
+            "step": "ANALYZE_PROMPT",
+            "instruction": "Applicare `prompt_analysis` per estrarre domain, operations, screens, data sources e TYPE (New/Refactor)."
+          },
+          {
+            "step": "DEFINE_BACKEND_API",
+            "instruction": "Documentare gli endpoint backend richiesti. Se non specificati dall'utente, ASSUMERE pattern standard REST:\n- GET /api/mobile/{feature}s → list\n- GET /api/mobile/{feature}s/{id} → detail\n- POST /api/mobile/{feature}s → create\n- PUT /api/mobile/{feature}s/{id} → update\n- DELETE /api/mobile/{feature}s/{id} → delete"
+          },
+          {
+            "step": "CREATE_IMPLEMENTATION_PLAN",
+            "instruction": "Creare implementation_plan.md artifact descrivendo:\n1. Feature overview\n2. Backend API mapping\n3. Proposed Changes (suddiviso per layer, inclusa Localization)\n4. Verification plan\n\nSe REFACTORING: Includere sezione 'Legacy Cleanup' e mapping JSON esplicito.",
+            "artifact": "implementation_plan.md"
+          },
+          {
+            "step": "CREATE_TASK_CHECKLIST",
+            "instruction": "Creare task.md artifact con checklist per layer:\n- [ ] Domain Layer\n- [ ] Data Layer\n- [ ] Presentation Layer\n- [ ] Localization (MANDATORY)\n- [ ] Routing\n- [ ] DI Registration\n- [ ] Testing\n- [ ] Legacy Cleanup (se refactoring)\n- [ ] Linter Check (CRITICAL)",
+            "artifact": "task.md"
+          },
+          {
+            "step": "REQUEST_APPROVAL",
+            "instruction": "Usare notify_user tool per richiedere review di implementation_plan.md. NON procedere senza approvazione.",
+            "blocked": true
+          }
+        ]
+      },
+      "PHASE_1_DOMAIN_LAYER": {
+        "objective": "Implementare la logica di business pura (no dipendenze da Flutter/Dio/Drift)",
+        "directory": "lib/features/{feature_name_snake}/domain/",
+        "steps": [
+          {
+            "step": "CREATE_ENTITY",
+            "file": "domain/entities/{entity_name}.dart",
+            "instruction": "Creare Entity class immutabile estendendo Equatable.\n\nRULE:\n- NO suffisso 'Entity' nel nome classe (es. class Product, NON ProductEntity)\n- Campi in inglese, camelCase\n- Usare NESTED OBJECTS per relazioni (es. `final Job? job;` invece di `jobName`)\n- Extend Equatable con props override\n- NO dipendenze da Flutter/Dio/Drift",
+            "example": "class Activity extends Equatable {\n  final int id;\n  final Job? job; // Nested object\n  final Employee? responsible;\n  \n  const Activity({required this.id, this.job, this.responsible});\n  \n  @override\n  List<Object?> get props => [id, job, responsible];\n}"
+          },
+          {
+            "step": "CREATE_REPOSITORY_INTERFACE",
+            "file": "domain/repositories/{feature}_repository.dart",
+            "instruction": "Creare Repository interface (abstract class).\n\nRULE:\n- Nome: {Feature}Repository\n- NO prefisso 'I'\n- Metodi return Future<Either<Failure, T>>\n- Naming: get{Operation}",
+            "example": "abstract class ProductRepository {\n  Future<Either<Failure, List<Product>>> getProducts();\n  Future<Either<Failure, Product>> getProductById(String id);\n}"
+          },
+          {
+            "step": "CREATE_USECASES",
+            "file": "domain/usecases/{operation}_usecase.dart",
+            "instruction": "Creare un UseCase per ogni operazione business.\n\nRULE:\n- Nome: {Verb}{Subject}UseCase\n- Extend UseCase<ReturnType, ParamsType>\n- Metodo call() che chiama repository\n- Un UseCase = Una responsabilità"
+          }
+        ],
+        "validation": [
+          "✓ Entities sono immutabili e extend Equatable?",
+          "✓ Repository è interfaccia (abstract class) con metodi Either?",
+          "✓ UseCases hanno singola responsabilità?",
+          "✓ NO dipendenze da Flutter/Dio/Drift nel domain?"
+        ]
+      },
+      "PHASE_2_DATA_LAYER": {
+        "objective": "Implementare accesso dati (API, DB) e mappatura",
+        "directory": "lib/features/{feature_name_snake}/data/",
+        "steps": [
+          {
+            "step": "CREATE_MODEL",
+            "file": "data/models/{entity}_model.dart",
+            "instruction": "Creare Model class che estende Entity e aggiunge serializzazione.\n\nRULE:\n- Nome: {Entity}Model (es. ProductModel extends Product)\n- fromJson() DEVE fare Anti-Corruption Layer: mappa nomi backend sporchi → proprietà pulite\n- Gestire NESTED OBJECTS: `json['commessa'] != null ? JobModel.fromJson(json['commessa']) : null`\n- toJson() per serialization\n- Se REFACTORING: assicurarsi di coprire tutti i campi del vecchio modello italiano.",
+            "example": "class ActivityModel extends Activity {\n  const ActivityModel({required super.id, super.job});\n  \n  factory ActivityModel.fromJson(Map<String, dynamic> json) {\n    return ActivityModel(\n      id: json['id'],\n      job: json['commessa'] != null ? JobModel.fromJson(json['commessa']) : null,\n    );\n  }\n}"
+          },
+          {
+            "step": "CREATE_REMOTE_DATASOURCE",
+            "file": "data/datasources/{feature}_remote_datasource.dart",
+            "instruction": "Creare DataSource per chiamate API.\n\nRULE:\n- Interface + Impl pattern\n- Nome: {Feature}RemoteDataSource + {Feature}RemoteDataSourceImpl\n- Constructor injection di Dio\n- Metodi lanciano ServerException in caso di errore\n- Usare `package:kmsmobile/` imports corretti"
+          },
+          {
+            "step": "CREATE_LOCAL_DATASOURCE_OPTIONAL",
+            "file": "data/datasources/{feature}_local_datasource.dart",
+            "instruction": "Se serve cache locale, creare LocalDataSource.\n\nRULE:\n- Usare flutter_secure_storage per dati sensibili\n- Usare shared_preferences per preferenze\n- Usare Drift (tramite DAO) per dati complessi",
+            "optional": true
+          },
+          {
+            "step": "CREATE_REPOSITORY_IMPL",
+            "file": "data/repositories/{feature}_repository_impl.dart",
+            "instruction": "Implementare Repository interface.\n\nRULE:\n- Nome: {Feature}RepositoryImpl implements {Feature}Repository\n- Constructor injection di DataSources\n- ERROR SANITIZATION (REQUIRED):\n  - Catch `DioException` specifici nel Datasource e ri-lanciare `ServerException(message)`\n  - Nel Repository catch blocks:\n    - `if (kDebugMode)`: Return `Left(ServerFailure(stackTrace))`\n    - `else`: Return `Left(ServerFailure(generic_user_friendly_message))`"
+          }
+        ],
+        "validation": [
+          "✓ Model fa Anti-Corruption Layer nel fromJson?",
+          "✓ Nested Objects gestiti correttamente?",
+          "✓ RemoteDataSource usa Dio iniettato?",
+          "✓ Repository impl converte Exception → Either?"
+        ]
+      },
+      "PHASE_3_PRESENTATION_LAYER": {
+        "objective": "Implementare UI con BLoC pattern (Cubit) e widget riusabili",
+        "directory": "lib/features/{feature_name_snake}/presentation/",
+        "steps": [
+          {
+            "step": "CREATE_STATES",
+            "file": "presentation/cubit/{feature}_state.dart",
+            "instruction": "Definire stati UI.\n\nRULE:\n- Base class abstract: {Feature}State extends Equatable\n- Subclasses: {Feature}Initial, {Feature}Loading, {Feature}Loaded, {Feature}Error"
+          },
+          {
+            "step": "CREATE_CUBIT",
+            "file": "presentation/cubit/{feature}_cubit.dart",
+            "instruction": "Implementare Cubit per gestire stato.\n\nRULE:\n- Nome: {Feature}Cubit extends Cubit<{Feature}State>\n- Constructor injection di UseCases\n- Metodi pubblici sono verbi imperativi"
+          },
+          {
+            "step": "CREATE_PAGE",
+            "file": "presentation/pages/{feature}_page.dart",
+            "instruction": "Creare schermata principale.\n\nRULE:\n- Pattern: Outer widget (BlocProvider) + Inner widget (UI)\n- Accedere ai dati tramite Nested Objects (es. `activity.job?.customer?.name`)\n- Gestire null safety (es. `?.` e `??`)\n- USARE `context.l10n` per tutte le stringhe (vedi Phase 4)\n- NO Scaffold diretto, USA lib/common/widgets/controls se disponibile"
+          },
+          {
+            "step": "CREATE_WIDGETS_IF_NEEDED",
+            "file": "presentation/widgets/{component}_widget.dart",
+            "instruction": "Se serve widget riusabile (es. ProductCard), crearlo qui.\n\nRULE:\n- Nome: {Component}Widget o {Component}Card\n- Stateless quando possibile\n- USARE `context.l10n` per tutte le stringhe",
+            "optional": true
+          }
+        ],
+        "validation": [
+          "✓ Cubit usa UseCases?",
+          "✓ States sono immutabili?",
+          "✓ Page ha pattern BlocProvider + View?",
+          "✓ UI accede ai dati nested correttamente?"
+        ]
+      },
+      "PHASE_4_LOCALIZATION": {
+        "objective": "Implementare localizzazione specifica per la feature (OBBLIGATORIO)",
+        "directory": "lib/features/{feature_name_snake}/l10n/",
+        "steps": [
+          {
+            "step": "CREATE_ARB_FILES",
+            "files": [
+              "l10n/{feature_name_snake}_en.arb",
+              "l10n/{feature_name_snake}_it.arb"
+            ],
+            "instruction": "Creare file ARB per la feature. Usare namespace obbligatorio `{feature}_{key}` (es. `product_listTitle`).\n\nRULE:\n- Seguire LOCALIZATION_PROTOCOL_V3.json\n- Includere metadati `@key` con descrizione e placeholder\n- Coprire TUTTE le stringhe UI (titoli, bottoni, messaggi errore)"
+          },
+          {
+            "step": "RUN_MERGE_SCRIPT",
+            "command": "dart lib/tools/merge_l10n.dart",
+            "instruction": "Eseguire script di merge per aggiornare i file centrali in `lib/l10n/`."
+          },
+          {
+            "step": "VERIFY_GENERATION",
+            "command": "flutter gen-l10n",
+            "instruction": "Verificare che le nuove chiavi siano disponibili in `AppLocalizations`."
+          }
+        ],
+        "validation": [
+          "✓ File ARB creati in cartella feature?",
+          "✓ Namespace rispettato ({feature}_{key})?",
+          "✓ Script merge eseguito con successo?",
+          "✓ Stringhe UI usano `context.l10n`?"
+        ]
+      },
+      "PHASE_5_ROUTING": {
+        "objective": "Configurare route YAML-driven",
+        "file": "assets/config/routes_config.yaml",
+        "steps": [
+          {
+            "step": "ADD_ROUTES_TO_YAML",
+            "instruction": "Aggiungere route nel routes_config.yaml.\n\nRULE:\n- path, name, widget, auth, guards"
+          },
+          {
+            "step": "REGENERATE_ROUTES",
+            "command": "dart lib/tools/build_routes.dart",
+            "instruction": "Eseguire script di code generation."
+          },
+          {
+            "step": "VERIFY_CONSTANTS",
+            "instruction": "Verificare che Routes.{featureName} siano disponibili."
+          }
+        ]
+      },
+      "PHASE_6_DI_REGISTRATION": {
+        "objective": "Registrare tutte le dipendenze in DI container seguendo architettura a 2 livelli",
+        "file": "lib/injection_container.dart",
+        "architecture": {
+          "level_1_core": {
+            "description": "Dipendenze globali condivise da tutta l'app",
+            "examples": [
+              "AppDatabase",
+              "Dio",
+              "SharedPreferences",
+              "FlutterSecureStorage",
+              "ForegroundService"
+            ],
+            "registration": "registerLazySingleton, inizializzate all'avvio app",
+            "location": "Sezione 'Core Dependencies' in injection_container.dart"
+          },
+          "level_2_feature": {
+            "description": "Dipendenze specifiche per feature",
+            "examples": [
+              "ProductRepository",
+              "GetProductsUseCase",
+              "ProductListCubit"
+            ],
+            "registration": "registerLazySingleton (DataSources, Repositories, UseCases), registerFactory (Cubits)",
+            "location": "Sezione feature-specific in injection_container.dart"
+          }
+        },
+        "anti_patterns": [
+          "❌ NO mix di GetIt + Provider/Riverpod per stesse dipendenze",
+          "❌ NO FeatureModule pattern (troppi livelli di indirezione)",
+          "❌ NO registrazione dinamica a runtime (eccetto debug/test)"
+        ],
+        "steps": [
+          {
+            "step": "REGISTER_DEPENDENCIES",
+            "instruction": "Registrare dipendenze nell'ordine: DataSources → Repositories → UseCases → Cubits.\n\nRULE:\n- DataSources: registerLazySingleton\n- Repositories: registerLazySingleton\n- UseCases: registerLazySingleton\n- Cubits: registerFactory (SEMPRE Factory, nuova istanza per schermata)"
+          },
+          {
+            "step": "WORKER_ISOLATE_DI",
+            "instruction": "I worker (WorkManager, BGTaskScheduler) girano in ISOLATE SEPARATI senza accesso al GetIt principale.\n\nRULE:\n- Usare AppTaskBootstrap per inizializzare DI nel worker isolate\n- AppTaskBootstrap NON è over-engineering: è necessario\n- Registrare solo le dipendenze minime necessarie nel worker\n- Non cercare di condividere singleton tra main e worker isolate"
+          },
+          {
+            "step": "TEST_DI_RESOLUTION",
+            "instruction": "Verificare che tutte le dipendenze si risolvano correttamente."
+          }
+        ]
+      },
+      "PHASE_7_VERIFICATION_AND_CLEANUP": {
+        "objective": "Verificare implementazione, pulire legacy e creare walkthrough",
+        "steps": [
+          {
+            "step": "RUN_LINTER",
+            "command": "flutter analyze lib/features/{feature_name_snake}",
+            "instruction": "CRITICO: Eseguire linter sulla cartella feature. Risolvere TUTTI gli errori prima di chiudere. Non ignorare warning su import sbagliati o tipi non definiti."
+          },
+          {
+            "step": "DELETE_LEGACY_FILES",
+            "instruction": "Se REFACTORING: Cancellare i vecchi file (es. modelli italiani) identificati in Phase 0. Verificare che non ci siano riferimenti pendenti.",
+            "action": "Remove-Item ... -Force"
+          },
+          {
+            "step": "MANUAL_TESTING",
+            "checklist": [
+              "✓ Feature si compila senza errori",
+              "✓ Routes funzionano",
+              "✓ Loading states mostrati correttamente",
+              "✓ Dati caricati da backend/cache",
+              "✓ Visualizzazione campi nested corretta",
+              "✓ Localizzazione funzionante (cambio lingua)"
+            ]
+          },
+          {
+            "step": "CREATE_WALKTHROUGH",
+            "artifact": "walkthrough.md",
+            "instruction": "Creare walkthrough documento che include:\n1. Summary\n2. Files created/modified/deleted\n3. Usage examples\n4. Testing checklist"
+          },
+          {
+            "step": "UPDATE_TASK_CHECKLIST",
+            "artifact": "task.md",
+            "instruction": "Marcare task completati con [x]."
+          }
+        ]
+      }
+    },
+    "best_practices": {
+      "do": [
+        "✅ Seguire Clean Architecture: Domain → Data → Presentation",
+        "✅ Usare Either<Failure, T> per error handling",
+        "✅ Iniettare dipendenze via constructor (DI)",
+        "✅ Creare UseCases atomici (single responsibility)",
+        "✅ Normalizzare dati backend nel Model.fromJson (Anti-Corruption Layer)",
+        "✅ Usare YAML per routing, poi build_routes.dart",
+        "✅ Naming in inglese sempre (file, classi, variabili)",
+        "✅ Preferire Nested Objects (Composition) a campi piatti",
+        "✅ Usare `package:kmsmobile/` per import interni",
+        "✅ Testare manualmente prima di consegnare",
+        "✅ Usare `context.l10n` per TUTTE le stringhe visibili all'utente"
+      ],
+      "state_management_guidance": {
+        "description": "Non è inconsistenza usare strumenti diversi per scopi diversi. Ecco quando usare cosa:",
+        "cubit_bloc": {
+          "when": "Business logic, data fetching, stato pagina complesso",
+          "examples": ["ProductListCubit", "AuthCubit", "TimestampCubit"],
+          "rule": "UNA istanza per schermata (registerFactory in DI)"
+        },
+        "change_notifier": {
+          "when": "Form state locale, controller UI, stato effimero",
+          "examples": [
+            "TextEditingController wrapper",
+            "AnimationController wrapper",
+            "Local form validation"
+          ],
+          "rule": "Istanziato nel widget, disposed con widget lifecycle"
+        },
+        "stream": {
+          "when": "Eventi cross-component, reactive data flow",
+          "examples": [
+            "CommunicationService",
+            "WebSocket messages",
+            "Database change streams"
+          ],
+          "rule": "Sempre gestire subscription cancellation"
+        },
+        "anti_patterns": [
+          "❌ NO Cubit per stato form (troppo overhead)",
+          "❌ NO ChangeNotifier per business logic (manca struttura Either/Failure)",
+          "❌ NO Provider/Riverpod se già usi GetIt per DI"
+        ]
+      },
+      "dont": [
+        "❌ NO business logic nei Widget",
+        "❌ NO chiamate API dirette da Cubit (usa UseCase)",
+        "❌ NO accesso diretto a Services Factory (usa DI)",
+        "❌ NO prefisso 'I' per interfacce",
+        "❌ NO suffisso 'Entity' nelle entity classes",
+        "❌ NO hardcoded colors/styles nei widget",
+        "❌ NO route strings hardcoded",
+        "❌ NO stringhe hardcoded nei widget (usa ARB)",
+        "❌ NO implementazione senza approvazione implementation_plan",
+        "❌ NO errori linter (0 tolerance)"
+      ],
+      "common_mistakes": [
+        {
+          "mistake": "Mettere logica nel Repository invece che nel UseCase",
+          "fix": "Repository fa SOLO data fetching/caching. UseCase fa orchestrazione business logic."
+        },
+        {
+          "mistake": "Usare ServerException nel domain layer",
+          "fix": "Domain usa Failure (abstract). Data layer converte Exception → Failure."
+        },
+        {
+          "mistake": "Esporre stack trace in Production",
+          "fix": "Usare `kDebugMode` nel Repository: full stack trace in debug, messaggio generico gentile in release."
+        },
+        {
+          "mistake": "Cubit registered as Singleton invece di Factory",
+          "fix": "Cubits SEMPRE Factory. Nuova istanza per ogni schermata."
+        },
+        {
+          "mistake": "Dimenticare di rigenerare routes dopo modifica YAML",
+          "fix": "SEMPRE eseguire `dart lib/tools/build_routes.dart` dopo modifica YAML."
+        },
+        {
+          "mistake": "Nomi backend italiani/sporchi nell'Entity",
+          "fix": "Entity ha nomi puliti in inglese. Model.fromJson fa mapping."
+        },
+        {
+          "mistake": "Usare campi piatti per relazioni (es. jobId, jobName)",
+          "fix": "Usare Nested Models (es. JobModel che contiene name)."
+        },
+        {
+          "mistake": "Stringhe hardcoded nei widget",
+          "fix": "Creare ARB nella feature, eseguire merge, usare `context.l10n`."
+        }
+      ]
+    },
+    "quality_checklist": {
+      "architecture": [
+        "✓ Domain layer è puro Dart (no Flutter/Dio)?",
+        "✓ Data layer implementa domain interfaces?",
+        "✓ Presentation layer usa Cubit per state management?",
+        "✓ Dependency direction: Presentation → Domain ← Data?"
+      ],
+      "code_quality": [
+        "✓ Naming in inglese consistente?",
+        "✓ Classes have single responsibility?",
+        "✓ NO code duplication?",
+        "✓ Error handling completo?",
+        "✓ Null safety gestito correttamente?",
+        "✓ Linter clean?"
+      ],
+      "localization": [
+        "✓ ARB file presenti in `lib/features/{feature}/l10n/`?",
+        "✓ Namespace {feature}_{key} rispettato?",
+        "✓ Merge script eseguito?",
+        "✓ Widget usano `context.l10n`?"
+      ],
+      "testing": [
+        "✓ Feature compila senza errori?",
+        "✓ DI resolution funziona?",
+        "✓ Routes navigate correttamente?",
+        "✓ Loading/Error states funzionano?",
+        "✓ Backend integration testata?"
+      ],
+      "documentation": [
+        "✓ implementation_plan.md creato e approvato?",
+        "✓ task.md aggiornato con progresso?",
+        "✓ walkthrough.md creato alla fine?",
+        "✓ Commenti nel codice dove necessario?"
+      ]
+    },
+    "examples": {
+      "simple_feature": {
+        "prompt": "crea feature per vedere la lista di prodotti",
+        "analysis": {
+          "domain": "Product",
+          "operations": ["list"],
+          "screens": ["ProductListPage"],
+          "backend": "GET /api/mobile/products"
+        },
+        "files_created": [
+          "domain/entities/product.dart",
+          "domain/repositories/product_repository.dart",
+          "domain/usecases/get_products_usecase.dart",
+          "data/models/product_model.dart",
+          "data/datasources/product_remote_datasource.dart",
+          "data/repositories/product_repository_impl.dart",
+          "presentation/cubit/product_list_state.dart",
+          "presentation/cubit/product_list_cubit.dart",
+          "presentation/pages/product_list_page.dart",
+          "l10n/product_en.arb",
+          "l10n/product_it.arb"
+        ]
+      },
+      "complex_feature": {
+        "prompt": "feature prodotti: lista, dettaglio, compra o aggiungi al carrello",
+        "analysis": {
+          "domain": "Product",
+          "operations": ["list", "view_detail", "purchase", "add_to_cart"],
+          "screens": ["ProductListPage", "ProductDetailPage"],
+          "backend": [
+            "GET /api/mobile/products",
+            "GET /api/mobile/products/:id",
+            "POST /api/mobile/purchases",
+            "POST /api/mobile/cart"
+          ]
+        },
+        "files_created": [
+          "domain/entities/product.dart",
+          "domain/repositories/product_repository.dart",
+          "domain/usecases/get_products_usecase.dart",
+          "domain/usecases/get_product_by_id_usecase.dart",
+          "domain/usecases/purchase_product_usecase.dart",
+          "domain/usecases/add_to_cart_usecase.dart",
+          "data/models/product_model.dart",
+          "data/datasources/product_remote_datasource.dart",
+          "data/repositories/product_repository_impl.dart",
+          "presentation/cubit/product_list_state.dart",
+          "presentation/cubit/product_list_cubit.dart",
+          "presentation/cubit/product_detail_state.dart",
+          "presentation/cubit/product_detail_cubit.dart",
+          "presentation/pages/product_list_page.dart",
+          "presentation/pages/product_detail_page.dart",
+          "presentation/widgets/product_card_widget.dart",
+          "l10n/product_en.arb",
+          "l10n/product_it.arb"
+        ]
+      },
+      "refactoring_feature": {
+        "prompt": "migra activities a nuova architettura, usa modelli inglesi",
+        "analysis": {
+          "type": "REFACTOR",
+          "domain": "Activity",
+          "legacy_files": ["attivita.dart", "commessa.dart"],
+          "operations": ["list", "detail"],
+          "data_structure_strategy": "Nested Models (Activity -> Job -> Customer)"
+        },
+        "files_created": [
+          "domain/entities/activity_entity.dart",
+          "data/models/activity_model.dart",
+          "data/models/job_model.dart",
+          "data/models/customer_model.dart",
+          "l10n/activity_en.arb",
+          "l10n/activity_it.arb"
+        ],
+        "files_deleted": [
+          "data/models/attivita.dart",
+          "data/models/commessa.dart",
+          "data/models/cliente.dart"
+        ]
+      }
+    },
+    "validation_checklist": [
+      "✓ Prompt analysis distingue New vs Refactor?",
+      "✓ Implementation plan creato e approvato?",
+      "✓ Domain layer implementato correttamente?",
+      "✓ Data layer con Anti-Corruption Layer e Nested Models?",
+      "✓ Presentation layer con BLoC pattern?",
+      "✓ Localization implementata (ARB + Merge + context.l10n)?",
+      "✓ Routes aggiunte a YAML e rigenerate?",
+      "✓ DI registrations complete?",
+      "✓ Linter eseguito e passato (0 errori)?",
+      "✓ File legacy cancellati?",
+      "✓ Manual testing eseguito?",
+      "✓ Walkthrough documento creato?",
+      "✓ NO violations di best practices?"
+    ]
+  }
+}

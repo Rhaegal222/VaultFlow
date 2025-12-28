@@ -1,0 +1,276 @@
+{
+  "@@locale": "it",
+  "profile_userName_fallback": "Nome Utente",
+  "@profile_userName_fallback": {
+    "description": "Testo di fallback per il nome utente"
+  },
+  "profile_email_fallback": "email@example.com",
+  "@profile_email_fallback": {
+    "description": "Testo di fallback per l'email"
+  },
+  "profile_menu_permissions": "Permessi",
+  "@profile_menu_permissions": {
+    "description": "Voce di menu per i permessi"
+  },
+  "profile_menu_permissions_sub": "Gestisci le tue richieste",
+  "@profile_menu_permissions_sub": {
+    "description": "Sottotitolo per la voce di menu permessi"
+  },
+  "profile_menu_payslips": "Buste Paga",
+  "@profile_menu_payslips": {
+    "description": "Voce di menu per le buste paga"
+  },
+  "profile_menu_payslips_sub": "Consulta i tuoi cedolini",
+  "@profile_menu_payslips_sub": {
+    "description": "Sottotitolo per la voce di menu buste paga"
+  },
+  "profile_menu_notifications": "Notifiche",
+  "@profile_menu_notifications": {
+    "description": "Voce di menu per le notifiche"
+  },
+  "profile_menu_notifications_sub": "Personalizza le tue notifiche",
+  "@profile_menu_notifications_sub": {
+    "description": "Sottotitolo per la voce di menu notifiche"
+  },
+  "profile_menu_customizations": "Personalizzazioni",
+  "@profile_menu_customizations": {
+    "description": "Voce di menu per le personalizzazioni"
+  },
+  "profile_menu_customizations_sub": "Personalizza la tua esperienza",
+  "@profile_menu_customizations_sub": {
+    "description": "Sottotitolo per la voce di menu personalizzazioni"
+  },
+  "profile_menu_support": "Supporto",
+  "@profile_menu_support": {
+    "description": "Voce di menu per il supporto"
+  },
+  "profile_menu_support_sub": "Ottieni aiuto e assistenza",
+  "@profile_menu_support_sub": {
+    "description": "Sottotitolo per la voce di menu supporto"
+  },
+  "profile_menu_logout": "Esci",
+  "@profile_menu_logout": {
+    "description": "Voce di menu per il logout"
+  },
+  "profile_menu_logout_sub": "Disconnetti il tuo account",
+  "@profile_menu_logout_sub": {
+    "description": "Sottotitolo per la voce di menu logout"
+  },
+  "profile_logout_dialog_title": "Conferma disconnessione",
+  "@profile_logout_dialog_title": {
+    "description": "Titolo per il dialogo di conferma logout"
+  },
+  "profile_logout_dialog_message": "Sei sicuro di voler disconnetterti dal tuo account?",
+  "@profile_logout_dialog_message": {
+    "description": "Messaggio per il dialogo di conferma logout"
+  },
+  "profile_logout_dialog_warning_active_timestamp": "Attenzione: hai un marcatempo attivo. Procedendo con il logout, il marcatempo verrà fermato.",
+  "@profile_logout_dialog_warning_active_timestamp": {
+    "description": "Messaggio di avviso aggiuntivo se il marcatempo è attivo"
+  },
+  "profile_logout_dialog_cancel": "Annulla",
+  "@profile_logout_dialog_cancel": {
+    "description": "Pulsante annulla per il dialogo di logout"
+  },
+  "profile_logout_dialog_confirm": "Esci",
+  "@profile_logout_dialog_confirm": {
+    "description": "Pulsante conferma per il dialogo di logout"
+  },
+  "profile_customizations_title": "Personalizzazioni",
+  "@profile_customizations_title": {
+    "description": "Titolo per la pagina personalizzazioni"
+  },
+  "profile_customizations_theme": "Tema",
+  "@profile_customizations_theme": {
+    "description": "Opzione personalizzazione tema"
+  },
+  "profile_customizations_theme_sub": "Scegli tra chiaro, scuro o tema di sistema",
+  "@profile_customizations_theme_sub": {
+    "description": "Sottotitolo per personalizzazione tema"
+  },
+  "profile_customizations_navbar": "Barra di navigazione",
+  "@profile_customizations_navbar": {
+    "description": "Opzione personalizzazione barra di navigazione"
+  },
+  "profile_customizations_navbar_sub": "Personalizza l'aspetto della barra di navigazione",
+  "@profile_customizations_navbar_sub": {
+    "description": "Sottotitolo per personalizzazione barra di navigazione"
+  },
+  "profile_customizations_buttons": "Pulsanti di azione",
+  "@profile_customizations_buttons": {
+    "description": "Opzione personalizzazione pulsanti azione"
+  },
+  "profile_customizations_buttons_sub": "Modifica stile e interazione dei pulsanti",
+  "@profile_customizations_buttons_sub": {
+    "description": "Sottotitolo per personalizzazione pulsanti azione"
+  },
+  "profile_theme_title": "Tema e Stile",
+  "@profile_theme_title": {
+    "description": "Titolo per la pagina impostazioni tema"
+  },
+  "profile_theme_colors": "Tema e Colori",
+  "@profile_theme_colors": {
+    "description": "Titolo sezione tema e colori"
+  },
+  "profile_theme_colors_sub": "Modalità chiara, scura o automatica",
+  "@profile_theme_colors_sub": {
+    "description": "Sottotitolo sezione tema e colori"
+  },
+  "profile_theme_effects": "Effetti Grafici",
+  "@profile_theme_effects": {
+    "description": "Titolo sezione effetti grafici"
+  },
+  "profile_theme_effects_sub": "Stile visivo di card e componenti",
+  "@profile_theme_effects_sub": {
+    "description": "Sottotitolo sezione effetti grafici"
+  },
+  "profile_theme_customization": "Personalizzazione Effetti",
+  "@profile_theme_customization": {
+    "description": "Titolo sezione personalizzazione effetti"
+  },
+  "profile_theme_customization_sub": "Modifica intensità e stili degli effetti",
+  "@profile_theme_customization_sub": {
+    "description": "Sottotitolo sezione personalizzazione effetti"
+  },
+  "profile_navbar_title": "Barra di navigazione",
+  "@profile_navbar_title": {
+    "description": "Titolo per la pagina impostazioni barra di navigazione"
+  },
+  "profile_navbar_description": "Personalizza l'aspetto della barra di navigazione principale. Scegli lo stile che trovi più comodo e intuitivo.",
+  "@profile_navbar_description": {
+    "description": "Descrizione per impostazioni barra di navigazione"
+  },
+  "profile_navbar_error": "Errore nel caricamento dello stile",
+  "@profile_navbar_error": {
+    "description": "Messaggio di errore caricamento stile navbar"
+  },
+  "profile_notifications_title": "Notifiche",
+  "@profile_notifications_title": {
+    "description": "Titolo per la pagina impostazioni notifiche"
+  },
+  "profile_notifications_error": "Errore: {message}",
+  "@profile_notifications_error": {
+    "description": "Messaggio di errore generico con parametro",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "profile_notifications_enable": "Abilita Notifiche",
+  "@profile_notifications_enable": {
+    "description": "Toggle per abilitare notifiche"
+  },
+  "profile_notifications_enable_sub": "Ricevi notifiche push e locali",
+  "@profile_notifications_enable_sub": {
+    "description": "Sottotitolo per toggle abilita notifiche"
+  },
+  "profile_notifications_sound": "Suoni",
+  "@profile_notifications_sound": {
+    "description": "Toggle per suoni notifiche"
+  },
+  "profile_notifications_sound_sub": "Riproduci suoni alla ricezione",
+  "@profile_notifications_sound_sub": {
+    "description": "Sottotitolo per toggle suoni notifiche"
+  },
+  "profile_notifications_vibration": "Vibrazione",
+  "@profile_notifications_vibration": {
+    "description": "Toggle per vibrazione notifiche"
+  },
+  "profile_notifications_vibration_sub": "Vibra alla ricezione",
+  "@profile_notifications_vibration_sub": {
+    "description": "Sottotitolo per toggle vibrazione notifiche"
+  },
+  "profile_notifications_shifts": "Turni di Lavoro",
+  "@profile_notifications_shifts": {
+    "description": "Toggle per promemoria turni"
+  },
+  "profile_notifications_shifts_sub": "Promemoria inizio e fine turno",
+  "@profile_notifications_shifts_sub": {
+    "description": "Sottotitolo per toggle promemoria turni"
+  },
+  "profile_theme_light": "Chiaro",
+  "@profile_theme_light": {
+    "description": "Opzione tema chiaro"
+  },
+  "profile_theme_dark": "Scuro",
+  "@profile_theme_dark": {
+    "description": "Opzione tema scuro"
+  },
+  "profile_theme_system": "Segui il sistema",
+  "@profile_theme_system": {
+    "description": "Opzione tema sistema"
+  },
+  "profile_theme_system_sub": "Cambia automaticamente con il dispositivo",
+  "@profile_theme_system_sub": {
+    "description": "Sottotitolo opzione tema sistema"
+  },
+  "profile_buttons_title": "Pulsanti di azione",
+  "@profile_buttons_title": {
+    "description": "Titolo per la pagina pulsanti azione"
+  },
+  "profile_buttons_stamp": "Pulsante di timbratura",
+  "@profile_buttons_stamp": {
+    "description": "Opzione personalizzazione pulsante timbratura"
+  },
+  "profile_buttons_stamp_sub": "Personalizza l'aspetto del pulsante di timbratura",
+  "@profile_buttons_stamp_sub": {
+    "description": "Sottotitolo per personalizzazione pulsante timbratura"
+  },
+  "profile_stamp_button_title": "Pulsante di timbratura",
+  "@profile_stamp_button_title": {
+    "description": "Titolo per la pagina impostazioni pulsante timbratura"
+  },
+  "profile_stamp_interaction": "Interazione del pulsante",
+  "@profile_stamp_interaction": {
+    "description": "Etichetta per impostazione interazione pulsante"
+  },
+  "profile_stamp_interaction_sub": "Scegli il tipo di interazione preferito",
+  "@profile_stamp_interaction_sub": {
+    "description": "Sottotitolo per impostazione interazione pulsante"
+  },
+  "profile_navbar_style_standard": "Standard",
+  "@profile_navbar_style_standard": {
+    "description": "Etichetta per stile navbar standard"
+  },
+  "profile_navbar_style_rounded": "Rotondo",
+  "@profile_navbar_style_rounded": {
+    "description": "Etichetta per stile navbar rotondo"
+  },
+  "profile_navbar_style_dot": "Punto",
+  "@profile_navbar_style_dot": {
+    "description": "Etichetta per stile navbar punto"
+  },
+  "profile_navbar_style_attached": "Attaccato",
+  "@profile_navbar_style_attached": {
+    "description": "Etichetta per stile navbar attaccato"
+  },
+  "profile_navbar_preview_home": "Home",
+  "@profile_navbar_preview_home": {
+    "description": "Etichetta Home per anteprima navbar"
+  },
+  "profile_navbar_preview_profile": "Profilo",
+  "@profile_navbar_preview_profile": {
+    "description": "Etichetta profilo per anteprima navbar"
+  },
+  "profile_customizations_language": "Lingua",
+  "@profile_customizations_language": {
+    "description": "Opzione personalizzazione lingua"
+  },
+  "profile_language_en": "Inglese",
+  "@profile_language_en": {
+    "description": "Opzione lingua inglese"
+  },
+  "profile_language_it": "Italiano",
+  "@profile_language_it": {
+    "description": "Opzione lingua italiano"
+  },
+  "profile_theme_font": "Font",
+  "@profile_theme_font": {
+    "description": "Opzione personalizzazione font"
+  },
+  "profile_theme_font_sub": "Scegli la tipografia dell'app",
+  "@profile_theme_font_sub": {
+    "description": "Sottotitolo per personalizzazione font"
+  }
+}

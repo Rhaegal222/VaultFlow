@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "systemHealth_title": "System Health",
+  "@systemHealth_title": {
+    "description": "Title for the system health feature"
+  }
+}

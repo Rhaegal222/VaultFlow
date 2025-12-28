@@ -1,0 +1,95 @@
+{
+  "REALTIME_UI_PROTOCOL_V1": {
+    "meta": {
+      "version": "1.0.0",
+      "release_date": "2025-12-18",
+      "role": "Real-time UI Update Guidelines",
+      "strategy": "VISUAL FEEDBACK FOR REAL-TIME CHANGES",
+      "objective": "Definire pattern e componenti standard per evidenziare items nuovi o modificati nelle liste quando ricevuti via WebSocket (Reverb).",
+      "primary_directive": "Ogni lista che riceve aggiornamenti real-time DEVE fornire feedback visivo all'utente sui cambiamenti, usando i componenti e pattern definiti in questo protocollo."
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/ui/REALTIME_UI_PROTOCOL_V1.json",
+      "code_definition": "JSON Standard",
+      "widget_path": "lib/common/widgets/feedback/highlight_wrapper.dart"
+    },
+    "design_principles": {
+      "visibility": "I cambiamenti devono essere immediatamente visibili senza richiedere azione dell'utente.",
+      "non_intrusive": "L'highlight non deve bloccare l'interazione o distrarre eccessivamente.",
+      "temporal": "L'effetto deve svanire automaticamente dopo un periodo configurabile.",
+      "consistent": "Lo stesso pattern visivo deve essere usato in tutta l'app per cambiamenti real-time."
+    },
+    "visual_specifications": {
+      "highlight_effect": {
+        "type": "glow",
+        "description": "Bordo luminoso animato attorno all'elemento nuovo/modificato.",
+        "color_new_item": "colorScheme.primary con opacity 0.3-0.6",
+        "color_updated_item": "colorScheme.tertiary con opacity 0.3-0.6",
+        "animation": "Pulse (scale 1.0 -> 1.02 -> 1.0) + glow fade",
+        "duration_ms": 3000,
+        "fade_out_ms": 500
+      },
+      "entry_animation": {
+        "type": "slide_fade",
+        "description": "Nuovo elemento entra con slide dal top e fade-in.",
+        "duration_ms": 300,
+        "curve": "easeOutCubic"
+      }
+    },
+    "component_specification": {
+      "HighlightWrapper": {
+        "path": "lib/common/widgets/feedback/highlight_wrapper.dart",
+        "description": "Widget wrapper che aggiunge effetto highlight a qualsiasi child.",
+        "parameters": {
+          "isHighlighted": "bool - se true, mostra l'effetto highlight",
+          "highlightColor": "Color? - colore custom (default: primary)",
+          "duration": "Duration - durata totale dell'highlight (default: 3s)",
+          "onHighlightComplete": "VoidCallback? - chiamato quando l'highlight termina"
+        },
+        "usage": "Wrappare card/list items con HighlightWrapper e passare isHighlighted=true per items nuovi."
+      }
+    },
+    "integration_pattern": {
+      "step_1_track_ids": "Mantenere un Set<int> di IDs ricevuti via Reverb nell'ultimo refresh.",
+      "step_2_pass_to_widget": "Passare isNew/isUpdated flag alla card widget.",
+      "step_3_wrap_with_highlight": "La card usa HighlightWrapper internamente o il parent lo wrappa.",
+      "step_4_clear_after_display": "Dopo il fade-out, rimuovere l'ID dal Set per evitare re-highlight."
+    },
+    "execution_workflow": {
+      "PHASE_1_WIDGET_CREATION": {
+        "objective": "Creare il componente HighlightWrapper riutilizzabile.",
+        "steps": [
+          {
+            "action": "CREATE_HIGHLIGHT_WRAPPER",
+            "file": "lib/common/widgets/feedback/highlight_wrapper.dart",
+            "instruction": "Implementare StatefulWidget con AnimationController per gestire pulse + glow + fade-out."
+          }
+        ]
+      },
+      "PHASE_2_PAGE_INTEGRATION": {
+        "objective": "Integrare il pattern nelle pagine con aggiornamenti real-time.",
+        "steps": [
+          {
+            "action": "TRACK_NEW_IDS",
+            "instruction": "Nel callback Reverb, salvare l'ID dell'item ricevuto in un Set<int> _highlightedIds."
+          },
+          {
+            "action": "PASS_HIGHLIGHT_FLAG",
+            "instruction": "Quando si costruisce la lista, passare isHighlighted: _highlightedIds.contains(item.id) al wrapper."
+          },
+          {
+            "action": "CLEANUP_IDS",
+            "instruction": "Nel callback onHighlightComplete, rimuovere l'ID dal Set."
+          }
+        ]
+      }
+    },
+    "validation_checklist": [
+      "Verificare che HighlightWrapper sia in lib/common/widgets/feedback/",
+      "Verificare che l'animazione duri ~3 secondi e faccia fade-out morbido",
+      "Verificare che il colore rispetti colorScheme.primary",
+      "Verificare che l'highlight non blocchi tap/interazioni",
+      "Testare con multipli items evidenziati contemporaneamente"
+    ]
+  }
+}

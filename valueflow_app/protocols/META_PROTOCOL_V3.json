@@ -1,0 +1,85 @@
+{
+  "META_PROTOCOL_V3": {
+    "meta": {
+      "version": "3.0.0",
+      "release_date": "2025-11-23",
+      "role": "Protocol Lifecycle Manager",
+      "strategy": "RECURSIVE EVOLUTION & STRICT VERSIONING",
+      "objective": "Definire le regole immutabili per la creazione e l'aggiornamento di qualsiasi protocollo tecnico nel sistema.",
+      "primary_directive": "Ogni aggiornamento di protocollo deve essere un SUPERSET (contenere tutte le funzioni precedenti), deve incrementare la versione nel nome file e deve istruire la cancellazione fisica della versione obsoleta.",
+      "cleanup_target": "META_PROTOCOL_V2.json"
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/META_PROTOCOL_V3.json",
+      "code_definition": "JSON Standard",
+      "security_level": "HIGH"
+    },
+    "naming_conventions": {
+      "file_pattern": "{FEATURE}_PROTOCOL_V{MAJOR}.json",
+      "valid_examples": ["AUTH_PROTOCOL_V2.json", "LOGGING_PROTOCOL_V3.json", "META_PROTOCOL_V3.json"],
+      "forbidden_patterns": ["*_COMPLETE.json", "*_VERBOSE.json", "*_FINAL.json", "*_OLD.json"]
+    },
+    "versioning_rules": {
+      "major_increment": "V1 -> V2: Obbligatorio per ogni iterazione che aggiunge funzionalità o rifinisce l'architettura.",
+      "cleanup_policy": "Directory Cleaning: Non possono esistere due versioni dello stesso protocollo (es. V1 e V2) nella stessa cartella. La V_new UCCIDE la V_old.",
+      "density_policy": "Anti-Regression: La nuova versione NON può essere significativamente più corta della precedente. Se Size(V_new) < 0.8 * Size(V_old), l'aggiornamento è INVALIDO (sospetto perdita di dettagli).",
+      "decoupling_policy": "Strict Decoupling: I moduli funzionali (es. Logging, Workers, Auth) NON devono dipendere direttamente l'uno dall'altro. Devono comunicare tramite PORTS (interfacce nel dominio del chiamante) e ADAPTERS (implementazioni nel modulo chiamato o nell'app layer). È VIETATO importare codice da `lib/features/X` dentro `lib/features/Y`."
+    },
+    "execution_workflow": {
+      "PHASE_1_ANALYSIS": {
+        "objective": "Comprendere lo stato attuale.",
+        "steps": [
+          {
+            "action": "READ_CURRENT",
+            "instruction": "Leggere il file `X_PROTOCOL_V(n).json` esistente. Mappare tutte le funzionalità correnti e annotare la SIZE (bytes/lines)."
+          },
+          {
+            "action": "IDENTIFY_GAPS",
+            "instruction": "Confrontare con i nuovi requisiti (Enterprise/Security/Performance improvements)."
+          }
+        ]
+      },
+      "PHASE_2_GENERATION": {
+        "objective": "Creare la nuova versione Supersed.",
+        "steps": [
+          {
+            "action": "DRAFT_CONTENT",
+            "instruction": "Scrivere il JSON della versione `V(n+1)`. Deve includere:\n1. Tutto il contenuto di V(n) (rifattorizzato se necessario).\n2. Le nuove funzionalità richieste.\n3. Una sezione `meta.cleanup` esplicita."
+          },
+          {
+            "action": "VALIDATE_STRUCTURE",
+            "instruction": "Verificare che il JSON rispetti lo schema standard (meta, configuration_layer, execution_workflow, validation_checklist)."
+          },
+          {
+            "action": "CHECK_DENSITY",
+            "instruction": "Confrontare la size del nuovo contenuto con il vecchio. Se NewSize < (OldSize * 0.8), FERMARSI. Probabile perdita di informazioni. Rivedere il contenuto per assicurare che sia un SUPERSET."
+          }
+        ]
+      },
+      "PHASE_3_REPLACEMENT": {
+        "objective": "Sostituzione atomica.",
+        "steps": [
+          {
+            "action": "WRITE_NEW",
+            "instruction": "Salvare il nuovo file come `X_PROTOCOL_V(n+1).json`."
+          },
+          {
+            "action": "DELETE_OLD",
+            "instruction": "Eliminare fisicamente `X_PROTOCOL_V(n).json`."
+          }
+        ]
+      }
+    },
+    "json_structure_template": {
+      "root_key": "{FEATURE}_PROTOCOL_V{MAJOR}",
+      "required_fields": [
+        "meta (version, strategy, objective, cleanup_target)",
+        "configuration_layer (file_path, code_definition)",
+        "execution_workflow (phases -> steps -> file/instruction)",
+        "validation_checklist"
+      ]
+    },
+    "validation_checklist": ["Check if version is incremented", "Verify cleanup_target exists", "Ensure all V1 keys are present", "Validate JSON syntax", "CRITICAL: Verify NewSize >= 0.8 * OldSize"],
+    "agent_instructions": "Quando aggiorni un protocollo, non chiedere conferma per la cancellazione. Esegui la scrittura del nuovo e la rimozione del vecchio come un'unica transazione logica. Se stai aggiornando META_PROTOCOL, applica le stesse regole a te stesso."
+  }
+}

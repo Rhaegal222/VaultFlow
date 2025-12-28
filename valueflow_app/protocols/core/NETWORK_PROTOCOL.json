@@ -1,0 +1,204 @@
+{
+  "NETWORK_PROTOCOL_V2": {
+    "meta": {
+      "version": "2.0.0",
+      "role": "Infrastructure Architect",
+      "strategy": "CENTRALIZED DIO CLIENT WITH INTERCEPTORS",
+      "objective": "Implementare un client HTTP sicuro, tipizzato, gestito centralmente e integrato con caching, error handling avanzato, sicurezza e osservabilità.",
+      "cleanup_target": "NETWORK_PROTOCOL.json"
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/NETWORK_PROTOCOL_V2.json",
+      "code_definition": "JSON Standard",
+      "security_level": "HIGH",
+      "env_strategy": {
+        "description": "Definire baseUrl e configurazioni per ambienti DEV/STAGE/PROD.",
+        "config_files": ["lib/core/network/api_config.dart", "lib/core/network/env_config.dart"]
+      }
+    },
+    "execution_workflow": {
+      "PHASE_1_CORE_SETUP": {
+        "objective": "Configurare il client Dio centralizzato con opzioni di base, wrapper tipizzati e gestione delle eccezioni.",
+        "steps": [
+          {
+            "action": "SETUP_DIO_BASE",
+            "files": ["lib/core/network/dio_client.dart", "lib/core/network/api_config.dart"],
+            "instruction": "Configurare `Dio` con `BaseOptions` (connectTimeout: 15s, receiveTimeout: 15s, baseUrl da `ApiConfig`)."
+          },
+          {
+            "action": "DEFINE_WRAPPERS",
+            "files": ["lib/core/network/dio_client.dart"],
+            "instruction": "Implementare metodi wrapper `get`, `post`, `put`, `delete` che restituiscono un tipo `ApiResponse<T>` tipizzato o lanciano `ServerException` di dominio."
+          },
+          {
+            "action": "API_ENDPOINTS",
+            "files": ["lib/core/network/api_endpoints.dart"],
+            "instruction": "Definire una classe `ApiEndpoints` con path centralizzati, versioning (es. /api/v1) e helper per query parameters (paginazione, filtri, ordinamenti)."
+          }
+        ]
+      },
+      "PHASE_2_INTERCEPTORS": {
+        "objective": "Gestire autenticazione, logging e mapping errori tramite interceptors dedicati.",
+        "steps": [
+          {
+            "action": "AUTH_INTERCEPTOR",
+            "files": ["lib/core/network/interceptors/auth_interceptor.dart"],
+            "instruction": "`AuthInterceptor`: Aggiunge l'header `Authorization: Bearer <token>` recuperato da `SecureStorage` o da un `AuthTokenProvider` astratto."
+          },
+          {
+            "action": "LOGGER_INTERCEPTOR",
+            "files": ["lib/core/network/interceptors/logger_interceptor.dart"],
+            "instruction": "`LoggerInterceptor`: Logga request/response (metodo, URL, status code, durata, eventuali errori) usando `ILoggerPort`, oscurando token, credenziali e payload sensibili."
+          },
+          {
+            "action": "ERROR_INTERCEPTOR",
+            "files": ["lib/core/network/interceptors/error_interceptor.dart"],
+            "instruction": "`ErrorInterceptor`: Mappa gli errori Dio (timeout, problemi di rete, 4xx, 5xx) in eccezioni di dominio leggibili, distinguendo tra errori di rete, autenticazione, autorizzazione, validazione e server."
+          }
+        ]
+      },
+      "PHASE_3_CERTIFICATE_PINNING": {
+        "objective": "Aumentare la sicurezza tramite SSL certificate pinning.",
+        "condition": "Security High",
+        "steps": [
+          {
+            "action": "CONFIGURE_PINNING",
+            "files": ["lib/core/network/certificate_pinning.dart"],
+            "instruction": "Configurare `Dio` per validare l'hash del certificato SSL del server (certificate pinning) con gestione della rotazione certificati e fallback controllato."
+          }
+        ]
+      },
+      "PHASE_4_AUTH_AND_TOKENS": {
+        "objective": "Definire la gestione dei token (access/refresh) e il comportamento su 401/403.",
+        "steps": [
+          {
+            "action": "TOKEN_STORAGE",
+            "files": ["lib/core/auth/token_storage.dart"],
+            "instruction": "Implementare un `TokenStorage` astratto per salvare access e refresh token in Secure Storage, con metodi di read/write/clear tipizzati."
+          },
+          {
+            "action": "TOKEN_REFRESH_FLOW",
+            "files": ["lib/core/network/interceptors/auth_interceptor.dart", "lib/core/auth/token_refresher.dart"],
+            "instruction": "Definire un flusso di refresh automatico: su 401, tentare una sola volta il refresh token; in caso di successo, ripetere la richiesta originaria; in caso di fallimento, eseguire logout forzato."
+          },
+          {
+            "action": "FORBIDDEN_BEHAVIOR",
+            "files": ["lib/core/network/interceptors/error_interceptor.dart"],
+            "instruction": "Su 403, non tentare refresh; notificare al layer superiore che l'utente non è autorizzato, permettendo un redirect verso schermate di permesso negato."
+          }
+        ]
+      },
+      "PHASE_5_ERROR_MODELING": {
+        "objective": "Standardizzare la gerarchia delle eccezioni di rete e le risposte tipizzate.",
+        "steps": [
+          {
+            "action": "DEFINE_ERROR_HIERARCHY",
+            "files": ["lib/core/network/errors/network_exceptions.dart"],
+            "instruction": "Definire una gerarchia di eccezioni (es. `NetworkException`, `TimeoutException`, `UnauthorizedException`, `ForbiddenException`, `ValidationException`, `ServerException`, `UnknownNetworkException`)."
+          },
+          {
+            "action": "API_RESPONSE_MODEL",
+            "files": ["lib/core/network/models/api_response.dart"],
+            "instruction": "Definire `ApiResponse<T>` con campi standard (data, meta, errorCode, errorMessage, pagination) e mapping JSON->model via `json_serializable` o `freezed`."
+          },
+          {
+            "action": "VALIDATION_ERRORS",
+            "files": ["lib/core/network/errors/validation_error_mapper.dart"],
+            "instruction": "Mappare response 422 (validation error) in una struttura tipizzata (es. `FieldError { field, message }`) per mostrare errori leggibili a UI."
+          }
+        ]
+      },
+      "PHASE_6_CACHING_AND_OFFLINE": {
+        "objective": "Implementare caching HTTP e strategie offline-first.",
+        "steps": [
+          {
+            "action": "HTTP_CACHE_LAYER",
+            "files": ["lib/core/network/cache/http_cache_store.dart"],
+            "instruction": "Integrare un layer di caching per richieste GET (key basata su URL+query), con TTL configurabile per endpoint critici."
+          },
+          {
+            "action": "OFFLINE_QUEUE",
+            "files": ["lib/core/network/offline/offline_request_queue.dart"],
+            "instruction": "Per le operazioni mutative critiche (POST/PUT/DELETE), definire una coda offline che salva le richieste quando la rete è assente e le riproduce quando torna disponibile."
+          },
+          {
+            "action": "CONNECTIVITY_MONITOR",
+            "files": ["lib/core/network/connectivity/connectivity_service.dart"],
+            "instruction": "Implementare un servizio di connettività che espone lo stato online/offline tramite stream e che il layer UI può usare per mostrare banner e retry."
+          }
+        ]
+      },
+      "PHASE_7_OBSERVABILITY_AND_LOGGING": {
+        "objective": "Rendere osservabile il layer di rete tramite logging strutturato e metriche.",
+        "steps": [
+          {
+            "action": "STRUCTURED_LOGS",
+            "files": ["lib/core/logging/logger_port.dart", "lib/core/network/interceptors/logger_interceptor.dart"],
+            "instruction": "Produrre log strutturati (JSON) con correlationId/traceId, metodo, path, status code, durata, dimensione payload, senza includere dati sensibili."
+          },
+          {
+            "action": "METRICS_EXPORT",
+            "files": ["lib/core/metrics/network_metrics_recorder.dart"],
+            "instruction": "Registrare metriche chiave (tempo medio risposta, error rate per endpoint, numero di timeout, retry) per integrare con il sistema di osservabilità scelto."
+          }
+        ]
+      },
+      "PHASE_8_DI_INTEGRATION_AND_BOUNDARIES": {
+        "objective": "Integrare il client di rete con il sistema di Dependency Injection rispettando i confini di dominio.",
+        "steps": [
+          {
+            "action": "REGISTER_SINGLETONS",
+            "files": ["lib/core/di/core_module.dart"],
+            "instruction": "Registrare `Dio`, `DioClient`, interceptors, cache store, connectivity service e token storage come singleton nel container DI (es. GetIt/Riverpod)."
+          },
+          {
+            "action": "DEFINE_PORTS",
+            "files": ["lib/core/network/ports/http_client_port.dart"],
+            "instruction": "Esportare verso il dominio soltanto interfacce astratte (`HttpClientPort`, `ILoggerPort`, ecc.) evitando dipendenze dirette da `Dio` nei feature module."
+          },
+          {
+            "action": "REPOSITORY_USAGE_GUIDELINES",
+            "files": ["lib/core/network/docs/network_usage_guidelines.md"],
+            "instruction": "Documentare come i repository devono usare il client (no Dio diretto, solo porte astratte, gestione esplicita delle eccezioni di dominio)."
+          }
+        ]
+      },
+      "PHASE_9_TESTING_STRATEGY": {
+        "objective": "Garantire qualità tramite test unitari e di integrazione sul layer network.",
+        "steps": [
+          {
+            "action": "UNIT_TEST_INTERCEPTORS",
+            "files": [
+              "test/core/network/interceptors/auth_interceptor_test.dart",
+              "test/core/network/interceptors/error_interceptor_test.dart",
+              "test/core/network/interceptors/logger_interceptor_test.dart"
+            ],
+            "instruction": "Scrivere test unitari per verificare che gli interceptors aggiungano header corretti, mappino errori e producano log nella forma attesa."
+          },
+          {
+            "action": "INTEGRATION_TESTS",
+            "files": ["test/core/network/dio_client_integration_test.dart"],
+            "instruction": "Creare test di integrazione contro un fake server (es. `http_mock_adapter` o simili) per verificare il comportamento end-to-end del `DioClient`."
+          },
+          {
+            "action": "CONTRACT_TESTS",
+            "files": ["test/contracts/api_contracts_test.dart"],
+            "instruction": "Definire test contrattuali per gli endpoint critici per assicurarsi che lo schema JSON lato backend rimanga compatibile."
+          }
+        ]
+      }
+    },
+    "validation_checklist": [
+      "Check if version is incremented (da 1.0.0 a 2.0.0).",
+      "Verify cleanup_target esiste e punta a NETWORK_PROTOCOL.json.",
+      "Ensure all keys e fasi della versione precedente (core setup, interceptors, certificate pinning) sono ancora presenti, eventualmente rifattorizzate.",
+      "Validate JSON syntax con linter/formatter.",
+      "CRITICAL: Verify NewSize >= 0.8 * OldSize del precedente NETWORK_PROTOCOL.json.",
+      "Verificare che tutti gli interceptors siano registrati nel client Dio.",
+      "Verificare che AuthInterceptor gestisca correttamente token scaduti con il flusso di refresh.",
+      "Verificare che tutti i codici HTTP principali (400, 401, 403, 404, 422, 429, 500, 503) siano mappati in eccezioni di dominio.",
+      "Verificare che le richieste GET critiche usino caching dove previsto.",
+      "Verificare test unitari e di integrazione verdi per il modulo network."
+    ]
+  }
+}

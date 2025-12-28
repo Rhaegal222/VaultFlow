@@ -1,0 +1,16 @@
+{
+  // Evita che l'estensione Java importi lo SDK Flutter e la cache
+  "java.import.gradle.enabled": false,
+  "java.import.maven.enabled": false,
+  "java.configuration.updateBuildConfiguration": "automatic",
+
+  "search.exclude": {
+    "**/flutter/**": true,
+    "**/.pub-cache/**": true
+  },
+  "files.watcherExclude": {
+    "**/flutter/**": true,
+    "**/.pub-cache/**": true
+  },
+  "cmake.ignoreCMakeListsMissing": true
+}

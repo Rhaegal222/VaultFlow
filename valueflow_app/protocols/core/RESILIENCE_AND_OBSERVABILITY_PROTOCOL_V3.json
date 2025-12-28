@@ -1,0 +1,173 @@
+{
+  "RESILIENCE_AND_OBSERVABILITY_PROTOCOL_V3": {
+    "meta": {
+      "version": "3.0.0",
+      "release_date": "2025-12-07",
+      "role": "Resilience, Retry & Observability Master Standard",
+      "strategy": "FULL-STACK INTEGRATED & OBSERVABLE",
+      "objective": "Standardizzare policy di resilienza (retry, circuit breaker), osservabilità (log, trace, metriche) e integrazione UX, unificando le logiche Mobile (Flutter) e Backend (Laravel).",
+      "cleanup_target": "RESILIENCE_AND_OBSERVABILITY_PROTOCOL_V2.json"
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/core/RESILIENCE_AND_OBSERVABILITY_PROTOCOL_V3.json",
+      "code_definition": "JSON Standard",
+      "security_level": "HIGH",
+      "naming_conventions": {
+        "headers": {
+          "trace_id": "X-Trace-Id",
+          "retry_attempt": "X-Retry-Attempt",
+          "circuit_state": "X-Circuit-State"
+        },
+        "metrics_prefix": "app_resilience_"
+      }
+    },
+    "protocol_interoperability": {
+      "dependency_map": {
+        "API_ERROR_CONTRACT_PROTOCOL_V2": {
+          "role": "DATA_SOURCE",
+          "rule": "Il campo 'code' di ApiError è l'unica fonte di verità per decidere se un errore è RETRYABLE o FATAL."
+        },
+        "ERROR_HANDLING_PROTOCOL_V5": {
+          "role": "UI_RENDERER",
+          "rule": "Se RESILIENCE gestisce l'errore (es. Retry in corso), ERROR_HANDLING V5 NON deve mostrare dialog. V5 interviene solo su 'Final Failure' o 'Circuit Open'."
+        }
+      },
+      "data_contract_alignment": {
+        "kind_mapping": {
+          "NETWORK_TEMPORARY": {
+            "action": "RETRY_AGGRESSIVE",
+            "circuit": "IGNORED"
+          },
+          "SERVER_5XX": {
+            "action": "RETRY_BACKOFF",
+            "circuit": "COUNT_FAILURE"
+          },
+          "RATE_LIMIT_429": {
+            "action": "WAIT_RETRY_AFTER",
+            "circuit": "TRIP_IF_SUSTAINED"
+          },
+          "AUTH_401": {
+            "action": "TOKEN_REFRESH_THEN_RETRY",
+            "circuit": "IGNORED"
+          },
+          "VALIDATION_4XX": {
+            "action": "FAIL_IMMEDIATELY",
+            "circuit": "IGNORED"
+          }
+        }
+      }
+    },
+    "implementation_details": {
+      "mobile_flutter_dio": {
+        "interceptor_chain_order": [
+          "1. TracingInterceptor (Genera X-Trace-Id)",
+          "2. AuthInterceptor (Aggiunge Bearer Token, gestisce 401 refresh)",
+          "3. CircuitBreakerInterceptor (Verifica stato CHIUSO/APERTO prima di chiamare)",
+          "4. RetryInterceptor (Cattura errori network/5xx e riprova)",
+          "5. LoggingInterceptor (Logga req/res e timing)",
+          "6. ErrorMappingInterceptor (Converte DioException in ApiError/DomainException)"
+        ],
+        "dio_exception_mapping": {
+          "connectionTimeout": "NETWORK_TEMPORARY",
+          "sendTimeout": "NETWORK_TEMPORARY",
+          "receiveTimeout": "NETWORK_TEMPORARY",
+          "badCertificate": "SECURITY_FATAL",
+          "connectionError": "NETWORK_TEMPORARY",
+          "badResponse": "DIPENDE_DAL_STATUS_CODE (vedi data_contract_alignment)"
+        },
+        "ux_guidelines": {
+          "transparent_retry": "Per chiamate GET (idempotenti), mostrare indicatore di caricamento continuo, non flickerare UI.",
+          "circuit_open_behavior": "Se il circuito è aperto, lanciare subito eccezione 'ServiceUnavailable' locale senza tentare la rete.",
+          "offline_mode": "Integrare con connectivity_plus: se offline, mettere in pausa la coda di retry (se presente) o fallire subito con 'NoConnection'."
+        }
+      },
+      "backend_laravel": {
+        "middleware_stack_order": [
+          "1. TrustProxies (Per IP corretto)",
+          "2. TracingMiddleware (Legge/Genera X-Trace-Id)",
+          "3. RateLimiter (Protezione server)",
+          "4. RequestSanitization (Pulizia input)",
+          "5. Router",
+          "6. GlobalExceptionHandler (Converte eccezioni in ApiError JSON)"
+        ],
+        "http_client_config": {
+          "library": "Guzzle (via Laravel Http Facade)",
+          "settings": {
+            "timeout": 5,
+            "connect_timeout": 2,
+            "retry": "Usare Http::retry(3, 100) solo per chiamate verso servizi esterni instabili."
+          }
+        },
+        "database_schema_definitions": {
+          "system_security_events": "CREATE TABLE system_security_events (id UUID PRIMARY KEY, trace_id VARCHAR(64) INDEX, event_type VARCHAR(50), ip_hash VARCHAR(64), user_agent_hash VARCHAR(64), metadata JSONB, created_at TIMESTAMP);",
+          "job_error_logs": "CREATE TABLE job_error_logs (id BIGSERIAL PRIMARY KEY, job_uuid VARCHAR(64) INDEX, job_class VARCHAR(255), error_code VARCHAR(50), stack_trace TEXT, attempts INT, created_at TIMESTAMP);"
+        }
+      }
+    },
+    "observability_rules": {
+      "logging_policy": "Loggare sempre in formato JSON strutturato.",
+      "allowlist_sanitization": {
+        "strategy": "ALLOWLIST (Loggare solo campi sicuri noti, oscurare tutto il resto di default nel body)",
+        "safe_fields": [
+          "id",
+          "status",
+          "type",
+          "created_at",
+          "amount",
+          "currency",
+          "product_id"
+        ],
+        "forbidden_patterns": [
+          "*password*",
+          "*token*",
+          "*auth*",
+          "*card*",
+          "*secret*"
+        ]
+      },
+      "time_sync": {
+        "requirement": "Il backend DEVE esporre header 'Date' standard.",
+        "client_logic": "Il client calcola delta (DeviceTime - ServerTime) e lo logga se > 60 secondi."
+      }
+    },
+    "resilience_rules": {
+      "retry_policy": {
+        "max_attempts": 3,
+        "backoff_multiplier": 2.0,
+        "jitter_ms": 100
+      },
+      "circuit_breaker_policy": {
+        "failure_threshold_percent": 50,
+        "sampling_window_secs": 30,
+        "minimum_throughput": 10,
+        "reset_timeout_secs": 60
+      }
+    },
+    "rollout_and_tuning_strategy": {
+      "phase_1_passive_monitoring": {
+        "action": "Attivare interceptor ma con policy 'Log Only'.",
+        "goal": "Verificare falsi positivi (es. 404 che non dovrebbero contare come failure)."
+      },
+      "phase_2_safe_retry": {
+        "action": "Attivare Retry automatico SOLO su metodi GET e Network Errors puri.",
+        "goal": "Ridurre crash da connettività instabile senza rischi di side-effect."
+      },
+      "phase_3_circuit_active": {
+        "action": "Attivare Circuit Breaker su integrazioni esterne (es. Stripe, Maps).",
+        "goal": "Isolare il fallimento di terze parti."
+      },
+      "phase_4_full_resilience": {
+        "action": "Attivare Retry su verbi idempotenti (PUT) e Circuit Breaker globale.",
+        "tuning": "Aggiustare soglie (threshold) basandosi sulle metriche della Fase 1-3."
+      }
+    },
+    "validation_checklist": [
+      "Interceptor Dio ordinati correttamente (Auth prima di Retry)?",
+      "ApiError.code mappa 1:1 con le azioni di resilienza definite?",
+      "Tabelle system_security_events e job_error_logs create con migration?",
+      "La UI non mostra dialog di errore se il Retry è in corso (stato loading)?",
+      "I log non contengono PII (Allowlist verificata)?",
+      "Il Circuit Breaker si apre correttamente nei test di carico (Chaos Testing)?"
+    ]
+  }
+}

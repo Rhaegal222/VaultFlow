@@ -1,0 +1,165 @@
+{
+  "LOGGING_PROTOCOL_V3": {
+    "meta": {
+      "version": "3.0.0",
+      "release_date": "2025-11-27",
+      "role": "Infrastructure Architect",
+      "strategy": "ENTERPRISE LOGGING WITH PRIVACY, PERFORMANCE, MULTI-SINK ROUTING & WORKER AWARENESS",
+      "objective": "Costruire un sistema di logging centralizzato e configurabile per piu' sink (console, DB, file, remoto, OS log, custom), con routing per livello/contesto/worker, persistenza batch, offuscamento PII, compressione log ed invio remoto condizionale, rispettando rigorosamente la Clean Architecture.",
+      "primary_directive": "Il logger deve essere 'Safe by Design' (nessun crash dell'app se il log fallisce), 'Privacy First' (nessuna password/email in chiaro) e 'Configurable by Profile' (possibilita' di scegliere dinamicamente le destinazioni per app e workers).",
+      "cleanup_target": "LOGGING_PROTOCOL_V2.json"
+    },
+    "configuration_layer": {
+      "file_path": "lib/core/logging/logging_config.dart",
+      "code_definition": "enum LogSinkType { console, driftDb, file, remoteHttp, osLog, custom }\n\nenum Environment { dev, staging, prod }\n\nenum LogOrigin { app, worker }\n\nclass SinkConfig {\n  final LogSinkType type;\n  final String id; // es. 'console', 'drift_main', 'file_default', 'remote_primary'\n  final LogLevel minLevel;\n  final bool enabled;\n  final Map<String, dynamic> options; // path file, endpoint, headers, retention policy, ecc.\n\n  const SinkConfig({\n    required this.type,\n    required this.id,\n    required this.minLevel,\n    required this.enabled,\n    this.options = const {},\n  });\n}\n\nclass RoutingRule {\n  final String? loggerName;   // es. 'Auth', 'WorkSession'\n  final String? category;     // es. 'network', 'worker', 'ui'\n  final LogOrigin? origin;    // app o worker\n  final LogLevel? minLevelOverride;\n  final List<String> sinkIds; // lista di SinkConfig.id da usare\n\n  const RoutingRule({\n    this.loggerName,\n    this.category,\n    this.origin,\n    this.minLevelOverride,\n    required this.sinkIds,\n  });\n}\n\nclass WorkerLoggingProfile {\n  final String workerName;        // es. 'location_tracking', 'timestamp_sync'\n  final List<String> sinkIds;     // sink preferiti per questo worker\n  final LogLevel? minLevelOverride;\n\n  const WorkerLoggingProfile({\n    required this.workerName,\n    required this.sinkIds,\n    this.minLevelOverride,\n  });\n}\n\nclass LoggingConfig {\n  // V2 fields (retrocompatibili)\n  static const bool enableConsole = kDebugMode;\n  static const bool enableDrift = true;\n  static const LogLevel minLevel = kReleaseMode ? LogLevel.warning : LogLevel.debug;\n  static const int bufferSize = 20; // Scrive su DB ogni 20 log\n  static const Duration flushInterval = Duration(seconds: 5);\n  static const List<String> sensitiveKeys = ['password', 'token', 'auth', 'credit_card'];\n\n  // Nuova sezione: ambienti e sink\n  static const Environment environment = kReleaseMode ? Environment.prod : Environment.dev;\n\n  static final List<SinkConfig> sinks = [\n    SinkConfig(\n      type: LogSinkType.console,\n      id: 'console',\n      minLevel: LogLevel.debug,\n      enabled: kDebugMode,\n    ),\n    SinkConfig(\n      type: LogSinkType.driftDb,\n      id: 'drift_main',\n      minLevel: LogLevel.info,\n      enabled: true,\n      options: {\n        'maxRows': 10000,\n        'pruneOlderThanDays': 30,\n      },\n    ),\n    SinkConfig(\n      type: LogSinkType.file,\n      id: 'file_default',\n      minLevel: LogLevel.info,\n      enabled: !kIsWeb,\n      options: {\n        'directory': 'logs',\n        'maxFileSizeBytes': 5 * 1024 * 1024,\n        'maxFiles': 5,\n      },\n    ),\n    SinkConfig(\n      type: LogSinkType.remoteHttp,\n      id: 'remote_primary',\n      minLevel: LogLevel.warning,\n      enabled: kReleaseMode,\n      options: {\n        'endpoint': 'https://logs.example.com/batch',\n        'batchSize': 50,\n        'timeoutMs': 5000,\n      },\n    ),\n  ];\n\n  static final List<RoutingRule> routingRules = [\n    // Esempio: tutti i log di categoria 'worker' vanno su DB + file\n    RoutingRule(\n      category: 'worker',\n      origin: LogOrigin.worker,\n      sinkIds: ['drift_main', 'file_default'],\n    ),\n    // Esempio: log di rete 'network' -> console in dev, remote in prod\n    RoutingRule(\n      category: 'network',\n      sinkIds: kReleaseMode ? ['remote_primary'] : ['console'],\n    ),\n  ];\n\n  static final List<WorkerLoggingProfile> workerProfiles = [\n    WorkerLoggingProfile(\n      workerName: 'location_tracking',\n      sinkIds: ['drift_main', 'file_default'],\n      minLevelOverride: LogLevel.info,\n    ),\n    WorkerLoggingProfile(\n      workerName: 'timestamp_sync',\n      sinkIds: ['drift_main', 'remote_primary'],\n      minLevelOverride: LogLevel.warning,\n    ),\n  ];\n}\n"
+    },
+    "execution_workflow": {
+      "PHASE_1_DOMAIN_LAYER_SETUP": {
+        "objective": "Definire i contratti puri e le entita' (estensione della V2 per supportare multi-sink e workers).",
+        "steps": [
+          {
+            "step_id": "1.1_ENTITIES_AND_ENUMS",
+            "files": ["lib/core/logging/domain/entities/log_entry.dart", "lib/core/logging/domain/enums/log_level.dart"],
+            "instruction": "Estendere V2: mantenere enum LogLevel (debug, info, warning, error, fatal). Estendere LogEntry con campi aggiuntivi: `loggerName` (String?), `category` (String?), `origin` (enum LogOrigin: app/worker), `workerName` (String?), `correlationId` (String?), mantenendo i campi esistenti (message, level, timestamp, error, stackTrace, data, context)."
+          },
+          {
+            "step_id": "1.2_REPOSITORY_INTERFACE",
+            "file": "lib/core/logging/domain/repositories/log_repository.dart",
+            "instruction": "Mantenere metodi V2: `Future<void> log(LogEntry entry)`, `Future<List<LogEntry>> getLogs({DateTime? from, LogLevel? minLevel})`, `Future<void> clearLogs({Duration? olderThan})`, `Future<File> exportLogs({bool compressed = true})`. Aggiungere: `Future<void> flush()` (per forzare scrittura sink) e opzionale `Future<List<LogEntry>> getLogsByCorrelation(String correlationId)`."
+          },
+          {
+            "step_id": "1.3_SINK_AND_ROUTING_CONTRACTS",
+            "files": ["lib/core/logging/domain/entities/log_sink_descriptor.dart", "lib/core/logging/domain/repositories/log_routing_repository.dart"],
+            "instruction": "Definire: (1) `LogSinkDescriptor` (id, type, minLevel, enabled, options ridotte per domain). (2) `LogRoutingRepository` con metodi: `List<LogSinkDescriptor> resolveSinksFor(LogEntry entry)`, `WorkerLoggingProfile? getWorkerProfile(String workerName)`. Questo repository verra' implementato nel data layer leggendo da LoggingConfig e/o da un modulo esterno."
+          },
+          {
+            "step_id": "1.4_USECASES",
+            "files": [
+              "lib/core/logging/domain/usecases/log_message_usecase.dart",
+              "lib/core/logging/domain/usecases/export_logs_usecase.dart",
+              "lib/core/logging/domain/usecases/prune_logs_usecase.dart",
+              "lib/core/logging/domain/usecases/flush_logs_usecase.dart"
+            ],
+            "instruction": "Mantenere i UseCase V2 e aggiungere `FlushLogsUseCase` che richiama `LogRepository.flush()` per forzare il flush di tutti i buffer (utile per workers/chiusura app). Garantire che `LogMessageUseCase` accetti parametri per loggerName, category, origin, workerName, correlationId."
+          }
+        ]
+      },
+      "PHASE_2_DATA_HANDLING_ADVANCED": {
+        "objective": "Implementare trasformazioni dati sicure (Redaction, Batching) e prepararli al routing multi-sink.",
+        "steps": [
+          {
+            "step_id": "2.1_LOG_REDACTOR",
+            "file": "lib/core/logging/data/utils/log_redactor.dart",
+            "logic_detail": "Come V2: metodo `Map<String, dynamic> redact(Map<String, dynamic> data)` che itera ricorsivamente e sostituisce i valori per chiavi presenti in LoggingConfig.sensitiveKeys con '***'. Garantire che la redazione avvenga PRIMA di qualsiasi invio a sink remoti o scritture persistenti."
+          },
+          {
+            "step_id": "2.2_LOG_BUFFER",
+            "file": "lib/core/logging/data/utils/log_buffer.dart",
+            "logic_detail": "Come V2 ma multi-sink-aware: gestire una `List<LogEntry> _queue` e un mapping interno per sink se necessario. Esporre callback `onFlush(List<LogEntry> batch)` chiamato quando: 1) coda >= bufferSize, 2) scatta flushInterval, 3) `FlushLogsUseCase` invoca `flush()`, 4) evento lifecycle (app in background/worker termina)."
+          },
+          {
+            "step_id": "2.3_LOG_COMPRESSOR",
+            "file": "lib/core/logging/data/utils/log_compressor.dart",
+            "logic_detail": "Come V2: `Future<File> compress(List<LogEntry> logs)` che produce file `.zip` o `.gz` con JSON dei log. Assicurarsi di includere i nuovi campi (loggerName, category, origin, workerName, correlationId)."
+          }
+        ]
+      },
+      "PHASE_3_DATA_LAYER_INFRASTRUCTURE": {
+        "objective": "Implementare persistenza e sorgenti dati per i diversi sink (DB, file, remoto, console, OS log).",
+        "steps": [
+          {
+            "step_id": "3.1_LOCAL_DATASOURCE_DRIFT",
+            "file": "lib/core/logging/data/datasources/log_local_datasource.dart",
+            "instruction": "Come V2: usare Drift DAO con metodo `insertBatch(List<LogEntry>)` e filtri SQL per getLogs. Estendere lo schema per gestire i nuovi campi (origin, workerName, correlationId, category, loggerName)."
+          },
+          {
+            "step_id": "3.2_FILE_DATASOURCE",
+            "file": "lib/core/logging/data/datasources/log_file_datasource.dart",
+            "instruction": "Nuovo: definire una datasource che scrive log su file rotati. Metodi: `Future<void> appendBatch(List<LogEntry> entries)`, con gestione di maxFileSizeBytes e maxFiles da LoggingConfig. Scrivere in formato JSON lines o JSON array compatibile con compressore/export."
+          },
+          {
+            "step_id": "3.3_REMOTE_DATASOURCE",
+            "file": "lib/core/logging/data/datasources/log_remote_datasource.dart",
+            "instruction": "Estendere stub V2: definire `Future<void> sendBatch(List<LogEntry> entries)` che invia batch in POST all'endpoint configurato, rispettando `batchSize` e timeout. Gestire offline con fallback (accodare in DB o scartare con log di warning, secondo configurazione)."
+          },
+          {
+            "step_id": "3.4_CONSOLE_AND_OS_SINK",
+            "file": "lib/core/logging/data/datasources/log_console_datasource.dart",
+            "instruction": "Aggiungere un sink che stampa su console/OS log (es. `print`, `debugPrint`, `NSLog`, `Logcat`) in modo standardizzato, con prefissi per livello, origin e workerName."
+          },
+          {
+            "step_id": "3.5_ROUTING_REPOSITORY_IMPL",
+            "file": "lib/core/logging/data/repositories/log_routing_repository_impl.dart",
+            "instruction": "Implementare `LogRoutingRepository` usando le strutture di LoggingConfig (sinks, routingRules, workerProfiles). Per ogni LogEntry calcolare l'insieme di sink attivi applicando: (1) minLevel globale, (2) minLevel per sink, (3) eventuale minLevelOverride da RoutingRule o WorkerLoggingProfile, (4) matching per category/loggerName/origin/workerName."
+          },
+          {
+            "step_id": "3.6_REPOSITORY_IMPL",
+            "file": "lib/core/logging/data/repositories/log_repository_impl.dart",
+            "instruction": "Estendere V2: `log()` esegue Redactor, usa LogRoutingRepository per determinare i sink effettivi per la entry, aggiunge la entry nel buffer. In `flush()` il buffer produce batch e li invia ai sink appropriati: DB, file, remote, console, OS log. Gestire eccezioni interne per singolo sink senza propagare errori all'app (emergency fallback su stderr/consola)."
+          }
+        ]
+      },
+      "PHASE_4_INTEGRATION_AND_DI": {
+        "objective": "Esporre il sistema all'app e registrare tutte le dipendenze.",
+        "steps": [
+          {
+            "step_id": "4.1_DI_MODULE",
+            "file": "lib/core/logging/di/logging_module.dart",
+            "instruction": "Registrare `LogRoutingRepository`, `LogRepository`, `LogMessageUseCase` e `FlushLogsUseCase` come Singleton. Iniettare tutte le datasources (local, file, remote, console). Avviare il timer di LogBuffer alla creazione."
+          },
+          {
+            "step_id": "4.2_GLOBAL_ERROR_HANDLER",
+            "file": "lib/main.dart",
+            "instruction": "Come V2: nel `runZonedGuarded`, chiamare `LogMessageUseCase` con livello fatal per crash non gestiti, includendo `origin: LogOrigin.app` e un nuovo `correlationId` per la sessione."
+          }
+        ]
+      },
+      "PHASE_5_WORKER_SUPPORT": {
+        "objective": "Garantire che il logging funzioni correttamente anche nei workers (es. WorkManager, BGTaskScheduler) con scelta dedicata dei sink.",
+        "steps": [
+          {
+            "step_id": "5.1_WORKER_BOOTSTRAP",
+            "files": ["lib/core/logging/worker/log_worker_bootstrap.dart"],
+            "instruction": "Definire una funzione di bootstrap da chiamare all'avvio di ogni worker Flutter (isolate): inizializza DI minimo per logging, carica LoggingConfig e registra un `LogMessageUseCase` utilizzabile dal worker. IMPORTANTE: Il worker NON deve dipendere direttamente dal modulo logging. Definire `TaskLoggerPort` nel modulo worker e implementare `AppTaskLogger` (Adapter) nell'app layer che usa `LogMessageUseCase`."
+          },
+          {
+            "step_id": "5.2_WORKER_ORIGIN_AND_PROFILE",
+            "instruction": "Richiedere che tutti i log emessi da workers impostino `origin: LogOrigin.worker` e `workerName` corretti. LogRoutingRepository deve usare `workerName` per applicare il `WorkerLoggingProfile` definito in LoggingConfig o in un modulo esterno di configurazione workers."
+          },
+          {
+            "step_id": "5.3_WORKER_FLUSH_ON_COMPLETE",
+            "instruction": "Allo shutdown del worker (es. prima di `BGProcessingTask.setTaskCompleted` o alla fine di un WorkManager worker), chiamare `FlushLogsUseCase` per forzare scrittura di tutti i log buffered, garantendo che i log del worker non restino solo in memoria."
+          },
+          {
+            "step_id": "5.4_FALLBACK_PER_SINK_IN_WORKER",
+            "instruction": "Se un sink non e' disponibile nel contesto worker (es. DB non inizializzato), LogRepositoryImpl deve degradare in modo sicuro verso altri sink (es. file o console) o scartare la entry con log di warning in un sink disponibile, senza crash del worker."
+          }
+        ]
+      },
+      "PHASE_6_INTERAZIONE_CON_MODULO_DI_CONFIGURAZIONE_WORKERS": {
+        "objective": "Permettere ad un modulo esterno di decidere dove salvano i log i workers, mantenendo questo protocollo generico ma compatibile.",
+        "steps": [
+          {
+            "step_id": "6.1_CONFIG_ADAPTER_INTERFACE",
+            "file": "lib/core/logging/domain/repositories/worker_logging_profile_repository.dart",
+            "instruction": "Definire un'interfaccia opzionale `WorkerLoggingProfileRepository` che esponga `WorkerLoggingProfile? getProfileFor(String workerName)`. L'implementazione concreta potra' risiedere in un modulo separato dedicato alla configurazione dei workers."
+          },
+          {
+            "step_id": "6.2_ROUTING_INTEGRAZIONE_PROFILI_ESTERNI",
+            "instruction": "In LogRoutingRepositoryImpl, se e' disponibile un `WorkerLoggingProfileRepository`, usare i profili restituiti da questo repository per sovrascrivere o integrare i `workerProfiles` definiti in LoggingConfig, dando priorita' alle configurazioni esterne."
+          }
+        ]
+      }
+    },
+    "validation_checklist": [
+      "1. PRIVACY CHECK: Loggare un oggetto con chiave 'password' -> in TUTTI i sink persistenti (DB, file, remoto) deve apparire '***', mai il valore originale.",
+      "2. PERFORMANCE CHECK: Loggare 100 messaggi in 1ms -> per DB e file deve avvenire 1 sola scrittura batch per sink (salvo limiti di buffer).",
+      "3. SAFETY CHECK: Simulare errore su DB o file -> l'app e i workers NON devono crashare; i log devono continuare su almeno un sink di fallback (es. console/OS log).",
+      "4. EXPORT CHECK: L'export deve produrre un file ZIP valido contenente il JSON dei log con i nuovi campi (loggerName, category, origin, workerName, correlationId).",
+      "5. ENVIRONMENT CHECK: In release/prod, i log DEBUG non devono arrivare ai sink remoti; i warning+ error devono essere inviati a `remote_primary` secondo configurazione.",
+      "6. WORKER ORIGIN CHECK: I log generati dai workers devono avere origin=worker, workerName valorizzato, e seguire i WorkerLoggingProfile configurati.",
+      "7. FLUSH CHECK: Alla fine di un worker o in chiusura app, l'invocazione di FlushLogsUseCase deve svuotare i buffer verso tutti i sink attivi.",
+      "8. META COMPLIANCE: Il file rispetta la struttura meta + configuration_layer + execution_workflow + validation_checklist e incrementa la versione da V2 a V3 con cleanup_target impostato."
+    ]
+  }
+}

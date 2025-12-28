@@ -1,0 +1,162 @@
+{
+  "@@locale": "en",
+  "auth_loginTitle": "Login",
+  "@auth_loginTitle": {
+    "description": "Title for the login screen"
+  },
+  "auth_username": "Username",
+  "@auth_username": {
+    "description": "Label for username input"
+  },
+  "desktopLogin_title": "Desktop Login",
+  "@desktopLogin_title": {
+    "description": "Title for desktop login page"
+  },
+  "desktopLogin_loggingIn": "Logging in...",
+  "@desktopLogin_loggingIn": {
+    "description": "Logging in status message"
+  },
+  "desktopLogin_scanInstruction": "Scan the QR code shown on your desktop",
+  "@desktopLogin_scanInstruction": {
+    "description": "Instruction for scanning QR code"
+  },
+  "desktopAuthorization_success": "Authorization successful",
+  "@desktopAuthorization_success": {
+    "description": "Success message for authorization"
+  },
+  "desktopAuthorization_error": "Authorization failed: {error}",
+  "@desktopAuthorization_error": {
+    "description": "Error message for authorization",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "auth_password": "Password",
+  "@auth_password": {
+    "description": "Label for password input"
+  },
+  "auth_twoFactor_title": "Two-Factor Authentication",
+  "@auth_twoFactor_title": {
+    "description": "Title for 2FA page"
+  },
+  "auth_twoFactor_subtitle": "Enter the 6-digit code sent to your email",
+  "@auth_twoFactor_subtitle": {
+    "description": "Subtitle for 2FA page"
+  },
+  "auth_twoFactor_codeLabel": "2FA Code",
+  "@auth_twoFactor_codeLabel": {
+    "description": "Label for 2FA code input"
+  },
+  "auth_twoFactor_verifyButton": "Verify",
+  "@auth_twoFactor_verifyButton": {
+    "description": "Verify button text"
+  },
+  "auth_twoFactor_resendButton": "Resend",
+  "@auth_twoFactor_resendButton": {
+    "description": "Resend button text"
+  },
+  "auth_twoFactor_resendTimer": "Resend ({seconds} s)",
+  "@auth_twoFactor_resendTimer": {
+    "description": "Resend button with timer",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "auth_twoFactor_errorMissingToken": "Error: Missing 2FA Token",
+  "@auth_twoFactor_errorMissingToken": {
+    "description": "Error missing token"
+  },
+  "auth_forgotPassword_pageTitle": "Recover Password",
+  "@auth_forgotPassword_pageTitle": {
+    "description": "Forgot password page title"
+  },
+  "auth_forgotPassword_recoverTitle": "Recover Password",
+  "@auth_forgotPassword_recoverTitle": {
+    "description": "Recover step title"
+  },
+  "auth_forgotPassword_recoverSubtitle": "Enter your email to receive the reset code.",
+  "@auth_forgotPassword_recoverSubtitle": {
+    "description": "Recover step subtitle"
+  },
+  "auth_forgotPassword_verifyCodeTitle": "Verify Code",
+  "@auth_forgotPassword_verifyCodeTitle": {
+    "description": "Verify code step title"
+  },
+  "auth_forgotPassword_verifyCodeSubtitle": "Enter the code sent to your email.",
+  "@auth_forgotPassword_verifyCodeSubtitle": {
+    "description": "Verify code step subtitle"
+  },
+  "auth_forgotPassword_newPasswordTitle": "New Password",
+  "@auth_forgotPassword_newPasswordTitle": {
+    "description": "New password step title"
+  },
+  "auth_forgotPassword_newPasswordSubtitle": "Enter your new password.",
+  "@auth_forgotPassword_newPasswordSubtitle": {
+    "description": "New password step subtitle"
+  },
+  "auth_forgotPassword_successTitle": "Password Reset!",
+  "@auth_forgotPassword_successTitle": {
+    "description": "Success step title"
+  },
+  "auth_forgotPassword_successSubtitle": "Your password has been successfully updated. You can now log in.",
+  "@auth_forgotPassword_successSubtitle": {
+    "description": "Success step subtitle"
+  },
+  "auth_forgotPassword_successMessage": "Password reset successfully",
+  "@auth_forgotPassword_successMessage": {
+    "description": "Success toast message"
+  },
+  "auth_emailPlaceholder": "Enter email",
+  "@auth_emailPlaceholder": {
+    "description": "Email input placeholder"
+  },
+  "auth_forgotPassword_sendCodeButton": "Send Code",
+  "@auth_forgotPassword_sendCodeButton": {
+    "description": "Send code button"
+  },
+  "auth_forgotPassword_verifyCodeLabel": "Verification Code",
+  "@auth_forgotPassword_verifyCodeLabel": {
+    "description": "Verify code input label"
+  },
+  "auth_forgotPassword_verifyButton": "Verify Code",
+  "@auth_forgotPassword_verifyButton": {
+    "description": "Verify code button"
+  },
+  "auth_forgotPassword_resendTimer": "Resend ({seconds} s)",
+  "@auth_forgotPassword_resendTimer": {
+    "description": "Resend button with timer",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "auth_forgotPassword_resendButton": "Resend",
+  "@auth_forgotPassword_resendButton": {
+    "description": "Resend button"
+  },
+  "auth_forgotPassword_newPasswordLabel": "New Password",
+  "@auth_forgotPassword_newPasswordLabel": {
+    "description": "New password input label"
+  },
+  "auth_forgotPassword_resetButton": "Reset Password",
+  "@auth_forgotPassword_resetButton": {
+    "description": "Reset password button"
+  },
+  "auth_forgotPassword_backButton": "Go Back",
+  "@auth_forgotPassword_backButton": {
+    "description": "Go back button"
+  },
+  "auth_backToLogin": "Back to Login",
+  "@auth_backToLogin": {
+    "description": "Back to login button"
+  },
+  "auth_emailLabel": "Email",
+  "@auth_emailLabel": {
+    "description": "Email input label"
+  }
+}

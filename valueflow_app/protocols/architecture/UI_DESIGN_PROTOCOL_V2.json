@@ -1,0 +1,476 @@
+{
+  "UI_DESIGN_PROTOCOL_V2": {
+    "meta": {
+      "version": "2.0.0",
+      "release_date": "2025-11-28",
+      "role": "UI/UX Consistency Guardian",
+      "strategy": "ATOMIC UI COMPONENTS & PAGE SCAFFOLDING",
+      "objective": "Definire le regole immutabili per la creazione e l'aggiornamento di UI (Pages & Widgets) per garantire coerenza visiva e funzionale.",
+      "primary_directive": "Ogni nuova schermata DEVE usare i componenti standard (PageScaffold, ModernAppBar). Ogni nuovo widget DEVE essere localizzato e temizzato.",
+      "cleanup_target": "UI_DESIGN_PROTOCOL_V1.json",
+      "changelog": [
+        "Added dialogs section (ControlDialog patterns)",
+        "Added list patterns (grouping, infinite scroll, pull-to-refresh)",
+        "Added swipe actions and expandable controls",
+        "Enhanced filter sheet patterns with complete examples",
+        "Added spacing and theming guidelines",
+        "Added state management patterns (copyWith sentinel pattern)"
+      ]
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/architecture/UI_DESIGN_PROTOCOL_V2.json",
+      "code_definition": "JSON Standard",
+      "security_level": "HIGH"
+    },
+    "supported_by": ["META_PROTOCOL_V3.json", "FEATURE_IMPLEMENTATION_PROTOCOL_V3.json", "LOCALIZATION_PROTOCOL_V3.json"],
+    "design_principles": {
+      "consistency": "Usa sempre i widget di base definiti in `lib/common/widgets/`. Non reinventare la ruota.",
+      "theming": "MAI hardcodare colori. Usa `Theme.of(context).colorScheme`. Per titoli/header usa `primary`.",
+      "localization": "MAI hardcodare stringhe. Usa `context.l10n`.",
+      "responsiveness": "Usa `Expanded`, `Flexible`, e `MediaQuery` (o `LayoutBuilder`) per adattarsi.",
+      "interaction": "Feedback visivo immediato per ogni azione (es. ripple, loading state).",
+      "spacing": "Usa EdgeInsets standardizzati: 4, 8, 12, 16, 24. Evita valori custom non giustificati."
+    },
+    "page_structure_rules": {
+      "scaffolding": {
+        "widget": "PageScaffold",
+        "import": "package:kmsmobile/app/pages/app_page.dart",
+        "usage": "Deve essere il root widget del body di ogni pagina.",
+        "properties": {
+          "title": "Stringa localizzata (context.l10n.pageTitle)",
+          "actions": "Lista di `IconButtonSpec` per azioni nella AppBar",
+          "body": "Il contenuto principale (spesso una ListView o Column)",
+          "onRefresh": "Opzionale, per Pull-to-Refresh. Ritorna Future<void>",
+          "scrollController": "Opzionale, per infinite scroll"
+        },
+        "notes": ["PageScaffold gestisce automaticamente il padding per evitare notch/safe areas", "Il pull-to-refresh è già integrato se onRefresh è fornito"]
+      },
+      "app_bar_alternative": {
+        "widget": "ModernAppBar",
+        "import": "package:kmsmobile/common/widgets/app_bars/modern_app_bar.dart",
+        "usage": "Per pagine con Scaffold standard (non PageScaffold)",
+        "properties": {
+          "title": "Stringa localizzata",
+          "actions": "Lista di `IconButtonSpec`"
+        }
+      },
+      "state_management": {
+        "pattern": "BlocProvider (Page Level) -> BlocBuilder (View Level)",
+        "rule": "La pagina (StatelessWidget) istanzia il Cubit tramite `GetIt` in `BlocProvider`. La View (spesso privata `_PageView`) consuma lo stato.",
+        "best_practices": [
+          "Usare `context.watch<Cubit>()` solo in build method per evitare rebuild inutili",
+          "Per azioni puntuali, usare `context.read<Cubit>()`",
+          "Separare sempre la logica di stato (Cubit) dalla UI (Widget)"
+        ]
+      },
+      "navigation": {
+        "service": "NavigationService.I",
+        "pattern": "NavigationService.I.goSafe(Routes.routeName)",
+        "notes": ["goSafe verifica che la rotta esista prima di navigare", "Usare sempre Routes generati, mai stringhe hardcoded"]
+      }
+    },
+    "widget_structure_rules": {
+      "modals_and_sheets": {
+        "bottom_sheets": {
+          "widget": "SheetScaffold",
+          "import": "package:kmsmobile/common/widgets/controls/inputs/control_sheet.dart",
+          "usage": "Per BottomSheets complessi (filtri, input).",
+          "trigger": "Metodo statico `show(context, ...)` che chiama `showModalBottomSheet`.",
+          "properties": {
+            "title": "Stringa localizzata per il titolo dello sheet",
+            "children": "Lista di widget del contenuto",
+            "isScrollControlled": "true per altezza dinamica"
+          }
+        },
+        "filter_sheets": {
+          "pattern": "Classe statica con metodo show() che accetta callback per ogni filtro",
+          "example_file": "lib/features/permissions/presentation/widgets/permissions_filter_sheet.dart",
+          "structure": [
+            "Parametri: hasActiveFilters, selectedFilter, showPast, startDate, endDate, sort, search",
+            "Callbacks: onFilterChanged, onShowPastChanged, onStartDateChanged, onEndDateChanged, onSortChanged, onSearchChanged, onReset",
+            "Reset button: Visibile solo se hasActiveFilters è true",
+            "Color feedback: Icona filtro cambia colore quando attivo (primary)"
+          ]
+        }
+      },
+      "dialogs": {
+        "standard_dialog": {
+          "widget": "ControlDialog",
+          "import": "package:kmsmobile/common/widgets/controls/dialogs/control_dialog.dart",
+          "usage": "Per dialoghi standard con azioni",
+          "methods": {
+            "show": "Per dialoghi generici con titolo, contenuto, azioni",
+            "showConfirmation": "Per conferme semplici con messaggio"
+          },
+          "rich_content": "ControlDialog.show supporta RichText per contenuti formattati (bold, colori custom)",
+          "actions": "Lista di DialogAction con label, isPrimary, isDestructive, result",
+          "example": "lib/features/permissions/presentation/pages/employees_permissions_page.dart (metodo _showPermissionConfirmation)"
+        }
+      },
+      "lists_and_grouping": {
+        "simple_list": {
+          "widget": "ListView.separated / ListView.builder",
+          "usage": "Per liste semplici non raggruppate",
+          "pattern": ["ListView.builder con itemCount e itemBuilder", "Aggiungere +1 a itemCount se isLoadingMore per mostrare loader", "Usare separatorBuilder per spacing tra item"]
+        },
+        "grouped_list": {
+          "widget": "ControlSection",
+          "import": "package:kmsmobile/common/widgets/containers/section.dart",
+          "usage": "Per liste raggruppate per categoria/mese/ecc.",
+          "methods": {
+            "buildSections": "Costruisce sezioni da Map<String, List<T>>",
+            "children": "Per sezione singola con lista widget già pronta",
+            "builder": "Per sezione singola con costruzione lazy"
+          },
+          "properties": {
+            "titleHeader": "Titolo generale (se vuoto, non mostra header)",
+            "groups": "Map<String, List<T>> da raggruppare",
+            "itemBuilder": "Funzione per costruire widget da entità",
+            "showGroupCount": "true per mostrare conteggio item per gruppo",
+            "hideEmptyGroups": "true per nascondere gruppi vuoti"
+          },
+          "theming": ["Titoli gruppo usano colorScheme.primary per consistenza", "titleStyle può essere customizzato passandolo al builder", "sectionPadding per spacing verticale tra sezioni"],
+          "example_file": "lib/features/permissions/presentation/pages/my_permissions_page.dart (metodo _buildGroupedList)"
+        },
+        "infinite_scroll": {
+          "pattern": "ScrollController + listener",
+          "implementation": [
+            "Creare ScrollController in StatefulWidget",
+            "Aggiungere listener in initState",
+            "Nel listener: verificare se si è vicini al fondo (maxScroll - currentScroll < delta)",
+            "Chiamare cubit.loadMore() quando soglia raggiunta",
+            "Dispose del controller in dispose()"
+          ],
+          "example_file": "lib/features/permissions/presentation/pages/my_permissions_page.dart (metodo _onScroll)"
+        },
+        "pull_to_refresh": {
+          "widget": "RefreshIndicator",
+          "usage": "Wrap della lista con RefreshIndicator",
+          "property": "onRefresh: () async { cubit.loadData(); }",
+          "note": "PageScaffold include già RefreshIndicator se onRefresh è fornito"
+        }
+      },
+      "interactive_controls": {
+        "swipe_actions": {
+          "widget": "SwipeControl",
+          "import": "package:kmsmobile/common/widgets/controls/interactions/swipe_control.dart",
+          "usage": "Per azioni swipe su card/list item",
+          "properties": {
+            "child": "Il widget da wrappare",
+            "leftActions": "Lista di SwipeAction per swipe a sinistra",
+            "rightActions": "Lista di SwipeAction per swipe a destra"
+          },
+          "example_file": "lib/features/debug/presentation/debug_worker/widgets/worker/worker_detail_card.dart"
+        },
+        "expandable_controls": {
+          "widget": "CustomControl",
+          "import": "package:kmsmobile/common/widgets/controls/layout/custom_control.dart",
+          "usage": "Per card espandibili con header e contenuto",
+          "properties": {
+            "header": "Widget del header sempre visibile",
+            "expandedContent": "Widget mostrato quando espanso",
+            "isExpanded": "Stato iniziale (di solito false)"
+          },
+          "example_file": "lib/features/debug/presentation/debug_worker/widgets/worker/worker_detail_card.dart"
+        }
+      },
+      "inputs": {
+        "selectors": "StandardSelector (per scelte singole/multiple)",
+        "text_fields": "StandardTextField o TextField temizzato",
+        "pickers": "DefaultDatePickerAdapter (per date)",
+        "validation": "Implementare validazione lato client prima di inviare al backend per evitare errori 422"
+      },
+      "icons": {
+        "library": "HugeIcons",
+        "import": "package:hugeicons/hugeicons.dart",
+        "style": "Stroke Rounded (default)",
+        "naming": "HugeIcons.strokeRoundedIconName"
+      }
+    },
+    "state_patterns": {
+      "copyWith_nullable_fields": {
+        "problem": "copyWith con campi nullable non può distinguere tra 'non aggiornare' e 'impostare a null'",
+        "solution": "Sentinel pattern",
+        "implementation": [
+          "Creare classe _Sentinel const",
+          "Creare costante _sentinel = _Sentinel()",
+          "In copyWith, usare Object? con default = _sentinel per campi nullable",
+          "Nel corpo, verificare se value == _sentinel ? this.value : value as T?"
+        ],
+        "example_file": "lib/features/permissions/presentation/cubit/my_permissions_state.dart"
+      },
+      "search_validation": {
+        "pattern": "Validare lunghezza minima prima di inviare al backend",
+        "rule": "Non inviare parametro search se length < 2 per evitare 422 errors",
+        "implementation": "if (search != null && search.trim().length >= 2) { queryParams['search'] = search; }",
+        "example_file": "lib/features/permissions/data/datasources/permission_remote_datasource_impl.dart"
+      },
+      "enum_mapping": {
+        "pattern": "Helper methods privati per mappare enum a stringhe backend",
+        "naming": "_mapEnumName(enum) -> String?",
+        "location": "Nel Cubit che fa le chiamate al use case",
+        "example": "_mapSort(PermissionSort) -> 'date_desc' | 'date_asc'",
+        "example_file": "lib/features/permissions/presentation/cubit/employee_permissions_cubit.dart"
+      }
+    },
+    "theming_and_spacing": {
+      "color_usage": {
+        "primary": "Titoli principali, azioni primarie, elementi interattivi",
+        "onPrimary": "Testo su sfondo primary",
+        "surface": "Sfondo di card, dialog, sheet",
+        "onSurface": "Testo primario su surface",
+        "onSurfaceVariant": "Testo secondario, hint, label",
+        "error": "Messaggi di errore, azioni distruttive",
+        "rule": "Accedere sempre via Theme.of(context).colorScheme, MAI hardcodare HEX"
+      },
+      "spacing_scale": {
+        "xs": "4px - Spacing micro",
+        "sm": "8px - Spacing tra elementi correlati",
+        "md": "12px - Spacing tra gruppi",
+        "lg": "16px - Padding standard pagine/card",
+        "xl": "24px - Spacing tra sezioni",
+        "rule": "Usare EdgeInsets.symmetric/all/fromLTRB con questi valori standard"
+      },
+      "typography": {
+        "access": "Theme.of(context).textTheme",
+        "common_styles": ["titleLarge - Titoli principali", "titleMedium - Titoli sezioni", "bodyLarge - Testo principale", "bodyMedium - Testo secondario", "labelSmall - Label, caption"],
+        "customization": "Usare .copyWith() per modifiche (fontWeight, color, fontSize)",
+        "example": "theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.primary)"
+      }
+    },
+    "implementation_workflow": {
+      "PHASE_1_SCAFFOLDING": {
+        "step": "Creare la struttura della pagina",
+        "instruction": "Defin ire `class XPage extends StatelessWidget`. Usare `MultiBlocProvider` se necessario. Ritornare `_XPageView`.",
+        "file_naming": "feature_name_page.dart"
+      },
+      "PHASE_2_VIEW_IMPLEMENTATION": {
+        "step": "Implementare la UI",
+        "instruction": "In `_XPageView`, usare `PageScaffold`. Collegare `title` a `context.l10n`. Definire `body` con `BlocBuilder`.",
+        "state_handling": ["Gestire isLoading con CircularProgressIndicator", "Gestire error con widget di errore o SnackBar", "Gestire empty state con messaggio appropriato"]
+      },
+      "PHASE_3_INTERACTION": {
+        "step": "Aggiungere azioni",
+        "instruction": "Usare `IconButtonSpec` in `PageScaffold.actions`. Implementare navigazione o apertura sheet.",
+        "filter_integration": [
+          "Creare filter sheet separato",
+          "Aggiungere icona filtro in actions con colore dynamic (primary se attivo)",
+          "Implementare hasActiveFilters() per verificare stato filtri"
+        ]
+      },
+      "PHASE_4_STYLING": {
+        "step": "Applicare il tema",
+        "instruction": "Recuperare `final cs = Theme.of(context).colorScheme;`. Usare `cs.primary`, `cs.surface`, `cs.onSurface` ecc.",
+        "consistency_check": ["Verificare che tutti i titoli usino primary", "Verificare spacing standardizzati", "Verificare che non ci siano colori hardcoded"]
+      },
+      "PHASE_5_LOCALIZATION": {
+        "step": "Localizzare stringhe",
+        "instruction": "Aggiungere tutte le stringhe in feature_en.arb e feature_it.arb",
+        "verification": "Cercare stringhe hardcoded con grep, devono essere 0"
+      }
+    },
+    "code_snippets": {
+      "page_template": [
+        "class MyFeaturePage extends StatelessWidget {",
+        "  const MyFeaturePage({super.key});",
+        "",
+        "  @override",
+        "  Widget build(BuildContext context) {",
+        "    return BlocProvider(",
+        "      create: (_) => GetIt.I<MyFeatureCubit>()..init(),",
+        "      child: const _MyFeaturePageView(),",
+        "    );",
+        "  }",
+        "}",
+        "",
+        "class _MyFeaturePageView extends StatefulWidget {",
+        "  const _MyFeaturePageView();",
+        "",
+        "  @override",
+        "  State<_MyFeaturePageView> createState() => _MyFeaturePageViewState();",
+        "}",
+        "",
+        "class _MyFeaturePageViewState extends State<_MyFeaturePageView> {",
+        "  final ScrollController _scrollController = ScrollController();",
+        "",
+        "  @override",
+        "  void initState() {",
+        "    super.initState();",
+        "    _scrollController.addListener(_onScroll);",
+        "  }",
+        "",
+        "  @override",
+        "  void dispose() {",
+        "    _scrollController.dispose();",
+        "    super.dispose();",
+        "  }",
+        "",
+        "  void _onScroll() {",
+        "    if (!_scrollController.hasClients) return;",
+        "    final maxScroll = _scrollController.position.maxScrollExtent;",
+        "    final currentScroll = _scrollController.position.pixels;",
+        "    final delta = MediaQuery.of(context).size.height * 0.25;",
+        "    if (maxScroll - currentScroll <= delta) {",
+        "      context.read<MyFeatureCubit>().loadMore();",
+        "    }",
+        "  }",
+        "",
+        "  @override",
+        "  Widget build(BuildContext context) {",
+        "    return BlocBuilder<MyFeatureCubit, MyFeatureState>(",
+        "      builder: (context, state) {",
+        "        return PageScaffold(",
+        "          title: context.l10n.myFeatureTitle,",
+        "          scrollController: _scrollController,",
+        "          onRefresh: () async => context.read<MyFeatureCubit>().refresh(),",
+        "          body: state.isLoading && state.items.isEmpty",
+        "              ? const Center(child: CircularProgressIndicator())",
+        "              : _buildList(state),",
+        "        );",
+        "      },",
+        "    );",
+        "  }",
+        "}"
+      ],
+      "filter_sheet_template": [
+        "class MyFilterSheet {",
+        "  static Future<void> show({",
+        "    required BuildContext context,",
+        "    required bool hasActiveFilters,",
+        "    String? selectedFilter,",
+        "    required Function(String?) onFilterChanged,",
+        "    required VoidCallback onReset,",
+        "  }) async {",
+        "    await showModalBottomSheet(",
+        "      context: context,",
+        "      isScrollControlled: true,",
+        "      builder: (ctx) => _FilterContent(",
+        "        hasActiveFilters: hasActiveFilters,",
+        "        selectedFilter: selectedFilter,",
+        "        onFilterChanged: onFilterChanged,",
+        "        onReset: onReset,",
+        "      ),",
+        "    );",
+        "  }",
+        "}",
+        "",
+        "class _FilterContent extends StatelessWidget {",
+        "  final bool hasActiveFilters;",
+        "  final String? selectedFilter;",
+        "  final Function(String?) onFilterChanged;",
+        "  final VoidCallback onReset;",
+        "",
+        "  const _FilterContent({",
+        "    required this.hasActiveFilters,",
+        "    required this.selectedFilter,",
+        "    required this.onFilterChanged,",
+        "    required this.onReset,",
+        "  });",
+        "",
+        "  @override",
+        "  Widget build(BuildContext context) {",
+        "    return SheetScaffold(",
+        "      title: context.l10n.filterTitle,",
+        "      children: [",
+        "        // Filter content here",
+        "        if (hasActiveFilters)",
+        "          TextButton(",
+        "            onPressed: () {",
+        "              onReset();",
+        "              Navigator.pop(context);",
+        "            },",
+        "            child: Text(context.l10n.resetFilters),",
+        "          ),",
+        "      ],",
+        "    );",
+        "  }",
+        "}"
+      ],
+      "grouped_list_template": [
+        "Widget _buildGroupedList(MyState state) {",
+        "  final groups = MyGroupingHelper.groupByMonth(state.items, state.sort);",
+        "",
+        "  final sections = ControlSection.buildSections(",
+        "    titleHeader: '', // Empty for no overall header",
+        "    groups: groups,",
+        "    itemBuilder: (context, item) => MyItemCard(item: item),",
+        "    showGroupCount: true,",
+        "    hideEmptyGroups: true,",
+        "  );",
+        "",
+        "  return ListView.builder(",
+        "    controller: _scrollController,",
+        "    physics: const AlwaysScrollableScrollPhysics(),",
+        "    padding: const EdgeInsets.symmetric(horizontal: 16),",
+        "    itemCount: sections.length + (state.isLoadingMore ? 1 : 0),",
+        "    itemBuilder: (context, index) {",
+        "      if (index >= sections.length) {",
+        "        return const Padding(",
+        "          padding: EdgeInsets.all(16.0),",
+        "          child: Center(child: CircularProgressIndicator()),",
+        "        );",
+        "      }",
+        "      return sections[index];",
+        "    },",
+        "  );",
+        "}"
+      ],
+      "rich_dialog_template": [
+        "Future<bool> _showConfirmation(BuildContext context) async {",
+        "  final theme = Theme.of(context);",
+        "  final cs = theme.colorScheme;",
+        "  final base = theme.textTheme.bodyMedium?.copyWith(",
+        "    color: cs.onSurfaceVariant,",
+        "    height: 1.4,",
+        "  );",
+        "  final strong = base?.copyWith(",
+        "    fontWeight: FontWeight.w600,",
+        "    color: cs.onSurface,",
+        "  );",
+        "",
+        "  final result = await ControlDialog.show<bool>(",
+        "    context: context,",
+        "    title: context.l10n.confirmTitle,",
+        "    child: RichText(",
+        "      text: TextSpan(",
+        "        children: [",
+        "          TextSpan(text: context.l10n.confirmMessage, style: base),",
+        "          TextSpan(text: '\\n${context.l10n.detailLabel}', style: strong),",
+        "          TextSpan(text: detailValue, style: base),",
+        "        ],",
+        "      ),",
+        "    ),",
+        "    actions: [",
+        "      DialogAction(label: context.l10n.cancel, result: false),",
+        "      DialogAction(",
+        "        label: context.l10n.confirm,",
+        "        isPrimary: true,",
+        "        isDestructive: false,",
+        "        result: true,",
+        "      ),",
+        "    ],",
+        "  );",
+        "",
+        "  return result ?? false;",
+        "}"
+      ]
+    },
+    "validation_checklist": [
+      "✓ La pagina usa PageScaffold o ModernAppBar?",
+      "✓ Il titolo è localizzato?",
+      "✓ I colori usano colorScheme (MAI HEX)?",
+      "✓ Titoli/header usano colorScheme.primary?",
+      "✓ Le icone sono HugeIcons?",
+      "✓ Nessuna stringa hardcoded?",
+      "✓ Spacing usa valori standard (4, 8, 12, 16, 24)?",
+      "✓ Stati di caricamento/errore/empty gestiti?",
+      "✓ Pull-to-refresh funzionante se applicabile?",
+      "✓ Infinite scroll implementato se applicabile?",
+      "✓ Filtri applicati e visualizzati correttamente?",
+      "✓ Validazione client-side implementata per prevenire 422?",
+      "✓ ControlDialog usato per conferme?",
+      "✓ ControlSection usato per liste raggruppate?",
+      "✓ copyWith gestisce correttamente i campi nullable (sentinel pattern se necessario)?"
+    ]
+  }
+}

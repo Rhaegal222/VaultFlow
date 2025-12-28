@@ -1,0 +1,37 @@
+Analyzing 2 items...                                            
+
+  error - Classes and mixins can only implement other classes and mixins - lib\features\timestamp\data\repositories\timestamp_repository_impl.dart:21:42 - implements_non_class
+warning - The method doesn't override an inherited method - lib\features\timestamp\data\repositories\timestamp_repository_impl.dart:35:43 - override_on_non_overriding_member
+warning - The method doesn't override an inherited method - lib\features\timestamp\data\repositories\timestamp_repository_impl.dart:189:43 - override_on_non_overriding_member
+warning - The method doesn't override an inherited method - lib\features\timestamp\data\repositories\timestamp_repository_impl.dart:267:43 - override_on_non_overriding_member
+warning - The method doesn't override an inherited method - lib\features\timestamp\data\repositories\timestamp_repository_impl.dart:351:33 - override_on_non_overriding_member
+warning - The method doesn't override an inherited method - lib\features\timestamp\data\repositories\timestamp_repository_impl.dart:388:48 - override_on_non_overriding_member
+warning - The method doesn't override an inherited method - lib\features\timestamp\data\repositories\timestamp_repository_impl.dart:406:33 - override_on_non_overriding_member
+warning - The method doesn't override an inherited method - lib\features\timestamp\data\repositories\timestamp_repository_impl.dart:435:45 - override_on_non_overriding_member
+warning - The method doesn't override an inherited method - lib\features\timestamp\data\repositories\timestamp_repository_impl.dart:445:42 - override_on_non_overriding_member
+warning - The method doesn't override an inherited method - lib\features\timestamp\data\repositories\timestamp_repository_impl.dart:466:32 - override_on_non_overriding_member
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\data\tasks\location_background_task.dart:20:9 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\data\tasks\location_background_task.dart:24:14 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\data\tasks\timestamp_sync_background_task.dart:16:9 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\data\tasks\timestamp_sync_background_task.dart:19:14 - undefined_class
+warning - Unused import: 'package:kmsmobile/features/timestamp/domain/repositories/timestamp_repository.dart' - lib\features\timestamp\di\timestamp_module.dart:14:8 - unused_import
+  error - The name 'TimestampRepository' isn't a type, so it can't be used as a type argument - lib\features\timestamp\di\timestamp_module.dart:56:30 - non_type_as_type_argument
+  error - Expected a method, getter, setter or operator declaration - lib\features\timestamp\domain\repositories\timestamp_repository.dart:4:3 - expected_executable
+  error - Expected a method, getter, setter or operator declaration - lib\features\timestamp\domain\repositories\timestamp_repository.dart:4:4 - expected_executable
+  error - Unexpected text ';' - lib\features\timestamp\domain\repositories\timestamp_repository.dart:4:5 - unexpected_token
+  error - A function body must be provided - lib\features\timestamp\domain\repositories\timestamp_repository.dart:7:75 - missing_function_body
+  error - The name 'ValidationResult' isn't a type, so it can't be used as a type argument - lib\features\timestamp\domain\repositories\timestamp_repository.dart:10:26 - non_type_as_type_argument
+  error - A function body must be provided - lib\features\timestamp\domain\repositories\timestamp_repository.dart:10:69 - missing_function_body
+  error - A function body must be provided - lib\features\timestamp\domain\repositories\timestamp_repository.dart:13:55 - missing_function_body
+  error - A function body must be provided - lib\features\timestamp\domain\repositories\timestamp_repository.dart:16:60 - missing_function_body
+  error - Expected a method, getter, setter or operator declaration - lib\features\timestamp\domain\repositories\timestamp_repository.dart:17:1 - expected_executable
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\domain\usecases\get_justification_status.dart:10:9 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\domain\usecases\get_offline_status.dart:10:9 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\domain\usecases\get_timestamp_state.dart:10:9 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\domain\usecases\save_justification.dart:8:9 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\domain\usecases\save_position.dart:11:9 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\domain\usecases\start_timestamp.dart:19:9 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\domain\usecases\stop_timestamp.dart:23:9 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\domain\usecases\sync_pending_timestamps.dart:12:9 - undefined_class
+  error - Undefined class 'TimestampRepository' - lib\features\timestamp\domain\usecases\validate_timestamp_start.dart:8:9 - undefined_class
+

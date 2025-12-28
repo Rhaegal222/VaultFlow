@@ -1,0 +1,152 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "🌐 Open Flutter DevTools from Link",
+      "type": "shell",
+      "command": "open ${input:devtoolsUrl}",
+      "problemMatcher": [],
+      "icon": {"id": "browser", "color": "terminal.ansiGreen"},
+      "presentation": {
+        "reveal": "silent",
+        "close": true
+      }
+    },
+    // --- TASK COMBINATI (RUN + MIRROR) ---
+    {
+      "label": "🚀 PRO: Run + Mirror Samsung",
+      "dependsOn": ["Flutter: Run on Samsung (Fisico)", "Mirror: Samsung"],
+      "dependsOrder": "parallel",
+      "problemMatcher": [],
+      "icon": {"id": "zap", "color": "terminal.ansiMagenta"}
+    },
+    {
+      "label": "🚀 PRO: Run + Mirror Xiaomi",
+      "dependsOn": ["Flutter: Run on Xiaomi (Fisico)", "Mirror: Xiaomi"],
+      "dependsOrder": "parallel",
+      "problemMatcher": [],
+      "icon": {"id": "zap", "color": "terminal.ansiMagenta"}
+    },
+    // --- TASK SOLO MIRRORING (SCRCPY) ---
+    {
+      "label": "Mirror: Samsung",
+      "type": "shell",
+      "command": "scrcpy -s 5200c6d64a6d46af --window-title 'Samsung W168 Debug'",
+      "problemMatcher": [],
+      "isBackground": true,
+      "icon": {"id": "screen-full", "color": "terminal.ansiBlue"}
+    },
+    {
+      "label": "Mirror: Xiaomi",
+      "type": "shell",
+      "command": "scrcpy -s NNY5KVYDNBVCK7LV --window-title 'Xiaomi Debug'",
+      "problemMatcher": [],
+      "isBackground": true,
+      "icon": {"id": "screen-full", "color": "terminal.ansiCyan"}
+    },
+    {
+      "label": "Mirror: Custom Device",
+      "type": "shell",
+      "command": "scrcpy -s ${input:deviceId}",
+      "problemMatcher": [],
+      "isBackground": true,
+      "icon": {"id": "screen-full", "color": "terminal.ansiYellow"}
+    },
+    // --- I TUOI TASK FLUTTER ORIGINALI (MANTENUTI) ---
+    {
+      "label": "Flutter: Run on Samsung (Fisico)",
+      "type": "shell",
+      "command": "flutter run -d 5200c6d64a6d46af --profile",
+      "group": "flutter-run",
+      "presentation": {"reveal": "always", "panel": "dedicated"},
+      "problemMatcher": [],
+      "icon": {"id": "device-mobile", "color": "terminal.ansiBlue"}
+    },
+    {
+      "label": "Flutter: Run on Xiaomi (Fisico)",
+      "type": "shell",
+      "command": "flutter run -d NNY5KVYDNBVCK7LV --profile",
+      "group": "flutter-run",
+      "presentation": {"reveal": "always", "panel": "dedicated"},
+      "problemMatcher": [],
+      "icon": {"id": "device-mobile", "color": "terminal.ansiCyan"}
+    },
+    {
+      "label": "Flutter: Run on Custom Device ID",
+      "type": "shell",
+      "command": "flutter run -d ${input:deviceId} --profile",
+      "group": "flutter-run",
+      "presentation": {"reveal": "always", "panel": "dedicated"},
+      "problemMatcher": [],
+      "icon": {"id": "edit", "color": "terminal.ansiYellow"}
+    },
+    {
+      "label": "Flutter: Run on iPhone 16 Pro",
+      "type": "shell",
+      "command": "flutter run -d 33661DC3-79A9-404B-B842-3C9E19F968C6",
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"reveal": "always", "panel": "dedicated", "group": "flutter-run"},
+      "problemMatcher": [],
+      "isBackground": true,
+      "icon": {"id": "play", "color": "terminal.ansiYellow"}
+    },
+    {
+      "label": "Flutter: Run on iPhone 15 Pro",
+      "type": "shell",
+      "command": "flutter run -d 2E5A34CB-DB11-4E6A-AA9B-170C8131E868",
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"reveal": "always", "panel": "dedicated", "group": "flutter-run"},
+      "problemMatcher": [],
+      "isBackground": true,
+      "icon": {"id": "play", "color": "terminal.ansiRed"}
+    },
+    {
+      "label": "Flutter: Run on Both iPhones",
+      "dependsOn": ["Flutter: Run on iPhone 16 Pro", "Flutter: Run on iPhone 15 Pro"],
+      "dependsOrder": "parallel",
+      "problemMatcher": [],
+      "icon": {"id": "run-all", "color": "terminal.ansiMagenta"}
+    },
+    {
+      "label": "Flutter: Run on Android 1",
+      "type": "shell",
+      "command": "flutter run -d emulator-5554",
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"reveal": "always", "panel": "dedicated", "group": "flutter-run"},
+      "problemMatcher": [],
+      "isBackground": true,
+      "icon": {"id": "play", "color": "terminal.ansiGreen"}
+    },
+    {
+      "label": "Flutter: Run on Android 2",
+      "type": "shell",
+      "command": "flutter run -d emulator-5556",
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"reveal": "always", "panel": "dedicated", "group": "flutter-run"},
+      "problemMatcher": [],
+      "isBackground": true,
+      "icon": {"id": "play", "color": "terminal.ansiYellow"}
+    },
+    {
+      "label": "Flutter: Run on All Emulators",
+      "dependsOn": ["Flutter: Run on Android 1", "Flutter: Run on Android 2", "Flutter: Run on iPhone 15 Pro"],
+      "dependsOrder": "parallel",
+      "problemMatcher": [],
+      "icon": {"id": "run-all", "color": "terminal.ansiMagenta"}
+    }
+  ],
+  "inputs": [
+    {
+      "id": "deviceId",
+      "description": "Inserisci l'ID del dispositivo (es. 5200c6d64a6d46af)",
+      "default": "5200c6d64a6d46af",
+      "type": "promptString"
+    },
+    {
+      "id": "devtoolsUrl",
+      "description": "Incolla qui l'URL di DevTools generato nel terminale",
+      "default": "http://127.0.0.1:9100/",
+      "type": "promptString"
+    }
+  ]
+}

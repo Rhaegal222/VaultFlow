@@ -1,0 +1,42 @@
+{
+  // Usare IntelliSense per informazioni sui possibili attributi.
+  // Al passaggio del mouse vengono visualizzate le descrizioni degli attributi esistenti.
+  // Per altre informazioni, visitare: https://go.microsoft.com/fwlink/?linkid=830387
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Configurazione per eseguire l'app Flutter in modalitá debug su Android
+      "name": "Android 1",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "emulator-5554"
+    },
+    {
+      // Configurazione per eseguire l'app Flutter in modalitá debug su Android
+      "name": "Android 2",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "emulator-5556"
+    },
+    {
+      // Configurazione per eseguire l'app Flutter in modalitá debug su iOS
+      "name": "kmsmobile (ios)",
+      "request": "launch",
+      "type": "dart",
+      // "deviceId": "03D03E99-F174-4A61-A777-EA844BA60B78" // iPhone 11 Pro
+      "deviceId": "33661DC3-79A9-404B-B842-3C9E19F968C6"
+    },
+    {
+      "name": "kmsmobile (profile mode)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "profile"
+    },
+    {
+      "name": "kmsmobile (release mode)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "release"
+    }
+  ]
+}

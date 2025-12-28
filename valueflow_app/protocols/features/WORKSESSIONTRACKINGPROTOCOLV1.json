@@ -1,0 +1,340 @@
+{
+  "WORKSESSIONTRACKINGPROTOCOLV1": {
+    "meta": {
+      "version": "1.0.0",
+      "releasedate": "2025-11-27",
+      "role": "Cross-platform Work Session Hourly Location Tracking",
+      "strategy": "REQUIREMENTS ANALYSIS CLEAN ARCHITECTURE FEATURE-FIRST HOURLY LOCATION SAMPLING ANDROID-WORKMANAGER IOS-BACKGROUND-LOCATION LOCALIZATION ROUTING DI TESTING",
+      "objective": "Implementare una nuova feature WorkSessionTracking che registra la posizione del dipendente circa ogni 60 minuti solo mentre e' in una sessione di lavoro attiva, usando Clean Architecture, organizzazione feature-first e rispettando le linee guida di Android e iOS.",
+      "primarydirective": "Questo protocollo guida l'implementazione end-to-end della feature WorkSessionTracking per entrambe le piattaforme, orchestrando domain, data, presentation, notifiche e background execution.",
+      "cleanuptarget": null,
+      "configurationlayer": {
+        "filepath": ".protocols/features/WORKSESSIONTRACKINGPROTOCOLV1.json"
+      },
+      "codedefinition": "JSON Standard",
+      "securitylevel": "HIGH",
+      "supportedby": [
+        "METAPROTOCOLV3.json",
+        "FEATURE_IMPLEMENTATION_PROTOCOL_V3.json",
+        "GLOBAL_MIGRATION_PROTOCOL.json",
+        "NAMING_AND_STRUCTURE_PROTOCOL_V2.json",
+        "ROUTINGPROTOCOLV4.json",
+        "LOCALIZATIONPROTOCOLV3.json",
+        "LOGGINGPROTOCOLV2.json"
+      ]
+    },
+    "promptanalysis": {
+      "objective": "Estrarre informazioni chiave dalla richiesta utente sul tracciamento orario della posizione, classificare come nuova feature e normalizzare il dominio.",
+      "output": {
+        "type": "NEW",
+        "feature_name_pascal": "WorkSessionTracking",
+        "feature_name_snake": "work_session_tracking",
+        "domain": "WorkSession",
+        "operations": ["startWorkSession", "stopWorkSession", "getActiveWorkSession", "isWithinWorkingHours", "recordLocationSample", "getLastLocationSampleForSession"],
+        "screens": ["WorkSessionSettingsPage", "WorkSessionStatusPage"],
+        "datasources": {
+          "remote": true,
+          "local": true
+        },
+        "datastructurestrategy": "Nested Models",
+        "platforms": ["android", "ios"]
+      }
+    },
+    "constraints": {
+      "working_hours_only": true,
+      "sampling_interval_minutes": 60,
+      "location_usage": {
+        "android": {
+          "requires_runtime_permission": true,
+          "uses_fine_or_coarse_location": true,
+          "recommended_mechanism": "WorkManagerPeriodicWork",
+          "background_service_usage": "No long-running foreground service obbligatorio: si preferisce single-shot fix via Worker ogni 60 minuti.",
+          "di_container": "GetIt in lib/injection_container.dart"
+        },
+        "ios": {
+          "requires_when_in_use_or_always": true,
+          "background_modes": ["location-updates"],
+          "recommended_mechanism": "CoreLocation background updates with hourly filtering",
+          "di_container": "Piattaforma specifica (Swift/ObjC), ma orchestrazione lato Flutter via UseCases/Cubits."
+        }
+      },
+      "privacy": {
+        "data_minimization": "Salvare solo i LocationSample necessari (timestamp, lat, lon, accuracy, sessionId).",
+        "tracking_outside_working_hours": "FORBIDDEN",
+        "employee_consent_required": true
+      },
+      "architecture": {
+        "pattern": "Clean Architecture, Feature-First",
+        "feature_root_path": "lib/features/work_session_tracking",
+        "layers": ["domain", "data", "presentation"],
+        "naming": "Seguire NAMING_AND_STRUCTURE_PROTOCOL_V2 per file, classi e metodi."
+      }
+    },
+    "domain_model": {
+      "entities": [
+        {
+          "name": "WorkSession",
+          "description": "Single work session con start/end e stato.",
+          "fields": ["String id", "String employeeId", "DateTime startDateTime", "DateTime? endDateTime", "String status"]
+        },
+        {
+          "name": "LocationSample",
+          "description": "Snapshot di posizione legato ad una WorkSession.",
+          "fields": ["String id", "String sessionId", "DateTime timestamp", "double latitude", "double longitude", "double? accuracy"]
+        },
+        {
+          "name": "WorkSessionSettings",
+          "description": "Configurazione orari di lavoro e tracking.",
+          "fields": ["List<int> workingDays", "String dailyStartTime", "String dailyEndTime", "bool hourlySamplingEnabled"]
+        }
+      ],
+      "repositories": [
+        {
+          "name": "WorkSessionRepository",
+          "methods": [
+            "Future<Either<Failure, WorkSession>> startWorkSession(String employeeId)",
+            "Future<Either<Failure, WorkSession>> stopWorkSession()",
+            "Future<Either<Failure, WorkSession?>> getActiveWorkSession()"
+          ]
+        },
+        {
+          "name": "LocationSampleRepository",
+          "methods": ["Future<Either<Failure, void>> saveLocationSample(LocationSample sample)", "Future<Either<Failure, LocationSample?>> getLastSampleForSession(String sessionId)"]
+        },
+        {
+          "name": "WorkSessionSettingsRepository",
+          "methods": ["Future<Either<Failure, WorkSessionSettings>> getSettings()", "Future<Either<Failure, void>> saveSettings(WorkSessionSettings settings)"]
+        }
+      ],
+      "use_cases": [
+        "StartWorkSessionUseCase",
+        "StopWorkSessionUseCase",
+        "GetActiveWorkSessionUseCase",
+        "IsWithinWorkingHoursUseCase",
+        "RecordLocationSampleUseCase",
+        "GetLastLocationSampleForSessionUseCase"
+      ]
+    },
+    "configurationlayer": {
+      "backend": {
+        "assumptions": {
+          "base_path": "/api/mobile/work-sessions",
+          "location_path": "/api/mobile/work-sessions/{sessionId}/locations"
+        },
+        "endpoints": [
+          {
+            "name": "ListSessions",
+            "method": "GET",
+            "path": "/api/mobile/work-sessions"
+          },
+          {
+            "name": "StartSession",
+            "method": "POST",
+            "path": "/api/mobile/work-sessions"
+          },
+          {
+            "name": "StopSession",
+            "method": "POST",
+            "path": "/api/mobile/work-sessions/{sessionId}/stop"
+          },
+          {
+            "name": "CreateLocationSample",
+            "method": "POST",
+            "path": "/api/mobile/work-sessions/{sessionId}/locations"
+          }
+        ]
+      }
+    },
+    "executionworkflow": {
+      "PHASE0_REQUIREMENTSBREAKDOWN": {
+        "objective": "Analizzare i requisiti per il tracciamento orario della posizione durante sessioni di lavoro attive.",
+        "steps": [
+          {
+            "id": "R1_ANALYZE_PROMPT",
+            "instruction": "Confermare che si tratta di NUOVA FEATURE. Normalizzare nome dominio in 'WorkSession' e feature in 'WorkSessionTracking'."
+          },
+          {
+            "id": "R2_DEFINE_WORKING_HOURS",
+            "instruction": "Definire modello WorkSessionSettings con workingDays, dailyStartTime, dailyEndTime e hourlySamplingEnabled. Stabilire se gli orari sono per dipendente o globali."
+          },
+          {
+            "id": "R3_BACKEND_ALIGNMENT",
+            "instruction": "Allinearsi con il backend sugli endpoint per sessioni di lavoro e salvataggio posizione. Se non specificati, usare gli endpoint definiti in meta.configurationlayer.backend."
+          },
+          {
+            "id": "R4_PRIVACY_AND_LEGAL",
+            "instruction": "Verificare con product/legal come verranno mostrati consenso e informative sulla raccolta della posizione solo in orario lavorativo."
+          },
+          {
+            "id": "R5_IMPLEMENTATION_PLAN",
+            "instruction": "Creare 'implementation_plan.md' seguendo FEATURE_IMPLEMENTATION_PROTOCOL_V3 (overview, API mapping, changes per layer, localization, verification)."
+          },
+          {
+            "id": "R6_TASK_CHECKLIST",
+            "instruction": "Creare 'task.md' con checklist per Domain, Data, Presentation, Android integration, iOS integration, Localization, Routing, DI, Testing."
+          }
+        ]
+      },
+      "PHASE1_DOMAINLAYER": {
+        "objective": "Implementare il domain puro per WorkSessionTracking seguendo Clean Architecture.",
+        "directory": "lib/features/work_session_tracking/domain",
+        "steps": [
+          {
+            "id": "D1_CREATE_ENTITIES",
+            "instruction": "Creare le entity WorkSession, LocationSample e WorkSessionSettings come classi immutabili (final fields, Equatable) senza suffisso 'Entity'."
+          },
+          {
+            "id": "D2_CREATE_REPOSITORIES",
+            "instruction": "Definire interfacce WorkSessionRepository, LocationSampleRepository e WorkSessionSettingsRepository in 'domain/repositories', con metodi che ritornano Future<Either<Failure, T>>."
+          },
+          {
+            "id": "D3_CREATE_USECASES",
+            "instruction": "Creare use case StartWorkSessionUseCase, StopWorkSessionUseCase, GetActiveWorkSessionUseCase, IsWithinWorkingHoursUseCase, RecordLocationSampleUseCase, GetLastLocationSampleForSessionUseCase in 'domain/usecases', ciascuno con responsabilita' singola."
+          },
+          {
+            "id": "D4_BUSINESS_RULES",
+            "instruction": "In IsWithinWorkingHoursUseCase implementare la logica: se oggi e' uno dei workingDays e ora e' tra dailyStartTime e dailyEndTime, allora true; altrimenti false. Questa regola sara' usata da entrambi i runtime Android/iOS."
+          }
+        ]
+      },
+      "PHASE2_DATALAYER": {
+        "objective": "Implementare data layer per backend e storage locale, fungendo da Anti-Corruption Layer per dati sporchi.",
+        "directory": "lib/features/work_session_tracking/data",
+        "steps": [
+          {
+            "id": "DA1_CREATE_MODELS",
+            "instruction": "Creare WorkSessionModel, LocationSampleModel e WorkSessionSettingsModel in 'data/models', estendendo le entita' domain, con fromJson/toJson che mappano i nomi backend sporchi a proprieta' inglesi pulite."
+          },
+          {
+            "id": "DA2_REMOTE_DATASOURCES",
+            "instruction": "Creare WorkSessionRemoteDataSource e LocationSampleRemoteDataSource in 'data/datasources', con implementazioni *Impl che usano Dio iniettato e lanciano eccezioni in caso di errore server."
+          },
+          {
+            "id": "DA3_LOCAL_DATASOURCES",
+            "instruction": "Se richiesto, creare local data sources per caching (es. WorkSessionLocalDataSource, LocationSampleLocalDataSource) usando DB/secure storage, ma mantenendo l'accesso al database astratto dietro repository."
+          },
+          {
+            "id": "DA4_REPOSITORY_IMPL",
+            "instruction": "Implementare WorkSessionRepositoryImpl, LocationSampleRepositoryImpl e WorkSessionSettingsRepositoryImpl in 'data/repositories', catturando le eccezioni e mappandole in Failure."
+          }
+        ]
+      },
+      "PHASE3_ANDROID_IMPLEMENTATION": {
+        "objective": "Configurare il tracking orario su Android usando WorkManager e un singolo fix di posizione per run.",
+        "platform": "android",
+        "steps": [
+          {
+            "id": "AN1_WORKMANAGER_SETUP",
+            "instruction": "Creare LocationSampleWorker nel modulo Android-specific (Kotlin) o tramite plugin esistente. Il worker deve: (1) leggere la sessione attiva da Flutter (bridge o storage condiviso), (2) verificare IsWithinWorkingHoursUseCase, (3) richiedere un singolo location fix (Fused Location), (4) chiamare RecordLocationSampleUseCase via canale o API."
+          },
+          {
+            "id": "AN2_SCHEDULE_ON_START",
+            "instruction": "Nel flusso di StartWorkSession (Cubit/UseCase in presentation), dopo successo, schedulare un PeriodicWorkRequest<LocationSampleWorker> con intervallo di 60 minuti e nome unico 'work_session_location'."
+          },
+          {
+            "id": "AN3_CANCEL_ON_STOP",
+            "instruction": "Nel flusso di StopWorkSession, dopo la chiusura sessione, chiamare cancelUniqueWork('work_session_location') per interrompere completamente il tracking."
+          },
+          {
+            "id": "AN4_PERMISSIONS",
+            "instruction": "Gestire i permessi runtime di localizzazione in UI Flutter: richiedere solo al primo StartWorkSession che necessita posizione. Se non concessi, consentire la sessione ma saltare il salvataggio della posizione, con Failure gestito."
+          },
+          {
+            "id": "AN5_OPTIONAL_NOTIFICATION",
+            "instruction": "Se si desidera, creare una notifica a bassa priorita' che indica che e' attivo il tracking orario e che permette opzionalmente Stop/Start, collegando le azioni a Start/StopWorkSessionUseCase."
+          }
+        ]
+      },
+      "PHASE4_IOS_IMPLEMENTATION": {
+        "objective": "Gestire background location su iOS e salvare solo un sample all'ora per sessione attiva.",
+        "platform": "ios",
+        "steps": [
+          {
+            "id": "IO1_ENABLE_BACKGROUND_LOCATION",
+            "instruction": "Abilitare la capability 'Location updates' nel progetto iOS e configurare CLLocationManager con allowsBackgroundLocationUpdates = true. Richiedere permessi 'When In Use' o 'Always' a seconda dei requisiti."
+          },
+          {
+            "id": "IO2_SESSION_BOUND_UPDATES",
+            "instruction": "Avviare startUpdatingLocation solo quando esiste una WorkSession attiva; fermare completamente location updates quando la sessione viene stoppata."
+          },
+          {
+            "id": "IO3_HOURLY_FILTERING",
+            "instruction": "Nel delegate di CLLocationManager, per ogni nuova posizione, verificare se ora e' in orario di lavoro (IsWithinWorkingHoursUseCase) e confrontare con l'ultimo LocationSample salvato per la sessione; se e' passato almeno 1h, invocare RecordLocationSampleUseCase, altrimenti ignorare."
+          },
+          {
+            "id": "IO4_OPTIONAL_NOTIFICATIONS",
+            "instruction": "Se richiesto, definire UNNotificationCategory con azioni Start/Stop che richiamano i corrispondenti use case in Flutter, ma non sono necessarie per il semplice sampling orario."
+          }
+        ]
+      },
+      "PHASE5_PRESENTATION_AND_L10N": {
+        "objective": "Esporre all'utente stato e impostazioni del tracking, con localizzazione feature-first.",
+        "directory": "lib/features/work_session_tracking/presentation",
+        "steps": [
+          {
+            "id": "P1_CREATE_STATES_AND_CUBITS",
+            "instruction": "Creare WorkSessionTrackingState e WorkSessionTrackingCubit. Lo stato deve includere sessione attiva, impostazioni, ultimo sample noto e stati di permesso localizzazione."
+          },
+          {
+            "id": "P2_SETTINGS_PAGE",
+            "instruction": "Implementare WorkSessionSettingsPage usando AppPageScaffoldNever e widget da lib/common/widgets/controls. La pagina deve permettere di configurare workingDays, dailyStartTime, dailyEndTime e mostrare testo chiaro su come viene usata la posizione."
+          },
+          {
+            "id": "P3_STATUS_PAGE",
+            "instruction": "Implementare WorkSessionStatusPage che mostra sessione attiva/non attiva, ultimo LocationSample noto e un bottone Start/Stop che usa i UseCases. Tutte le stringhe devono provenire da file ARB dedicati della feature."
+          },
+          {
+            "id": "P4_LOCALIZATION",
+            "instruction": "Creare 'l10n_work_session_tracking_en.arb' e 'l10n_work_session_tracking_it.arb' sotto 'lib/features/work_session_tracking/l10n', con chiavi namespaced es. 'workSessionTracking_statusTitle'. Eseguire script di merge e 'flutter gen-l10n'."
+          }
+        ]
+      },
+      "PHASE6_ROUTING_AND_DI": {
+        "objective": "Aggiungere routing e registrare tutte le dipendenze nel DI container.",
+        "steps": [
+          {
+            "id": "RD1_ROUTING",
+            "instruction": "Aggiungere la route della WorkSessionStatusPage e WorkSessionSettingsPage nel file YAML delle routes, quindi rigenerare le route mediante lo script indicato da ROUTINGPROTOCOLV4."
+          },
+          {
+            "id": "RD2_DI_REGISTRATION",
+            "instruction": "In 'lib/injection_container.dart', aggiungere una sezione commentata 'WorkSessionTracking'. Registrare nell'ordine: DataSources (remote/local), Repositories, UseCases, Cubits (factory)."
+          }
+        ]
+      },
+      "PHASE7_TESTING_AND_VALIDATION": {
+        "objective": "Verificare che il tracking orario funzioni su entrambe le piattaforme e che l'implementazione rispetti gli standard.",
+        "steps": [
+          {
+            "id": "T1_LINTER",
+            "instruction": "Eseguire 'flutter analyze lib/features/work_session_tracking' e correggere tutti gli errori/warning."
+          },
+          {
+            "id": "T2_ANDROID_DEVICE_TESTS",
+            "instruction": "Testare su device Android reali: avviare una sessione, verificare che ogni ~60 minuti venga creato un LocationSample, che il tracking si fermi dopo StopWorkSession e fuori orario di lavoro."
+          },
+          {
+            "id": "T3_IOS_DEVICE_TESTS",
+            "instruction": "Testare su device iOS reali: avviare una sessione, mettere l'app in background e verificare che vengano salvati campioni circa ogni ora, solo in orario di lavoro, e che nessun update venga registrato a sessione ferma."
+          },
+          {
+            "id": "T4_WALKTHROUGH",
+            "instruction": "Creare 'walkthrough_work_session_tracking.md' con summary architetturale, mappa di normalizzazione dati, file creati, registrazioni DI, checklist di test."
+          }
+        ]
+      }
+    },
+    "validationchecklist": [
+      "Il file segue la struttura meta + configurationlayer + executionworkflow + validationchecklist definita in METAPROTOCOLV3.",
+      "La feature WorkSessionTracking e' organizzata sotto 'lib/features/work_session_tracking' con sottocartelle domain, data, presentation.",
+      "Tutte le entita', repository e use case rispettano Clean Architecture e le convenzioni di naming (PascalCase per classi, snake_case per file).",
+      "Android usa WorkManager con PeriodicWorkRequest ogni 60 minuti, senza foreground service permanente non necessario.",
+      "iOS usa CoreLocation in background e salva solo un sample all'ora per sessione attiva.",
+      "La posizione non viene registrata fuori dagli orari configurati e quando non c'e' una sessione attiva.",
+      "Le stringhe UI sono localizzate tramite file ARB specifici della feature.",
+      "Le dipendenze sono registrate in lib/injection_container.dart con ordine DataSources -> Repositories -> UseCases -> Cubits.",
+      "La feature compila senza errori di linter e passa i test manuali su Android e iOS.",
+      "La documentazione implementation_plan.md, task.md e walkthrough_work_session_tracking.md e' stata creata e aggiornata."
+    ]
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "ACTIVITY_PROTOCOL_V3": {
+    "meta": {
+      "version": "3.0.0",
+      "release_date": "2025-11-30",
+      "role": "Feature UI Specification",
+      "strategy": "COMPONENT ATOMIZATION & DUAL-STYLE SUPPORT",
+      "objective": "Implementare i widget UI per la Activity Dashboard supportando due varianti stilistiche: 'Personal/Illustrative' (Violet) e 'Team/Productivity' (Dark/Yellow).",
+      "primary_directive": "Ogni nuovo widget DEVE estendere UiControl e dipendere da 'lib/common/widgets/controls/base/ui_control.dart'. Lo stile DEVE essere definito utilizzando il modulo 'lib/common/widgets/theme/decorators'.",
+      "cleanup_target": "ACTIVITY_PROTOCOL_V1.json"
+    },
+    "configuration_layer": {
+      "base_path": "lib/features/activity",
+      "widget_library_path": "lib/common/widgets/controls/display",
+      "factory_path": "lib/common/widgets/controls/display/display_factory.dart",
+      "base_class": "UiControl"
+    },
+    "ui_component_specification": {
+      "calendars_and_selectors": [
+        {
+          "ui_type": "calendar_monthly_view",
+          "description": "Calendar mensile con giorni selezionati/evidenziati. Violet: Cerchi verdi/rosa, bordi soft. Dark: Strip orizzontale o blocchi ad alto contrasto."
+        },
+        {
+          "ui_type": "date_selector_horizontal",
+          "description": "Date selector orizzontale (giorni della settimana con pill evidenziata per il giorno selezionato)."
+        },
+        {
+          "ui_type": "tab_switcher_pill",
+          "description": "Pill / tab switcher 'Daily Task / Important Dates'. Segmented control a pillola."
+        }
+      ],
+      "cards_and_lists": [
+        {
+          "ui_type": "card_activity_list",
+          "description": "Card elenco attività con icona, titolo, date e descrizione."
+        },
+        {
+          "ui_type": "card_activity_hourly",
+          "description": "Card attività oraria con testo, partecipanti (avatar circolari) e menu more (tre puntini)."
+        },
+        {
+          "ui_type": "card_task_media",
+          "description": "Card 'task con media' che contiene thumbnail di immagini e opzione 'Photo or File'."
+        },
+        {
+          "ui_type": "card_team_productivity",
+          "description": "Card riepilogo 'Team productivity' con grafico a barre stilizzato."
+        },
+        {
+          "ui_type": "card_task_horizontal",
+          "description": "Card task orizzontali con titolo, orario, durata, chip di tipo (es. 'Team meeting') e avatar partecipanti."
+        },
+        {
+          "ui_type": "section_more_tasks",
+          "description": "Sezione 'X More Tasks' con lista task compatti."
+        }
+      ],
+      "timelines": [
+        {
+          "ui_type": "timeline_vertical_day",
+          "description": "Timeline verticale del giorno con indicatori orari e step completati."
+        },
+        {
+          "ui_type": "timeline_daily_grid",
+          "description": "Timeline giornaliera con fasce orarie e blocchi evento allineati sulla linea temporale."
+        }
+      ],
+      "navigation_and_structure": [
+        {
+          "ui_type": "bottom_bar_main",
+          "description": "Bottom bar con tre icone (filtri, share, add)."
+        },
+        {
+          "ui_type": "bottom_action_bar",
+          "description": "Bottom action bar con pulsanti floating (es. '+' e altre azioni rapide)."
+        },
+        {
+          "ui_type": "header_profile",
+          "description": "Header con greeting ('Good Morning'), nome utente e avatar profilo."
+        }
+      ],
+      "screens_and_modals": [
+        {
+          "ui_type": "screen_break",
+          "description": "Schermata 'break' con illustrazione full-screen, testo descrittivo e pulsante chiusura (X)."
+        },
+        {
+          "ui_type": "detail_task_fullscreen",
+          "description": "Dettaglio task full-screen con: titolo, orario, periodicità, stato scadenza, tag progetto, chip priorità, sezione 'Assignees' con avatar, e area descrizione testuale."
+        },
+        {
+          "ui_type": "button_join_meeting",
+          "description": "Pulsante primario 'Join meeting' ancorato in basso con testo secondario sul countdown."
+        }
+      ]
+    },
+    "execution_workflow": {
+      "PHASE_1_IMPLEMENTATION": {
+        "objective": "Creare i widget atomici in `controls/display/activity`.",
+        "steps": [
+          {
+            "action": "CREATE_CALENDAR_WIDGETS",
+            "instruction": "Implementare `MonthlyCalendarControl` e `HorizontalDateSelectorControl`."
+          },
+          {
+            "action": "CREATE_NAVIGATION_WIDGETS",
+            "instruction": "Implementare `PillTabSwitcherControl`, `BottomBarControl`, `BottomActionBarControl`."
+          },
+          {
+            "action": "CREATE_CARD_WIDGETS",
+            "instruction": "Implementare `ActivityCardControl`, `HourlyActivityCardControl`, `TaskMediaCardControl`, `HorizontalTaskCardControl`, `CompactTaskListSectionControl`."
+          },
+          {
+            "action": "CREATE_TIMELINE_WIDGETS",
+            "instruction": "Implementare `VerticalTimelineControl`, `DailyTimelineControl`."
+          },
+          {
+            "action": "CREATE_DETAIL_WIDGETS",
+            "instruction": "Implementare `FullScreenTaskDetailControl`, `BreakScreenControl`, `HeaderControl`, `JoinMeetingButtonControl`."
+          }
+        ]
+      },
+      "PHASE_2_DEBUG_INTEGRATION": {
+        "objective": "Aggiungere i widget alla pagina di debug.",
+        "steps": [
+          {
+            "action": "UPDATE_DEBUG_PAGE",
+            "file": "lib/features/debug/presentation/debug_ui/pages/debug_ui_display_page.dart",
+            "instruction": "Aggiungere una sezione 'ACTIVITY WIDGETS (NEW)' e istanziare tutti i nuovi widget."
+          }
+        ]
+      }
+    }
+  }
+}

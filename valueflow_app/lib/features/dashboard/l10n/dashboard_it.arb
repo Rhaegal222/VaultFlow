@@ -1,0 +1,174 @@
+{
+  "@@locale": "it",
+  "dashboard_title": "Dashboard",
+  "@dashboard_title": {
+    "description": "Titolo per la schermata dashboard"
+  },
+  "dashboard_greeting": "Ciao",
+  "@dashboard_greeting": {
+    "description": "Messaggio di benventuno con nome utente"
+  },
+  "dashboard_anomaly": "Anomalia {percentage}%",
+  "@dashboard_anomaly": {
+    "description": "Testo pillola percentuale anomalia mensile",
+    "placeholders": {
+      "percentage": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboard_scheduleTitle": "Orari di lavoro",
+  "@dashboard_scheduleTitle": {
+    "description": "Titolo per la card orari di lavoro"
+  },
+  "dashboard_timeSlots": "Fasce orarie",
+  "@dashboard_timeSlots": {
+    "description": "Titolo sezione fasce orarie"
+  },
+  "dashboard_totalHours": "Ore totali",
+  "@dashboard_totalHours": {
+    "description": "Etichetta ore totali lavorate"
+  },
+  "dashboard_shifts": "Turni",
+  "@dashboard_shifts": {
+    "description": "Etichetta numero turni"
+  },
+  "dashboard_morning": "Mattina",
+  "@dashboard_morning": {
+    "description": "Etichetta turno mattina"
+  },
+  "dashboard_afternoon": "Pomeriggio",
+  "@dashboard_afternoon": {
+    "description": "Etichetta turno pomeriggio"
+  },
+  "dashboard_shift": "Turno {number}",
+  "@dashboard_shift": {
+    "description": "Etichetta turno generico con numero",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboard_noSchedule": "Configurazione non disponibile",
+  "@dashboard_noSchedule": {
+    "description": "Messaggio quando manca la configurazione orari"
+  },
+  "dashboard_scheduleSummaryOne": "{start} - {end} • {duration}",
+  "@dashboard_scheduleSummaryOne": {
+    "description": "Riepilogo orari per singolo slot",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboard_scheduleSummaryTwo": "Orari: {morningStart}-{morningEnd} e {afternoonStart}-{afternoonEnd}",
+  "@dashboard_scheduleSummaryTwo": {
+    "description": "Riepilogo orari per due slot",
+    "placeholders": {
+      "morningStart": {
+        "type": "String"
+      },
+      "morningEnd": {
+        "type": "String"
+      },
+      "afternoonStart": {
+        "type": "String"
+      },
+      "afternoonEnd": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboard_scheduleSummaryMultiple": "{count} fasce orarie",
+  "@dashboard_scheduleSummaryMultiple": {
+    "description": "Riepilogo orari per più slot",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboard_earlyExitTitle": "Uscita anticipata",
+  "@dashboard_earlyExitTitle": {
+    "description": "Titolo dialogo conferma uscita anticipata"
+  },
+  "dashboard_earlyExitMessage": "Stai uscendo alle {now} prima delle {scheduled}. Confermi?",
+  "@dashboard_earlyExitMessage": {
+    "description": "Messaggio dialogo conferma uscita anticipata",
+    "placeholders": {
+      "now": {
+        "type": "String"
+      },
+      "scheduled": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboard_justifyDelayTitle": "Giustifica Ritardo",
+  "@dashboard_justifyDelayTitle": {
+    "description": "Titolo dialogo giustifica ritardo arrivo"
+  },
+  "dashboard_justifyExitTitle": "Giustifica Uscita",
+  "@dashboard_justifyExitTitle": {
+    "description": "Titolo dialogo giustifica uscita"
+  },
+  "dashboard_justificationRequiredTitle": "Giustificazione richiesta",
+  "@dashboard_justificationRequiredTitle": {
+    "description": "Titolo dialogo giustificazione richiesta"
+  },
+  "dashboard_justificationRequiredMessage": "Il sistema richiede una giustificazione per l'uscita (es. Straordinario).",
+  "@dashboard_justificationRequiredMessage": {
+    "description": "Messaggio dialogo giustificazione richiesta"
+  },
+  "dashboard_enterReasonMessage": "Inserisci il motivo della giustificazione",
+  "@dashboard_enterReasonMessage": {
+    "description": "Messaggio prompt inserisci motivo"
+  },
+  "dashboard_enterReasonHint": "Inserisci il motivo",
+  "@dashboard_enterReasonHint": {
+    "description": "Suggerimento testo inserisci motivo"
+  },
+  "dashboard_reasonRequired": "Il motivo è obbligatorio",
+  "@dashboard_reasonRequired": {
+    "description": "Errore validazione motivo vuoto"
+  },
+  "dashboard_reasonTooShort": "Motivo troppo corto (min 3 caratteri)",
+  "@dashboard_reasonTooShort": {
+    "description": "Errore validazione motivo troppo corto"
+  },
+  "dashboard_justificationSaved": "Giustificazione salvata",
+  "@dashboard_justificationSaved": {
+    "description": "Messaggio successo dopo salvataggio giustificazione"
+  },
+  "dashboard_menuDesktopAccess": "Accedi da Desktop",
+  "@dashboard_menuDesktopAccess": {
+    "description": "Etichetta voce menu accesso desktop"
+  },
+  "dashboard_menuDesktopAccessSub": "Inquadra il QR Code per accedere",
+  "@dashboard_menuDesktopAccessSub": {
+    "description": "Sottotitolo voce menu accesso desktop"
+  },
+  "dashboard_comingSoon": "Funzionalità in arrivo...",
+  "@dashboard_comingSoon": {
+    "description": "Messaggio placeholder funzionalità in arrivo"
+  },
+  "dashboard_hours": "{hours}h",
+  "dashboard_hoursMinutes": "{hours}h {minutes}m",
+  "dashboard_defaultUser": "Utente",
+  "dashboard_menuUpdateApp": "Aggiorna App",
+  "@dashboard_menuUpdateApp": {
+    "description": "Etichetta voce menu aggiorna app"
+  },
+  "dashboard_menuUpdateAppSub": "Scarica la versione più recente",
+  "@dashboard_menuUpdateAppSub": {
+    "description": "Sottotitolo voce menu aggiorna app"
+  }
+}

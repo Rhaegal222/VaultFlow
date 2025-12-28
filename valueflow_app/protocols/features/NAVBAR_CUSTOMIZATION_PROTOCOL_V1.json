@@ -1,0 +1,221 @@
+{
+  "NAVBAR_CUSTOMIZATION_PROTOCOL_V1": {
+    "meta": {
+      "version": "1.0.0",
+      "release_date": "2025-11-24",
+      "role": "Navigation Bar Customization Refactoring Guide",
+      "objective": "Refactor the existing navbar customization screen into a fully functional, clean-architecture-compliant feature using shared control widgets and persistent settings.",
+      "type": "REFACTOR",
+      "related_files": ["lib/features/profile/presentation/pages/customizations_navbar_page.dart", "lib/features/profile/presentation/widgets/menu_style_picker.dart"],
+      "supported_by": ["GLOBAL_MIGRATION_PROTOCOL.json", "FEATURE_IMPLEMENTATION_PROTOCOL_V2.json", "NAMING_AND_STRUCTURE_PROTOCOL_V2.json"]
+    },
+
+    "scope": {
+      "feature_name_pascal": "Profile",
+      "subfeature_name_pascal": "NavigationBarStyle",
+      "affected_layers": ["domain", "data", "presentation"],
+      "non_goals": ["No backend API integration (navbar style is a local user preference).", "No change to bottom navigation destinations or routing, only visual style configuration."]
+    },
+
+    "domain_layer": {
+      "directory": "lib/features/profile/domain/",
+      "entities": {
+        "navigation_bar_style": {
+          "file": "domain/entities/navigation_bar_style.dart",
+          "description": "Immutable value object representing the selected navigation bar visual style.",
+          "structure": {
+            "type": "enum",
+            "name": "NavigationBarStyle",
+            "values": ["standard", "rounded", "dot", "attached"]
+          },
+          "rules": [
+            "Enum and any helper getters must be in English.",
+            "Provide helper getters such as isRounded, isDot, isMinimal if needed.",
+            "Domain must not depend on Flutter, Dio or storage implementations."
+          ]
+        }
+      },
+      "repositories": {
+        "navigation_bar_style_repository": {
+          "file": "domain/repositories/navigation_bar_style_repository.dart",
+          "description": "Contract for reading and writing the current navigation bar style.",
+          "interface": "abstract class NavigationBarStyleRepository",
+          "methods": ["Future<Either<Failure, NavigationBarStyle>> getStyle();", "Future<Either<Failure, Unit>> setStyle(NavigationBarStyle style);"],
+          "rules": ["No 'I' prefix in the interface name.", "Return type must always be Future<Either<Failure, T>>."]
+        }
+      },
+      "usecases": {
+        "get_navigation_bar_style": {
+          "file": "domain/usecases/get_navigation_bar_style_usecase.dart",
+          "class_name": "GetNavigationBarStyleUseCase",
+          "responsibility": "Read the current navigation bar style from the repository.",
+          "rules": ["Implements generic UseCase<NavigationBarStyle, NoParams>.", "Exposes a call() method delegating to NavigationBarStyleRepository.getStyle()."]
+        },
+        "set_navigation_bar_style": {
+          "file": "domain/usecases/set_navigation_bar_style_usecase.dart",
+          "class_name": "SetNavigationBarStyleUseCase",
+          "responsibility": "Persist a new navigation bar style selection through the repository.",
+          "rules": ["Implements UseCase<Unit, NavigationBarStyle> or a dedicated Params object.", "Encapsulates all business rules (for example: only allowed values from NavigationBarStyle enum)."]
+        }
+      }
+    },
+
+    "data_layer": {
+      "directory": "lib/features/profile/data/",
+      "models": {
+        "navigation_bar_style_model": {
+          "file": "data/models/navigation_bar_style_model.dart",
+          "extends": "NavigationBarStyle",
+          "mapping_strategy": "Map enum values to and from a stored String key.",
+          "rules": ["Model is responsible for converting between raw storage value (String/int) and NavigationBarStyle enum.", "No Italian or dirty names in the model API."]
+        }
+      },
+      "datasources": {
+        "navigation_bar_style_local_datasource": {
+          "file": "data/datasources/navigation_bar_style_local_datasource.dart",
+          "interface_name": "NavigationBarStyleLocalDataSource",
+          "implementation_name": "NavigationBarStyleLocalDataSourceImpl",
+          "storage": "Use the existing preferences/settings infrastructure already used by the app (e.g. SharedPreferences, secure storage or a dedicated SettingsDao).",
+          "methods": ["Future<String?> getRawStyle();", "Future<void> setRawStyle(String value);"],
+          "rules": [
+            "LocalDataSource throws exceptions (e.g. CacheException) on failure.",
+            "Key naming must be English, e.g. 'navbar_style'.",
+            "No Either/Failure here; that belongs to Repository implementation."
+          ]
+        }
+      },
+      "repositories_impl": {
+        "navigation_bar_style_repository_impl": {
+          "file": "data/repositories/navigation_bar_style_repository_impl.dart",
+          "implements": "NavigationBarStyleRepository",
+          "dependencies": ["NavigationBarStyleLocalDataSource"],
+          "responsibility": "Translate LocalDataSource exceptions into Failure and map raw storage values to NavigationBarStyle.",
+          "rules": [
+            "Constructor injection only (no global ServiceLocator except GetIt 'sl').",
+            "Use try/catch to convert exceptions into Left(Failure).",
+            "On read: if no value found, return a sensible default (e.g. NavigationBarStyle.rounded)."
+          ]
+        }
+      }
+    },
+
+    "presentation_layer": {
+      "directory": "lib/features/profile/presentation/",
+      "state": {
+        "file": "presentation/cubit/navigation_bar_style_state.dart",
+        "base_class": "NavigationBarStyleState extends Equatable",
+        "subclasses": ["NavigationBarStyleInitial", "NavigationBarStyleLoading", "NavigationBarStyleLoaded { final NavigationBarStyle style; }", "NavigationBarStyleError { final String message; }"],
+        "rules": ["States must be immutable and extend Equatable.", "Names in English; no Italian words in class or field names."]
+      },
+      "cubit": {
+        "file": "presentation/cubit/navigation_bar_style_cubit.dart",
+        "class_name": "NavigationBarStyleCubit",
+        "dependencies": ["GetNavigationBarStyleUseCase", "SetNavigationBarStyleUseCase"],
+        "public_methods": ["loadStyle() // called when page is opened", "selectStyle(NavigationBarStyle style) // updates state and persists using SetNavigationBarStyleUseCase"],
+        "behavior_rules": [
+          "loadStyle() emits Loading then Loaded or Error.",
+          "selectStyle() updates state immediately for optimistic UI, then persists; on failure, emits Error and optionally reverts.",
+          "Cubit must not perform direct storage operations; it always uses use cases."
+        ]
+      },
+      "page": {
+        "old_file": "presentation/pages/customizations_navbar_page.dart",
+        "new_file": "presentation/pages/navigation_bar_customization_page.dart",
+        "outer_widget": {
+          "class_name": "NavigationBarCustomizationPage",
+          "responsibility": "Provides NavigationBarStyleCubit via BlocProvider and delegates UI to inner view widget."
+        },
+        "inner_widget": {
+          "class_name": "NavigationBarCustomizationView",
+          "extends": "AppPageScaffold<Never>",
+          "responsibility": "Builds the actual screen using control widgets and reacts to cubit state.",
+          "configuration": {
+            "appBarTitle": "Navigation bar",
+            "appBarShowBackButton": true,
+            "onRefresh": "Triggers cubit.loadStyle()"
+          }
+        },
+        "ui_rules": [
+          "Use ONLY components from lib/common/widgets/controls (e.g. segmented/choice controls, text controls) for style selection and buttons.",
+          "Use a single control widget in 'single selection' mode to render the four options: Standard, Rounded, Dot, Minimal.",
+          "The preview at the top must use the same bottom navigation widget used by the rest of the app, configured with the currently selected NavigationBarStyle.",
+          "Remove manual padding/margins that are not defined in the shared ControlTheme; reuse spacing tokens where available.",
+          "Text labels shown to the user can remain in Italian, but widget/class names must be English."
+        ]
+      },
+      "widgets": {
+        "menu_style_picker_refactor": {
+          "old_file": "presentation/widgets/menu_style_picker.dart",
+          "new_file": "presentation/widgets/navigation_bar_style_picker_widget.dart",
+          "class_name": "NavigationBarStylePickerWidget",
+          "responsibility": "Pure visual wrapper around a generic single-choice control widget.",
+          "rules": [
+            "Expose a value NavigationBarStyle selectedStyle and a callback ValueChanged<NavigationBarStyle> onChanged.",
+            "Internally use existing *_control.dart / control_*.dart components (e.g. SegmentedControl, ChoiceControl) to render options.",
+            "No business logic; state management stays in NavigationBarStyleCubit."
+          ]
+        }
+      }
+    },
+
+    "integration_rules": {
+      "app_shell": {
+        "description": "The global bottom navigation must read the current NavigationBarStyle from the same repository/service used by the customization page.",
+        "options": [
+          "Read style once at app bootstrap and keep it in a higher-level Cubit/Bloc.",
+          "Or, inject NavigationBarStyleRepository directly into the shell widget and rebuild when the style changes (e.g. via Stream or Cubit)."
+        ],
+        "rules": ["There must be a single source of truth for the navbar style (the repository).", "Do not duplicate storage keys or create separate enums outside this feature."]
+      },
+      "dependency_injection": {
+        "file": "lib/injection_container.dart",
+        "registrations_order": [
+          "DataSources: registerLazySingleton<NavigationBarStyleLocalDataSource>",
+          "Repositories: registerLazySingleton<NavigationBarStyleRepository>",
+          "UseCases: registerLazySingleton<GetNavigationBarStyleUseCase>, registerLazySingleton<SetNavigationBarStyleUseCase>",
+          "Cubits: registerFactory<NavigationBarStyleCubit>"
+        ],
+        "rules": ["Group registrations under a clearly commented section for 'Profile - Navigation Bar Style'.", "Do not modify existing unrelated registrations."]
+      }
+    },
+
+    "migration_steps": {
+      "step_1_analyze_legacy": [
+        "Open customizations_navbar_page.dart and menu_style_picker.dart and identify any direct styling, spacing or bottom-nav preview logic.",
+        "List all control widgets already available that can replace custom UI code."
+      ],
+      "step_2_domain_and_data": [
+        "Create NavigationBarStyle enum and NavigationBarStyleRepository contract.",
+        "Implement NavigationBarStyleModel, NavigationBarStyleLocalDataSource and NavigationBarStyleRepositoryImpl.",
+        "Wire repository and data source in DI."
+      ],
+      "step_3_usecases_and_cubit": [
+        "Create GetNavigationBarStyleUseCase and SetNavigationBarStyleUseCase.",
+        "Create NavigationBarStyleState and NavigationBarStyleCubit with loadStyle() and selectStyle().",
+        "Register the cubit in DI."
+      ],
+      "step_4_ui_refactor": [
+        "Replace Scaffold-based CustomizationsNavbarPage with NavigationBarCustomizationPage + NavigationBarCustomizationView extending AppPageScaffold<Never>.",
+        "Refactor MenuStylePicker into NavigationBarStylePickerWidget that uses control widgets and binds to NavigationBarStyleCubit via callbacks.",
+        "Ensure the top preview uses the real shared bottom navigation widget configured with the selected style."
+      ],
+      "step_5_integration_and_cleanup": [
+        "Update the profile customization routing to point to NavigationBarCustomizationPage.",
+        "Integrate the navbar style into the global app shell/bottom-nav.",
+        "Remove or deprecate any legacy widgets that duplicate navbar style logic."
+      ]
+    },
+
+    "validation_checklist": [
+      "✓ NavigationBarStyle enum exists and is used consistently across domain, data and presentation.",
+      "✓ NavigationBarStyleRepository and NavigationBarStyleRepositoryImpl are created and registered in DI.",
+      "✓ LocalDataSource uses a single, well-named key (e.g. 'navbar_style').",
+      "✓ NavigationBarStyleCubit controls the screen state; the page has no direct storage calls.",
+      "✓ NavigationBarCustomizationView extends AppPageScaffold<Never> and uses only *_control.dart / control_*.dart widgets for interaction.",
+      "✓ The preview at the top shows the same bottom navigation widget used in the rest of the app, styled according to the selected NavigationBarStyle.",
+      "✓ User selection persists across app restarts.",
+      "✓ All new code follows English naming conventions and Clean Architecture boundaries (Presentation -> Domain <- Data).",
+      "✓ flutter analyze on lib/features/profile passes with zero errors and no forbidden imports."
+    ]
+  }
+}

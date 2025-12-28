@@ -1,0 +1,205 @@
+{
+  "FEATURE_NOTIFICATION_PROTOCOL_V1": {
+    "meta": {
+      "version": "1.0.0",
+      "release_date": "2025-11-24",
+      "role": "Feature Notification Implementation Guide",
+      "strategy": "ANALYSIS → SCHEDULING LOGIC → USE CASE → INTEGRATION → TESTING",
+      "objective": "Guidare l'implementazione di notifiche specifiche per feature utilizzando il modulo core/notifications. Definisce pattern per notifiche schedulate, trigger basati su eventi, e debugging.",
+      "primary_directive": "Le notifiche di feature devono usare esclusivamente il modulo core/notifications tramite dependency injection. Nessuna dipendenza diretta su firebase_messaging o flutter_local_notifications.",
+      "cleanup_target": null
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/FEATURE_NOTIFICATION_PROTOCOL_V1.json",
+      "code_definition": "JSON Standard",
+      "security_level": "MEDIUM"
+    },
+    "supported_by": [
+      "FEATURE_IMPLEMENTATION_PROTOCOL_V2.json (general feature implementation)",
+      "NAMING_AND_STRUCTURE_PROTOCOL.json (naming conventions)",
+      "GLOBAL_MIGRATION_PROTOCOL.json (architectural patterns)"
+    ],
+    "notification_types": {
+      "SCHEDULED": {
+        "description": "Notifiche schedulate a orari specifici (es. reminder 5 minuti prima turno)",
+        "required_components": ["NotificationPort (per schedulare)", "SchedulingLogic (calcolo orari)", "UseCase (business logic)"],
+        "example": "ShiftReminderUseCase che schedula notifica 5 minuti prima dell'orario turno"
+      },
+      "EVENT_TRIGGERED": {
+        "description": "Notifiche triggerate da eventi app (es. completamento sync)",
+        "required_components": ["NotificationPort (per mostrare)", "EventListener (observer pattern)", "UseCase (business logic)"],
+        "example": "SyncCompletedNotificationUseCase che mostra notifica al termine sync"
+      },
+      "DEBUG": {
+        "description": "Notifiche per testing e debugging",
+        "required_components": ["NotificationPort (per mostrare/schedulare)", "DebugUI (controls)", "TestingLogic"],
+        "example": "NotificationDebugPage con bottoni per testare vari tipi di notifiche"
+      }
+    },
+    "execution_workflow": {
+      "PHASE_1_ANALYSIS": {
+        "objective": "Analizzare i requisiti della notifica",
+        "steps": [
+          {
+            "action": "IDENTIFY_TRIGGER",
+            "instruction": "Determinare cosa triggera la notifica: orario specifico, evento applicativo, azione utente?"
+          },
+          {
+            "action": "IDENTIFY_DATA_SOURCES",
+            "instruction": "Quali dati servono? (es. orari turno da database, preferenze utente, stato sync)"
+          },
+          {
+            "action": "IDENTIFY_SCHEDULING_PATTERN",
+            "instruction": "La notifica è one-time, ricorrente, o cancellabile? Serve rescheduling dinamico?"
+          }
+        ]
+      },
+      "PHASE_2_SCHEDULING_LOGIC": {
+        "objective": "Implementare la logica di calcolo timing",
+        "steps": [
+          {
+            "action": "CREATE_CALCULATOR",
+            "instruction": "Creare una classe/funzione che calcola il DateTime esatto della notifica",
+            "location": "lib/features/{feature}/domain/logic/notification_scheduling.dart",
+            "example": "calculateShiftReminderTime(shiftStartTime) => shiftStartTime.subtract(Duration(minutes: 5))"
+          },
+          {
+            "action": "HANDLE_EDGE_CASES",
+            "instruction": "Gestire casi limite: turno già iniziato, orario passato, turno cancellato"
+          }
+        ]
+      },
+      "PHASE_3_USE_CASE": {
+        "objective": "Implementare il UseCase per la notifica",
+        "steps": [
+          {
+            "action": "CREATE_USE_CASE",
+            "instruction": "Creare UseCase che orchestri: fetch dati → calcolo timing → schedule notifica",
+            "location": "lib/features/{feature}/domain/usecases/{action}_notification_usecase.dart",
+            "naming": "ScheduleShiftReminderUseCase, ShowSyncCompletedNotificationUseCase",
+            "dependencies": ["NotificationPort (da DI)", "Repository (se serve fetch dati)", "Scheduling logic"]
+          },
+          {
+            "action": "IMPLEMENT_CALL_METHOD",
+            "instruction": "Metodo call() deve: validare input → calcolare timing → chiamare NotificationPort.scheduleNotification() o showNotification()",
+            "return_type": "Future<Either<Failure, void>>"
+          },
+          {
+            "action": "IMPLEMENT_CANCELLATION",
+            "instruction": "Se applicabile, creare metodo per cancellare notifica (es. turno modificato/cancellato)",
+            "method": "cancel(int notificationId)"
+          }
+        ]
+      },
+      "PHASE_4_INTEGRATION": {
+        "objective": "Integrare UseCase nel flusso feature",
+        "steps": [
+          {
+            "action": "REGISTER_DI",
+            "instruction": "Registrare UseCase nel modulo DI della feature",
+            "location": "lib/features/{feature}/di/{feature}_module.dart",
+            "example": "sl.registerLazySingleton(() => ScheduleShiftReminderUseCase(sl<NotificationPort>(), sl<ShiftRepository>()))"
+          },
+          {
+            "action": "TRIGGER_USE_CASE",
+            "instruction": "Chiamare UseCase nel momento appropriato",
+            "examples": {
+              "scheduled": "Al caricamento turni → itera turni → schedula reminder per ciascuno",
+              "event": "Observer pattern: quando evento fire → chiama UseCase",
+              "manual": "Button onPressed → chiama UseCase"
+            }
+          },
+          {
+            "action": "HANDLE_ERRORS",
+            "instruction": "Gestire Either<Failure, void>: mostrare error UI se Left, log success se Right"
+          }
+        ]
+      },
+      "PHASE_5_DEBUG_MODULE": {
+        "objective": "Creare UI per testare notifiche (se richiesto)",
+        "steps": [
+          {
+            "action": "CREATE_DEBUG_PAGE",
+            "instruction": "Creare pagina debug con controlli per testare ogni tipo di notifica",
+            "location": "lib/features/debug/presentation/pages/notification_debug_page.dart",
+            "components": ["Buttons per test immediate notification", "Buttons per test scheduled notification (1min, 5min, custom)", "List delle notifiche schedulate", "Button per cancellare tutte"]
+          },
+          {
+            "action": "CREATE_DEBUG_CUBIT",
+            "instruction": "Creare Cubit per gestire stato debug",
+            "location": "lib/features/debug/presentation/cubit/notification_debug_cubit.dart"
+          },
+          {
+            "action": "INJECT_NOTIFICATION_PORT",
+            "instruction": "Iniettare NotificationPort nel Cubit per chiamare direttamente show/schedule/cancel"
+          }
+        ]
+      }
+    },
+    "file_structure_template": {
+      "feature_notification": {
+        "domain": {
+          "usecases": ["{action}_notification_usecase.dart (es. schedule_shift_reminder_usecase.dart)"],
+          "logic": ["notification_scheduling.dart (calcoli timing)"]
+        },
+        "presentation": {
+          "cubit": ["{feature}_notification_cubit.dart (se serve state management)"]
+        },
+        "di": ["Registrazione UseCase nel modulo feature"]
+      },
+      "debug_module": {
+        "presentation": {
+          "pages": ["notification_debug_page.dart"],
+          "cubit": ["notification_debug_cubit.dart", "notification_debug_state.dart"]
+        }
+      }
+    },
+    "notification_id_convention": {
+      "rule": "Usare ID univoci consistenti per permettere update/cancel",
+      "pattern": "{featurePrefix}{entityId}",
+      "examples": {
+        "shift_start_reminder": "1000 + shiftId (es. 1042 per shift #42)",
+        "shift_end_reminder": "2000 + shiftId (es. 2042 per shift #42)",
+        "debug_test": "9000 + incrementalId"
+      },
+      "critical": "ID deve essere deterministico per permettere cancellazione quando entità cambia/elimina"
+    },
+    "best_practices": [
+      "NON importare mai flutter_local_notifications o firebase_messaging direttamente nella feature",
+      "Usare sempre NotificationPort tramite DI",
+      "Per notifiche schedulate: salvare ID in database se serve cancellazione futura",
+      "Per notifiche ricorrenti: reschedulare ogni volta dopo show",
+      "Testare sempre con NotificationDebugPage prima di production",
+      "Gestire timezone correttamente usando package:timezone",
+      "Cancellare notifiche quando entità correlata viene eliminata/modificata",
+      "Usare NotificationPreferencesRepository per rispettare setting utente"
+    ],
+    "validation_checklist": [
+      "UseCase inietta NotificationPort (non istanzia direttamente)",
+      "Notification IDs sono deterministici e documentati",
+      "Edge cases gestiti (orario passato, entità eliminata, permessi negati)",
+      "DI registration presente nel modulo feature",
+      "Debug UI implementata (se richiesta)",
+      "Cancellation logic implementata (se applicabile)",
+      "Timezone handling corretto",
+      "Error handling con Either<Failure, void>"
+    ],
+    "examples": {
+      "timestamp_shift_reminder": {
+        "description": "Reminder 5 minuti prima inizio/fine turno",
+        "files": ["lib/features/timestamp/domain/usecases/schedule_shift_reminder_usecase.dart", "lib/features/timestamp/domain/logic/shift_notification_scheduling.dart"],
+        "notification_ids": {
+          "start": "1000 + shiftId",
+          "end": "2000 + shiftId"
+        },
+        "trigger": "Al fetch turni giornalieri, schedula reminder per ciascuno",
+        "cancellation": "Quando turno eliminato o orario modificato"
+      },
+      "debug_notification_tester": {
+        "description": "UI per testare tutte le funzionalità notifiche",
+        "files": ["lib/features/debug/presentation/pages/notification_debug_page.dart", "lib/features/debug/presentation/cubit/notification_debug_cubit.dart"],
+        "features": ["Test notifica immediata", "Test notifica schedulata (1min, 5min, custom)", "Lista notifiche schedulate", "Cancella tutte notifiche"]
+      }
+    }
+  }
+}

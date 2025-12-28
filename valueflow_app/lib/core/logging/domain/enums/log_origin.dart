@@ -1,0 +1,4 @@
+enum LogOrigin {
+  app,
+  worker,
+}

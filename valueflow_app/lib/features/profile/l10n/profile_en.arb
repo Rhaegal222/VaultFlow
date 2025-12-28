@@ -1,0 +1,276 @@
+{
+  "@@locale": "en",
+  "profile_userName_fallback": "User Name",
+  "@profile_userName_fallback": {
+    "description": "Fallback text for user name"
+  },
+  "profile_email_fallback": "email@example.com",
+  "@profile_email_fallback": {
+    "description": "Fallback text for email"
+  },
+  "profile_menu_permissions": "Permissions",
+  "@profile_menu_permissions": {
+    "description": "Menu item for permissions"
+  },
+  "profile_menu_permissions_sub": "Manage your requests",
+  "@profile_menu_permissions_sub": {
+    "description": "Subtitle for permissions menu item"
+  },
+  "profile_menu_payslips": "Payslips",
+  "@profile_menu_payslips": {
+    "description": "Menu item for payslips"
+  },
+  "profile_menu_payslips_sub": "View your payslips",
+  "@profile_menu_payslips_sub": {
+    "description": "Subtitle for payslips menu item"
+  },
+  "profile_menu_notifications": "Notifications",
+  "@profile_menu_notifications": {
+    "description": "Menu item for notifications"
+  },
+  "profile_menu_notifications_sub": "Customize your notifications",
+  "@profile_menu_notifications_sub": {
+    "description": "Subtitle for notifications menu item"
+  },
+  "profile_menu_customizations": "Customizations",
+  "@profile_menu_customizations": {
+    "description": "Menu item for customizations"
+  },
+  "profile_menu_customizations_sub": "Customize your experience",
+  "@profile_menu_customizations_sub": {
+    "description": "Subtitle for customizations menu item"
+  },
+  "profile_menu_support": "Support",
+  "@profile_menu_support": {
+    "description": "Menu item for support"
+  },
+  "profile_menu_support_sub": "Get help and assistance",
+  "@profile_menu_support_sub": {
+    "description": "Subtitle for support menu item"
+  },
+  "profile_menu_logout": "Logout",
+  "@profile_menu_logout": {
+    "description": "Menu item for logout"
+  },
+  "profile_menu_logout_sub": "Disconnect your account",
+  "@profile_menu_logout_sub": {
+    "description": "Subtitle for logout menu item"
+  },
+  "profile_logout_dialog_title": "Confirm Logout",
+  "@profile_logout_dialog_title": {
+    "description": "Title for logout confirmation dialog"
+  },
+  "profile_logout_dialog_message": "Are you sure you want to log out?",
+  "@profile_logout_dialog_message": {
+    "description": "Message for logout confirmation dialog"
+  },
+  "profile_logout_dialog_warning_active_timestamp": "Warning: you have an active timestamp. Proceeding with logout will stop the timestamp.",
+  "@profile_logout_dialog_warning_active_timestamp": {
+    "description": "Additional warning message if timestamp is active"
+  },
+  "profile_logout_dialog_cancel": "Cancel",
+  "@profile_logout_dialog_cancel": {
+    "description": "Cancel button for logout dialog"
+  },
+  "profile_logout_dialog_confirm": "Logout",
+  "@profile_logout_dialog_confirm": {
+    "description": "Confirm button for logout dialog"
+  },
+  "profile_customizations_title": "Customizations",
+  "@profile_customizations_title": {
+    "description": "Title for customizations page"
+  },
+  "profile_customizations_theme": "Theme",
+  "@profile_customizations_theme": {
+    "description": "Theme customization option"
+  },
+  "profile_customizations_theme_sub": "Choose between light, dark, or system theme",
+  "@profile_customizations_theme_sub": {
+    "description": "Subtitle for theme customization"
+  },
+  "profile_customizations_navbar": "Navigation Bar",
+  "@profile_customizations_navbar": {
+    "description": "Navigation bar customization option"
+  },
+  "profile_customizations_navbar_sub": "Customize the navigation bar appearance",
+  "@profile_customizations_navbar_sub": {
+    "description": "Subtitle for navigation bar customization"
+  },
+  "profile_customizations_buttons": "Action Buttons",
+  "@profile_customizations_buttons": {
+    "description": "Action buttons customization option"
+  },
+  "profile_customizations_buttons_sub": "Modify button style and interaction",
+  "@profile_customizations_buttons_sub": {
+    "description": "Subtitle for action buttons customization"
+  },
+  "profile_theme_title": "Theme & Style",
+  "@profile_theme_title": {
+    "description": "Title for theme settings page"
+  },
+  "profile_theme_colors": "Theme & Colors",
+  "@profile_theme_colors": {
+    "description": "Theme and colors section title"
+  },
+  "profile_theme_colors_sub": "Light, dark, or automatic mode",
+  "@profile_theme_colors_sub": {
+    "description": "Subtitle for theme and colors section"
+  },
+  "profile_theme_effects": "Visual Effects",
+  "@profile_theme_effects": {
+    "description": "Visual effects section title"
+  },
+  "profile_theme_effects_sub": "Visual style of cards and components",
+  "@profile_theme_effects_sub": {
+    "description": "Subtitle for visual effects section"
+  },
+  "profile_theme_customization": "Effects Customization",
+  "@profile_theme_customization": {
+    "description": "Effects customization section title"
+  },
+  "profile_theme_customization_sub": "Modify intensity and styles of effects",
+  "@profile_theme_customization_sub": {
+    "description": "Subtitle for effects customization section"
+  },
+  "profile_navbar_title": "Navigation Bar",
+  "@profile_navbar_title": {
+    "description": "Title for navigation bar settings page"
+  },
+  "profile_navbar_description": "Customize the appearance of the main navigation bar. Choose the style you find most comfortable and intuitive.",
+  "@profile_navbar_description": {
+    "description": "Description for navigation bar settings"
+  },
+  "profile_navbar_error": "Error loading style",
+  "@profile_navbar_error": {
+    "description": "Error message when loading navbar style fails"
+  },
+  "profile_notifications_title": "Notifications",
+  "@profile_notifications_title": {
+    "description": "Title for notification settings page"
+  },
+  "profile_notifications_error": "Error: {message}",
+  "@profile_notifications_error": {
+    "description": "Generic error message with parameter",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "profile_notifications_enable": "Enable Notifications",
+  "@profile_notifications_enable": {
+    "description": "Toggle to enable notifications"
+  },
+  "profile_notifications_enable_sub": "Receive push and local notifications",
+  "@profile_notifications_enable_sub": {
+    "description": "Subtitle for enable notifications toggle"
+  },
+  "profile_notifications_sound": "Sounds",
+  "@profile_notifications_sound": {
+    "description": "Toggle for notification sounds"
+  },
+  "profile_notifications_sound_sub": "Play sounds on receipt",
+  "@profile_notifications_sound_sub": {
+    "description": "Subtitle for notification sounds toggle"
+  },
+  "profile_notifications_vibration": "Vibration",
+  "@profile_notifications_vibration": {
+    "description": "Toggle for notification vibration"
+  },
+  "profile_notifications_vibration_sub": "Vibrate on receipt",
+  "@profile_notifications_vibration_sub": {
+    "description": "Subtitle for notification vibration toggle"
+  },
+  "profile_notifications_shifts": "Work Shifts",
+  "@profile_notifications_shifts": {
+    "description": "Toggle for shift reminders"
+  },
+  "profile_notifications_shifts_sub": "Reminders for shift start and end",
+  "@profile_notifications_shifts_sub": {
+    "description": "Subtitle for shift reminders toggle"
+  },
+  "profile_theme_light": "Light",
+  "@profile_theme_light": {
+    "description": "Light theme option"
+  },
+  "profile_theme_dark": "Dark",
+  "@profile_theme_dark": {
+    "description": "Dark theme option"
+  },
+  "profile_theme_system": "System Default",
+  "@profile_theme_system": {
+    "description": "System theme option"
+  },
+  "profile_theme_system_sub": "Automatically changes with device",
+  "@profile_theme_system_sub": {
+    "description": "Subtitle for system theme option"
+  },
+  "profile_buttons_title": "Action Buttons",
+  "@profile_buttons_title": {
+    "description": "Title for action buttons page"
+  },
+  "profile_buttons_stamp": "Stamp Button",
+  "@profile_buttons_stamp": {
+    "description": "Stamp button customization option"
+  },
+  "profile_buttons_stamp_sub": "Customize the stamp button appearance",
+  "@profile_buttons_stamp_sub": {
+    "description": "Subtitle for stamp button customization"
+  },
+  "profile_stamp_button_title": "Stamp Button",
+  "@profile_stamp_button_title": {
+    "description": "Title for stamp button settings page"
+  },
+  "profile_stamp_interaction": "Button Interaction",
+  "@profile_stamp_interaction": {
+    "description": "Label for button interaction setting"
+  },
+  "profile_stamp_interaction_sub": "Choose your preferred interaction type",
+  "@profile_stamp_interaction_sub": {
+    "description": "Subtitle for button interaction setting"
+  },
+  "profile_navbar_style_standard": "Standard",
+  "@profile_navbar_style_standard": {
+    "description": "Label for standard navbar style"
+  },
+  "profile_navbar_style_rounded": "Rounded",
+  "@profile_navbar_style_rounded": {
+    "description": "Label for rounded navbar style"
+  },
+  "profile_navbar_style_dot": "Dot",
+  "@profile_navbar_style_dot": {
+    "description": "Label for dot navbar style"
+  },
+  "profile_navbar_style_attached": "Attached",
+  "@profile_navbar_style_attached": {
+    "description": "Label for attached navbar style"
+  },
+  "profile_navbar_preview_home": "Home",
+  "@profile_navbar_preview_home": {
+    "description": "Home label for navbar preview"
+  },
+  "profile_navbar_preview_profile": "Profile",
+  "@profile_navbar_preview_profile": {
+    "description": "Profile label for navbar preview"
+  },
+  "profile_customizations_language": "Language",
+  "@profile_customizations_language": {
+    "description": "Language customization option"
+  },
+  "profile_language_en": "English",
+  "@profile_language_en": {
+    "description": "English language option"
+  },
+  "profile_language_it": "Italian",
+  "@profile_language_it": {
+    "description": "Italian language option"
+  },
+  "profile_theme_font": "Font",
+  "@profile_theme_font": {
+    "description": "Font customization option"
+  },
+  "profile_theme_font_sub": "Choose the app's typography",
+  "@profile_theme_font_sub": {
+    "description": "Subtitle for font customization"
+  }
+}

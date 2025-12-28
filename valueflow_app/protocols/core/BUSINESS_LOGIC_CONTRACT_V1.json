@@ -1,0 +1,78 @@
+{
+  "BUSINESS_LOGIC_CONTRACT_V1": {
+    "meta": {
+      "version": "1.0.0",
+      "release_date": "2025-12-07",
+      "role": "Semantic Error Definition & UI State Machine",
+      "strategy": "EXPLICIT DOMAIN LANGUAGE",
+      "objective": "Eliminare l'ambiguità degli status HTTP mappando ogni regola di business a un codice univoco (ErrorCode) e definendo la reazione obbligatoria della UI (Revert/ShowMessage).",
+      "cleanup_target": null
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/core/BUSINESS_LOGIC_CONTRACT_V1.json",
+      "naming_conventions": {
+        "error_code": "DOMAIN_ENTITY_REASON (es. TIME_ENTRY_DURATION_TOO_SHORT)"
+      }
+    },
+    "interaction_rules": {
+      "server_mandate": {
+        "rule_1": "MAI restituire 500 per violazioni di logica di business (es. validazione, stati non permessi).",
+        "rule_2": "Usare 422 (Unprocessable Entity) per regole di dominio violate.",
+        "rule_3": "Usare 409 (Conflict) per stati incoerenti (es. stoppa marcatempo già stoppato).",
+        "payload_structure": {
+          "code": "STRING (Required) - La chiave univoca del problema.",
+          "message": "STRING (Required) - Messaggio leggibile per dev.",
+          "state_correction": "OBJECT (Optional) - Il vero stato attuale dell'entità per forzare l'allineamento."
+        }
+      },
+      "client_reaction": {
+        "rule_1": "Se status è 400-499 (escluso 401/403/429), DISABILITARE RETRY automatico.",
+        "rule_2": "Se presente `state_correction`, forzare l'aggiornamento dello stato locale (Cubit) ignorando l'input utente."
+      }
+    },
+    "domain_definitions": {
+      "MARCATEMPO": {
+        "errors": {
+          "TIME_ENTRY_DURATION_TOO_SHORT": {
+            "http_status": 422,
+            "description": "L'utente ha timbrato stop troppo presto.",
+            "ui_behavior": "SHOW_TOAST_WARNING",
+            "state_action": "REVERT_OPTIMISTIC_UPDATE",
+            "user_message_key": "warning_duration_too_short"
+          },
+          "TIME_ENTRY_ALREADY_STOPPED": {
+            "http_status": 409,
+            "description": "Tentativo di fermare un marcatempo già chiuso.",
+            "ui_behavior": "SILENT_SYNC",
+            "state_action": "FORCE_REFRESH_FROM_SERVER",
+            "user_message_key": "info_already_stopped"
+          },
+          "GPS_ACCURACY_TOO_LOW": {
+            "http_status": 422,
+            "description": "Posizione inviata non precisa.",
+            "ui_behavior": "SHOW_DIALOG_RETRY_WITH_ACCURACY",
+            "state_action": "NONE",
+            "user_message_key": "error_gps_accuracy"
+          }
+        }
+      }
+    },
+    "implementation_tasks": {
+      "backend_laravel": [
+        "Creare eccezione `BusinessRuleException` che accetta un `ErrorCode`.",
+        "Nel `Handler.php`, catturare `BusinessRuleException` e ritornare 422 (non 500!).",
+        "Rifattorizzare il controller `Marcatempo` per lanciare `throw new BusinessRuleException(ErrorCode::TIME_ENTRY_DURATION_TOO_SHORT)` invece di `abort(500, '...')`."
+      ],
+      "mobile_flutter": [
+        "Aggiornare `RetryInterceptor`: `if (err.response?.statusCode == 422) return handler.next(err);` (STOP RETRY).",
+        "Nel `MarcatempoCubit`, nel catch: `if (error.code == 'TIME_ENTRY_DURATION_TOO_SHORT') emit(state.copyWith(status: Status.running));` (Annulla lo stop locale)."
+      ]
+    },
+    "validation_checklist": [
+      "Il server ritorna 422 invece di 500 per 'Durata minima'?",
+      "L'app smette di fare retry (3 tentativi) per questo errore?",
+      "L'utente vede un toast chiaro invece di un errore generico?",
+      "Lo stato del bottone torna 'Stop' (o 'Start') coerentemente?"
+    ]
+  }
+}

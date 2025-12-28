@@ -1,0 +1,138 @@
+{
+  "AUTH_PROTOCOL_V4_COMPLETE_VERBOSE": {
+    "meta": {
+      "version": "4.0.0 (Verbose Edition)",
+      "release_date": "2025-11-23",
+      "role": "Lead Architect",
+      "strategy": "FULL-STACK FEATURE-FIRST AUTHENTICATION (BASE + ENTERPRISE + MFA)",
+      "objective": "Implementare da ZERO un sistema di autenticazione completo. Il protocollo include ogni singolo passaggio tecnico necessario per Login, Refresh Token Concorrente, Biometria, RBAC e MFA.",
+      "primary_directive": "Seguire pedissequamente ogni step. Non omettere controlli di errore. Rispettare rigorosamente Clean Architecture e Dependency Injection."
+    },
+    "configuration_layer": {
+      "file_path": "lib/features/auth/auth_config.dart",
+      "code_definition": "class AuthConfig {\n  static const bool enableBiometrics = true;\n  static const bool enableMfa = true;\n  static const bool enableAutoLogout = true;\n  static const Duration sessionTimeout = Duration(minutes: 15);\n  static const bool enableOfflineAccess = true;\n}"
+    },
+    "execution_workflow": {
+      "PHASE_1_DOMAIN_LAYER_SETUP": {
+        "objective": "Definire le entità e i contratti immutabili.",
+        "steps": [
+          {
+            "step_id": "1.1_ENTITIES",
+            "files": [
+              "lib/features/auth/domain/entities/user_entity.dart",
+              "lib/features/auth/domain/entities/token_entity.dart",
+              "lib/features/auth/domain/entities/mfa_challenge_entity.dart"
+            ],
+            "instruction": "1. `UserEntity`: campi `id` (String), `email` (String), `roles` (List<String>), `permissions` (List<String>).\n2. `TokenEntity`: campi `accessToken` (String), `refreshToken` (String).\n3. `MfaChallengeEntity`: campi `tempToken` (String), `mfaType` (Enum: totp, sms, email)."
+          },
+          {
+            "step_id": "1.2_FAILURES",
+            "file": "lib/core/error/failures.dart",
+            "instruction": "Definire `AuthFailure`, `MfaRequiredFailure` (contiene la challenge), `BiometricFailure`."
+          },
+          {
+            "step_id": "1.3_REPOSITORY_INTERFACE",
+            "file": "lib/features/auth/domain/repositories/auth_repository.dart",
+            "instruction": "Definire interfaccia:\n- `Future<Either<Failure, AuthResult>> login(String email, String password)`\n- `Future<Either<Failure, TokenEntity>> verifyMfa(String code, String tempToken)`\n- `Future<void> logout()`\n- `Future<Either<Failure, TokenEntity>> refreshToken()`\n- `Stream<AuthStatus> get status`"
+          }
+        ]
+      },
+      "PHASE_2_DATA_LAYER_INFRASTRUCTURE": {
+        "objective": "Implementare API, Storage e Interceptor sicuri.",
+        "steps": [
+          {
+            "step_id": "2.1_DATASOURCES",
+            "files": [
+              "lib/features/auth/data/datasources/auth_remote_datasource.dart",
+              "lib/features/auth/data/datasources/auth_local_datasource.dart"
+            ],
+            "instruction": "1. `Remote`: Metodi `login`, `verifyMfa`, `refreshToken`. Deve gestire response code 200 (Success) e 202/403 (MFA Required).\n2. `Local`: Usare `flutter_secure_storage`. Metodi `saveToken`, `getToken`, `deleteToken`. Implementare caching `saveUser`."
+          },
+          {
+            "step_id": "2.2_CONCURRENCY_SAFE_INTERCEPTOR",
+            "file": "lib/features/auth/data/interceptors/token_refresh_interceptor.dart",
+            "logic_detail": "Implementare `QueuedInterceptor` (di Dio) o usare `synchronized.Lock`. Logica:\n1. Intercettare errore 401.\n2. Se c'è già un refresh in corso -> attendere la fine.\n3. Se no -> chiamare `refreshToken()`.\n4. Se successo -> aggiornare header richiesta originale e riprovare.\n5. Se fallimento -> lanciare eccezione per forzare logout."
+          },
+          {
+            "step_id": "2.3_REPOSITORY_IMPL",
+            "file": "lib/features/auth/data/repositories/auth_repository_impl.dart",
+            "instruction": "Implementare `AuthRepository`. Collegare Remote e Local DataSource. Mappare DTO in Entity. Gestire eccezioni (ServerException -> ServerFailure). Aggiornare lo `StreamController<AuthStatus>` ad ogni cambio stato."
+          }
+        ]
+      },
+      "PHASE_3_USECASES_IMPLEMENTATION": {
+        "objective": "Implementare la logica di business atomica.",
+        "steps": [
+          {
+            "step_id": "3.1_LOGIN_USECASE",
+            "file": "lib/features/auth/domain/usecases/login_use_case.dart",
+            "logic_detail": "Chiama `repo.login`. Restituisce `Either`. Il chiamante dovrà controllare se il risultato è `Success` o `MfaRequired`."
+          },
+          {
+            "step_id": "3.2_MFA_USECASES",
+            "files": [
+              "lib/features/auth/domain/usecases/verify_mfa_use_case.dart",
+              "lib/features/auth/domain/usecases/setup_mfa_use_case.dart"
+            ],
+            "instruction": "Logica per finalizzare il login a 2 fattori e per configurare il segreto iniziale (QR Code)."
+          },
+          {
+            "step_id": "3.3_RBAC_USECASE",
+            "file": "lib/features/auth/domain/usecases/check_permission_use_case.dart",
+            "logic_detail": "Accetta `String permission`. Recupera l'utente corrente (da cache o memoria). Verifica se `user.permissions` contiene la stringa o se `user.roles` include 'ADMIN'."
+          }
+        ]
+      },
+      "PHASE_4_ADVANCED_MODULES_INTEGRATION": {
+        "objective": "Attivare Biometria e Auto-Logout se configurati.",
+        "steps": [
+          {
+            "step_id": "4.1_BIOMETRICS",
+            "condition": "AuthConfig.enableBiometrics == true",
+            "files": ["lib/features/auth/data/datasources/biometric_local_datasource.dart"],
+            "instruction": "Usare `local_auth`. Implementare salvataggio credenziali (email/password o refresh token) crittografate nel keystore, sbloccabili solo con bio-auth."
+          },
+          {
+            "step_id": "4.2_SESSION_TIMER",
+            "condition": "AuthConfig.enableAutoLogout == true",
+            "file": "lib/features/auth/presentation/cubit/session_cubit.dart",
+            "logic_detail": "Timer periodico (es. 15 min). Viene resettato da un `GlobalListener` sui tap dell'utente. Se scade -> chiama `LogoutUseCase`."
+          }
+        ]
+      },
+      "PHASE_5_PRESENTATION_LAYER": {
+        "objective": "Gestire stati UI e navigazione.",
+        "steps": [
+          {
+            "step_id": "5.1_AUTH_CUBIT",
+            "file": "lib/features/auth/presentation/cubit/auth_cubit.dart",
+            "states": ["AuthInitial", "AuthAuthenticated(User)", "AuthUnauthenticated", "AuthLoading"],
+            "instruction": "All'avvio chiama `CheckAuthStatus`. Sottoscrive lo stream del Repo. Espone l'utente corrente a tutta l'app."
+          },
+          {
+            "step_id": "5.2_LOGIN_CUBIT",
+            "file": "lib/features/auth/presentation/cubit/login_cubit.dart",
+            "states": ["LoginInitial", "LoginLoading", "LoginSuccess", "LoginMfaRequired(Challenge)", "LoginFailure"],
+            "instruction": "Gestisce form login. Se UseCase torna `MfaRequired`, emette stato apposito per navigazione."
+          },
+          {
+            "step_id": "5.3_MFA_PAGE",
+            "file": "lib/features/auth/presentation/pages/mfa_verify_page.dart",
+            "instruction": "UI con input 6 cifre. Chiama `VerifyMfaUseCase` con il codice inserito e il `tempToken` ricevuto dalla navigazione precedente."
+          }
+        ]
+      },
+      "PHASE_6_DI_REGISTRATION": {
+        "objective": "Cablare tutto nel Service Locator.",
+        "file": "lib/features/auth/di/auth_module.dart",
+        "instruction": "1. Registrare DataSources (LazySingleton).\n2. Registrare Repositories (Bind Interface -> Impl).\n3. Registrare UseCases (LazySingleton).\n4. Registrare Cubits (Factory).\n5. Usare `AuthConfig` per avvolgere in `if` le registrazioni opzionali (Biometria, Session)."
+      }
+    },
+    "validation_checklist": [
+      "1. API 202 HANDLING: Il Login gestisce correttamente la risposta intermedia MFA.",
+      "2. CONCURRENCY STRESS TEST: Lanciare 10 richieste parallele con token scaduto -> verificare 1 sola chiamata di refresh nel network log.",
+      "3. PERSISTENCE SECURITY: Verificare che su device rootato il SecureStorage non sia leggibile in chiaro.",
+      "4. CLEAN ARCHITECTURE: Nessun import di `flutter_bloc` nel Domain Layer. Nessun import di `dio` nel Domain Layer."
+    ]
+  }
+}

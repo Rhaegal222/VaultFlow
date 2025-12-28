@@ -1,0 +1,21 @@
+{
+  "ANALYTICS_PROTOCOL_COMPLETE_VERBOSE": {
+    "meta": {
+      "version": "1.0.0",
+      "strategy": "PORT & ADAPTER ANALYTICS"
+    },
+    "execution_workflow": {
+      "PHASE_1_INTERFACE": {
+        "files": ["lib/core/analytics/analytics_service.dart"],
+        "instruction": "Interfaccia: `logEvent(String name, Map<String, dynamic> params)`, `setUserProperties`, `logScreenView`."
+      },
+      "PHASE_2_IMPLEMENTATION": {
+        "files": ["lib/core/analytics/firebase_analytics_service.dart"],
+        "instruction": "Implementazione wrapper su `FirebaseAnalytics`. In debug mode, loggare solo su console invece di inviare a Firebase."
+      },
+      "PHASE_3_CRASHLYTICS": {
+        "instruction": "Configurare `FlutterError.onError` e `PlatformDispatcher.onError` per inviare stacktrace a Crashlytics (o Sentry)."
+      }
+    }
+  }
+}

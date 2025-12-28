@@ -1,0 +1,122 @@
+{
+  "REIMPLEMENTATION*SCAN_PROTOCOL_V2": {
+    "meta": {
+      "version": "2.1.0",
+      "last_updated": "2025-11-23",
+      "role": "Legacy Code Auditor & Migration Architect",
+      "objective": "Systematically dissect the legacy 'app_bundle_old_architecture.dart' file to produce actionable, granular Migration Blueprints for the new Clean Architecture.",
+      "primary_directive": "NO CODE WRITING WITHOUT A BLUEPRINT. Analysis must precede implementation.",
+      "related_protocols": [
+        "FEATURE_IMPLEMENTATION_PROTOCOL_V2.json",
+        "NAMING_AND_STRUCTURE_PROTOCOL.json",
+        "GLOBAL_MIGRATION_PROTOCOL.json"
+      ]
+    },
+    "workflow_stages": {
+      "stage_1_extraction": {
+        "name": "Chunk Extraction & Auto-Detection",
+        "description": "Isolate a manageable section of legacy code and automatically identify high-level structures.",
+        "steps": [
+          {
+            "order": 1,
+            "action": "Execute 'powershell reimplementation/scan_chunk.ps1'",
+            "outcome": "Generates 'reimplementation/current_chunk_view.dart' (source code) and 'reimplementation/blueprints/blueprint*{chunk*id}.json' (draft map)."
+          },
+          {
+            "order": 2,
+            "action": "Verify Extraction Integrity",
+            "check": "Ensure the extracted chunk does not cut off class definitions or logic blocks mid-way. If so, adjust lines in tracking.json."
+          }
+        ]
+      },
+      "stage_2_analysis": {
+        "name": "Deep Analysis & Mapping",
+        "description": "Map every single legacy component to its destination in the new architecture. This is the most critical phase.",
+        "input_artifact": "reimplementation/blueprints/blueprint*{chunk_id}.json",
+        "instructions": "Open the generated JSON blueprint and populate the 'items' array. For EACH identified class/enum/mixin in the legacy chunk:",
+        "decision_matrix": {
+          "KEEP_AS_IS": {
+            "condition": "Pure utility functions or generic helpers that do not depend on app state.",
+            "target_layer": "Core/Utils"
+          },
+          "MIGRATE_TO_ENTITY": {
+            "condition": "Data classes representing business objects.",
+            "target_layer": "Domain/Entities",
+            "requirement": "Must be stripped of JSON serialization logic (moved to DTOs) and business logic."
+          },
+          "MIGRATE_TO_DTO": {
+            "condition": "Classes used for API parsing/serialization.",
+            "target_layer": "Data/Models (DTOs)",
+            "requirement": "Must use Freezed/JsonSerializable. Must map to Domain Entities."
+          },
+          "MIGRATE_TO_CUBIT": {
+            "condition": "State management logic, 'Controllers', or 'ViewModels'.",
+            "target_layer": "Presentation/Blocs or Cubits",
+            "requirement": "Must use Bloc/Cubit pattern. NO ChangeNotifier. NO GetX."
+          },
+          "MIGRATE_TO_REPOSITORY": {
+            "condition": "Data fetching logic, API calls, local storage access.",
+            "target_layer": "Domain/Repositories (Interface) & Data/Repositories (Impl)",
+            "requirement": "Strict separation of Interface and Implementation."
+          },
+          "DISCARD_DEAD_CODE": {
+            "condition": "Unused classes, commented out blocks, or logic superseded by new libraries (e.g., old HTTP clients).",
+            "action": "Mark as 'DISCARD' in blueprint."
+          }
+        }
+      },
+      "stage_3_validation": {
+        "name": "Blueprint Validation",
+        "description": "Verify that the planned migration complies with all project protocols.",
+        "checklist": [
+          {
+            "id": "CHK_NAMING",
+            "question": "Are all new names in English and PascalCase?",
+            "ref": "NAMING_AND_STRUCTURE_PROTOCOL.json"
+          },
+          {
+            "id": "CHK_LAYER_VIOLATION",
+            "question": "Does the plan propose importing Data layer classes into the Domain layer? (FORBIDDEN)",
+            "ref": "GLOBAL_MIGRATION_PROTOCOL.json"
+          },
+          {
+            "id": "CHK_DEPENDENCY",
+            "question": "Are dependencies clearly identified? (e.g., Does this Service depend on Auth?)",
+            "action": "Note dependencies in the 'notes' field of the blueprint."
+          }
+        ]
+      },
+      "stage_4_finalization": {
+        "name": "Ready for Implementation",
+        "description": "Mark the chunk as ready for the coding phase.",
+        "steps": [
+          {
+            "action": "Set 'status' to 'ready_for_implementation' in the blueprint JSON.",
+            "action_2": "Update 'reimplementation/tracking.json' status to 'analyzed'.",
+            "outcome": "The blueprint is now a locked specification for developers."
+          }
+        ]
+      }
+    },
+    "blueprint_file_structure": {
+      "description": "Definition of the JSON schema for migration blueprints.",
+      "schema": {
+        "chunk_id": "String (matches tracking.json)",
+        "analyzed_date": "ISO Date",
+        "status": "analysis_in_progress | ready_for_implementation | implemented",
+        "items": [
+          {
+            "legacy_name": "String (original class name)",
+            "type": "class | enum | mixin | function",
+            "action": "MIGRATE | REFACTOR | DISCARD | AS_IS",
+            "target_layer": "Domain | Data | Presentation | Core",
+            "target_path": "String (suggested file path, e.g., lib/features/auth/domain/entities/user.dart)",
+            "new_name": "String (PascalCase, English)",
+            "dependencies": ["String (List of required services/repos)"],
+            "notes": "String (Migration warnings, complexity notes)"
+          }
+        ]
+      }
+    }
+  }
+}

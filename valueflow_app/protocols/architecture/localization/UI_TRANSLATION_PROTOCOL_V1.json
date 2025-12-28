@@ -1,0 +1,152 @@
+{
+  "UI_TRANSLATION_PROTOCOL_V1": {
+    "meta": {
+      "version": "1.1.0",
+      "release_date": "2025-12-10",
+      "role": "Operational Guide",
+      "strategy": "COMPONENT-BASED LOCALIZATION",
+      "objective": "Fornire regole dettagliate e pattern per la traduzione di Widget e Pagine, assicurando coerenza nel naming delle chiavi e nella gestione del contesto.",
+      "primary_directive": "Ogni stringa visibile all'utente deve essere estratta in ARB e richiamata via `context.l10n`. I widget devono essere adattati per supportare la natura dinamica delle traduzioni (rimozione `const`).",
+      "cleanup_target": "NONE"
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/architecture/localization/UI_TRANSLATION_PROTOCOL_V1.json",
+      "code_definition": "JSON Standard",
+      "security_level": "LOW"
+    },
+    "file_structure": {
+      "description": "I file ARB sono distribuiti nelle feature e nel core. Un tool di merge li combina nel file centrale.",
+      "feature_arb_paths": ["lib/features/{feature}/l10n/{feature}_{lang}.arb"],
+      "core_arb_path": "lib/core/localization/l10n/core_{lang}.arb",
+      "central_arb_path": "lib/l10n/app_{lang}.arb",
+      "important": "NON modificare mai direttamente i file centrali `lib/l10n/app_*.arb`. Aggiungere le chiavi ai file feature-specific e poi eseguire il merge."
+    },
+    "naming_conventions": {
+      "general_rule": "{feature}_{component}_{element}_{variant}",
+      "pages": {
+        "pattern": "{feature}_{pageName}_{element}",
+        "examples": ["auth_login_title", "dashboard_home_welcomeMessage", "activities_detail_statusLabel"]
+      },
+      "widgets": {
+        "pattern": "{feature}_{widgetName}_{element}",
+        "examples": ["auth_loginForm_emailHint", "dashboard_presenceCard_totalHours", "common_confirmDialog_confirmButton"]
+      },
+      "errors": {
+        "pattern": "{feature}_error_{errorType}",
+        "examples": ["timestamp_error_noConnection", "timestamp_error_generic", "permissions_error_loadFailed"]
+      },
+      "enums_and_models": {
+        "pattern": "{feature}_{model}_{value}",
+        "examples": ["activities_status_completed", "activities_type_maintenance"]
+      }
+    },
+    "implementation_rules": {
+      "STATELESS_WIDGET": {
+        "instruction": "Accedere a `context.l10n` all'interno del metodo `build`.",
+        "refactoring": [
+          "Rimuovere `const` dal costruttore se il widget contiene stringhe localizzate.",
+          "Rimuovere `const` dai widget figli che usano stringhe localizzate.",
+          "Aggiungere `import 'package:kmsmobile/core/localization/l10n_extensions.dart';`"
+        ]
+      },
+      "STATEFUL_WIDGET": {
+        "instruction": "Accedere a `context.l10n` all'interno del metodo `build` o in metodi che ricevono `BuildContext`.",
+        "warning": "NON accedere a `context.l10n` in `initState` (il contesto non è ancora completamente inizializzato per l'ereditarietà). Usare `didChangeDependencies` se necessario salvare stringhe nello stato (sconsigliato, meglio derivarle nel build)."
+      },
+      "DIALOGS_AND_SNACKBARS": {
+        "instruction": "Passare il `context` al metodo che mostra il dialogo/snackbar o usare un Builder se necessario.",
+        "pattern": "ControlDialog.show(context, title: context.l10n.my_title, ...)"
+      },
+      "CONST_REMOVAL": {
+        "directive": "CRITICAL: Le traduzioni sono risolte a runtime. Qualsiasi widget che usa `context.l10n` NON può essere `const`.",
+        "action": "Cercare e rimuovere `const` a cascata verso l'alto nell'albero dei widget fino al punto in cui i dati diventano dinamici."
+      }
+    },
+    "code_snippets": {
+      "import": "import 'package:kmsmobile/core/localization/l10n_extensions.dart';",
+      "usage": "Text(context.l10n.feature_component_key)",
+      "parameterized": "Text(context.l10n.feature_component_key(param1, param2))"
+    },
+    "workflow": {
+      "add_new_string": [
+        "1. Identificare la feature in cui si trova la stringa (es. `timestamp`, `permissions`, `debug`).",
+        "2. Aprire il file ARB della feature: `lib/features/{feature}/l10n/{feature}_it.arb`.",
+        "3. Aggiungere la chiave seguendo il naming convention: `{feature}_{component}_{element}`.",
+        "4. Aggiungere la stessa chiave al file EN: `lib/features/{feature}/l10n/{feature}_en.arb`.",
+        "5. Per EN, aggiungere anche il metadata con `@{key}` (description, placeholders).",
+        "6. Eseguire: `dart lib/tools/merge_l10n.dart` per unire i file.",
+        "7. Eseguire: `flutter gen-l10n` per generare le classi Dart.",
+        "8. Nel codice, usare `context.l10n.{key}` e rimuovere eventuali `const`."
+      ],
+      "find_hardcoded_strings": [
+        "1. Eseguire: `pwsh protocols/architecture/localization/tools/scan_hardcoded_strings.ps1`",
+        "2. Controllare il report generato in `hardcoded_strings_report.md`.",
+        "3. Per ogni stringa trovata, seguire il flusso 'add_new_string'."
+      ]
+    },
+    "tools": {
+      "merge_l10n": {
+        "path": "lib/tools/merge_l10n.dart",
+        "protocol_copy": "protocols/architecture/localization/tools/merge_l10n.dart",
+        "command": "dart lib/tools/merge_l10n.dart",
+        "description": "Unisce tutti i file ARB distribuiti nelle feature e nel core in un unico file centrale `lib/l10n/app_{lang}.arb`.",
+        "features": [
+          "Scansiona `lib/features/**/l10n/*.arb` e `lib/core/**/l10n/*.arb`.",
+          "Raggruppa i file per codice lingua (en, it).",
+          "Rileva chiavi duplicate tra feature diverse e fallisce con errore.",
+          "Ordina le chiavi alfabeticamente per output deterministico.",
+          "Copia automaticamente i metadata (@key) insieme alle chiavi.",
+          "Genera `lib/l10n/app_en.arb` e `lib/l10n/app_it.arb`."
+        ],
+        "when_to_run": "Dopo aver aggiunto/modificato chiavi in qualsiasi file ARB di feature."
+      },
+      "scan_hardcoded_strings": {
+        "path": "protocols/architecture/localization/tools/scan_hardcoded_strings.ps1",
+        "command": "pwsh protocols/architecture/localization/tools/scan_hardcoded_strings.ps1",
+        "description": "Scansiona tutti i file .dart in lib/ per trovare stringhe hardcoded che potrebbero dover essere localizzate.",
+        "features": [
+          "Cerca stringhe tra apici singoli e doppi.",
+          "Ignora automaticamente: package:, dart:, http://, https://, asset/, lib/, DEBUG, TODO, json, context.l10n.",
+          "Ignora stringhe corte (< 3 caratteri) e stringhe solo punteggiatura.",
+          "Genera un report markdown con file, numero di riga e testo trovato.",
+          "Raggruppa i risultati per file per facile navigazione."
+        ],
+        "output": "hardcoded_strings_report.md",
+        "when_to_run": "Periodicamente per verificare compliance con il protocollo di localizzazione."
+      }
+    },
+    "validation_checklist": [
+      "Import l10n_extensions.dart present",
+      "No hardcoded strings in build method",
+      "Keys follow naming convention {feature}_{component}_...",
+      "Widget constructor is NOT const (if applicable)",
+      "Parent widgets do not use const on this widget",
+      "Keys added to feature ARB, not central ARB",
+      "Both IT and EN files updated",
+      "merge_l10n.dart executed after adding keys",
+      "flutter gen-l10n executed after merge"
+    ],
+    "common_mistakes": [
+      {
+        "mistake": "Aggiungere chiavi direttamente a `lib/l10n/app_it.arb`",
+        "solution": "Aggiungere le chiavi al file feature-specific `lib/features/{feature}/l10n/{feature}_it.arb` e poi eseguire merge."
+      },
+      {
+        "mistake": "Dimenticare di aggiungere la traduzione inglese",
+        "solution": "Aggiungere sempre la chiave in entrambi i file: `{feature}_it.arb` e `{feature}_en.arb`."
+      },
+      {
+        "mistake": "Usare `const` su widget con stringhe localizzate",
+        "solution": "Rimuovere `const` dal widget e da tutti i parent che lo referenziano."
+      },
+      {
+        "mistake": "Accedere a `context.l10n` in `initState`",
+        "solution": "Spostare l'accesso nel metodo `build` o usare `didChangeDependencies`."
+      },
+      {
+        "mistake": "Non eseguire merge dopo aver aggiunto chiavi",
+        "solution": "Eseguire sempre `dart lib/tools/merge_l10n.dart` seguito da `flutter gen-l10n`."
+      }
+    ]
+  }
+}
