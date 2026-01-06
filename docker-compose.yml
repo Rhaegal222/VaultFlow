@@ -1,5 +1,6 @@
 # VaultFlow Development Docker Compose
 # Usage: docker compose up -d
+# Access: http://vaultflow.lvh.me:8088
 
 services:
   # ============================================
@@ -9,27 +10,35 @@ services:
     build:
       context: ./valueflow_frontend
       dockerfile: Dockerfile.dev
-    ports:
-      - "5173:3000"
+    container_name: vaultflow-frontend
+    restart: unless-stopped
     volumes:
       - ./valueflow_frontend:/app
       - /app/node_modules
     environment:
-      - VITE_API_URL=http://localhost:8000/api/v1/web
+      - VITE_API_URL=${APP_PROTOCOL}://api.vaultflow.${DOMAIN}
+    networks:
+      - proxy
+      - vaultflow-internal
     depends_on:
       - backend
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vaultflow-frontend.rule=Host(`vaultflow.${DOMAIN}`)"
+      - "traefik.http.routers.vaultflow-frontend.entrypoints=web"
+      - "traefik.http.services.vaultflow-frontend.loadbalancer.server.port=3000"
 
   # ============================================
   # BACKEND (Laravel with PHP built-in server)
   # ============================================
   backend:
     image: php:8.3-cli
+    container_name: vaultflow-backend
     working_dir: /var/www/html
-    ports:
-      - "8000:8000"
     volumes:
       - ./valueflow_backend:/var/www/html
     environment:
+      - APP_URL=${APP_PROTOCOL}://api.vaultflow.${DOMAIN}
       - DB_CONNECTION=pgsql
       - DB_HOST=pgsql
       - DB_PORT=5432
@@ -39,8 +48,12 @@ services:
       - CACHE_STORE=redis
       - QUEUE_CONNECTION=redis
       - REDIS_HOST=redis
+      - OLLAMA_URL=http://ollama:11434
+      - QDRANT_URL=http://qdrant:6333
     networks:
-      - sail
+      - proxy
+      - vaultflow-internal
+      - shared-ai-net
     depends_on:
       pgsql:
         condition: service_healthy
@@ -54,23 +67,28 @@ services:
         composer install --no-interaction &&
         php artisan serve --host=0.0.0.0 --port=8000
       "
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vaultflow-backend.rule=Host(`api.vaultflow.${DOMAIN}`)"
+      - "traefik.http.routers.vaultflow-backend.entrypoints=web"
+      - "traefik.http.services.vaultflow-backend.loadbalancer.server.port=8000"
 
   # ============================================
-  # DATABASE (PostgreSQL)
+  # DATABASE (PostgreSQL) - Internal Only
   # ============================================
   pgsql:
     image: 'postgres:17-alpine'
-    ports:
-      - '5432:5432'
+    container_name: vaultflow-db
+    restart: unless-stopped
     environment:
       PGPASSWORD: 'password'
       POSTGRES_DB: 'valueflow'
       POSTGRES_USER: 'sail'
       POSTGRES_PASSWORD: 'password'
     volumes:
-      - 'sail-pgsql:/var/lib/postgresql/data'
+      - 'vaultflow-pgsql:/var/lib/postgresql/data'
     networks:
-      - sail
+      - vaultflow-internal
     healthcheck:
       test: [ "CMD", "pg_isready", "-q", "-d", "valueflow", "-U", "sail" ]
       interval: 5s
@@ -78,16 +96,16 @@ services:
       timeout: 5s
 
   # ============================================
-  # REDIS (Cache & Queue)
+  # REDIS (Cache & Queue) - Internal Only
   # ============================================
   redis:
     image: 'redis:alpine'
-    ports:
-      - '6379:6379'
+    container_name: vaultflow-redis
+    restart: unless-stopped
     volumes:
-      - 'sail-redis:/data'
+      - 'vaultflow-redis:/data'
     networks:
-      - sail
+      - vaultflow-internal
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 5s
@@ -99,18 +117,27 @@ services:
   # ============================================
   mailpit:
     image: 'axllent/mailpit:latest'
-    ports:
-      - '1025:1025'
-      - '8025:8025'
+    container_name: vaultflow-mailpit
+    restart: unless-stopped
     networks:
-      - sail
+      - proxy
+      - vaultflow-internal
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vaultflow-mailpit.rule=Host(`mailpit.${DOMAIN}`)"
+      - "traefik.http.routers.vaultflow-mailpit.entrypoints=web"
+      - "traefik.http.services.vaultflow-mailpit.loadbalancer.server.port=8025"
 
 networks:
-  sail:
+  proxy:
+    external: true
+  vaultflow-internal:
     driver: bridge
+  shared-ai-net:
+    external: true
 
 volumes:
-  sail-pgsql:
+  vaultflow-pgsql:
     driver: local
-  sail-redis:
+  vaultflow-redis:
     driver: local
