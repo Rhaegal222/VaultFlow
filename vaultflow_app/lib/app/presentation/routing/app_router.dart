@@ -25,6 +25,7 @@ import 'package:vaultflow_app/core/routing/observers/analytics_route_observer.da
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vaultflow_app/features/auth/domain/entities/policy.dart';
 import 'package:vaultflow_app/core/localization/l10n_extensions.dart';
+import 'package:vaultflow_app/app/config/feature_flags.dart';
 
 class AppRouter {
   /// Creates and configures the app's [GoRouter].
@@ -154,18 +155,26 @@ class AppRouter {
 
         // 1) System errors (uses 'issue' read now)
         if (issue != null) {
-          final errRoute = errorRouteFor(issue);
-          // If there is a specific error route and we are not already there, go there
-          if (errRoute != null &&
-              errRoute.isNotEmpty &&
-              !subloc.startsWith(errRoute)) {
-            return errRoute;
+          // FEATURE FLAG CHECK: Ignore location issues if not required
+          bool ignoreIssue = false;
+          if (!FeatureFlags.requireLocationPermission) {
+            if (issue == 'location_services_off' ||
+                issue == 'location_permission_denied') {
+              ignoreIssue = true;
+            }
           }
-          // If we are already on the correct error route, do nothing
-          if (errRoute == subloc) return null;
-          // If there is no specific route or we are on another route,
-          // do not force a redirect (might be non-blocking error)
-          // You could add a generic fallback here if needed
+
+          if (!ignoreIssue) {
+            final errRoute = errorRouteFor(issue);
+            // If there is a specific error route and we are not already there, go there
+            if (errRoute != null &&
+                errRoute.isNotEmpty &&
+                !subloc.startsWith(errRoute)) {
+              return errRoute;
+            }
+            // If we are already on the correct error route, do nothing
+            if (errRoute == subloc) return null;
+          }
         }
 
         // 2) If on an error-page and the issue is RESOLVED (uses 'issue' read now)

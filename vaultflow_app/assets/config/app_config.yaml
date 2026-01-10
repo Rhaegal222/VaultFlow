@@ -2,7 +2,7 @@
 APP_VERSION: "0.1.0"
 APP_BUILD: "1"
 APP_NAME: "VaultFlow"
-API_DEBUG_PORT: "3001"
+API_DEBUG_PORT: "8088"
 API_RELEASE_URL: "https://api.vaultflow.app"
 PRIVACY_URL: "https://vaultflow.app/privacy"
 HTTP_TIMEOUT: "10000"

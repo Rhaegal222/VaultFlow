@@ -114,15 +114,15 @@ class AppConfig {
         '[AppConfig] Platform -> Android: ${Platform.isAndroid}, iOS: ${Platform.isIOS}, DebugHost: $debugHost');
   }
 
-  /// Returns the API URL normalized with /api/mobile suffix and trailing slash.
+  /// Returns the API URL normalized with /api/v1/ suffix and trailing slash.
   static String get normalizedApiUrl {
     _assertReady();
     String normalizedBase = apiUrl.replaceAll(RegExp(r'/+$'), '');
-    if (!normalizedBase.endsWith('/api/mobile')) {
+    if (!normalizedBase.endsWith('/api/v1')) {
       if (normalizedBase.endsWith('/api')) {
-        normalizedBase = '$normalizedBase/mobile';
-      } else if (!normalizedBase.endsWith('/mobile')) {
-        normalizedBase = '$normalizedBase/api/mobile';
+        normalizedBase = '$normalizedBase/v1';
+      } else {
+        normalizedBase = '$normalizedBase/api/v1';
       }
     }
     if (!normalizedBase.endsWith('/')) {

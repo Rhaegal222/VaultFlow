@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vaultflow_app/app/config/feature_flags.dart';
 import 'package:vaultflow_app/app/data/database/app_database.dart';
 import 'package:vaultflow_app/app/presentation/routing/navigation/navigation_service.dart';
 import 'package:vaultflow_app/core/db/core/migration_metadata.dart';
@@ -49,16 +51,36 @@ class NotificationModule extends FeatureModule {
   @override
   Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
     // ===========================================================================
-    // PORTS (Interfaces)
+    // FIREBASE-DEPENDENT REGISTRATIONS
+    // Only register if Firebase is enabled in FeatureFlags
     // ===========================================================================
 
-    // PushTokenPort - Firebase implementation
-    if (!sl.isRegistered<PushTokenPort>()) {
-      sl.registerLazySingleton<PushTokenPort>(
-        () =>
-            PushTokenDataSource(firebaseMessaging: FirebaseMessaging.instance),
-      );
+    if (FeatureFlags.firebaseEnabled) {
+      // PushTokenPort - Firebase implementation
+      if (!sl.isRegistered<PushTokenPort>()) {
+        sl.registerLazySingleton<PushTokenPort>(
+          () => PushTokenDataSource(
+              firebaseMessaging: FirebaseMessaging.instance),
+        );
+      }
+
+      // NotificationMessageHandler - Firebase implementation
+      if (!sl.isRegistered<NotificationMessageHandler>()) {
+        sl.registerLazySingleton<NotificationMessageHandler>(
+          () => FirebaseMessageHandler(
+              firebaseMessaging: FirebaseMessaging.instance),
+        );
+      }
+    } else {
+      if (FeatureFlags.logFeatureFlagDecisions) {
+        debugPrint(
+            '[NotificationModule] 🚫 Firebase disabled - skipping PushTokenPort, NotificationMessageHandler');
+      }
     }
+
+    // ===========================================================================
+    // LOCAL NOTIFICATIONS (Always available)
+    // ===========================================================================
 
     // NotificationPort - Local notifications implementation
     if (!sl.isRegistered<NotificationPort>()) {
@@ -66,14 +88,6 @@ class NotificationModule extends FeatureModule {
         () => LocalNotificationDataSource(
           plugin: FlutterLocalNotificationsPlugin(),
         ),
-      );
-    }
-
-    // NotificationMessageHandler - Firebase implementation
-    if (!sl.isRegistered<NotificationMessageHandler>()) {
-      sl.registerLazySingleton<NotificationMessageHandler>(
-        () => FirebaseMessageHandler(
-            firebaseMessaging: FirebaseMessaging.instance),
       );
     }
 
@@ -88,67 +102,70 @@ class NotificationModule extends FeatureModule {
     }
 
     // ===========================================================================
-    // PUSH INFRASTRUCTURE
+    // PUSH INFRASTRUCTURE (Firebase-dependent)
     // ===========================================================================
 
-    // Push Remote DataSource
-    if (!sl.isRegistered<PushRemoteDataSource>()) {
-      sl.registerLazySingleton<PushRemoteDataSource>(
-        () => PushRemoteDataSourceImpl(dio: sl<Dio>()),
-      );
-    }
+    if (FeatureFlags.firebaseEnabled) {
+      // Push Remote DataSource
+      if (!sl.isRegistered<PushRemoteDataSource>()) {
+        sl.registerLazySingleton<PushRemoteDataSource>(
+          () => PushRemoteDataSourceImpl(dio: sl<Dio>()),
+        );
+      }
 
-    // Push Repository
-    if (!sl.isRegistered<PushRepository>()) {
-      sl.registerLazySingleton<PushRepository>(
-        () => PushRepositoryImpl(remoteDataSource: sl<PushRemoteDataSource>()),
-      );
-    }
+      // Push Repository
+      if (!sl.isRegistered<PushRepository>()) {
+        sl.registerLazySingleton<PushRepository>(
+          () =>
+              PushRepositoryImpl(remoteDataSource: sl<PushRemoteDataSource>()),
+        );
+      }
 
-    // Device Info Service
-    if (!sl.isRegistered<DeviceInfoService>()) {
-      sl.registerLazySingleton(() => DeviceInfoService());
-    }
+      // Device Info Service
+      if (!sl.isRegistered<DeviceInfoService>()) {
+        sl.registerLazySingleton(() => DeviceInfoService());
+      }
 
-    // Register Push Token UseCase
-    if (!sl.isRegistered<RegisterPushTokenUseCase>()) {
-      sl.registerLazySingleton(
-        () => RegisterPushTokenUseCase(
-          sl<PushRepository>(),
-          sl<PushTokenPort>(),
-          sl<DeviceInfoService>(),
-        ),
-      );
-    }
+      // Register Push Token UseCase
+      if (!sl.isRegistered<RegisterPushTokenUseCase>()) {
+        sl.registerLazySingleton(
+          () => RegisterPushTokenUseCase(
+            sl<PushRepository>(),
+            sl<PushTokenPort>(),
+            sl<DeviceInfoService>(),
+          ),
+        );
+      }
 
-    // Push Token Refresh Handler
-    if (!sl.isRegistered<PushTokenRefreshHandler>()) {
-      sl.registerLazySingleton(
-        () => PushTokenRefreshHandler(
-          sl<PushTokenPort>(),
-          sl<RegisterPushTokenUseCase>(),
-        ),
-      );
-    }
+      // Push Token Refresh Handler
+      if (!sl.isRegistered<PushTokenRefreshHandler>()) {
+        sl.registerLazySingleton(
+          () => PushTokenRefreshHandler(
+            sl<PushTokenPort>(),
+            sl<RegisterPushTokenUseCase>(),
+          ),
+        );
+      }
 
-    // ===========================================================================
-    // ROUTING
-    // ===========================================================================
+      // ===========================================================================
+      // ROUTING (Firebase-dependent - uses NotificationMessageHandler)
+      // ===========================================================================
 
-    if (!sl.isRegistered<NotificationRouter>()) {
-      sl.registerLazySingleton(
-        () => NotificationRouter(navigationService: NavigationService.I),
-      );
-    }
+      if (!sl.isRegistered<NotificationRouter>()) {
+        sl.registerLazySingleton(
+          () => NotificationRouter(navigationService: NavigationService.I),
+        );
+      }
 
-    if (!sl.isRegistered<NotificationClickHandler>()) {
-      sl.registerLazySingleton(
-        () => NotificationClickHandler(
-          sl<NotificationMessageHandler>(),
-          sl<NotificationRouter>(),
-        ),
-      );
-    }
+      if (!sl.isRegistered<NotificationClickHandler>()) {
+        sl.registerLazySingleton(
+          () => NotificationClickHandler(
+            sl<NotificationMessageHandler>(),
+            sl<NotificationRouter>(),
+          ),
+        );
+      }
+    } // End of Firebase-enabled block
 
     // ===========================================================================
     // USER PREFERENCES
@@ -221,4 +238,3 @@ class NotificationModule extends FeatureModule {
     }
   }
 }
-

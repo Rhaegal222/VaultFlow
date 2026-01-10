@@ -5,6 +5,7 @@ import '../core/guard_context.dart';
 import '../core/guard_result.dart';
 import 'package:get_it/get_it.dart';
 import 'package:vaultflow_app/features/system_health/presentation/cubit/system_health_cubit.dart';
+import 'package:vaultflow_app/app/config/feature_flags.dart';
 
 /// Guardia "system"
 /// - Valuta le precondizioni di sistema in base a `context.systemIssueCode`.
@@ -51,6 +52,15 @@ class SystemGuard implements RouteGuard {
       if (issue == null) {
         return const GuardResult.allow();
       }
+
+      // Se il problema è legato alla location ma il flag è spento, ignora e permetti l'accesso.
+      if (!FeatureFlags.requireLocationPermission) {
+        if (issue == 'location_services_off' ||
+            issue == 'location_permission_denied') {
+          return const GuardResult.allow();
+        }
+      }
+
       return GuardResult.deny(reason: issue);
     }
 
@@ -73,6 +83,8 @@ class SystemGuard implements RouteGuard {
         case 'location':
         case 'locationok':
         case 'location_ok':
+          if (!FeatureFlags.requireLocationPermission) break;
+
           if (issue == 'location_services_off' ||
               issue == 'location_permission_denied') {
             return GuardResult.deny(reason: issue);
@@ -112,4 +124,3 @@ class SystemGuard implements RouteGuard {
     return const [];
   }
 }
-

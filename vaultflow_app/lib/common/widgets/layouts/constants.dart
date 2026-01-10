@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 
-/// Centralized layout constants for the KMS Mobile app.
+/// Centralized layout constants for the VaultFlow app.
 ///
 /// Provides consistent spacing, sizing, and timing values across all pages and components.
 /// Use these constants instead of hardcoded values to maintain design consistency.
+///
+/// Design System Notes (from VaultFlow Frontend):
+/// - Cards: rounded-2xl (16px)
+/// - Buttons: rounded-xl (12px)
+/// - Inputs: rounded-xl (12px)
 class LayoutConstants {
   LayoutConstants._(); // Private constructor to prevent instantiation
 
   // ========== Corner Radius ==========
+  // VaultFlow Design: rounded-2xl = 16, rounded-xl = 12
   static const double radius48 = 48;
   static const double radius30 = 30;
   static const double radius24 = 24;
-  static const double radius16 = 16;
-  static const double radius12 = 12;
+  static const double radius16 = 16; // rounded-2xl (cards)
+  static const double radius12 = 12; // rounded-xl (buttons, inputs)
   static const double radius8 = 8;
 
   // ========== Spacing ==========
@@ -25,7 +31,7 @@ class LayoutConstants {
   static const double spacing4 = 4.0;
 
   // ========== Border Widths ==========
-  static const double borderWidth = 1.5;
+  static const double borderWidth = 1.0; // VaultFlow uses 1px borders
   static const double focusedBorderWidth = 2.0;
 
   // ========== Max Widths for Responsive Layouts ==========
@@ -59,8 +65,8 @@ class LayoutConstants {
 
   // ========== Cards & Containers ==========
 
-  /// Standard border radius for cards and containers
-  static const double kCardRadius = 12.0;
+  /// Standard border radius for cards and containers (VaultFlow: rounded-2xl)
+  static const double kCardRadius = 16.0;
 
   /// Standard internal padding for cards
   static const double kCardPadding = 16.0;
@@ -82,4 +88,46 @@ class LayoutConstants {
 
   /// Step delay between staggered animation items
   static const int kStaggerAnimationStep = 200;
+  // ========== Shadows ==========
+
+  /// Small shadow for subtle elevation (buttons, small cards)
+  static const List<BoxShadow> shadowSm = [
+    BoxShadow(
+      color: Color(0x0D000000), // black with ~5% opacity
+      offset: Offset(0, 1),
+      blurRadius: 2,
+    ),
+  ];
+
+  /// Medium shadow for cards and dialogs
+  static const List<BoxShadow> shadowMd = [
+    BoxShadow(
+      color: Color(0x1A000000), // black with ~10% opacity
+      offset: Offset(0, 4),
+      blurRadius: 6,
+      spreadRadius: -1,
+    ),
+    BoxShadow(
+      color: Color(0x1A000000),
+      offset: Offset(0, 2),
+      blurRadius: 4,
+      spreadRadius: -1,
+    ),
+  ];
+
+  /// Large shadow for modals and floating elements
+  static const List<BoxShadow> shadowLg = [
+    BoxShadow(
+      color: Color(0x1A000000),
+      offset: Offset(0, 10),
+      blurRadius: 15,
+      spreadRadius: -3,
+    ),
+    BoxShadow(
+      color: Color(0x1A000000),
+      offset: Offset(0, 4),
+      blurRadius: 6,
+      spreadRadius: -2,
+    ),
+  ];
 }

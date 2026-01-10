@@ -1,0 +1,102 @@
+Restarted application in 2.006ms.
+I/flutter ( 7219): [ConfigLoader] Loaded config from: assets/config/app_config.yaml
+I/flutter ( 7219): [ConfigLoader] Loaded config from: assets/config/app_config.local.yaml
+I/flutter ( 7219): [AppConfig] Initialized. Env: dev, API: http://10.0.2.2:8088
+I/flutter ( 7219): [AppConfig] Reverb Config -> Host: 10.0.2.2, Port: 8088, TLS: false
+I/flutter ( 7219): [AppConfig] Platform -> Android: true, iOS: false, DebugHost: 10.0.2.2
+I/flutter ( 7219): AppInitializer: Firebase initialization SKIPPED (user request) 🚫
+I/flutter ( 7219): 🗄️ [DB] Database initialized: app_database.db
+I/flutter ( 7219): 📦 TableRegistry: discovering migrations...
+I/flutter ( 7219): 📦 Total: 1 migrations discovered
+I/flutter ( 7219): 📊 Migration summary:
+I/flutter ( 7219): 	⬆️ v4: 📦 [logging] Add Logging V3 fields to logs_table
+I/flutter ( 7219): 🧩 [DI] Registering Feature Modules...
+I/flutter ( 7219):   ├─ Registering: infrastructure_module
+I/flutter ( 7219):   ├─ Registering: network
+I/flutter ( 7219):   ├─ Registering: logging
+I/flutter ( 7219):   ├─ Registering: localization
+I/flutter ( 7219):   ├─ Registering: theme
+I/flutter ( 7219):   ├─ Registering: notification
+I/flutter ( 7219): [NotificationModule] 🚫 Firebase disabled - skipping PushTokenPort, NotificationMessageHandler
+I/flutter ( 7219):   ├─ Registering: monitoring
+I/flutter ( 7219):   ├─ Registering: tasks
+I/flutter ( 7219):   ├─ Registering: auth
+I/flutter ( 7219):   ├─ Registering: version_control
+I/flutter ( 7219):   ├─ Registering: profile
+I/flutter ( 7219):   ├─ Registering: dashboard
+I/flutter ( 7219):   ├─ Registering: location
+I/flutter ( 7219):   ├─ Registering: system_health
+I/flutter ( 7219):   ├─ Registering: error
+I/flutter ( 7219):   ├─ Registering: debug
+I/flutter ( 7219):   ├─ Registering: support
+I/flutter ( 7219):   └─ All modules registered.
+I/flutter ( 7219): [LocalNotificationDataSource] Detected Timezone: TimezoneInfo(GMT, (locale: en_US, name: Greenwich Mean Time))
+I/flutter ( 7219): [LocalNotificationDataSource] Failed to set location from TimezoneInfo(GMT, (locale: en_US, name: Greenwich Mean Time)). Fallback to UTC or existing. Error: Location with the name "TimezoneInfo(GMT, (locale: en_US, name: Greenwich Mean Time))" doesn't exist
+D/WM-Processor( 7219): Processor cancelling cfe543de-e461-4ddb-930c-e1edeefd94b0
+D/WM-Processor( 7219): WorkerWrapper could not be found for cfe543de-e461-4ddb-930c-e1edeefd94b0
+D/WM-GreedyScheduler( 7219): Cancelling work ID cfe543de-e461-4ddb-930c-e1edeefd94b0
+D/WM-SystemJobScheduler( 7219): Scheduling work ID 8ecbfdb0-eba2-4ac4-83f3-3ccb6a3cd92eJob ID 50
+W/JobInfo ( 7219): Requested important-while-foreground flag for job51 is ignored and takes no effect
+D/WM-SystemJobScheduler( 7219): Scheduling work ID d49a7463-58b5-4bb3-b131-34560d2c8f92Job ID 51
+I/flutter ( 7219): [CommunicationService] Initialized ReceivePort. Registered "kms.communication.main_port": true
+D/WM-GreedyScheduler( 7219): Starting work for d49a7463-58b5-4bb3-b131-34560d2c8f92
+D/WM-Processor( 7219): Processor: processing WorkGenerationalId(workSpecId=d49a7463-58b5-4bb3-b131-34560d2c8f92, generation=0)
+I/flutter ( 7219): 🔧 [Dio] Initializing with Base URL: http://10.0.2.2:8088/api/v1/mobile/
+I/flutter ( 7219): [ReverbConnectionManager] Starting...
+D/WM-WorkerWrapper( 7219): Starting work for dev.fluttercommunity.workmanager.BackgroundWorker
+D/FLTFireContextHolder( 7219): received application context.
+D/WM-SystemJobService( 7219): onStartJob for WorkGenerationalId(workSpecId=d49a7463-58b5-4bb3-b131-34560d2c8f92, generation=0)
+D/WM-Processor( 7219): Work WorkGenerationalId(workSpecId=d49a7463-58b5-4bb3-b131-34560d2c8f92, generation=0) is already enqueued for processing
+I/flutter ( 7219): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+D/FlutterGeolocator( 7219): Geolocator foreground service connected
+D/FlutterGeolocator( 7219): Initializing Geolocator services
+D/FlutterGeolocator( 7219): Flutter engine connected. Connected engine count 2
+I/flutter ( 7219): [HTTP] GET http://10.0.2.2:8088/api/v1/mobile/version/check?app_version=0.1.0&platform=android
+I/flutter ( 7219):    Headers: {Accept: application/json, Content-Type: application/json, X-Trace-Id: e39848c4-e1f3-443d-ba06-efea21695c6b}
+I/flutter ( 7219): [ConfigLoader] Loaded config from: assets/config/app_config.yaml
+I/flutter ( 7219): [AppConfig] Initialized. Env: dev, API: http://10.0.2.2:8000
+I/flutter ( 7219): [AppConfig] Reverb Config -> Host: 10.0.2.2, Port: 8080, TLS: false
+I/flutter ( 7219): [AppConfig] Platform -> Android: true, iOS: false, DebugHost: 10.0.2.2
+I/flutter ( 7219): [HTTP] GET /api/v1/mobile/version/check [404]
+I/flutter ( 7219):    err.response: present
+I/flutter ( 7219):    statusCode: 404
+I/flutter ( 7219):    responseData type: String
+I/flutter ( 7219):    responseData: 404 page not found
+I/flutter ( 7219):
+I/flutter ( 7219): 🔴 [ErrorMappingInterceptor] onError called: [HTTP] GET /api/v1/mobile/version/check [404]
+I/flutter ( 7219): 🔴 [ErrorMappingInterceptor] logger: present
+I/flutter ( 7219): 🔴 [ErrorMappingInterceptor] workerName: null
+I/flutter ( 7219): [HTTP] GET /api/v1/mobile/version/check [404]
+I/flutter ( 7219):    Status: 404
+I/flutter ( 7219):    Body: 404 page not found
+I/flutter ( 7219):
+I/flutter ( 7219): 🗺️ [ErrorMapping] Processing DioExceptionType.badResponse - This exception was thrown because the response has a status code of 404 and RequestOptions.validateStatus was configured to throw for this status code.
+I/flutter ( 7219): The status code of 404 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+I/flutter ( 7219): Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+I/flutter ( 7219): In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+I/flutter ( 7219):
+I/flutter ( 7219): [CommunicationService] 📩 Received message: {type: WORKER_LOG, worker: timestamp_sync, message: [WARNING] Unknown task ID: timestamp_sync, timestamp: 2026-01-10T03:59:22.029348}
+I/flutter ( 7219): [03:59:22] [WARNING] [WORKER:timestamp_sync] Unknown task ID: timestamp_sync
+I/flutter ( 7219): [CommunicationService] 📩 Received message: REFRESH
+I/flutter ( 7219): AppInitializer: Processed generic REFRESH signal.
+I/flutter ( 7219): [CommunicationService] 📩 Received message: {type: WORKER_LOG, worker: timestamp_sync, message: Unknown task ID: timestamp_sync, timestamp: 2026-01-10T03:59:22.026542, level: warning, category: null, origin: worker, error: null, stackTrace: null, data: null}
+D/FlutterGeolocator( 7219): Flutter engine disconnected. Connected engine count 1
+I/WM-WorkerWrapper( 7219): Worker result SUCCESS for Work [ id=d49a7463-58b5-4bb3-b131-34560d2c8f92, tags={ dev.fluttercommunity.workmanager.BackgroundWorker } ]
+D/FlutterGeolocator( 7219): Disposing Geolocator services
+E/FlutterGeolocator( 7219): Geolocator position updates stopped
+E/FlutterGeolocator( 7219): There is still another flutter engine connected, not stopping location service
+D/WM-Processor( 7219): Processor d49a7463-58b5-4bb3-b131-34560d2c8f92 executed; reschedule = false
+D/WM-SystemJobService( 7219): d49a7463-58b5-4bb3-b131-34560d2c8f92 executed on JobScheduler
+D/WM-GreedyScheduler( 7219): Cancelling work ID d49a7463-58b5-4bb3-b131-34560d2c8f92
+I/flutter ( 7219): [03:59:21] [ERROR] [HTTP] [HTTP] GET /api/v1/mobile/version/check [404]
+I/flutter ( 7219):   Error: This exception was thrown because the response has a status code of 404 and RequestOptions.validateStatus was configured to throw for this status code.
+I/flutter ( 7219): The status code of 404 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+I/flutter ( 7219): Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+I/flutter ( 7219): In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+I/flutter ( 7219): 
+I/flutter ( 7219): [03:59:21] [ERROR] [HTTP] [HTTP] GET /api/v1/mobile/version/check [404]
+I/flutter ( 7219):   Error: This exception was thrown because the response has a status code of 404 and RequestOptions.validateStatus was configured to throw for this status code.
+I/flutter ( 7219): The status code of 404 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+I/flutter ( 7219): Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+I/flutter ( 7219): In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+I/flutter ( 7219): 

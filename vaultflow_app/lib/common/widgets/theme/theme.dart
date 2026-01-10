@@ -87,12 +87,18 @@ ThemeData _buildFromPalette(
       selectionColor: p.selection,
       selectionHandleColor: p.selectionHandle,
     ),
+    // VaultFlow Design: Buttons with rounded-xl, color shadow
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: p.primary,
         foregroundColor: p.onPrimary,
-        shape: const StadiumBorder(),
-        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12), // rounded-xl
+        ),
+        elevation: 2,
+        shadowColor: p.primary.withValues(alpha: 0.3),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        textStyle: const TextStyle(fontWeight: FontWeight.bold),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -105,10 +111,20 @@ ThemeData _buildFromPalette(
       ),
     ),
     inputDecorationTheme: _buildInput(cs, brightness, p),
+    // VaultFlow Design: Cards with rounded-2xl, subtle shadows, border-based
     cardTheme: CardThemeData(
       color: cs.surface,
-      elevation: 10,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 0, // Frontend uses border, not shadow
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16), // rounded-2xl
+        side: BorderSide(
+          color: brightness == Brightness.light
+              ? const Color(0xFFE2E8F0) // slate-200
+              : const Color(0xFF1E293B), // slate-800
+          width: 1,
+        ),
+      ),
+      margin: EdgeInsets.zero,
     ),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
@@ -133,18 +149,22 @@ InputDecorationTheme _buildInput(
     prefixIconColor: p.inputHint,
     suffixIconColor: p.inputHint,
     labelStyle: TextStyle(color: p.inputHint),
+    // VaultFlow Design: Inputs with rounded-xl borders
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(12), // rounded-xl
       borderSide: BorderSide(color: p.inputBorder),
     ),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: p.inputBorder),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(4),
-      borderSide: BorderSide(color: cs.primary, width: 1.5),
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: cs.primary, width: 2),
+    ),
+    errorBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: cs.error),
     ),
   );
 }
-

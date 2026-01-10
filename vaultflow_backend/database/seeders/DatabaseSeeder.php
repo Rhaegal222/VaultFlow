@@ -17,9 +17,14 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if (!User::where('email', 'test@test.com')->exists()) {
+            User::factory()->create([
+                'name' => 'Test User',
+                'email' => 'test@test.com',
+                'two_factor_enabled' => false,
+            ]);
+        }
+
+        $this->call(AppConfigSeeder::class);
     }
 }

@@ -69,7 +69,7 @@ services:
       "
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.vaultflow-backend.rule=Host(`api.vaultflow.${DOMAIN}`)"
+      - "traefik.http.routers.vaultflow-backend.rule=Host(`api.vaultflow.${DOMAIN}`) || PathPrefix(`/api`)"
       - "traefik.http.routers.vaultflow-backend.entrypoints=web"
       - "traefik.http.services.vaultflow-backend.loadbalancer.server.port=8000"
 
@@ -111,6 +111,46 @@ services:
       interval: 5s
       retries: 5
       timeout: 5s
+
+  # ============================================
+  # REVERB (WebSockets)
+  # ============================================
+  reverb:
+    image: php:8.3-cli
+    container_name: vaultflow-reverb
+    working_dir: /var/www/html
+    volumes:
+      - ./vaultflow_backend:/var/www/html
+    environment:
+      - APP_URL=${APP_PROTOCOL}://api.vaultflow.${DOMAIN}
+      - DB_CONNECTION=pgsql
+      - DB_HOST=pgsql
+      - DB_PORT=5432
+      - DB_DATABASE=vaultflow
+      - DB_USERNAME=sail
+      - DB_PASSWORD=password
+      - CACHE_STORE=redis
+      - QUEUE_CONNECTION=redis
+      - REDIS_HOST=redis
+    networks:
+      - proxy
+      - vaultflow-internal
+    depends_on:
+      pgsql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "
+        apt-get update && apt-get install -y libpq-dev libzip-dev unzip git &&
+        docker-php-ext-install pdo pdo_pgsql zip &&
+        php artisan reverb:start --host=0.0.0.0 --port=8080
+      "
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vaultflow-reverb.rule=Host(`ws.vaultflow.${DOMAIN}`) || PathPrefix(`/app`)"
+      - "traefik.http.routers.vaultflow-reverb.entrypoints=web"
+      - "traefik.http.services.vaultflow-reverb.loadbalancer.server.port=8080"
 
   # ============================================
   # MAILPIT (Dev Email)

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:vaultflow_app/common/widgets/layouts/constants.dart';
 import 'package:vaultflow_app/common/widgets/controls/base/ui_control.dart';
+import 'package:vaultflow_app/common/widgets/theme/colors/vaultflow_colors.dart';
 
 /// Indicatore di progresso personalizzato che supporta diverse varianti
 enum ProgressVariant {
@@ -17,8 +18,8 @@ class ProgressControl extends UiControl {
   /// Variante dello stile del progress indicator
   final ProgressVariant variant;
 
-  /// Colore principale del progresso
-  final Color color;
+  /// Colore principale del progresso (default: VaultFlow Primary)
+  final Color? color;
 
   /// Colore di sfondo (traccia)
   final Color? backgroundColor;
@@ -37,7 +38,7 @@ class ProgressControl extends UiControl {
     super.label,
     this.value,
     this.variant = ProgressVariant.circular,
-    required this.color,
+    this.color,
     this.backgroundColor,
     this.strokeWidth = 4.0,
     this.message,
@@ -53,8 +54,9 @@ class ProgressControl extends UiControl {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final tt = theme.textTheme;
+    final effectiveColor = color ?? VaultFlowColors.primary(context);
     final effectiveBackgroundColor =
-        backgroundColor ?? color.withValues(alpha: 0.2);
+        backgroundColor ?? effectiveColor.withValues(alpha: 0.2);
 
     return Padding(
       padding: const EdgeInsets.all(LayoutConstants.spacing16),
@@ -77,6 +79,7 @@ class ProgressControl extends UiControl {
           // Progress indicator
           _buildProgressIndicator(
             context,
+            effectiveColor,
             effectiveBackgroundColor,
           ),
 
@@ -87,7 +90,7 @@ class ProgressControl extends UiControl {
               Text(
                 '${(value! * 100).toInt()}%',
                 style: tt.titleLarge?.copyWith(
-                  color: color,
+                  color: effectiveColor,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -109,39 +112,42 @@ class ProgressControl extends UiControl {
 
   Widget _buildProgressIndicator(
     BuildContext context,
+    Color effectiveColor,
     Color effectiveBackgroundColor,
   ) {
     switch (variant) {
       case ProgressVariant.circular:
-        return _buildCircularProgress(effectiveBackgroundColor);
+        return _buildCircularProgress(effectiveColor, effectiveBackgroundColor);
       case ProgressVariant.linear:
-        return _buildLinearProgress(effectiveBackgroundColor);
+        return _buildLinearProgress(effectiveColor, effectiveBackgroundColor);
       case ProgressVariant.dots:
-        return _buildDotsProgress();
+        return _buildDotsProgress(effectiveColor);
     }
   }
 
-  Widget _buildCircularProgress(Color effectiveBackgroundColor) {
+  Widget _buildCircularProgress(
+      Color effectiveColor, Color effectiveBackgroundColor) {
     return SizedBox(
       width: 48,
       height: 48,
       child: CircularProgressIndicator(
         value: value,
         strokeWidth: strokeWidth,
-        valueColor: AlwaysStoppedAnimation<Color>(color),
+        valueColor: AlwaysStoppedAnimation<Color>(effectiveColor),
         backgroundColor: effectiveBackgroundColor,
       ),
     );
   }
 
-  Widget _buildLinearProgress(Color effectiveBackgroundColor) {
+  Widget _buildLinearProgress(
+      Color effectiveColor, Color effectiveBackgroundColor) {
     return SizedBox(
       height: strokeWidth,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(strokeWidth / 2),
         child: LinearProgressIndicator(
           value: value,
-          valueColor: AlwaysStoppedAnimation<Color>(color),
+          valueColor: AlwaysStoppedAnimation<Color>(effectiveColor),
           backgroundColor: effectiveBackgroundColor,
           minHeight: strokeWidth,
         ),
@@ -149,9 +155,9 @@ class ProgressControl extends UiControl {
     );
   }
 
-  Widget _buildDotsProgress() {
+  Widget _buildDotsProgress(Color effectiveColor) {
     return _AnimatedDots(
-      color: color,
+      color: effectiveColor,
       size: 48 / 6,
     );
   }
@@ -254,4 +260,3 @@ class CompactProgressIndicator extends StatelessWidget {
     );
   }
 }
-

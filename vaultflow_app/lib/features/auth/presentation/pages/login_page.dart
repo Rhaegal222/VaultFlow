@@ -6,11 +6,12 @@ import 'package:vaultflow_app/app/config/app_config.dart';
 import 'package:vaultflow_app/app/presentation/routing/generated/routing_tree.g.dart';
 import 'package:vaultflow_app/app/presentation/routing/navigation/navigation_service.dart';
 import 'package:vaultflow_app/common/widgets/controls/controls.dart';
+import 'package:vaultflow_app/common/widgets/layouts/vaultflow_card.dart';
 import 'package:vaultflow_app/core/infrastructure/domain/services/url_service.dart';
 import 'package:vaultflow_app/core/localization/l10n_extensions.dart';
-import 'package:vaultflow_app/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart';
 import 'package:vaultflow_app/features/auth/presentation/cubit/login_cubit.dart';
 import 'package:vaultflow_app/features/auth/presentation/cubit/login_state.dart';
+import 'package:vaultflow_app/common/widgets/brand/vaultflow_logo.dart';
 import 'package:get_it/get_it.dart';
 
 class LoginPage extends StatelessWidget {
@@ -55,7 +56,6 @@ class _LoginViewState extends State<LoginView> {
 
   Widget _buildLogo(ThemeData theme) {
     final cs = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
     return Container(
       width: 120,
       height: 120,
@@ -63,15 +63,8 @@ class _LoginViewState extends State<LoginView> {
         shape: BoxShape.circle,
         color: cs.primary.withValues(alpha: 0.1),
       ),
-      padding: const EdgeInsets.all(16),
-      child: ClipOval(
-        child: Image.asset(
-          isDark ? 'assets/logo/logo.png' : 'assets/logo/logo-light.png',
-          errorBuilder: (_, __, ___) => Icon(
-              PhosphorIcons.timer(PhosphorIconsStyle.light),
-              color: cs.primary),
-        ),
-      ),
+      padding: const EdgeInsets.all(20),
+      child: const VaultFlowIcon(size: 80),
     );
   }
 
@@ -202,8 +195,9 @@ class _LoginViewState extends State<LoginView> {
             ],
           );
 
-          final card = Container(
-            padding: const EdgeInsets.all(LayoutConstants.kSectionSpacing),
+          final card = VaultFlowCard(
+            padding: const EdgeInsets.all(
+                LayoutConstants.kSectionSpacing * 2), // More padding for login
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -214,7 +208,7 @@ class _LoginViewState extends State<LoginView> {
                 actions,
               ],
             ),
-          ).applyCurrentDecorator(context);
+          );
 
           return LayoutBuilder(
             builder: (context, constraints) {
@@ -247,4 +241,3 @@ class _LoginViewState extends State<LoginView> {
     );
   }
 }
-

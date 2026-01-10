@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 // import 'package:vaultflow_app/firebase_options.dart';
 import 'package:get_it/get_it.dart';
 import 'package:vaultflow_app/app/config/app_config.dart';
+import 'package:vaultflow_app/app/config/feature_flags.dart';
 import 'package:vaultflow_app/app/config/logging_profiles.dart';
 import 'package:vaultflow_app/core/logging/logging_config.dart';
 
@@ -66,9 +67,14 @@ class AppInitializer {
     _initGuards();
     _installGlobalErrorHandlers();
     _initIsolateCommunication();
-    _initIsolateCommunication();
-    _initRealtimeNotifications();
-    // await _initPushNotifications();
+
+    if (FeatureFlags.realtimeNotificationsEnabled) {
+      _initRealtimeNotifications();
+    }
+
+    if (FeatureFlags.pushNotificationsEnabled) {
+      await _initPushNotifications();
+    }
 
     if (onBeforeBootstrap != null) {
       await onBeforeBootstrap!.call();
@@ -77,12 +83,14 @@ class AppInitializer {
       await onAfterBootstrap!.call();
     }
 
-    // await _initUser();
+    if (FeatureFlags.autoRestoreSession) {
+      await _initUser();
+    }
 
     // Run initial system health checks to detect issues early
-    // (connectivity, location, time sync, etc.)
-    // Fire and forget to avoid blocking startup
-    _runSystemHealthChecks();
+    if (FeatureFlags.systemHealthChecksEnabled) {
+      _runSystemHealthChecks();
+    }
 
     _bootstrapped = true;
   }
