@@ -315,5 +315,10 @@
   "debug_foreground_secondsAgo": "{seconds}s fa",
   "debug_foreground_minutesAgo": "{minutes}m fa",
   "debug_foreground_hoursAgo": "{hours}h fa",
-  "debug_foreground_daysAgo": "{days}g fa"
+  "debug_foreground_daysAgo": "{days}g fa",
+  "debug_access_title": "Accesso Debug",
+  "debug_access_unlock": "Sblocca",
+  "debug_access_cancel": "Annulla",
+  "debug_access_success": "Modalità Debug Sbloccata 🔓",
+  "debug_access_denied": "Accesso Negato ❌"
 }

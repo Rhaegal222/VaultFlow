@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/controls/actions/button_control.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/common/widgets/controls/actions/button_control.dart';
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
 
 class DetailButtonControl extends ControlButton {
   final String detail;

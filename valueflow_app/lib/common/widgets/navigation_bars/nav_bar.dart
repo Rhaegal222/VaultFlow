@@ -1,8 +1,8 @@
 // lib/app/presentation/navigation/nav_bar.dart
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_bar_item.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_bar_style.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_constants.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_bar_item.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_bar_style.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_constants.dart';
 
 abstract class NavBar extends StatefulWidget {
   final List<NavBarItem> items;

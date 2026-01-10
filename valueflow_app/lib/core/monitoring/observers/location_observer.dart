@@ -2,10 +2,10 @@
 
 import 'dart:async';
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/core/monitoring/core/observer_bus.dart';
-import 'package:vaultflow/core/monitoring/core/observer_contract.dart';
-import 'package:vaultflow/core/location/domain/usecases/listen_location_updates_usecase.dart';
-import 'package:vaultflow/core/monitoring/core/observer_event.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_bus.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_contract.dart';
+import 'package:kmsmobile/core/location/domain/usecases/listen_location_updates_usecase.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_event.dart';
 
 class LocationObserver implements IObserver {
   final ObserverBus _bus;

@@ -1,6 +1,6 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/features/error/domain/repositories/error_repository.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/features/error/domain/repositories/error_repository.dart';
 
 class OpenDateTimeSettings {
   final ErrorRepository repository;

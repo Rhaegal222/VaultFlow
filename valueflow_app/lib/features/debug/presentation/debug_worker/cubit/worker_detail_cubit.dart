@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/debug/domain/usecases/get_workers_debug_info.dart';
-import 'package:vaultflow/features/debug/domain/usecases/get_worker_logs.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/cubit/worker_detail_state.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/get_workers_debug_info.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/get_worker_logs.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/cubit/worker_detail_state.dart';
 
 /// Cubit for managing worker detail page state
 class WorkerDetailCubit extends Cubit<WorkerDetailState> {

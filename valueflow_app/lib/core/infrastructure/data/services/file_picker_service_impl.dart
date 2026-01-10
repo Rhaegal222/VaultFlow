@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
 import 'package:flutter/services.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/infrastructure/domain/entities/picked_file.dart';
-import 'package:vaultflow/core/infrastructure/domain/services/file_picker_service.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/infrastructure/domain/entities/picked_file.dart';
+import 'package:kmsmobile/core/infrastructure/domain/services/file_picker_service.dart';
 
 /// Implementation of FilePickerService using native platform channels
 class FilePickerServiceImpl implements FilePickerService {

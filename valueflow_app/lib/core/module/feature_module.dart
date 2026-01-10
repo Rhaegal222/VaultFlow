@@ -1,7 +1,7 @@
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vaultflow/app/database/app_database.dart';
-import 'package:vaultflow/core/db/core/migration_metadata.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
+import 'package:kmsmobile/core/db/core/migration_metadata.dart';
 
 /// Contratto che ogni Feature deve implementare per essere integrata nell'App.
 ///
@@ -15,7 +15,7 @@ abstract class FeatureModule {
   ///
   /// [sl] Istanza di GetIt.
   /// [db] Istanza del database applicativo (per registrare DAO).
-  Future<void> registerDependencies(GetIt sl, AppDatabase? db);
+  Future<void> registerDependencies(GetIt sl, AppDatabase db);
 
   /// Restituisce la lista delle migrazioni del database specifiche per questa feature.
   List<MigrationMetadata> get migrations;

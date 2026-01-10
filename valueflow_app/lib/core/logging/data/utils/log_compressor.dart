@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:archive/archive_io.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Utility class for compressing logs for export

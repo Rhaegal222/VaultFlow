@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart';
-import 'package:vaultflow/core/db/core/migration_metadata.dart';
-import 'package:vaultflow/app/database/app_database.dart';
+import 'package:kmsmobile/core/db/core/migration_metadata.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
 
 // Export per schema bundle
-export 'package:vaultflow/core/db/core/migration_metadata.dart';
+export 'package:kmsmobile/core/db/core/migration_metadata.dart';
 
 /// Migrations per il modulo Logging
 final loggingMigrations = <MigrationMetadata>[

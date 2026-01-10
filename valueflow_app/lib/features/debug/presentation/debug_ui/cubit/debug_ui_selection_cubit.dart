@@ -1,5 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/cubit/debug_ui_selection_state.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/cubit/debug_ui_selection_state.dart';
 
 class DebugUiSelectionCubit extends Cubit<DebugUiSelectionState> {
   DebugUiSelectionCubit() : super(const DebugUiSelectionState());

@@ -1,4 +1,4 @@
-import 'package:vaultflow/common/models/lookup.dart';
+import 'package:kmsmobile/common/models/lookup.dart';
 
 export 'lookup.dart';
 export 'named_lookup.dart';

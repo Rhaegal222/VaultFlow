@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/auth/domain/entities/user_entity.dart';
-import 'package:vaultflow/features/auth/domain/usecases/desktop_login_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/entities/user_entity.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/desktop_login_usecase.dart';
 
 // State
 abstract class DesktopLoginState extends Equatable {

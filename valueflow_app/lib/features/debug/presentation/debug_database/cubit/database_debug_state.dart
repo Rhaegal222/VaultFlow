@@ -1,7 +1,7 @@
 // lib/features/debug/presentation/debug_database/cubit/database_debug_state.dart
 
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/debug/domain/entities/database_debug_info.dart';
+import 'package:kmsmobile/features/debug/domain/entities/database_debug_info.dart';
 
 abstract class DatabaseDebugState extends Equatable {
   const DatabaseDebugState();

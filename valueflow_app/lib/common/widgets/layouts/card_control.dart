@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/controls/base/ui_control.dart';
+import 'package:kmsmobile/common/widgets/controls/base/ui_control.dart';
 
 /// CardControl - Base component for card widgets
 ///

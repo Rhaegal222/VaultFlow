@@ -1,10 +1,10 @@
 // lib/common/theme/theme.dart
 
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/theme/colors/colors.dart';
-import 'package:vaultflow/core/fonts/font_config.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/colors.dart';
+import 'package:kmsmobile/core/fonts/font_config.dart';
 
-import 'package:vaultflow/common/widgets/theme/typography_extension.dart';
+import 'package:kmsmobile/common/widgets/theme/typography_extension.dart';
 
 ThemeData buildLightTheme({String? fontFamily}) => _buildFromPalette(
     lightPalette, Brightness.light, fontFamily ?? FontConfig.defaultFont);

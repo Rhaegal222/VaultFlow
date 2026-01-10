@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/profile/domain/entities/user_profile.dart';
+import 'package:kmsmobile/features/profile/domain/entities/user_profile.dart';
 
 /// Base state for Profile Cubit
 abstract class ProfileState extends Equatable {

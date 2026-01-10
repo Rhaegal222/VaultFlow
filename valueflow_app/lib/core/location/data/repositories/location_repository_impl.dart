@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:geolocator/geolocator.dart'; // Solo per enum LocationPermission
-import 'package:vaultflow/core/error/exception.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/location/data/datasources/location_datasource.dart';
-import 'package:vaultflow/core/location/domain/entities/location_params.dart';
-import 'package:vaultflow/core/location/domain/entities/user_position.dart';
-import 'package:vaultflow/core/location/domain/repositories/location_repository.dart';
+import 'package:kmsmobile/core/error/exception.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/location/data/datasources/location_datasource.dart';
+import 'package:kmsmobile/core/location/domain/entities/location_params.dart';
+import 'package:kmsmobile/core/location/domain/entities/user_position.dart';
+import 'package:kmsmobile/core/location/domain/repositories/location_repository.dart';
 
 class LocationRepositoryImpl implements LocationRepository {
   final LocationDataSource dataSource;

@@ -1,10 +1,10 @@
-import 'package:vaultflow/core/tasks/domain/repositories/background_task_repository.dart';
-import 'package:vaultflow/core/tasks/domain/entities/task_constraints.dart';
-import 'package:vaultflow/core/tasks/data/datasources/workmanager_datasource.dart';
+import 'package:kmsmobile/core/tasks/domain/repositories/background_task_repository.dart';
+import 'package:kmsmobile/core/tasks/domain/entities/task_constraints.dart';
+import 'package:kmsmobile/core/tasks/data/datasources/workmanager_datasource.dart';
 
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
-import 'package:vaultflow/core/logging/domain/extensions/logger_extensions.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/logging/domain/extensions/logger_extensions.dart';
 
 /// Service for initializing and managing background tasks in the main app
 class BackgroundTaskService {

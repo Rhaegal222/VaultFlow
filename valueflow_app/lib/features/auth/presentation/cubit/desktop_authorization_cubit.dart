@@ -1,6 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/auth/domain/usecases/desktop_authorization_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/desktop_authorization_usecase.dart';
 
 abstract class DesktopAuthorizationState extends Equatable {
   const DesktopAuthorizationState();

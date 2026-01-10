@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/profile/domain/entities/theme_preference.dart';
-import 'package:vaultflow/features/profile/domain/repositories/settings_repository.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/profile/domain/entities/theme_preference.dart';
+import 'package:kmsmobile/features/profile/domain/repositories/settings_repository.dart';
 
 /// Use case for updating the theme mode preference
 class UpdateThemeMode extends UseCase<void, ThemeMode> {

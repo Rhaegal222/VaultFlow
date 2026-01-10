@@ -1,6 +1,6 @@
 // lib/core/ui/controls/actions/navigation_control.dart
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/controls/actions/base_tile_control.dart';
+import 'package:kmsmobile/common/widgets/controls/actions/base_tile_control.dart';
 
 /// NavigationControl: tile con freccia a destra per navigazione.
 /// Estende BaseTileControl aggiungendo la trailing icon freccia.

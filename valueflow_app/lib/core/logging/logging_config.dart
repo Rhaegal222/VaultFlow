@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_sink_descriptor.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_origin.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_level.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_sink_descriptor.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_origin.dart';
 
 enum Environment { dev, staging, prod }
 
@@ -121,30 +121,7 @@ class LoggingConfig {
     ),
   ];
 
-  static final List<RoutingRule> routingRules = [
-    // Example: all 'worker' category logs go to DB + file
-    const RoutingRule(
-      category: 'worker',
-      origin: LogOrigin.worker,
-      sinkIds: ['drift_main', 'file_default'],
-    ),
-    // Example: 'network' logs -> console in dev, remote in prod
-    const RoutingRule(
-      category: 'network',
-      sinkIds: kReleaseMode ? ['remote_primary'] : ['console'],
-    ),
-  ];
-
-  static final List<WorkerLoggingProfile> workerProfiles = [
-    const WorkerLoggingProfile(
-      workerName: 'location_tracking',
-      sinkIds: ['drift_main', 'file_default'],
-      minLevelOverride: LogLevel.info,
-    ),
-    const WorkerLoggingProfile(
-      workerName: 'timestamp_sync',
-      sinkIds: ['drift_main', 'remote_primary'],
-      minLevelOverride: LogLevel.warning,
-    ),
-  ];
+  // Configurable at runtime by AppInitializer
+  static List<RoutingRule> routingRules = [];
+  static List<WorkerLoggingProfile> workerProfiles = [];
 }

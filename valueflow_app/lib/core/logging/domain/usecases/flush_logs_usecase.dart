@@ -1,4 +1,4 @@
-import 'package:vaultflow/core/logging/domain/repositories/log_repository.dart';
+import 'package:kmsmobile/core/logging/domain/repositories/log_repository.dart';
 
 class FlushLogsUseCase {
   final LogRepository _repository;

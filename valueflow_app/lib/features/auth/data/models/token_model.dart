@@ -1,4 +1,4 @@
-import 'package:vaultflow/features/auth/domain/entities/token_entity.dart';
+import 'package:kmsmobile/features/auth/domain/entities/token_entity.dart';
 
 class TokenModel extends TokenEntity {
   const TokenModel({

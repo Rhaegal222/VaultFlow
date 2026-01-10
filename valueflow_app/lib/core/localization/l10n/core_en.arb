@@ -47,5 +47,43 @@
   "common_update_now": "Update Now",
   "@common_update_now": {
     "description": "Label for update now button"
+  },
+  "common_home": "Home",
+  "@common_home": {
+    "description": "Navigation bar label for Home"
+  },
+  "common_profile": "Profile",
+  "@common_profile": {
+    "description": "Navigation bar label for Profile"
+  },
+  "common_password": "Password",
+  "@common_password": {
+    "description": "Generic password label"
+  },
+  "common_accessDenied": "Access Denied",
+  "@common_accessDenied": {
+    "description": "Title for access denied page"
+  },
+  "common_insufficientPermissions": "Insufficient Permissions",
+  "@common_insufficientPermissions": {
+    "description": "Subtitle for access denied page"
+  },
+  "common_accessDeniedMessage": "You do not have the necessary permissions to view this page.",
+  "@common_accessDeniedMessage": {
+    "description": "Message for access denied page"
+  },
+  "common_preparing": "Preparing...",
+  "@common_preparing": {
+    "description": "Message shown during app bootstrap"
+  },
+  "common_version": "Version {version}",
+  "@common_version": {
+    "description": "Version display string",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.0.0"
+      }
+    }
   }
 }

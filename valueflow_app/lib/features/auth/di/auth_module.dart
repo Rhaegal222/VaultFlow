@@ -1,43 +1,44 @@
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vaultflow/app/app_config.dart';
-import 'package:vaultflow/app/database/app_database.dart';
-import 'package:vaultflow/core/db/core/migration_metadata.dart';
-import 'package:vaultflow/core/module/feature_module.dart';
-import 'package:vaultflow/core/notifications/ports/notification_port.dart';
-import 'package:vaultflow/core/notifications/push/register_push_token_usecase.dart';
-import 'package:vaultflow/features/auth/auth_config.dart';
-import 'package:vaultflow/features/auth/data/datasources/auth_local_datasource.dart';
-import 'package:vaultflow/features/auth/data/datasources/auth_remote_datasource.dart';
-import 'package:vaultflow/features/auth/data/interceptors/auth_interceptor.dart';
-import 'package:vaultflow/features/auth/data/interceptors/token_refresh_interceptor.dart';
-import 'package:vaultflow/features/auth/data/repositories/auth_repository_impl.dart';
-import 'package:vaultflow/features/auth/domain/repositories/auth_repository.dart';
-import 'package:vaultflow/features/auth/domain/usecases/check_auth_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/check_permission_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/forgot_password_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/get_current_user_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/login_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/logout_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/refresh_token_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/reset_password_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/verify_2fa_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/resend_2fa_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/verify_reset_code_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/get_last_email_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/save_last_email_usecase.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/auth_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/forgot_password_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/login_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/two_factor_verify_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
-import 'package:vaultflow/features/auth/domain/usecases/desktop_login_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/desktop_authorization_usecase.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/desktop_login_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/desktop_authorization_cubit.dart';
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
-import 'package:vaultflow/core/infrastructure/domain/services/device_info_service.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_connection_manager.dart';
+import 'package:kmsmobile/app/config/app_config.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
+import 'package:kmsmobile/core/db/core/migration_metadata.dart';
+import 'package:kmsmobile/core/module/feature_module.dart';
+import 'package:kmsmobile/core/notifications/ports/notification_port.dart';
+import 'package:kmsmobile/core/notifications/push/register_push_token_usecase.dart';
+import 'package:kmsmobile/features/auth/auth_config.dart';
+import 'package:kmsmobile/features/time/data/interceptors/mock_time_interceptor.dart';
+import 'package:kmsmobile/features/auth/data/datasources/auth_local_datasource.dart';
+import 'package:kmsmobile/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:kmsmobile/features/auth/data/interceptors/auth_interceptor.dart';
+import 'package:kmsmobile/features/auth/data/interceptors/token_refresh_interceptor.dart';
+import 'package:kmsmobile/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:kmsmobile/features/auth/domain/repositories/auth_repository.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/check_auth_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/check_permission_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/forgot_password_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/get_current_user_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/login_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/logout_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/refresh_token_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/reset_password_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/verify_2fa_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/resend_2fa_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/verify_reset_code_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/get_last_email_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/save_last_email_usecase.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/forgot_password_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/two_factor_verify_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/desktop_login_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/desktop_authorization_usecase.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/desktop_login_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/desktop_authorization_cubit.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/infrastructure/domain/services/device_info_service.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_connection_manager.dart';
 
 class AuthModule extends FeatureModule {
   @override
@@ -50,7 +51,7 @@ class AuthModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
     // Config
     sl.registerLazySingleton(() => AuthConfig.defaultConfig());
 
@@ -73,6 +74,7 @@ class AuthModule extends FeatureModule {
           localDataSource: sl(),
           baseUrl: AppConfig.apiUrl,
           logger: sl<LogMessageUseCase>(),
+          mockTimeInterceptor: sl<MockTimeInterceptor>(),
           onSessionExpired: () {
             // Trigger logout on session expiry
             // Use lazy resolution to avoid circular dependency
@@ -152,6 +154,7 @@ class AuthModule extends FeatureModule {
     sl.registerLazySingleton(() => UserProfileCubit(
           getCurrentUserUseCase: sl(),
           authRepository: sl(),
+          scheduleWeeklyShiftRemindersUseCase: sl(),
           logger: sl<LogMessageUseCase>(),
           registerPushTokenUseCase: sl.isRegistered<RegisterPushTokenUseCase>()
               ? sl<RegisterPushTokenUseCase>()

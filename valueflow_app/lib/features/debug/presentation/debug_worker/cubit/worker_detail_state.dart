@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/features/debug/domain/entities/worker_debug_info.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/features/debug/domain/entities/worker_debug_info.dart';
 
 /// Base state for worker detail page
 abstract class WorkerDetailState extends Equatable {

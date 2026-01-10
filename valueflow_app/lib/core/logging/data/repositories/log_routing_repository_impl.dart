@@ -1,9 +1,9 @@
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_sink_descriptor.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_origin.dart';
-import 'package:vaultflow/core/logging/domain/repositories/log_routing_repository.dart';
-import 'package:vaultflow/core/logging/logging_config.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_sink_descriptor.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_level.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_origin.dart';
+import 'package:kmsmobile/core/logging/domain/repositories/log_routing_repository.dart';
+import 'package:kmsmobile/core/logging/logging_config.dart';
 
 class LogRoutingRepositoryImpl implements LogRoutingRepository {
   @override

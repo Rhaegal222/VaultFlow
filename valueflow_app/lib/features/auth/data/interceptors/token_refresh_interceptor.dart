@@ -2,25 +2,30 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/core/network/interceptors/tracing_interceptor.dart';
-import 'package:vaultflow/features/auth/data/datasources/auth_local_datasource.dart';
-import 'package:vaultflow/features/auth/data/models/token_model.dart';
-import 'package:vaultflow/features/auth/data/constants/auth_endpoints.dart';
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
-import 'package:vaultflow/core/logging/domain/extensions/logger_extensions.dart';
+import 'package:kmsmobile/features/auth/data/datasources/auth_local_datasource.dart';
+import 'package:kmsmobile/features/auth/data/models/token_model.dart';
+import 'package:kmsmobile/features/auth/data/constants/auth_endpoints.dart';
+
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/logging/domain/extensions/logger_extensions.dart';
+
+import 'package:kmsmobile/features/time/data/interceptors/mock_time_interceptor.dart';
 
 class TokenRefreshInterceptor extends Interceptor {
   final AuthLocalDataSource localDataSource;
   final String baseUrl; // To create a separate Dio for refresh
   final VoidCallback? onSessionExpired;
   final LogMessageUseCase _logger;
+  final MockTimeInterceptor _mockTimeInterceptor;
 
   TokenRefreshInterceptor({
     required this.localDataSource,
     required this.baseUrl,
     required LogMessageUseCase logger,
+    required MockTimeInterceptor mockTimeInterceptor,
     this.onSessionExpired,
-  }) : _logger = logger;
+  })  : _logger = logger,
+        _mockTimeInterceptor = mockTimeInterceptor;
 
   bool _isRefreshing = false;
   Completer<void>? _refreshCompleter;
@@ -93,7 +98,7 @@ class TokenRefreshInterceptor extends Interceptor {
         final refreshDio = Dio(BaseOptions(baseUrl: normalizedBase));
 
         // Add shared interceptors
-        refreshDio.interceptors.add(TracingInterceptor());
+        refreshDio.interceptors.add(_mockTimeInterceptor);
 
         _logger.debug(
           '🔄 REFRESH REQUEST:\n  URL: $normalizedBase${AuthEndpoints.refresh}\n  Refresh Token: ${token.refreshToken}',

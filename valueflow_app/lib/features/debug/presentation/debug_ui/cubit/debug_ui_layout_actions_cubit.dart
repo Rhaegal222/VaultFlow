@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/common/widgets/controls/inputs/file_control.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/cubit/debug_ui_layout_actions_state.dart';
+import 'package:kmsmobile/common/widgets/controls/inputs/file_control.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/cubit/debug_ui_layout_actions_state.dart';
 
 class DebugUiLayoutActionsCubit extends Cubit<DebugUiLayoutActionsState> {
   DebugUiLayoutActionsCubit() : super(const DebugUiLayoutActionsState());

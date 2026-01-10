@@ -1,9 +1,9 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/logging/domain/repositories/log_repository.dart';
-import 'package:vaultflow/features/debug/domain/enums/log_filter.dart';
-import 'package:vaultflow/features/debug/domain/enums/log_sort_order_enum.dart';
-import 'package:vaultflow/features/debug/domain/entities/log_debug_info.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/logging/domain/repositories/log_repository.dart';
+import 'package:kmsmobile/features/debug/domain/enums/log_filter.dart';
+import 'package:kmsmobile/features/debug/domain/enums/log_sort_order_enum.dart';
+import 'package:kmsmobile/features/debug/domain/entities/log_debug_info.dart';
 
 /// Use case for getting logs with debug info (filtering, sorting, etc.)
 class GetLogsDebugInfo {

@@ -1,9 +1,9 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/notifications/ports/notification_port.dart';
-import 'package:vaultflow/core/notifications/domain/models/pending_notification.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/notifications/ports/notification_port.dart';
+import 'package:kmsmobile/core/notifications/domain/models/pending_notification.dart';
 import 'package:mockito/mockito.dart';
-import 'package:vaultflow/core/notifications/domain/models/notification_action.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_action.dart';
 
 class MockNotificationPort extends Mock implements NotificationPort {
   final List<Map<String, dynamic>> shownNotifications = [];

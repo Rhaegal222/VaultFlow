@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/cubit/debug_ui_loaders_state.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/cubit/debug_ui_loaders_state.dart';
 
 class DebugUiLoadersCubit extends Cubit<DebugUiLoadersState> {
   Timer? _timer;

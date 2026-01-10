@@ -1,6 +1,6 @@
 // config/glass_config.dart
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/core/decorator_interfaces.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/core/decorator_interfaces.dart';
 
 import '../core/decorator_base.dart';
 import '../utilities/color_converter.dart';

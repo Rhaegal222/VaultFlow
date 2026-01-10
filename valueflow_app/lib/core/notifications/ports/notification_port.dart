@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/notifications/domain/models/notification_action.dart';
-import 'package:vaultflow/core/notifications/domain/models/pending_notification.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_action.dart';
+import 'package:kmsmobile/core/notifications/domain/models/pending_notification.dart';
 
 abstract class NotificationPort {
   Stream<String?> get onNotificationTap;

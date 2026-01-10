@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/containers/expandable_card.dart';
+import 'package:kmsmobile/common/widgets/containers/expandable_card.dart';
 import 'dart:convert';
 
 /// Model per rappresentare un singolo field

@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/infrastructure/domain/services/device_info_service.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/auth/domain/repositories/auth_repository.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/infrastructure/domain/services/device_info_service.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/auth/domain/repositories/auth_repository.dart';
 
 class LogoutUseCase implements UseCase<void, NoParams> {
   final AuthRepository repository;

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-import 'package:vaultflow/core/tasks/domain/services/foreground_service.dart';
+import 'package:kmsmobile/core/tasks/domain/services/foreground_service.dart';
 
 /// GPS tracking interval: 2 minutes in debug, 1 hour in production
 const int _gpsIntervalMs = kDebugMode ? 120000 : 3600000;
@@ -70,7 +70,7 @@ class ForegroundServiceImpl implements ForegroundService {
       notificationTitle: notificationTitle,
       notificationText: notificationBody,
       notificationIcon: const NotificationIcon(
-        metaDataName: 'it.VaultFlow.mobile.service.NOTIFICATION_ICON',
+        metaDataName: 'it.kms.mobile.service.NOTIFICATION_ICON',
       ),
       callback: _entryPoint!,
       notificationButtons: _buttons

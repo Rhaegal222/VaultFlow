@@ -1,4 +1,4 @@
-import 'package:vaultflow/core/notifications/ports/notification_port.dart';
+import 'package:kmsmobile/core/notifications/ports/notification_port.dart';
 
 class LocalFallbackStrategy {
   final NotificationPort _localNotifications;

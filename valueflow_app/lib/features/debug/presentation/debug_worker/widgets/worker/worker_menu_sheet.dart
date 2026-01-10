@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/common_widgets.dart';
+import 'package:kmsmobile/common/widgets/common_widgets.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/widgets/worker/worker_stats_overview.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/widgets/worker/worker_stats_overview.dart';
 
 /// Menu sheet for worker debug actions
 class WorkerMenuSheet {

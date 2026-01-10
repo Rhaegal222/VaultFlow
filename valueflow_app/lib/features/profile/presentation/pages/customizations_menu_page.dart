@@ -1,10 +1,10 @@
 // features/profile/pages/customizations_menu_page.dart
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/routing/generated/routing_tree.g.dart';
-import 'package:vaultflow/common/widgets/scaffolds/smart_menu_scaffold.dart';
-import 'package:vaultflow/common/widgets/theme/colors/feature_colors.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/app/presentation/routing/generated/routing_tree.g.dart';
+import 'package:kmsmobile/common/widgets/scaffolds/smart_menu_scaffold.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/feature_colors.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 
 class CustomizationsMenuPage extends StatelessWidget {
   const CustomizationsMenuPage({super.key});

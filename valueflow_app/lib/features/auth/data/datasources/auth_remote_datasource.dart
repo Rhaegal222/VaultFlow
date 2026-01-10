@@ -1,12 +1,12 @@
 import 'package:dio/dio.dart';
 
-import 'package:vaultflow/core/error/exception.dart';
-import 'package:vaultflow/features/auth/data/constants/auth_endpoints.dart';
-import 'package:vaultflow/features/auth/data/models/token_model.dart';
-import 'package:vaultflow/features/auth/data/models/user_model.dart';
+import 'package:kmsmobile/core/error/exception.dart';
+import 'package:kmsmobile/features/auth/data/constants/auth_endpoints.dart';
+import 'package:kmsmobile/features/auth/data/models/token_model.dart';
+import 'package:kmsmobile/features/auth/data/models/user_model.dart';
 
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
-import 'package:vaultflow/core/logging/domain/extensions/logger_extensions.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/logging/domain/extensions/logger_extensions.dart';
 
 abstract class AuthRemoteDataSource {
   Future<Map<String, dynamic>> login(
@@ -90,7 +90,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       // In production this will be:
       // final response = await dio.post(AuthEndpoints.loginDesktop, data: {'qr_code': qrCode});
 
-      if (qrCode.contains('valid') || qrCode.contains('VaultFlow')) {
+      if (qrCode.contains('valid') || qrCode.contains('kms')) {
         return {
           'status_code': 200,
           'token': {
@@ -131,7 +131,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       // In production:
       // await dio.post(AuthEndpoints.authorizeDesktop, data: {'qr_code': qrCode});
 
-      if (!qrCode.contains('valid') && !qrCode.contains('VaultFlow')) {
+      if (!qrCode.contains('valid') && !qrCode.contains('kms')) {
         throw ServerException('Invalid QR Code');
       }
     } on DioException catch (e) {

@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/core/notifications/domain/models/notification_preferences.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_preferences.dart';
 
 abstract class NotificationSettingsState extends Equatable {
   const NotificationSettingsState();

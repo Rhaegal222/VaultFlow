@@ -2,9 +2,9 @@
 
 import 'package:drift/drift.dart';
 import 'package:flutter/widgets.dart';
-import 'package:vaultflow/core/db/core/migration_metadata.dart';
-import 'package:vaultflow/core/db/schema_migrations.dart';
-import 'package:vaultflow/app/di/app_modules.dart';
+import 'package:kmsmobile/core/db/core/migration_metadata.dart';
+import 'package:kmsmobile/core/db/schema_migrations.dart';
+import 'package:kmsmobile/app/di/app_modules.dart';
 
 /// Un registro singleton che scopre e orchestra automaticamente tutte le migrazioni del database.
 class TableRegistry {

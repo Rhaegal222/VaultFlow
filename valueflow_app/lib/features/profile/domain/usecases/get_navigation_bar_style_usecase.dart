@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/profile/domain/entities/navigation_bar_style.dart';
-import 'package:vaultflow/features/profile/domain/repositories/navigation_bar_style_repository.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/profile/domain/entities/navigation_bar_style.dart';
+import 'package:kmsmobile/features/profile/domain/repositories/navigation_bar_style_repository.dart';
 
 /// Use case for retrieving the current navigation bar style preference.
 /// Returns the stored style or the default (rounded) if none is set.

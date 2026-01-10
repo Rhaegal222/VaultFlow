@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/routing/navigation/navigation_service.dart';
-import 'package:vaultflow/common/widgets/controls/actions/button_control.dart';
-import 'package:vaultflow/core/routing/routes.dart';
+import 'package:kmsmobile/app/presentation/routing/navigation/navigation_service.dart';
+import 'package:kmsmobile/common/widgets/controls/actions/button_control.dart';
+import 'package:kmsmobile/app/presentation/routing/app_routes.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 
 class AccessDeniedPage extends StatelessWidget {
   const AccessDeniedPage({super.key});
@@ -41,23 +42,21 @@ class AccessDeniedPage extends StatelessWidget {
                             color: accent),
                       ),
                       const SizedBox(height: 16),
-                      Text('Accesso Negato',
+                      Text(context.l10n.common_accessDenied,
                           textAlign: TextAlign.center,
                           style: tt.titleLarge
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
-                      Text('Permessi insufficienti',
+                      Text(context.l10n.common_insufficientPermissions,
                           textAlign: TextAlign.center,
                           style: tt.bodySmall
                               ?.copyWith(color: cs.onSurfaceVariant)),
                       const SizedBox(height: 10),
-                      Text(
-                          'Non hai i permessi necessari per visualizzare questa pagina.',
-                          textAlign: TextAlign.center,
-                          style: tt.bodyMedium),
+                      Text(context.l10n.common_accessDeniedMessage,
+                          textAlign: TextAlign.center, style: tt.bodyMedium),
                       const SizedBox(height: 24),
                       ControlButton(
-                        label: 'Torna indietro',
+                        label: context.l10n.common_back,
                         onPressed: () =>
                             NavigationService.I.goSafe(AppRoutes.dashboard),
                         variant: ButtonVariant.outlined,

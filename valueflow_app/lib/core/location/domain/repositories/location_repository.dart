@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/location/domain/entities/location_params.dart';
-import 'package:vaultflow/core/location/domain/entities/user_position.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/location/domain/entities/location_params.dart';
+import 'package:kmsmobile/core/location/domain/entities/user_position.dart';
 
 abstract class LocationRepository {
   Future<Either<Failure, UserPosition>> getCurrentPosition(

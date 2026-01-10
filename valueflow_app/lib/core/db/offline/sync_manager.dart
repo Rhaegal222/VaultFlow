@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
-import 'package:vaultflow/app/database/app_database.dart';
-import 'package:vaultflow/core/db/offline/sync_queue_table.dart';
-import 'package:vaultflow/core/network/connectivity/connectivity_adapter.dart';
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
-import 'package:vaultflow/core/logging/domain/extensions/logger_extensions.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
+import 'package:kmsmobile/core/db/offline/sync_queue_table.dart';
+import 'package:kmsmobile/core/network/connectivity/connectivity_adapter.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/logging/domain/extensions/logger_extensions.dart';
 
 part 'sync_manager.g.dart';
 

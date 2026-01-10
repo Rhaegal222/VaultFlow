@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
-import 'package:vaultflow/core/logging/domain/services/worker_log_service.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/services/worker_log_service.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
 
 /// File-based implementation of [WorkerLogService].
 ///

@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/features/profile/domain/entities/app_settings.dart';
-import 'package:vaultflow/features/profile/domain/entities/theme_preference.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/features/profile/domain/entities/app_settings.dart';
+import 'package:kmsmobile/features/profile/domain/entities/theme_preference.dart';
 
 /// Repository interface for application settings operations
 abstract class SettingsRepository {

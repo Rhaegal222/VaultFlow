@@ -192,49 +192,49 @@ Future<void> _generateExports(List<DecoratorInfo> decorators) async {
     buffer.writeln();
     buffer.writeln('// Core');
     buffer.writeln(
-      "export 'package:vaultflow/common/widgets/theme/decorators/core/decorator_base.dart';",
+      "export 'package:kmsmobile/common/widgets/theme/decorators/core/decorator_base.dart';",
     );
     buffer.writeln(
-      "export 'package:vaultflow/common/widgets/theme/decorators/core/decorator_notifier.dart';",
+      "export 'package:kmsmobile/common/widgets/theme/decorators/core/decorator_notifier.dart';",
     );
     buffer.writeln(
-      "export 'package:vaultflow/common/widgets/theme/decorators/core/decorator_registry.dart';",
+      "export 'package:kmsmobile/common/widgets/theme/decorators/core/decorator_registry.dart';",
     );
     buffer.writeln(
-      "export 'package:vaultflow/common/widgets/theme/decorators/core/generated_registry.dart';",
+      "export 'package:kmsmobile/common/widgets/theme/decorators/core/generated_registry.dart';",
     );
     buffer.writeln();
     buffer.writeln('// Utilities');
     buffer.writeln(
-      "export 'package:vaultflow/common/widgets/theme/decorators/utilities/color_converter.dart';",
+      "export 'package:kmsmobile/common/widgets/theme/decorators/utilities/color_converter.dart';",
     );
     buffer.writeln(
-      "export 'package:vaultflow/common/widgets/theme/decorators/utilities/decorator_utils.dart';",
+      "export 'package:kmsmobile/common/widgets/theme/decorators/utilities/decorator_utils.dart';",
     );
     buffer.writeln(
-      "export 'package:vaultflow/common/widgets/theme/decorators/utilities/decorator_mixin.dart';",
+      "export 'package:kmsmobile/common/widgets/theme/decorators/utilities/decorator_mixin.dart';",
     );
     buffer.writeln(
-      "export 'package:vaultflow/common/widgets/theme/decorators/utilities/icon_registry.dart';",
+      "export 'package:kmsmobile/common/widgets/theme/decorators/utilities/icon_registry.dart';",
     );
     buffer.writeln();
     buffer.writeln('// Configs');
     for (final d in decorators) {
       buffer.writeln(
-        "export 'package:vaultflow/common/widgets/theme/decorators/config/${d.name}_config.dart';",
+        "export 'package:kmsmobile/common/widgets/theme/decorators/config/${d.name}_config.dart';",
       );
     }
     buffer.writeln();
     buffer.writeln('// Effects');
     for (final d in decorators) {
       buffer.writeln(
-        "export 'package:vaultflow/common/widgets/theme/decorators/effects/${d.name}_effect.dart';",
+        "export 'package:kmsmobile/common/widgets/theme/decorators/effects/${d.name}_effect.dart';",
       );
     }
     buffer.writeln();
     buffer.writeln('// Extensions');
     buffer.writeln(
-      "export 'package:vaultflow/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart';",
+      "export 'package:kmsmobile/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart';",
     );
 
     await File(outputPath).writeAsString(buffer.toString());

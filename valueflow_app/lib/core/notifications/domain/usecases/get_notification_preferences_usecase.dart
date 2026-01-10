@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/core/notifications/domain/models/notification_preferences.dart';
-import 'package:vaultflow/core/notifications/domain/repositories/notification_preferences_repository.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_preferences.dart';
+import 'package:kmsmobile/core/notifications/domain/repositories/notification_preferences_repository.dart';
 
 class GetNotificationPreferencesUseCase
     implements UseCase<NotificationPreferences, NoParams> {

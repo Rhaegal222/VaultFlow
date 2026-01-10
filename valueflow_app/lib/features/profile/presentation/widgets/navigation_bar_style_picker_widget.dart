@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_bar_item.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_bar_style.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/skins/attached_nav_bar.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/skins/rounded_nav_bar.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_bar_item.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_bar_style.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/skins/attached_nav_bar.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/skins/rounded_nav_bar.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 
 /// Custom single-selection widget for choosing navigation bar style.
 /// Displays a grid of style options with real widget previews.

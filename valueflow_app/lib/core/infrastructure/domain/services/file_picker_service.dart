@@ -1,6 +1,6 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/infrastructure/domain/entities/picked_file.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/infrastructure/domain/entities/picked_file.dart';
 
 /// Service contract for file picking operations
 abstract class FilePickerService {

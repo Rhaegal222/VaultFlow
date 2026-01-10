@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/features/profile/presentation/widgets/avatar_banner_widget.dart';
+import 'package:kmsmobile/features/profile/presentation/widgets/avatar_banner_widget.dart';
 
 class PageBannerWidget extends StatefulWidget {
   final String title;

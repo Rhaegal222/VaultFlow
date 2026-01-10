@@ -1,7 +1,7 @@
 // lib/core/db/schema_repositories.dart
 // This file exports all repository registration lists from different modules
 
-import 'package:vaultflow/core/db/core/repository_registration.dart';
+import 'package:kmsmobile/core/db/core/repository_registration.dart';
 
 /// List of all repository registrations from all modules
 /// Add new module repositories here when creating new modules

@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/controls/inputs/text_control.dart';
+import 'package:kmsmobile/common/widgets/controls/inputs/text_control.dart';
 
 class PasswordControl extends StatefulWidget {
   final TextEditingController controller;

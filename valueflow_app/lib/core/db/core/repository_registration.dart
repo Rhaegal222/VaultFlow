@@ -1,6 +1,6 @@
 // lib/core/db/core/repository_registration.dart
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/app/database/app_database.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
 
 abstract class RepositoryRegistration<T extends Object> {
   Type get interfaceType => T;

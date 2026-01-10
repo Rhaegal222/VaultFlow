@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/core/notifications/domain/models/pending_notification.dart';
+import 'package:kmsmobile/core/notifications/domain/models/pending_notification.dart';
 
 abstract class NotificationDebugState extends Equatable {
   const NotificationDebugState();

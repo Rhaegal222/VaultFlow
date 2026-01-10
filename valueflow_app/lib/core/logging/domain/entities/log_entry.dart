@@ -1,5 +1,5 @@
-import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_origin.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_level.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_origin.dart';
 
 class LogEntry {
   final int? id;

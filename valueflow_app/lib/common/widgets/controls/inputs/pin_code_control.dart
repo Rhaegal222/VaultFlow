@@ -1,8 +1,7 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
-import 'package:vaultflow/common/widgets/controls/base/ui_control.dart';
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/common/widgets/controls/base/ui_control.dart';
 
 /// Control for PIN code input with separate digit boxes.
 /// Automatically focuses next field on digit entry and handles backspace.
@@ -75,8 +74,6 @@ class _PinCodeInputStateWidget extends State<_PinCodeInputState> {
 
   // Track last lengths for backspace detection
   final Map<TextEditingController, int> _lastLengths = {};
-  final Map<TextEditingController, bool> _awaitingSecondBackspace = {};
-  final Map<TextEditingController, Timer?> _awaitingTimers = {};
 
   @override
   void initState() {
@@ -123,9 +120,6 @@ class _PinCodeInputStateWidget extends State<_PinCodeInputState> {
 
   @override
   void dispose() {
-    for (final t in _awaitingTimers.values) {
-      t?.cancel();
-    }
     if (_shouldDisposeControllers) {
       for (var controller in _controllers) {
         controller.dispose();
@@ -149,26 +143,16 @@ class _PinCodeInputStateWidget extends State<_PinCodeInputState> {
     _lastLengths[_controllers[index]] = newLen;
 
     if (value.isNotEmpty && newLen > lastLen) {
-      // User entered a digit, move to next field
+      // Utente ha inserito un numero: vai avanti
       if (index < widget.length - 1) {
         _focusNodes[index + 1].requestFocus();
       } else {
-        // Last field, just unfocus (don't auto-submit)
         _focusNodes[index].unfocus();
       }
-    } else if (lastLen == 1 && newLen == 0) {
-      // Preparing for potential backspace to previous field
-      _awaitingSecondBackspace[_controllers[index]] = true;
-      _awaitingTimers[_controllers[index]]?.cancel();
-      _awaitingTimers[_controllers[index]] =
-          Timer(const Duration(seconds: 1), () {
-        _awaitingSecondBackspace[_controllers[index]] = false;
-      });
     }
 
-    // Trigger onChange callback
-    final code = _currentValue;
-    widget.onChanged?.call(code);
+    // Notifica il cambiamento
+    widget.onChanged?.call(_currentValue);
   }
 
   void _handlePaste(int startIndex, String pastedDigits) {
@@ -204,26 +188,25 @@ class _PinCodeInputStateWidget extends State<_PinCodeInputState> {
       onKeyEvent: (node, event) {
         final controller = _controllers[index];
 
-        if (event.logicalKey == LogicalKeyboardKey.backspace &&
-            event is KeyDownEvent &&
-            (_awaitingSecondBackspace[controller] ?? false) &&
-            controller.text.isEmpty &&
-            index > 0) {
-          // Second backspace on empty field, move to previous
-          _focusNodes[index - 1].requestFocus();
-          _awaitingSecondBackspace[controller] = false;
-          _awaitingTimers[controller]?.cancel();
+        // Gestiamo solo l'evento di pressione tasto (KeyDown)
+        if (event is! KeyDownEvent) return KeyEventResult.ignored;
 
-          // Clear previous field's last character
-          final prevCtrl = _controllers[index - 1];
-          if (prevCtrl.text.isNotEmpty) {
-            prevCtrl.text =
-                prevCtrl.text.substring(0, prevCtrl.text.length - 1);
-            prevCtrl.selection =
-                TextSelection.collapsed(offset: prevCtrl.text.length);
-            _lastLengths[prevCtrl] = prevCtrl.text.length;
+        if (event.logicalKey == LogicalKeyboardKey.backspace) {
+          // Se la cella attuale è vuota e non è la prima, torna indietro
+          if (controller.text.isEmpty && index > 0) {
+            _focusNodes[index - 1].requestFocus();
+
+            // Opzionale: cancella il carattere della cella precedente
+            // quando ci torni sopra (comportamento standard PIN)
+            final prevCtrl = _controllers[index - 1];
+            if (prevCtrl.text.isNotEmpty) {
+              prevCtrl.text = '';
+              _lastLengths[prevCtrl] = 0;
+              widget.onChanged?.call(_currentValue);
+            }
+
+            return KeyEventResult.handled;
           }
-          return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
       },

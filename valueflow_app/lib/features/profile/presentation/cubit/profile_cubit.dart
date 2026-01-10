@@ -1,9 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/profile/domain/entities/user_profile.dart';
-import 'package:vaultflow/features/profile/domain/usecases/get_user_profile.dart';
-import 'package:vaultflow/features/profile/domain/usecases/update_user_profile.dart';
-import 'package:vaultflow/features/profile/presentation/cubit/profile_state.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/profile/domain/entities/user_profile.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/get_user_profile.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/update_user_profile.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/profile_state.dart';
 
 /// Cubit for managing user profile state
 class ProfileCubit extends Cubit<ProfileState> {

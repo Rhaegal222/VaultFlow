@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/auth/domain/entities/user_entity.dart';
+import 'package:kmsmobile/features/auth/domain/entities/user_entity.dart';
 
 abstract class UserProfileState extends Equatable {
   const UserProfileState();

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/core/decorator_base.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/core/decorator_notifier.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/core/decorator_base.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/core/decorator_notifier.dart';
 import 'package:provider/provider.dart';
 
 class DecoratorSelectorWidget extends StatelessWidget {

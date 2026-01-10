@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/controls/inputs/control_sheet.dart';
-import 'package:vaultflow/common/widgets/controls/inputs/standard_selector.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/common/widgets/controls/inputs/control_sheet.dart';
+import 'package:kmsmobile/common/widgets/controls/inputs/standard_selector.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 
 class WorkerLogsMenuSheet {
   const WorkerLogsMenuSheet._();

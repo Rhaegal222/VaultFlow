@@ -5,14 +5,14 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     as fln;
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/notifications/notification_config.dart';
-import 'package:vaultflow/core/notifications/ports/notification_port.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/notifications/notification_config.dart';
+import 'package:kmsmobile/core/notifications/ports/notification_port.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:vaultflow/core/notifications/domain/models/notification_action.dart';
-import 'package:vaultflow/core/notifications/domain/models/pending_notification.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_action.dart';
+import 'package:kmsmobile/core/notifications/domain/models/pending_notification.dart';
 
 class LocalNotificationDataSource implements NotificationPort {
   final fln.FlutterLocalNotificationsPlugin _plugin;

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart'; // Assuming this path
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart'; // Assuming this path
 
 /// Extension to apply standard control decorations.
 extension ControlDecoration on Widget {

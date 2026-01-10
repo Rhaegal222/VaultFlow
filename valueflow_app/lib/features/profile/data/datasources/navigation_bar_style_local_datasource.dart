@@ -1,5 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vaultflow/core/error/exception.dart';
+import 'package:kmsmobile/core/error/exception.dart';
 
 /// Data source contract for navigation bar style local storage operations.
 abstract class NavigationBarStyleLocalDataSource {

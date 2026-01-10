@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/app/app_config.dart';
-import 'package:vaultflow/app/bootstrap_wrapper.dart';
+import 'package:kmsmobile/app/config/app_config.dart';
+import 'package:kmsmobile/app/bootstrap/bootstrap_wrapper.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

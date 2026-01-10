@@ -116,9 +116,9 @@ class BorderedBox extends StatelessWidget {
           ),
         ),
         floatingLabelStyle: TextStyle(
-          color: cs.onSurfaceVariant,
-          fontWeight: FontWeight.w500,
-        ),
+            color: cs.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+            fontSize: 18),
         labelStyle: TextStyle(
           color: cs.onSurface,
           fontWeight: FontWeight.normal,

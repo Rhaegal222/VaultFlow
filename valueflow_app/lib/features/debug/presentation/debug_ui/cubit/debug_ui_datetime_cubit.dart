@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/cubit/debug_ui_datetime_state.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/cubit/debug_ui_datetime_state.dart';
 
 class DebugUiDatetimeCubit extends Cubit<DebugUiDatetimeState> {
   DebugUiDatetimeCubit() : super(const DebugUiDatetimeState());

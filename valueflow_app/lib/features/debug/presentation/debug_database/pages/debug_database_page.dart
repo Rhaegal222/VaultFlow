@@ -4,16 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/common/widgets/app_bars/modern_app_bar.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/features/debug/presentation/debug_database/cubit/database_debug_cubit.dart';
-import 'package:vaultflow/features/debug/presentation/debug_database/cubit/database_debug_state.dart';
-import 'package:vaultflow/features/debug/presentation/debug_database/widgets/db/db_filter_sheet.dart';
-import 'package:vaultflow/features/debug/presentation/debug_database/widgets/db/db_record.dart';
-import 'package:vaultflow/features/debug/domain/entities/database_debug_info.dart';
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/common/widgets/app_bars/modern_app_bar.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_database/cubit/database_debug_cubit.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_database/cubit/database_debug_state.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_database/widgets/db/db_filter_sheet.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_database/widgets/db/db_record.dart';
+import 'package:kmsmobile/features/debug/domain/entities/database_debug_info.dart';
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 
 /// Pagina di ispezione del database locale.
 class DebugDatabasePage extends StatelessWidget {

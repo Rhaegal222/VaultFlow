@@ -1,8 +1,8 @@
 // lib/core/network/data/repositories/connectivity_repository_impl.dart
 
-import 'package:vaultflow/core/network/data/datasources/connectivity_datasource.dart';
-import 'package:vaultflow/core/network/domain/entities/connectivity_status.dart';
-import 'package:vaultflow/core/network/domain/repositories/connectivity_repository.dart';
+import 'package:kmsmobile/core/network/data/datasources/connectivity_datasource.dart';
+import 'package:kmsmobile/core/network/domain/entities/connectivity_status.dart';
+import 'package:kmsmobile/core/network/domain/repositories/connectivity_repository.dart';
 
 class ConnectivityRepositoryImpl implements ConnectivityRepository {
   final ConnectivityDataSource dataSource;
@@ -15,6 +15,7 @@ class ConnectivityRepositoryImpl implements ConnectivityRepository {
     return ConnectivityStatus(
       type: state.type,
       hasNetwork: state.hasNetwork,
+      isAirplaneMode: state.isAirplaneMode,
       timestamp: DateTime.now(),
     );
   }
@@ -28,6 +29,7 @@ class ConnectivityRepositoryImpl implements ConnectivityRepository {
       (state) => ConnectivityStatus(
         type: state.type,
         hasNetwork: state.hasNetwork,
+        isAirplaneMode: state.isAirplaneMode,
         timestamp: DateTime.now(),
       ),
     );

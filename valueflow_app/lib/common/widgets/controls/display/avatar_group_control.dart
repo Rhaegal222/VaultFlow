@@ -1,8 +1,8 @@
 // lib/core/ui/controls/display/avatar_group_control.dart
 
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
-import 'package:vaultflow/common/widgets/controls/base/ui_control.dart';
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/common/widgets/controls/base/ui_control.dart';
 
 /// Displays a group of overlapping circular avatars with overflow counter.
 ///

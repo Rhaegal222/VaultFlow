@@ -1,9 +1,9 @@
 // lib/core/ui/controls/actions/swipe_control.dart
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
-import 'package:vaultflow/common/widgets/controls/base/ui_control.dart';
-import 'package:vaultflow/common/widgets/controls/base/control_decoration.dart';
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/common/widgets/controls/base/ui_control.dart';
+import 'package:kmsmobile/common/widgets/controls/base/control_decoration.dart';
 
 /// Modello per un’azione di swipe.
 class SwipeAction {

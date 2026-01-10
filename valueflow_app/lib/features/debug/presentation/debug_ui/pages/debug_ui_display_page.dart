@@ -1,18 +1,18 @@
 // lib/features/debug/presentation/debug_ui/pages/debug_ui_display_page.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/common/widgets/controls/actions/detail_button_control.dart';
+import 'package:kmsmobile/common/widgets/controls/actions/detail_button_control.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/common/widgets/controls/display/activity/calendar_widgets.dart';
-import 'package:vaultflow/common/widgets/controls/display/activity/detail_widgets.dart';
-import 'package:vaultflow/common/widgets/controls/display/activity/navigation_widgets.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/cubit/debug_ui_display_cubit.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/cubit/debug_ui_display_state.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/widgets/class_label_widget.dart';
-import 'package:vaultflow/common/widgets/controls/display/activity/horizontal_date_selector_control.dart';
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/common/widgets/controls/display/activity/calendar_widgets.dart';
+import 'package:kmsmobile/common/widgets/controls/display/activity/detail_widgets.dart';
+import 'package:kmsmobile/common/widgets/controls/display/activity/navigation_widgets.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/cubit/debug_ui_display_cubit.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/cubit/debug_ui_display_state.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/widgets/class_label_widget.dart';
+import 'package:kmsmobile/common/widgets/controls/display/activity/horizontal_date_selector_control.dart';
 import 'package:get_it/get_it.dart';
 
 class DebugUiDisplayPage extends StatelessWidget {

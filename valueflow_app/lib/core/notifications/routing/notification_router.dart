@@ -1,5 +1,5 @@
-import 'package:vaultflow/app/routing/navigation/navigation_service.dart';
-import 'package:vaultflow/core/notifications/domain/models/notification_payload.dart';
+import 'package:kmsmobile/app/presentation/routing/navigation/navigation_service.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_payload.dart';
 
 class NotificationRouter {
   final NavigationService _navigationService;

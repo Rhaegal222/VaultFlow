@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/auth/domain/entities/user_entity.dart';
+import 'package:kmsmobile/features/auth/domain/entities/user_entity.dart';
 
 /// Abstract base class for all access policies.
 abstract class Policy extends Equatable {

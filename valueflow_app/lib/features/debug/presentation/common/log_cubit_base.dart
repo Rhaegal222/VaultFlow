@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/debug/domain/enums/log_filter.dart';
-import 'package:vaultflow/features/debug/domain/enums/log_sort_order_enum.dart';
+import 'package:kmsmobile/features/debug/domain/enums/log_filter.dart';
+import 'package:kmsmobile/features/debug/domain/enums/log_sort_order_enum.dart';
 
 abstract class LogStateInterface {
   String get searchQuery;

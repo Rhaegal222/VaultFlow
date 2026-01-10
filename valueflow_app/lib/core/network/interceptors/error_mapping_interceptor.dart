@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:vaultflow/core/error/exception.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_origin.dart';
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/error/exception.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_level.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_origin.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
 
 /// Interceptor that maps raw DioExceptions to cleaner domain exceptions
 /// or standardized ApiErrors if possible.

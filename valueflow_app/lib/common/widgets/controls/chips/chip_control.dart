@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
 
 /// Chip behavior variant
 enum ChipVariant {

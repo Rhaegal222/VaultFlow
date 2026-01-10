@@ -2,10 +2,10 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/core/monitoring/core/observer_contract.dart';
-import 'package:vaultflow/core/monitoring/core/observer_bus.dart';
-import 'package:vaultflow/core/monitoring/core/observer_event.dart';
-import 'package:vaultflow/features/system_health/presentation/cubit/system_health_cubit.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_contract.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_bus.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_event.dart';
+import 'package:kmsmobile/features/system_health/presentation/cubit/system_health_cubit.dart';
 
 class LifecycleObserver extends WidgetsBindingObserver implements IObserver {
   final ObserverBus _bus;

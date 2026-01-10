@@ -1,11 +1,11 @@
 import 'dart:isolate';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
-import 'package:vaultflow/core/tasks/domain/services/communication_service.dart';
+import 'package:kmsmobile/core/tasks/domain/services/communication_service.dart';
 
 /// Implementation of [CommunicationService] using [IsolateNameServer].
 class CommunicationServiceImpl implements CommunicationService {
-  static const String _kMainAppPortName = 'VaultFlow.communication.main_port';
+  static const String _kMainAppPortName = 'kms.communication.main_port';
 
   // Singleton pattern is still useful internally for static access from workers if needed,
   // but we expose it via DI for the main app.

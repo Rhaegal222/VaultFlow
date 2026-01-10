@@ -1,9 +1,9 @@
 // lib/app/presentation/navigation/skins/minimal_nav_bar.dart
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_bar.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_bar_style.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_constants.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_bar.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_bar_style.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_constants.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart';
 
 class AttachedNavBar extends NavBar {
   const AttachedNavBar({

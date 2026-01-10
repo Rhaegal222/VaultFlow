@@ -1,20 +1,20 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:vaultflow/core/logging/data/local/daos/log_dao.dart';
-import 'package:vaultflow/core/logging/data/utils/log_buffer.dart';
-import 'package:vaultflow/core/logging/data/utils/log_compressor.dart';
-import 'package:vaultflow/core/logging/data/utils/log_redactor.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
-import 'package:vaultflow/core/logging/domain/repositories/log_repository.dart';
-import 'package:vaultflow/core/logging/domain/repositories/log_routing_repository.dart';
-import 'package:vaultflow/core/logging/data/datasources/log_console_datasource.dart';
-import 'package:vaultflow/core/logging/data/datasources/log_file_datasource.dart';
-import 'package:vaultflow/core/logging/data/datasources/log_remote_datasource.dart';
-import 'package:vaultflow/core/logging/domain/services/worker_log_service.dart';
+import 'package:kmsmobile/core/logging/data/local/daos/log_dao.dart';
+import 'package:kmsmobile/core/logging/data/utils/log_buffer.dart';
+import 'package:kmsmobile/core/logging/data/utils/log_compressor.dart';
+import 'package:kmsmobile/core/logging/data/utils/log_redactor.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_level.dart';
+import 'package:kmsmobile/core/logging/domain/repositories/log_repository.dart';
+import 'package:kmsmobile/core/logging/domain/repositories/log_routing_repository.dart';
+import 'package:kmsmobile/core/logging/data/datasources/log_console_datasource.dart';
+import 'package:kmsmobile/core/logging/data/datasources/log_file_datasource.dart';
+import 'package:kmsmobile/core/logging/data/datasources/log_remote_datasource.dart';
+import 'package:kmsmobile/core/logging/domain/services/worker_log_service.dart';
 
-import 'package:vaultflow/core/logging/domain/enums/log_origin.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_origin.dart';
 
 /// Repository implementation for logging with privacy, performance, and multi-sink support
 class LogRepositoryImpl implements LogRepository {

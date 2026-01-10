@@ -1,0 +1,211 @@
+"it": 1 untranslated message(s).
+To see a detailed report, use the untranslated-messages-file
+option in the l10n.yaml file:
+untranslated-messages-file: desiredFileName.txt
+<other option>: <other selection>
+
+This will generate a JSON format file containing all messages that
+need to be translated.
+Launching lib/main.dart on iPhone 15 Pro in debug mode...
+Xcode build done.                                           38,6s
+Connecting to VM Service at ws://127.0.0.1:63444/TOir98l7eBE=/ws
+Connected to the VM Service.
+flutter: [ConfigLoader] Loaded config from: assets/config/app_config.yaml
+flutter: [ConfigLoader] Loaded config from: assets/config/app_config.local.yaml
+flutter: [AppConfig] Initialized. Env: dev, API: http://localhost:3001
+flutter: [AppConfig] Reverb Config -> Host: 192.168.1.71, Port: 8080, TLS: false
+flutter: [AppConfig] Platform -> Android: false, iOS: true, DebugHost: localhost
+
+════════ Exception caught by widgets library ═══════════════════════════════════
+The following _TypeError was thrown building AnimatedBuilder(listenable: AnimationController#de7fc(⏮ 0.000; paused)➩Cubic(0.42, 0.00, 1.00, 1.00)➩Tween<double>(0.0 → 1.0)➩0.0, dirty, state: _AnimatedState#6323d):
+Null check operator used on a null value
+
+The relevant error-causing widget was:
+    AnimatedBuilder AnimatedBuilder:file:///Users/macmini/Desktop/git/kms_app/lib/app/presentation/pages/loading_page.dart:91:13
+
+When the exception was thrown, this was the stack:
+#0      L10nExtensions.l10n (package:kmsmobile/core/localization/l10n_extensions.dart:7:57)
+#1      _LoadingPageState.build.<anonymous closure> (package:kmsmobile/app/presentation/pages/loading_page.dart:96:27)
+#2      ListenableBuilder.build (package:flutter/src/widgets/transitions.dart:1149:48)
+#3      _AnimatedState.build (package:flutter/src/widgets/transitions.dart:139:48)
+#4      StatefulElement.build (package:flutter/src/widgets/framework.dart:5934:27)
+#5      ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5820:15)
+#6      StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5985:11)
+#7      Element.rebuild (package:flutter/src/widgets/framework.dart:5532:7)
+#8      ComponentElement._firstBuild (package:flutter/src/widgets/framework.dart:5802:5)
+#9      StatefulElement._firstBuild (package:flutter/src/widgets/framework.dart:5976:11)
+#10     ComponentElement.mount (package:flutter/src/widgets/framework.dart:5796:5)
+#11     Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#12     MultiChildRenderObjectElement.inflateWidget (package:flutter/src/widgets/framework.dart:7269:36)
+#13     MultiChildRenderObjectElement.mount (package:flutter/src/widgets/framework.dart:7285:32)
+...     Normal element mounting (28 frames)
+#41     Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#42     MultiChildRenderObjectElement.inflateWidget (package:flutter/src/widgets/framework.dart:7269:36)
+#43     MultiChildRenderObjectElement.mount (package:flutter/src/widgets/framework.dart:7285:32)
+...     Normal element mounting (136 frames)
+#179    Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#180    MultiChildRenderObjectElement.inflateWidget (package:flutter/src/widgets/framework.dart:7269:36)
+#181    MultiChildRenderObjectElement.mount (package:flutter/src/widgets/framework.dart:7285:32)
+...     Normal element mounting (194 frames)
+#375    Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#376    MultiChildRenderObjectElement.inflateWidget (package:flutter/src/widgets/framework.dart:7269:36)
+#377    MultiChildRenderObjectElement.mount (package:flutter/src/widgets/framework.dart:7285:32)
+...     Normal element mounting (543 frames)
+#920    Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#921    Element.updateChild (package:flutter/src/widgets/framework.dart:4059:18)
+#922    _RawViewElement._updateChild (package:flutter/src/widgets/view.dart:481:16)
+#923    _RawViewElement.mount (package:flutter/src/widgets/view.dart:504:5)
+...     Normal element mounting (15 frames)
+#938    Element.inflateWidget (package:flutter/src/widgets/framework.dart:4590:20)
+#939    Element.updateChild (package:flutter/src/widgets/framework.dart:4059:18)
+#940    RootElement._rebuild (package:flutter/src/widgets/binding.dart:1782:16)
+#941    RootElement.mount (package:flutter/src/widgets/binding.dart:1751:5)
+#942    RootWidget.attach.<anonymous closure> (package:flutter/src/widgets/binding.dart:1704:18)
+#943    BuildOwner.buildScope (package:flutter/src/widgets/framework.dart:3101:19)
+#944    RootWidget.attach (package:flutter/src/widgets/binding.dart:1703:13)
+#945    WidgetsBinding.attachToBuildOwner (package:flutter/src/widgets/binding.dart:1379:27)
+#946    WidgetsBinding.attachRootWidget (package:flutter/src/widgets/binding.dart:1364:5)
+#947    WidgetsBinding.scheduleAttachRootWidget.<anonymous closure> (package:flutter/src/widgets/binding.dart:1350:7)
+#951    _RawReceivePort._handleMessage (dart:isolate-patch/isolate_patch.dart:193:12)
+(elided 3 frames from class _Timer and dart:async-patch)
+
+════════════════════════════════════════════════════════════════════════════════
+
+════════ Exception caught by widgets library ═══════════════════════════════════
+Null check operator used on a null value
+The relevant error-causing widget was:
+    AnimatedBuilder AnimatedBuilder:file:///Users/macmini/Desktop/git/kms_app/lib/app/presentation/pages/loading_page.dart:105:13
+════════════════════════════════════════════════════════════════════════════════
+
+════════ Exception caught by rendering library ═════════════════════════════════
+A RenderFlex overflowed by 199428 pixels on the bottom.
+The relevant error-causing widget was:
+    Column Column:file:///Users/macmini/Desktop/git/kms_app/lib/app/presentation/pages/loading_page.dart:64:16
+════════════════════════════════════════════════════════════════════════════════
+flutter: AppInitializer: Firebase initialized successfully 🔥
+flutter: 🗄️ [DB] Database initialized: app_database.db
+flutter: 📦 TableRegistry: discovering migrations...
+flutter: 📦 Total: 3 migrations discovered
+flutter: 📊 Migration summary:
+flutter: 	⬆️ v3: Create Timestamp entity-based sync tables
+flutter: 	⬆️ v4: 📦 [logging] Add Logging V3 fields to logs_table
+flutter: 	⬆️ v5: Ensure Timestamp entity-based sync tables exist (Fix missing tables)
+flutter: 🌱 [AppDatabase] Static data seeded.
+flutter: 🧩 [DI] Registering Feature Modules...
+flutter:   ├─ Registering: infrastructure_module
+
+════════ Exception caught by widgets library ═══════════════════════════════════
+Null check operator used on a null value
+The relevant error-causing widget was:
+    AnimatedBuilder AnimatedBuilder:file:///Users/macmini/Desktop/git/kms_app/lib/app/presentation/pages/loading_page.dart:91:13
+════════════════════════════════════════════════════════════════════════════════
+
+════════ Exception caught by widgets library ═══════════════════════════════════
+Null check operator used on a null value
+The relevant error-causing widget was:
+    AnimatedBuilder AnimatedBuilder:file:///Users/macmini/Desktop/git/kms_app/lib/app/presentation/pages/loading_page.dart:105:13
+════════════════════════════════════════════════════════════════════════════════
+flutter:   ├─ Registering: network
+flutter:   ├─ Registering: logging
+flutter:   ├─ Registering: localization
+flutter:   ├─ Registering: theme
+flutter:   ├─ Registering: notification
+flutter:   ├─ Registering: monitoring
+flutter:   ├─ Registering: tasks
+flutter:   ├─ Registering: auth
+flutter:   ├─ Registering: activities
+flutter:   ├─ Registering: time
+flutter:   ├─ Registering: timestamp
+flutter:   ├─ Registering: version_control
+flutter:   ├─ Registering: profile
+flutter:   ├─ Registering: permissions
+flutter:   ├─ Registering: dashboard
+flutter:   ├─ Registering: location
+flutter:   ├─ Registering: system_health
+flutter:   ├─ Registering: error
+flutter:   ├─ Registering: debug
+flutter:   ├─ Registering: support
+flutter:   └─ All modules registered.
+flutter: [LocalNotificationDataSource] Detected Timezone: TimezoneInfo(Europe/Rome, (locale: it-IT, name: Ora standard dell’Europa centrale))
+flutter: [LocalNotificationDataSource] Failed to set location from TimezoneInfo(Europe/Rome, (locale: it-IT, name: Ora standard dell’Europa centrale)). Fallback to UTC or existing. Error: Location with the name "TimezoneInfo(Europe/Rome, (locale: it-IT, name: Ora standard dell’Europa centrale))" doesn't exist
+
+════════ Exception caught by widgets library ═══════════════════════════════════
+Null check operator used on a null value
+The relevant error-causing widget was:
+    AnimatedBuilder AnimatedBuilder:file:///Users/macmini/Desktop/git/kms_app/lib/app/presentation/pages/loading_page.dart:91:13
+════════════════════════════════════════════════════════════════════════════════
+
+════════ Exception caught by widgets library ═══════════════════════════════════
+Null check operator used on a null value
+The relevant error-causing widget was:
+    AnimatedBuilder AnimatedBuilder:file:///Users/macmini/Desktop/git/kms_app/lib/app/presentation/pages/loading_page.dart:105:13
+════════════════════════════════════════════════════════════════════════════════
+flutter: [ConfigLoader] Loaded config from: assets/config/app_config.yaml
+flutter: [CommunicationService] Initialized ReceivePort. Registered "kms.communication.main_port": true
+flutter: 🔧 [Dio] Initializing with Base URL: http://localhost:3001/api/mobile/
+flutter: [ReverbConnectionManager] Starting...
+flutter: [ConfigLoader] Loaded config from: assets/config/app_config.local.yaml
+flutter: [AppConfig] Initialized. Env: dev, API: http://localhost:3001
+flutter: [AppConfig] Reverb Config -> Host: 192.168.1.71, Port: 8080, TLS: false
+flutter: [AppConfig] Platform -> Android: false, iOS: true, DebugHost: localhost
+flutter: 📦 TableRegistry: discovering migrations...
+flutter: 📦 Total: 3 migrations discovered
+flutter: 📊 Migration summary:
+flutter: 	⬆️ v3: Create Timestamp entity-based sync tables
+flutter: 	⬆️ v4: 📦 [logging] Add Logging V3 fields to logs_table
+flutter: 	⬆️ v5: Ensure Timestamp entity-based sync tables exist (Fix missing tables)
+flutter: [CommunicationService] 📩 Received message: REFRESH
+flutter: AppInitializer: Processed generic REFRESH signal.
+flutter: [HTTP] POST http://localhost:3001/api/mobile/fcm/token
+flutter:    Headers: {Accept: application/json, Content-Type: application/json, X-Trace-Id: 6e50958f-9d59-4b41-af33-20b0f53a4d77, Authorization: Bearer 4652|qn3jliANGdz4ceDtDQGh7SaSthjgI3ez0xFmRw9c48644c3c}
+flutter:    Body: {token: ***, device_id: c0815594-ac1b-4941-9867-379d54baddd1, device_name: iPhone 15 Pro (iPhone), platform: ios, brand: Apple, model: iPhone, os_version: 17.0, app_version: 4.0.9, build_number: 46}
+flutter: [HTTP] POST /api/mobile/fcm/token [200]
+flutter:    Response: {message: Token registrato con successo}
+flutter: [ReverbConnectionManager] User authenticated: 119. connecting...
+flutter: [SupportNotificationHandler] Auth state changed: User 119 logged in. Subscribing...
+flutter: [SupportNotificationHandler] Subscribing to user channel for support events: users.119
+flutter: [ReverbSubscriptionManager] Subscribing to users.119 for event App\Events\SupportIssueCreated
+flutter: [ReverbClient] Creating new Jitter connection for channel: users.119
+flutter: [Reverb] Connect called (lazy connection on subscribe)
+flutter: [ReverbClient] Fetched fresh token for users.119
+flutter: [HTTP] GET http://localhost:3001/api/mobile/version/check?app_version=4.0.8&platform=ios
+flutter:    Headers: {Accept: application/json, Content-Type: application/json, X-Trace-Id: 6a815466-5e04-41f8-9af6-84865818c1ee, Authorization: Bearer 4652|qn3jliANGdz4ceDtDQGh7SaSthjgI3ez0xFmRw9c48644c3c}
+flutter: [HTTP] GET http://localhost:3001/api/mobile/time
+flutter:    Headers: {Accept: application/json, Content-Type: application/json, X-Trace-Id: 2cc5e29e-956b-4e91-aae4-3aba6fb79bc7, Authorization: Bearer 4652|qn3jliANGdz4ceDtDQGh7SaSthjgI3ez0xFmRw9c48644c3c}
+flutter: [HTTP] GET /api/mobile/time [200]
+flutter:    Response: {message: Orario server ottenuto con successo., data: {server_time: 2026-01-09T16:46:14+01:00, timezone: Europe/Rome, is_dst: false, offset: +01:00, server_timestamp: 1767973574}}
+flutter: [HTTP] GET /api/mobile/version/check [200]
+flutter:    Response: {message: Version check completed, data: {update_available: false, force_update: false, latest_version: 4.0.8, store_url: https://apps.apple.com/us/app/kms-mobile/id6755033705, message: Aggiorna l'app per le nuove funzionalità!}}
+flutter: [HTTP] POST http://localhost:3001/api/mobile/time/compare
+flutter:    Headers: {Accept: application/json, Content-Type: application/json, X-Trace-Id: ef52dd74-1676-48a7-9227-fa3652df9fff, Authorization: Bearer 4652|qn3jliANGdz4ceDtDQGh7SaSthjgI3ez0xFmRw9c48644c3c}
+flutter:    Body: {client_time: 2026-01-09T15:46:14.854008Z}
+flutter: [HTTP] POST http://localhost:3001/api/mobile/version/update
+flutter:    Headers: {Accept: application/json, Content-Type: application/json, X-Trace-Id: e9701ad6-0b3f-4a0e-ab0f-f8d185202749, Authorization: Bearer 4652|qn3jliANGdz4ceDtDQGh7SaSthjgI3ez0xFmRw9c48644c3c}
+flutter:    Body: {app_version: 4.0.8, platform: ios}
+flutter: [HTTP] POST /api/mobile/time/compare [200]
+flutter:    Response: {message: Confronto orario completato., data: {server_time: 2026-01-09T16:46:14+01:00, timezone: Europe/Rome, is_dst: false, offset: +01:00, server_timestamp: 1767973574, client_time: 2026-01-09T15:46:14+00:00, difference_seconds: 0, difference_minutes: 0, is_synced: true, sync_threshold_seconds: 300, client_ahead: false}}
+flutter: [HTTP] POST /api/mobile/version/update [200]
+flutter:    Response: {message: App version updated successfully}
+flutter: [HTTP] GET http://localhost:3001/api/mobile/marcatempo/get-state
+flutter:    Headers: {Accept: application/json, Content-Type: application/json, X-Trace-Id: a5460110-4b2c-4e9a-b6af-f194a2950ccc, Authorization: Bearer 4652|qn3jliANGdz4ceDtDQGh7SaSthjgI3ez0xFmRw9c48644c3c}
+flutter: [HTTP] GET http://localhost:3001/api/mobile/time
+flutter:    Headers: {Accept: application/json, Content-Type: application/json, X-Trace-Id: fa7ee6ba-11e1-4179-b205-f6e704f2a9a8, Authorization: Bearer 4652|qn3jliANGdz4ceDtDQGh7SaSthjgI3ez0xFmRw9c48644c3c}
+flutter: [HTTP] GET /api/mobile/time [200]
+flutter:    Response: {message: Orario server ottenuto con successo., data: {server_time: 2026-01-09T16:46:15+01:00, timezone: Europe/Rome, is_dst: false, offset: +01:00, server_timestamp: 1767973575}}
+flutter: [HTTP] POST http://localhost:3001/api/mobile/time/compare
+flutter:    Headers: {Accept: application/json, Content-Type: application/json, X-Trace-Id: 37476de6-09e8-42f4-805c-c926887c2a3c, Authorization: Bearer 4652|qn3jliANGdz4ceDtDQGh7SaSthjgI3ez0xFmRw9c48644c3c}
+flutter:    Body: {client_time: 2026-01-09T15:46:15.195443Z}
+flutter: [HTTP] POST /api/mobile/time/compare [200]
+flutter:    Response: {message: Confronto orario completato., data: {server_time: 2026-01-09T16:46:15+01:00, timezone: Europe/Rome, is_dst: false, offset: +01:00, server_timestamp: 1767973575, client_time: 2026-01-09T15:46:15+00:00, difference_seconds: 0, difference_minutes: 0, is_synced: true, sync_threshold_seconds: 300, client_ahead: false}}
+flutter: [HTTP] GET /api/mobile/marcatempo/get-state [200]
+flutter:    Response: {message: Stato recuperato., data: {marcatempo_attivo: {id: 45744, start: 2026-01-09T16:15:00+01:00, end: 2026-01-09T16:15:00+01:00, tipo: {id: 1, descrizione: LAVORATIVO}, stato: {id: 3, descrizione: APPROVATO DA AMMINISTRATORE}, stop_automatico: false, giustificazione: null, indirizzo_start: null, indirizzo_stop: null}, anomalia: 50, marcatempi_giornalieri: [], weekly_schedule: {2026-01-09: {is_lavorativo: true, attivita: null, permesso: null}, 2026-01-10: {is_lavorativo: false, attivita: null, permesso: null}, 2026-01-11: {is_lavorativo: false, attivita: null, permesso: null}, 2026-01-12: {is_lavorativo: true, attivita: null, permesso: null}, 2026-01-13: {is_lavorativo: true, attivita: null, permesso: null}, 2026-01-14: {is_lavorativo: true, attivita: null, permesso: null}, 2026-01-15: {is_lavorativo: true, attivita: null, permesso: null}}}}
+flutter: \^[[32m[16:46:14] [INFO ] [HTTP] [HTTP] POST /api/mobile/fcm/token [200]\^[[0m
+flutter: \^[[32m[16:46:14] [INFO ] [HTTP] [HTTP] GET /api/mobile/time [200]\^[[0m
+flutter: \^[[32m[16:46:14] [INFO ] [HTTP] [HTTP] GET /api/mobile/version/check [200]\^[[0m
+flutter: \^[[32m[16:46:14] [INFO ] [HTTP] [HTTP] POST /api/mobile/time/compare [200]\^[[0m
+flutter: \^[[32m[16:46:14] [INFO ] [HTTP] [HTTP] POST /api/mobile/version/update [200]\^[[0m
+flutter: \^[[32m[16:46:14] [INFO ] [APP] AppShell initialized [AppShell] ✅\^[[0m
+flutter: \^[[32m[16:46:15] [INFO ] [HTTP] [HTTP] GET /api/mobile/time [200]\^[[0m
+flutter: \^[[32m[16:46:15] [INFO ] [HTTP] [HTTP] POST /api/mobile/time/compare [200]\^[[0m
+flutter: \^[[32m[16:46:15] [INFO ] [HTTP] [HTTP] GET /api/mobile/marcatempo/get-state [200]\^[[0m
+flutter: \^[[32m[16:46:15] [INFO ] [Timestamp] [TimestampRepository] 🗑️ Pruning local timestamp 1803 (server: 45744) as it is missing from server response.\^[[0m

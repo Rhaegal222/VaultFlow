@@ -2,8 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/common/widgets/controls/base/control_size.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/common/widgets/controls/base/control_size.dart';
 import '../controls.dart';
 
 /// Modello per un'opzione selezionabile.

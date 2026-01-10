@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/profile/domain/entities/theme_preference.dart';
+import 'package:kmsmobile/features/profile/domain/entities/theme_preference.dart';
 
 /// Domain entity representing application settings and user preferences
 class AppSettings extends Equatable {

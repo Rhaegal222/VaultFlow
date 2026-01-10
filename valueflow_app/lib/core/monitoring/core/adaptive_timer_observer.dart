@@ -1,10 +1,10 @@
 // lib/app/observer/core/adaptive_timer_observer.dart
 
 import 'dart:async';
-import 'package:vaultflow/core/monitoring/core/observer_bus.dart';
-import 'package:vaultflow/core/monitoring/core/observer_config.dart';
-import 'package:vaultflow/core/monitoring/core/observer_contract.dart';
-import 'package:vaultflow/core/monitoring/core/observer_event.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_bus.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_config.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_contract.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_event.dart';
 
 class AdaptiveTimerObserver implements IObserver {
   final ObserverBus _bus;

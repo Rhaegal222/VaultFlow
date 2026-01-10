@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:vaultflow/features/auth/data/datasources/auth_local_datasource.dart';
+import 'package:kmsmobile/features/auth/data/datasources/auth_local_datasource.dart';
 
 class AuthInterceptor extends Interceptor {
   final AuthLocalDataSource localDataSource;

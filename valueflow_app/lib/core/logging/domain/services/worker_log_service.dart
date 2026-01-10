@@ -3,7 +3,7 @@
 /// This interface defines operations for logging worker execution details
 /// to worker-specific files, enabling detailed debugging and monitoring
 /// of background task execution.
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
 
 abstract class WorkerLogService {
   /// Write a log message to the general worker log file

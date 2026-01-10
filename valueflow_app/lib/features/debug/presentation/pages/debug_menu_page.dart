@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/routing/generated/routing_tree.g.dart';
-import 'package:vaultflow/common/widgets/scaffolds/smart_menu_scaffold.dart';
-import 'package:vaultflow/common/widgets/theme/colors/feature_colors.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/app/presentation/routing/generated/routing_tree.g.dart';
+import 'package:kmsmobile/common/widgets/scaffolds/smart_menu_scaffold.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/feature_colors.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 
 class DebugMenuPage extends StatelessWidget {
   const DebugMenuPage({super.key});
@@ -14,7 +14,13 @@ class DebugMenuPage extends StatelessWidget {
       title: null,
       groups: [
         [
-          // Location debug removed - feature not yet implemented
+          MenuAction(
+            icon: PhosphorIcons.mapPin(PhosphorIconsStyle.light),
+            label: context.l10n.debug_menu_locationStatus,
+            subtitle: context.l10n.debug_menu_locationSubtitle,
+            color: FeatureColors.getColorFor('blue', 2),
+            route: Routes.debugDebugLocation,
+          ),
           MenuAction(
             icon: PhosphorIcons.terminal(PhosphorIconsStyle.light),
             label: context.l10n.debug_menu_logViewer,
@@ -52,7 +58,13 @@ class DebugMenuPage extends StatelessWidget {
             color: FeatureColors.getColorFor('blue', 2),
             route: Routes.debugDebugDatabase,
           ),
-          // TimeTravel debug removed - feature not yet implemented
+          MenuAction(
+            icon: PhosphorIcons.clockUser(PhosphorIconsStyle.light),
+            label: context.l10n.debug_menu_timeTravel,
+            subtitle: context.l10n.debug_menu_timeTravelSubtitle,
+            color: FeatureColors.getColorFor('teal', 2),
+            route: Routes.debugDebugTimeTravel,
+          ),
           MenuAction(
             icon: PhosphorIcons.squaresFour(PhosphorIconsStyle.light),
             label: context.l10n.debug_menu_uiCatalog,

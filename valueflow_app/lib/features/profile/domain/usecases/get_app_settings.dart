@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/profile/domain/entities/app_settings.dart';
-import 'package:vaultflow/features/profile/domain/repositories/settings_repository.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/profile/domain/entities/app_settings.dart';
+import 'package:kmsmobile/features/profile/domain/repositories/settings_repository.dart';
 
 /// Use case for retrieving application settings
 class GetAppSettings extends UseCase<AppSettings, NoParams> {

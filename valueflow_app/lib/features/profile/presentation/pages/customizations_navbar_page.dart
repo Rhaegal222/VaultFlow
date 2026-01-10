@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_bar_style.dart'
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_bar_style.dart'
     as presentation;
-import 'package:vaultflow/features/profile/domain/entities/navigation_bar_style.dart'
+import 'package:kmsmobile/features/profile/domain/entities/navigation_bar_style.dart'
     as domain;
-import 'package:vaultflow/features/profile/presentation/cubit/navigation_bar_style_cubit.dart';
-import 'package:vaultflow/features/profile/presentation/cubit/navigation_bar_style_state.dart';
-import 'package:vaultflow/features/profile/presentation/widgets/navigation_bar_style_picker_widget.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/navigation_bar_style_cubit.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/navigation_bar_style_state.dart';
+import 'package:kmsmobile/features/profile/presentation/widgets/navigation_bar_style_picker_widget.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 
 class CustomizationsNavbarPage extends StatelessWidget {
   const CustomizationsNavbarPage({super.key});

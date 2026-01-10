@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/core/fonts/font_config.dart';
-import 'package:vaultflow/core/fonts/font_cubit.dart';
-import 'package:vaultflow/core/fonts/font_state.dart';
+import 'package:kmsmobile/core/fonts/font_config.dart';
+import 'package:kmsmobile/core/fonts/font_cubit.dart';
+import 'package:kmsmobile/core/fonts/font_state.dart';
 
 /// Widget to select and preview fonts
 class FontPicker extends StatelessWidget {

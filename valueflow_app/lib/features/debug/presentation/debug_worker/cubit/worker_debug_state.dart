@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/debug/domain/entities/worker_debug_info.dart';
-import 'package:vaultflow/features/debug/domain/entities/foreground_service_debug_info.dart';
+import 'package:kmsmobile/features/debug/domain/entities/worker_debug_info.dart';
+import 'package:kmsmobile/features/debug/domain/entities/foreground_service_debug_info.dart';
 
 abstract class WorkerDebugState extends Equatable {
   const WorkerDebugState();

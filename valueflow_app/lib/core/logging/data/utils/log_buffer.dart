@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/logging_config.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/logging_config.dart';
 
 /// Buffers log entries and flushes them in batches for performance
 class LogBuffer {

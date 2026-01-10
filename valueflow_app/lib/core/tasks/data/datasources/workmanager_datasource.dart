@@ -1,5 +1,5 @@
 import 'package:workmanager/workmanager.dart' as wm;
-import 'package:vaultflow/core/tasks/domain/entities/task_constraints.dart';
+import 'package:kmsmobile/core/tasks/domain/entities/task_constraints.dart';
 
 /// Data source that wraps the workmanager package
 class WorkManagerDataSource {

@@ -1,9 +1,9 @@
 // lib/core/ui/controls/display/empty_state_control.dart
 
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/controls/base/ui_control.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
-import 'package:vaultflow/common/widgets/controls/actions/button_control.dart';
+import 'package:kmsmobile/common/widgets/controls/base/ui_control.dart';
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/common/widgets/controls/actions/button_control.dart';
 
 /// Widget placeholder for empty states with icon, title, message and optional action.
 ///

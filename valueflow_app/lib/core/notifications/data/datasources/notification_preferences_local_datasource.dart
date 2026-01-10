@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:vaultflow/core/error/exception.dart';
-import 'package:vaultflow/core/notifications/domain/models/notification_preferences.dart';
+import 'package:kmsmobile/core/error/exception.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract class NotificationPreferencesLocalDataSource {

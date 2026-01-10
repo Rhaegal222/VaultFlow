@@ -3,12 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
 
-import 'package:vaultflow/core/infrastructure/domain/services/system_settings_service.dart';
-import 'package:vaultflow/common/widgets/theme/colors/feature_colors.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/core/infrastructure/domain/services/system_settings_service.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/feature_colors.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 
 class DebugSystemPage extends StatelessWidget {
   const DebugSystemPage({super.key});

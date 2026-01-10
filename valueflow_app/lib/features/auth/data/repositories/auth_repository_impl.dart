@@ -1,23 +1,23 @@
 import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:flutter/foundation.dart';
-import 'package:vaultflow/core/error/exception.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/notifications/ports/notification_port.dart';
-import 'package:vaultflow/features/auth/auth_config.dart';
-import 'package:vaultflow/features/auth/data/datasources/auth_local_datasource.dart';
-import 'package:vaultflow/features/auth/data/datasources/auth_remote_datasource.dart';
-import 'package:vaultflow/features/auth/data/models/token_model.dart';
-import 'package:vaultflow/features/auth/data/models/user_model.dart';
-import 'package:vaultflow/features/auth/domain/entities/auth_result_entity.dart';
-import 'package:vaultflow/features/auth/domain/entities/token_entity.dart';
-import 'package:vaultflow/features/auth/domain/entities/user_entity.dart';
-import 'package:vaultflow/features/auth/domain/repositories/auth_repository.dart';
-import 'package:vaultflow/app/database/app_database.dart';
+import 'package:kmsmobile/core/error/exception.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/notifications/ports/notification_port.dart';
+import 'package:kmsmobile/features/auth/auth_config.dart';
+import 'package:kmsmobile/features/auth/data/datasources/auth_local_datasource.dart';
+import 'package:kmsmobile/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:kmsmobile/features/auth/data/models/token_model.dart';
+import 'package:kmsmobile/features/auth/data/models/user_model.dart';
+import 'package:kmsmobile/features/auth/domain/entities/auth_result_entity.dart';
+import 'package:kmsmobile/features/auth/domain/entities/token_entity.dart';
+import 'package:kmsmobile/features/auth/domain/entities/user_entity.dart';
+import 'package:kmsmobile/features/auth/domain/repositories/auth_repository.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
-import 'package:vaultflow/core/logging/domain/extensions/logger_extensions.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/logging/domain/extensions/logger_extensions.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remoteDataSource;
@@ -25,7 +25,7 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthConfig config;
   final LogMessageUseCase _logger;
 
-  final AppDatabase? _db;
+  final AppDatabase _db;
   final SharedPreferences _sharedPreferences;
   final NotificationPort _notificationPort;
 
@@ -37,7 +37,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required this.localDataSource,
     required this.config,
     required LogMessageUseCase logger,
-    required AppDatabase? db,
+    required AppDatabase db,
     required SharedPreferences sharedPreferences,
     required NotificationPort notificationPort,
   })  : _logger = logger,
@@ -186,7 +186,7 @@ class AuthRepositoryImpl implements AuthRepository {
     } finally {
       await localDataSource.deleteToken();
       await localDataSource.deleteUser();
-      await _db?.deleteAllData();
+      await _db.deleteAllData();
       await _sharedPreferences.clear();
       await _notificationPort.cancelAllNotifications();
       _currentUser = null;

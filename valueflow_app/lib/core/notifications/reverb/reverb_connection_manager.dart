@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_client.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_client.dart';
 
-import 'package:vaultflow/features/auth/domain/repositories/auth_repository.dart';
+import 'package:kmsmobile/features/auth/domain/repositories/auth_repository.dart';
 
 class ReverbConnectionManager {
   final ReverbClient _client;

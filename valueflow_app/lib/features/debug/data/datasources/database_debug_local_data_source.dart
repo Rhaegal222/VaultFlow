@@ -1,7 +1,7 @@
 // lib/features/debug/data/datasources/database_debug_local_data_source.dart
 
-import 'package:vaultflow/app/database/app_database.dart';
-import 'package:vaultflow/features/debug/domain/entities/database_debug_info.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
+import 'package:kmsmobile/features/debug/domain/entities/database_debug_info.dart';
 
 abstract class DatabaseDebugLocalDataSource {
   Future<List<DbTableInfo>> getTables();
@@ -18,14 +18,13 @@ abstract class DatabaseDebugLocalDataSource {
 }
 
 class DatabaseDebugLocalDataSourceImpl implements DatabaseDebugLocalDataSource {
-  final AppDatabase? appDatabase;
+  final AppDatabase appDatabase;
 
   DatabaseDebugLocalDataSourceImpl({required this.appDatabase});
 
   @override
   Future<List<DbTableInfo>> getTables() async {
-    if (appDatabase == null) return [];
-    final result = await appDatabase!
+    final result = await appDatabase
         .customSelect("SELECT name FROM sqlite_master WHERE type='table';")
         .get();
 
@@ -46,9 +45,8 @@ class DatabaseDebugLocalDataSourceImpl implements DatabaseDebugLocalDataSource {
 
   @override
   Future<List<String>> getTableColumns(String tableName) async {
-    if (appDatabase == null) return [];
     final safeTable = tableName.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
-    final result = await appDatabase!
+    final result = await appDatabase
         .customSelect("PRAGMA table_info('$safeTable');")
         .get();
     return result.map((row) => row.read<String>('name')).toList();
@@ -61,36 +59,32 @@ class DatabaseDebugLocalDataSourceImpl implements DatabaseDebugLocalDataSource {
     required int offset,
     String? whereClause,
   }) async {
-    if (appDatabase == null) return [];
     final safeTable = tableName.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
     final where = whereClause ?? '';
     final query =
         'SELECT * FROM "$safeTable" $where LIMIT $limit OFFSET $offset';
-    final result = await appDatabase!.customSelect(query).get();
+    final result = await appDatabase.customSelect(query).get();
     return result.map((row) => row.data).toList();
   }
 
   @override
   Future<int> countTableRows(String tableName, String? whereClause) async {
-    if (appDatabase == null) return 0;
     final safeTable = tableName.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
     final where = whereClause ?? '';
     final query = 'SELECT COUNT(*) AS c FROM "$safeTable" $where';
-    final result = await appDatabase!.customSelect(query).getSingle();
+    final result = await appDatabase.customSelect(query).getSingle();
     return result.read<int>('c');
   }
 
   @override
   Future<void> clearTable(String tableName) async {
-    if (appDatabase == null) return;
     final safeTable = tableName.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
-    await appDatabase!.customStatement('DELETE FROM "$safeTable";');
+    await appDatabase.customStatement('DELETE FROM "$safeTable";');
   }
 
   @override
   Future<List<Map<String, dynamic>>> executeQuery(String sql) async {
-    if (appDatabase == null) return [];
-    final result = await appDatabase!.customSelect(sql).get();
+    final result = await appDatabase.customSelect(sql).get();
     return result.map((row) => row.data).toList();
   }
 }

@@ -2,14 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/common/widgets/theme/colors/feature_colors.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/cubit/debug_ui_layout_actions_cubit.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/cubit/debug_ui_layout_actions_state.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/widgets/class_label_widget.dart';
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/feature_colors.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/cubit/debug_ui_layout_actions_cubit.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/cubit/debug_ui_layout_actions_state.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/widgets/class_label_widget.dart';
 
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 import 'package:get_it/get_it.dart';
 
 class DebugUiLayoutActionsPage extends StatelessWidget {

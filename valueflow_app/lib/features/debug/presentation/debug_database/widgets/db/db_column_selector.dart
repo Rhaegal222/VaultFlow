@@ -2,8 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/common/widgets/theme/colors/feature_colors.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/feature_colors.dart';
 
 /// Widget per la selezione delle colonne visibili in una tabella del database.
 /// Presenta una lista di checkbox per attivare/disattivare la visibilità delle colonne.

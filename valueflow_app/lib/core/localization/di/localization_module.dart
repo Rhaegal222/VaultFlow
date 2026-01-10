@@ -1,11 +1,11 @@
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vaultflow/app/database/app_database.dart';
-import 'package:vaultflow/core/db/core/migration_metadata.dart';
-import 'package:vaultflow/core/localization/locale_repository.dart';
-import 'package:vaultflow/core/localization/locale_repository_impl.dart';
-import 'package:vaultflow/core/module/feature_module.dart';
-import 'package:vaultflow/core/localization/locale_cubit.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
+import 'package:kmsmobile/core/db/core/migration_metadata.dart';
+import 'package:kmsmobile/core/localization/locale_repository.dart';
+import 'package:kmsmobile/core/localization/locale_repository_impl.dart';
+import 'package:kmsmobile/core/module/feature_module.dart';
+import 'package:kmsmobile/core/localization/locale_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LocalizationModule extends FeatureModule {
@@ -19,7 +19,7 @@ class LocalizationModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
     if (!sl.isRegistered<LocaleRepository>()) {
       sl.registerLazySingleton<LocaleRepository>(
         () => LocaleRepositoryImpl(sl<SharedPreferences>()),

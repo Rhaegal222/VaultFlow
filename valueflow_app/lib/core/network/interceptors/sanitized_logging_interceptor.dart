@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_origin.dart';
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_level.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_origin.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
 
 /// Temporary storage for pending requests awaiting response
 class _PendingRequest {

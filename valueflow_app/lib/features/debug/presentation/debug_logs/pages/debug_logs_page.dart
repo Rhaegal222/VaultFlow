@@ -3,17 +3,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/common/widgets/app_bars/modern_app_bar.dart';
-import 'package:vaultflow/common/widgets/controls/display/empty_state_control.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/features/debug/presentation/debug_logs/cubit/log_debug_cubit.dart';
-import 'package:vaultflow/features/debug/presentation/debug_logs/cubit/log_debug_state.dart';
-import 'package:vaultflow/features/debug/presentation/debug_logs/widgets/log_filter_sheet.dart';
-import 'package:vaultflow/common/widgets/controls/display/filter_icon.dart';
-import 'package:vaultflow/features/debug/presentation/widgets/log_grouped_list.dart';
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/common/widgets/app_bars/modern_app_bar.dart';
+import 'package:kmsmobile/common/widgets/controls/display/empty_state_control.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_logs/cubit/log_debug_cubit.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_logs/cubit/log_debug_state.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_logs/widgets/log_filter_sheet.dart';
+import 'package:kmsmobile/common/widgets/controls/display/filter_icon.dart';
+import 'package:kmsmobile/features/debug/presentation/widgets/log_grouped_list.dart';
 
-import 'package:vaultflow/features/debug/presentation/widgets/log_list_summary.dart';
+import 'package:kmsmobile/features/debug/presentation/widgets/log_list_summary.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class DebugLogsPage extends StatefulWidget {

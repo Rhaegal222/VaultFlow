@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/exception.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/notifications/data/datasources/push_remote_datasource.dart';
-import 'package:vaultflow/core/notifications/domain/repositories/push_repository.dart';
+import 'package:kmsmobile/core/error/exception.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/notifications/data/datasources/push_remote_datasource.dart';
+import 'package:kmsmobile/core/notifications/domain/repositories/push_repository.dart';
 
 class PushRepositoryImpl implements PushRepository {
   final PushRemoteDataSource _remoteDataSource;

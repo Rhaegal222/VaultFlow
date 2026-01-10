@@ -22,37 +22,24 @@
         "Chiarezza: Dipendenze esplicite invece di globali nascoste",
         "Isolamento: Worker isolates possono avere propria configurazione"
       ],
-      "anti_patterns": [
-        "❌ static late final fields in AppConfig",
-        "❌ Accesso globale a configurazione senza injection",
-        "❌ Inizializzazione lazy non gestita"
-      ]
+      "anti_patterns": ["❌ static late final fields in AppConfig", "❌ Accesso globale a configurazione senza injection", "❌ Inizializzazione lazy non gestita"]
     },
     "execution_workflow": {
       "PHASE_1_DEFINE_APP_ENVIRONMENT": {
         "objective": "Creare classe AppEnvironment che incapsula configurazione",
-        "file": "lib/app/environment.dart",
+        "file": "lib/app/bootstrap/bootstrap.dart",
         "code_pattern": "class AppEnvironment {\n  final AppConfig config;\n  final AppDatabase database;\n  final Dio dioClient;\n\n  const AppEnvironment._({required this.config, required this.database, required this.dioClient});\n\n  static Future<AppEnvironment> bootstrap({String? envOverride}) async {\n    final config = await AppConfig.load(env: envOverride);\n    final database = await AppDatabase.open();\n    final dioClient = _createDio(config);\n    return AppEnvironment._(config: config, database: database, dioClient: dioClient);\n  }\n\n  static Dio _createDio(AppConfig config) {\n    return Dio(BaseOptions(baseUrl: config.apiUrl));\n  }\n}",
-        "rules": [
-          "AppEnvironment è IMMUTABILE dopo creazione",
-          "Tutti i campi sono final e non-nullable",
-          "bootstrap() è l'unico entry point per creazione",
-          "Nessun static late final"
-        ]
+        "rules": ["AppEnvironment è IMMUTABILE dopo creazione", "Tutti i campi sono final e non-nullable", "bootstrap() è l'unico entry point per creazione", "Nessun static late final"]
       },
       "PHASE_2_DEFINE_APP_CONFIG": {
         "objective": "Creare classe AppConfig non-statica",
-        "file": "lib/app/config.dart",
+        "file": "lib/app/config/app_config.dart",
         "code_pattern": "class AppConfig {\n  final String apiUrl;\n  final String environment;\n  final bool isDebug;\n\n  const AppConfig._({required this.apiUrl, required this.environment, required this.isDebug});\n\n  static Future<AppConfig> load({String? env}) async {\n    final environment = env ?? const String.fromEnvironment('ENV', defaultValue: 'dev');\n    final apiUrl = _getApiUrlForEnv(environment);\n    return AppConfig._(apiUrl: apiUrl, environment: environment, isDebug: environment == 'dev');\n  }\n\n  static String _getApiUrlForEnv(String env) {\n    switch (env) {\n      case 'prod': return 'https://api.production.com';\n      case 'staging': return 'https://api.staging.com';\n      default: return 'http://10.0.2.2:3001';\n    }\n  }\n}",
-        "rules": [
-          "Nessun campo static (eccetto factory methods)",
-          "load() ritorna Future per supportare async initialization",
-          "Immutabile dopo creazione"
-        ]
+        "rules": ["Nessun campo static (eccetto factory methods)", "load() ritorna Future per supportare async initialization", "Immutabile dopo creazione"]
       },
       "PHASE_3_INTEGRATE_WITH_DI": {
         "objective": "Registrare AppEnvironment in GetIt",
-        "file": "lib/injection_container.dart",
+        "file": "lib/app/di/app_bindings.dart",
         "code_pattern": "Future<void> initializeDependencies() async {\n  // Bootstrap environment first\n  final env = await AppEnvironment.bootstrap();\n  sl.registerSingleton<AppEnvironment>(env);\n  sl.registerSingleton<AppConfig>(env.config);\n  sl.registerSingleton<AppDatabase>(env.database);\n  sl.registerSingleton<Dio>(env.dioClient);\n\n  // Then register features...\n}",
         "rules": [
           "AppEnvironment registrato come Singleton (unica istanza per app)",
@@ -62,14 +49,10 @@
       },
       "PHASE_4_WORKER_ENVIRONMENT": {
         "objective": "Gestire configurazione nei worker isolates",
-        "file": "lib/core/tasks/infrastructure/worker_environment.dart",
+        "file": "lib/app/data/worker/app_worker_entry_point.dart",
         "description": "I worker non possono accedere al GetIt del main isolate. Devono creare propria configurazione minimale.",
         "code_pattern": "class WorkerEnvironment {\n  final AppConfig config;\n  final AppDatabase database;\n\n  const WorkerEnvironment._({required this.config, required this.database});\n\n  static Future<WorkerEnvironment> bootstrap() async {\n    final config = await AppConfig.load();\n    final database = await AppDatabase.open();\n    return WorkerEnvironment._(config: config, database: database);\n  }\n}",
-        "rules": [
-          "WorkerEnvironment è versione MINIMALE di AppEnvironment",
-          "Include solo dipendenze necessarie per il worker",
-          "Nessuna condivisione con main isolate"
-        ]
+        "rules": ["WorkerEnvironment è versione MINIMALE di AppEnvironment", "Include solo dipendenze necessarie per il worker", "Nessuna condivisione con main isolate"]
       }
     },
     "migration_guide": {

@@ -1,5 +1,5 @@
 // android/app/src/main/kotlin/it/kernel/kmsmobile/FilePickerPlugin.kt
-package com.vaultflow.app
+package it.kernel.kmsmobile
 
 import android.app.Activity
 import android.content.Intent

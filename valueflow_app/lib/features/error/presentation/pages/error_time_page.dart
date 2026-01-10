@@ -5,11 +5,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/controls/actions/button_control.dart';
-import 'package:vaultflow/common/widgets/controls/dialogs/control_dialog.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/features/error/presentation/cubit/time_error_cubit.dart';
-import 'package:vaultflow/features/error/presentation/cubit/error_state.dart';
+import 'package:kmsmobile/common/widgets/controls/actions/button_control.dart';
+import 'package:kmsmobile/common/widgets/controls/dialogs/control_dialog.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/features/error/presentation/cubit/time_error_cubit.dart';
+import 'package:kmsmobile/features/error/presentation/cubit/error_state.dart';
 import 'package:get_it/get_it.dart';
 
 class ErrorTimePage extends StatelessWidget {

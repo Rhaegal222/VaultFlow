@@ -1,6 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/error/domain/usecases/retry_system_checks.dart';
-import 'package:vaultflow/features/error/presentation/cubit/error_state.dart';
+import 'package:kmsmobile/features/error/domain/usecases/retry_system_checks.dart';
+import 'package:kmsmobile/features/error/presentation/cubit/error_state.dart';
 
 class ServerUnreachableErrorCubit extends Cubit<ErrorState> {
   final RetrySystemChecks _retrySystemChecks;

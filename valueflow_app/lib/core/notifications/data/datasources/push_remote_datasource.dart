@@ -1,8 +1,8 @@
 import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
-import 'package:vaultflow/core/error/exception.dart';
-import 'package:vaultflow/core/notifications/data/constants/fcm_endpoints.dart';
+import 'package:kmsmobile/core/error/exception.dart';
+import 'package:kmsmobile/core/notifications/data/constants/fcm_endpoints.dart';
 
 abstract class PushRemoteDataSource {
   Future<void> registerToken(

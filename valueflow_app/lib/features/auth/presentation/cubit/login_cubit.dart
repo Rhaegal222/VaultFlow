@@ -1,10 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/get_last_email_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/login_usecase.dart';
-import 'package:vaultflow/core/infrastructure/domain/services/device_info_service.dart';
-import 'package:vaultflow/features/auth/domain/usecases/save_last_email_usecase.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/login_state.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/get_last_email_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/login_usecase.dart';
+import 'package:kmsmobile/core/infrastructure/domain/services/device_info_service.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/save_last_email_usecase.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/login_state.dart';
 
 class LoginCubit extends Cubit<LoginState> {
   final LoginUseCase loginUseCase;

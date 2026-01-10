@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/auth/domain/entities/policy.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/app_shell_user_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
+import 'package:kmsmobile/features/auth/domain/entities/policy.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/app_shell_user_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
 
 /// A widget that conditionally renders its [child] based on the provided [policy].
 ///

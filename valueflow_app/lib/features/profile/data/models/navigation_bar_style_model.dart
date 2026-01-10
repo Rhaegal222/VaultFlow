@@ -1,4 +1,4 @@
-import 'package:vaultflow/features/profile/domain/entities/navigation_bar_style.dart';
+import 'package:kmsmobile/features/profile/domain/entities/navigation_bar_style.dart';
 
 /// Extension providing JSON serialization for NavigationBarStyle enum.
 /// Maps enum values to/from string representations for storage.

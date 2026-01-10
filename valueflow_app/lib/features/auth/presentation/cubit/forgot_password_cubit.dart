@@ -1,12 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/auth/domain/usecases/forgot_password_usecase.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/forgot_password_state.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/forgot_password_usecase.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/forgot_password_state.dart';
 
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/get_last_email_usecase.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/get_last_email_usecase.dart';
 
-import 'package:vaultflow/features/auth/domain/usecases/reset_password_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/verify_reset_code_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/reset_password_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/verify_reset_code_usecase.dart';
 
 class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
   final ForgotPasswordUseCase forgotPasswordUseCase;

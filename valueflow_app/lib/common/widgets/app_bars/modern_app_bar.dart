@@ -2,10 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/controls/base/control_decoration.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
-import 'package:vaultflow/common/widgets/access/policy_gate.dart';
-import 'package:vaultflow/features/auth/domain/entities/policy.dart';
+import 'package:kmsmobile/common/widgets/controls/base/control_decoration.dart';
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/common/widgets/access/policy_gate.dart';
+import 'package:kmsmobile/features/auth/domain/entities/policy.dart';
 
 typedef AppBarAction = VoidCallback;
 

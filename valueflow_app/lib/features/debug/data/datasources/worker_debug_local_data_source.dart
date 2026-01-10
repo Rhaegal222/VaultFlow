@@ -1,8 +1,8 @@
 // lib/features/debug/data/datasources/worker_debug_local_data_source.dart
 
-import 'package:vaultflow/core/tasks/domain/repositories/background_task_repository.dart';
-import 'package:vaultflow/core/tasks/domain/entities/task_constraints.dart';
-import 'package:vaultflow/core/tasks/data/datasources/task_storage_datasource.dart';
+import 'package:kmsmobile/core/tasks/domain/repositories/background_task_repository.dart';
+import 'package:kmsmobile/core/tasks/domain/entities/task_constraints.dart';
+import 'package:kmsmobile/core/tasks/data/datasources/task_storage_datasource.dart';
 
 class TaskDefinition {
   final String id;

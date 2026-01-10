@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/theme/colors/feature_colors.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/feature_colors.dart';
 
 enum LogFilter {
   all('all'),

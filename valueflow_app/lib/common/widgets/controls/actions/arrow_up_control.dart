@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/controls/base/access_policy.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/common/widgets/controls/base/access_policy.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
 
 class ArrowUpControl extends UiControl {
   final VoidCallback? onPressed;

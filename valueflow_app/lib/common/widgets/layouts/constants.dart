@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Centralized layout constants for the VaultFlow app.
+/// Centralized layout constants for the KMS Mobile app.
 ///
 /// Provides consistent spacing, sizing, and timing values across all pages and components.
 /// Use these constants instead of hardcoded values to maintain design consistency.

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/containers/bordered_box.dart';
+import 'package:kmsmobile/common/widgets/common_widgets.dart';
+import 'package:kmsmobile/common/widgets/containers/bordered_box.dart';
 
 /// A clickable selector widget that uses [BorderedBox] for visual design.
 ///
@@ -47,6 +48,7 @@ class StandardSelector extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
+        spacing: 2,
         children: [
           Text(
             value!,
@@ -59,9 +61,8 @@ class StandardSelector extends StatelessWidget {
           if (subtitle != null)
             Text(
               subtitle!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: cs.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: cs.onSurfaceVariant, fontSize: 14),
             ),
         ],
       );

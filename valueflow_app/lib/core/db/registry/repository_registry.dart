@@ -1,6 +1,6 @@
 // lib/core/db/registry/repository_registry.dart
-import 'package:vaultflow/core/db/core/repository_registration.dart';
-import 'package:vaultflow/core/db/schema_repositories.dart'; // ← AGGIUNGI!
+import 'package:kmsmobile/core/db/core/repository_registration.dart';
+import 'package:kmsmobile/core/db/schema_repositories.dart'; // ← AGGIUNGI!
 
 class RepositoryRegistry {
   static final RepositoryRegistry _instance = RepositoryRegistry._();

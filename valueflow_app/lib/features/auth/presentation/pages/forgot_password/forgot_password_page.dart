@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/app/routing/generated/routing_tree.g.dart';
-import 'package:vaultflow/app/routing/navigation/navigation_service.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/forgot_password_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/forgot_password_state.dart';
-import 'package:vaultflow/features/auth/presentation/pages/forgot_password/steps/forgot_password_email_step.dart';
-import 'package:vaultflow/features/auth/presentation/pages/forgot_password/steps/forgot_password_otp_step.dart';
-import 'package:vaultflow/features/auth/presentation/pages/forgot_password/steps/forgot_password_reset_step.dart';
-import 'package:vaultflow/features/auth/presentation/pages/forgot_password/steps/forgot_password_success_step.dart';
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/app/presentation/routing/generated/routing_tree.g.dart';
+import 'package:kmsmobile/app/presentation/routing/navigation/navigation_service.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/forgot_password_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/forgot_password_state.dart';
+import 'package:kmsmobile/features/auth/presentation/pages/forgot_password/steps/forgot_password_email_step.dart';
+import 'package:kmsmobile/features/auth/presentation/pages/forgot_password/steps/forgot_password_otp_step.dart';
+import 'package:kmsmobile/features/auth/presentation/pages/forgot_password/steps/forgot_password_reset_step.dart';
+import 'package:kmsmobile/features/auth/presentation/pages/forgot_password/steps/forgot_password_success_step.dart';
 import 'package:get_it/get_it.dart';
 
 class ForgotPasswordPage extends StatelessWidget {

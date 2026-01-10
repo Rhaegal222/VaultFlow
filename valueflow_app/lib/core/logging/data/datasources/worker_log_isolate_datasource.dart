@@ -1,6 +1,6 @@
-import 'package:vaultflow/core/tasks/domain/services/communication_service.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/services/worker_log_service.dart';
+import 'package:kmsmobile/core/tasks/domain/services/communication_service.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/services/worker_log_service.dart';
 
 /// Implementation of [WorkerLogService] that sends logs to the main isolate via [CommunicationService].
 /// This is used by background workers to avoid direct database access.

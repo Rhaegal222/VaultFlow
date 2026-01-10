@@ -1,9 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/profile/domain/entities/navigation_bar_style.dart';
-import 'package:vaultflow/features/profile/domain/usecases/get_navigation_bar_style_usecase.dart';
-import 'package:vaultflow/features/profile/domain/usecases/set_navigation_bar_style_usecase.dart';
-import 'package:vaultflow/features/profile/presentation/cubit/navigation_bar_style_state.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/profile/domain/entities/navigation_bar_style.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/get_navigation_bar_style_usecase.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/set_navigation_bar_style_usecase.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/navigation_bar_style_state.dart';
 
 /// Cubit managing navigation bar style customization state.
 /// Handles loading current style and persisting user selections.

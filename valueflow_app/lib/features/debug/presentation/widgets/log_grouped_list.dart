@@ -1,10 +1,10 @@
 // lib/features/debug/presentation/widgets/log_grouped_list.dart
 
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/containers/section.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/features/debug/presentation/debug_logs/widgets/log_entry_tile.dart';
+import 'package:kmsmobile/common/widgets/containers/section.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_logs/widgets/log_entry_tile.dart';
 
 class LogGroupedList {
   static List<Widget> buildGroups(

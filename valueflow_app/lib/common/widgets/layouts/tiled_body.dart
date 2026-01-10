@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
-import 'package:vaultflow/common/widgets/access/policy_gate.dart';
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/common/widgets/access/policy_gate.dart';
 
 /// A widget that implements the "Tiled" layout pattern from the legacy `AppPageScaffold`.
 ///

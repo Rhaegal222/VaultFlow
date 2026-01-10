@@ -1,0 +1,242 @@
+{
+  "@@locale": "it",
+  "timestamp_type_work": "LAVORATIVO",
+  "timestamp_type_overtime": "STRAORDINARIO",
+  "timestamp_type_onCall": "REPERIBILITÁ",
+  "timestamp_type_travel": "TRASFERTA",
+  "timestamp_type_other": "ALTRO",
+  "timestamp_title": "Timestamp",
+  "@timestamp_title": {
+    "description": "Titolo per la funzionalità timestamp"
+  },
+  "timestamp_yourDay": "La tua giornata",
+  "@timestamp_yourDay": {
+    "description": "Etichetta card per la card timestamp giornaliera"
+  },
+  "timestamp_offline": "OFFLINE",
+  "@timestamp_offline": {
+    "description": "Badge stato offline"
+  },
+  "timestamp_inProgress": "IN CORSO",
+  "@timestamp_inProgress": {
+    "description": "Badge stato in corso"
+  },
+  "timestamp_entry": "Entrata",
+  "@timestamp_entry": {
+    "description": "Etichetta ora entrata"
+  },
+  "timestamp_exit": "Uscita",
+  "@timestamp_exit": {
+    "description": "Etichetta ora uscita"
+  },
+  "timestamp_travel": "Trasferta",
+  "@timestamp_travel": {
+    "description": "Etichetta turno trasferta"
+  },
+  "timestamp_overtime": "Straordinario",
+  "@timestamp_overtime": {
+    "description": "Etichetta turno straordinario"
+  },
+  "timestamp_morning": "Mattina",
+  "@timestamp_morning": {
+    "description": "Etichetta turno mattina"
+  },
+  "timestamp_afternoon": "Pomeriggio",
+  "@timestamp_afternoon": {
+    "description": "Etichetta turno pomeriggio"
+  },
+  "timestamp_shift": "Turno {number}",
+  "@timestamp_shift": {
+    "description": "Etichetta turno generico con numero",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "timestamp_waitingSync": "In attesa di sincronizzazione",
+  "@timestamp_waitingSync": {
+    "description": "Messaggio quando offline in attesa di sync"
+  },
+  "timestamp_noActivity": "Nessuna attività",
+  "@timestamp_noActivity": {
+    "description": "Messaggio quando nessuna attività"
+  },
+  "timestamp_localDataNotSynced": "Dati locali non sincronizzati",
+  "@timestamp_localDataNotSynced": {
+    "description": "Messaggio dati locali non sincronizzati"
+  },
+  "timestamp_completedAt": "Completato al {percent}%",
+  "@timestamp_completedAt": {
+    "description": "Percentuale completamento turno",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "timestamp_dayCompletedOne": "1 Turno registrato",
+  "@timestamp_dayCompletedOne": {
+    "description": "1 turno registrato"
+  },
+  "timestamp_dayCompletedMultiple": "{count} Turni registrati",
+  "@timestamp_dayCompletedMultiple": {
+    "description": "Più turni registrati",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timestamp_scheduledOne": "Programmato • 1 turno da completare",
+  "@timestamp_scheduledOne": {
+    "description": "Programmato con un turno"
+  },
+  "timestamp_scheduledMultiple": "Programmati • {count} turni da completare",
+  "@timestamp_scheduledMultiple": {
+    "description": "Programmati con più turni",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timestamp_shiftProgress": "Progresso turno",
+  "@timestamp_shiftProgress": {
+    "description": "Etichetta progresso turno"
+  },
+  "timestamp_slide_entry": "Scorri per timbrare l'entrata",
+  "@timestamp_slide_entry": {
+    "description": "Etichetta per scorrere per timbrare entrata"
+  },
+  "timestamp_slide_exit": "Scorri per timbrare l'uscita",
+  "@timestamp_slide_exit": {
+    "description": "Etichetta per scorrere per timbrare uscita"
+  },
+  "timestamp_interaction_slide": "Scorri",
+  "@timestamp_interaction_slide": {
+    "description": "Etichetta per modalità interazione scorrimento"
+  },
+  "timestamp_interaction_press": "Premi",
+  "@timestamp_interaction_press": {
+    "description": "Etichetta per modalità interazione pressione"
+  },
+  "timestamp_localDataWaitingSync": "Dati locali - In attesa di sincronizzazione",
+  "@timestamp_localDataWaitingSync": {
+    "description": "Messaggio per dati locali in attesa di sincronizzazione"
+  },
+  "timestamp_slide_delay": "Scorri per giustificare",
+  "@timestamp_slide_delay": {
+    "description": "Etichetta per scorri per giustificare"
+  },
+  "timestamp_press_start": "Inizio",
+  "@timestamp_press_start": {
+    "description": "Etichetta per premi per iniziare"
+  },
+  "timestamp_press_stop": "Stop",
+  "@timestamp_press_stop": {
+    "description": "Etichetta per premi per fermare"
+  },
+  "timestamp_press_justify": "Giustifica",
+  "@timestamp_press_justify": {
+    "description": "Etichetta per premi per giustificare"
+  },
+  "timestamp_plannedActivity": "Attività Pianificata",
+  "@timestamp_plannedActivity": {
+    "description": "Etichetta per attività pianificata"
+  },
+  "timestamp_nonWorkingDay": "Giorno non lavorativo",
+  "@timestamp_nonWorkingDay": {
+    "description": "Etichetta per giorno non lavorativo"
+  },
+  "timestamp_noWorkScheduled": "Oggi non è previsto lavoro",
+  "@timestamp_noWorkScheduled": {
+    "description": "Messaggio per nessun lavoro previsto"
+  },
+  "timestamp_permission_illness": "Malattia",
+  "@timestamp_permission_illness": {
+    "description": "Tipo permesso malattia"
+  },
+  "timestamp_permission_vacation": "Ferie",
+  "@timestamp_permission_vacation": {
+    "description": "Tipo permesso ferie"
+  },
+  "timestamp_permission_hourlyLeave": "Permesso Orario",
+  "@timestamp_permission_hourlyLeave": {
+    "description": "Tipo permesso orario"
+  },
+  "timestamp_permission_leave": "Congedo",
+  "@timestamp_permission_leave": {
+    "description": "Tipo permesso congedo"
+  },
+  "timestamp_permission_other": "Altro",
+  "@timestamp_permission_other": {
+    "description": "Tipo permesso altro"
+  },
+  "timestamp_notification_shiftStartedTitle": "Il tuo turno è iniziato",
+  "@timestamp_notification_shiftStartedTitle": {
+    "description": "Titolo notifica per inizio turno"
+  },
+  "timestamp_notification_shiftStartedBody": "Il tuo turno di lavoro è appena iniziato. Ricordati di terminare la timbratura quando avrai finito.",
+  "@timestamp_notification_shiftStartedBody": {
+    "description": "Testo notifica per inizio turno"
+  },
+  "timestamp_notification_shiftStoppedTitle": "Il tuo turno è terminato",
+  "@timestamp_notification_shiftStoppedTitle": {
+    "description": "Titolo notifica per fine turno"
+  },
+  "timestamp_notification_shiftStoppedBody": "Ti auguriamo un buon proseguimento e ti ricordiamo di avviare nuovamente la timbratura quando riprenderai a lavorare, se previsto.",
+  "@timestamp_notification_shiftStoppedBody": {
+    "description": "Testo notifica per fine turno"
+  },
+  "timestamp_error_timestamp_already_active": "Hai già un marcatempo attivo. Ferma prima quello attuale.",
+  "timestamp_error_invalid_employee_config": "Dipendente non valido o senza orari configurati.",
+  "timestamp_error_employee_not_active": "Dipendente non attivo o non associato all'utente.",
+  "timestamp_error_permission_too_close": "Hai un permesso approvato entro 30 minuti.",
+  "timestamp_error_permission_in_progress": "Permesso in corso, non puoi timbrare ora.",
+  "timestamp_error_permission_active_wait": "Hai un permesso attivo, attendi la finestra di tolleranza.",
+  "timestamp_error_no_working_hours": "Oggi non hai orario lavorativo disponibile per timbrare.",
+  "timestamp_error_missing_justification_delay": "Inserire la giustificazione per l'ingresso in ritardo.",
+  "timestamp_error_timestamp_already_justified": "Il marcatempo è già giustificato.",
+  "timestamp_error_justification_not_required": "Non è necessario salvare una giustificazione.",
+  "timestamp_error_no_active_timestamp": "Nessun marcatempo attivo trovato.",
+  "timestamp_error_position_date_mismatch": "La posizione deve essere registrata oggi.",
+  "timestamp_error_position_interval_too_short": "Troppo presto per salvare un'altra posizione.",
+  "timestamp_warning_duration_too_short": "Il marcatempo è durato meno di 15 minuti ed è stato cancellato.",
+  "timestamp_error_noConnection": "Nessuna connessione disponibile. Riprova più tardi.",
+  "timestamp_error_connectionError": "Errore di connessione. Verifica la rete e riprova.",
+  "timestamp_error_offlineFallback": "Operazione salvata localmente. Verrà sincronizzata quando online.",
+  "timestamp_error_generic": "Si è verificato un errore. Riprova più tardi.",
+  "timestamp_error_offline_stop_failed": "Impossibile fermare il marcatempo offline. Riprova.",
+  "timestamp_error_offline_save_failed": "Impossibile salvare il marcatempo offline.",
+  "timestamp_error_offline_fallback_failed": "Fallback offline non riuscito.",
+  "timestamp_notification_reminderStartTitle": "Promemoria Inizio Turno",
+  "@timestamp_notification_reminderStartTitle": {
+    "description": "Titolo notifica promemoria inizio turno"
+  },
+  "timestamp_notification_reminderStartBody": "Il tuo turno inizia tra 5 minuti (ore {time})",
+  "@timestamp_notification_reminderStartBody": {
+    "description": "Testo notifica promemoria inizio turno",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timestamp_notification_missedStartTitle": "Avviso Mancato Start",
+  "@timestamp_notification_missedStartTitle": {
+    "description": "Titolo notifica mancato start"
+  },
+  "timestamp_notification_missedStartBody": "Il tuo turno è iniziato da 10 minuti. Ricordati di timbrare START!",
+  "@timestamp_notification_missedStartBody": {
+    "description": "Testo notifica mancato start"
+  },
+  "timestamp_notification_reminderEndTitle": "Promemoria Fine Turno",
+  "@timestamp_notification_reminderEndTitle": {
+    "description": "Titolo notifica fine turno"
+  },
+  "timestamp_notification_reminderEndBody": "Il tuo turno è terminato 5 minuti fa. Ricordati di timbrare STOP!",
+  "@timestamp_notification_reminderEndBody": {
+    "description": "Testo notifica fine turno"
+  }
+}

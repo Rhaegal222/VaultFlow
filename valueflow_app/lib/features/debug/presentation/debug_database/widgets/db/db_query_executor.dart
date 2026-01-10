@@ -2,9 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/features/debug/presentation/debug_database/cubit/database_debug_cubit.dart';
-import 'package:vaultflow/features/debug/presentation/debug_database/cubit/database_debug_state.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_database/cubit/database_debug_cubit.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_database/cubit/database_debug_state.dart';
 
 /// Editor ed esecutore di query SQL da usare come body di un modal.
 class DbQueryExecutor extends StatefulWidget {

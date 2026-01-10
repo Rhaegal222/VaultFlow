@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/theme/colors/colors.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/colors.dart';
 
 class RealisticPhoneMockup extends StatelessWidget {
   final ThemeMode mode;

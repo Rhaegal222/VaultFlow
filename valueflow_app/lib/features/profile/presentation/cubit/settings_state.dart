@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/profile/domain/entities/app_settings.dart';
+import 'package:kmsmobile/features/profile/domain/entities/app_settings.dart';
 
 /// Base state for Settings Cubit
 abstract class SettingsState extends Equatable {

@@ -1,5 +1,5 @@
-import 'package:vaultflow/core/logging/domain/repositories/log_repository.dart';
-import 'package:vaultflow/core/logging/logging_config.dart';
+import 'package:kmsmobile/core/logging/domain/repositories/log_repository.dart';
+import 'package:kmsmobile/core/logging/logging_config.dart';
 
 /// Use case for pruning old logs
 class PruneLogsUseCase {

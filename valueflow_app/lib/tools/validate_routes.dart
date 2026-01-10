@@ -167,7 +167,7 @@ void main(List<String> args) async {
 
 void _printHelp() {
   print('''
-🛠️  VALIDATOR ROUTE VAULTFLOW APP
+🛠️  VALIDATOR ROUTE KMS APP
 
 UTILIZZO:
   dart run lib/tools/validate_routes.dart [opzioni]

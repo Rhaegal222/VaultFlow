@@ -1,9 +1,9 @@
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/auth/domain/entities/auth_result_entity.dart';
-import 'package:vaultflow/features/auth/domain/repositories/auth_repository.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/auth/domain/entities/auth_result_entity.dart';
+import 'package:kmsmobile/features/auth/domain/repositories/auth_repository.dart';
 
 class DesktopLoginUseCase
     implements UseCase<AuthResultEntity, DesktopLoginParams> {

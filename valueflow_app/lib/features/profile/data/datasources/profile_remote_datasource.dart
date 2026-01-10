@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:vaultflow/features/profile/data/models/user_profile_model.dart';
+import 'package:kmsmobile/features/profile/data/models/user_profile_model.dart';
 
 /// Remote data source for user profile operations (API calls)
 abstract class ProfileRemoteDataSource {

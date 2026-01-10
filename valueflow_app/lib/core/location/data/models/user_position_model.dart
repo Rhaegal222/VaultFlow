@@ -1,5 +1,5 @@
 import 'package:geolocator/geolocator.dart';
-import 'package:vaultflow/core/location/domain/entities/user_position.dart';
+import 'package:kmsmobile/core/location/domain/entities/user_position.dart';
 
 class UserPositionModel extends UserPosition {
   const UserPositionModel({

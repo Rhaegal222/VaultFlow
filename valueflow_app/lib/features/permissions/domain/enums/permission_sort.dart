@@ -1,0 +1,4 @@
+enum PermissionSort {
+  newest,
+  oldest,
+}

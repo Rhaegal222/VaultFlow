@@ -1,4 +1,4 @@
-import 'package:vaultflow/core/notifications/reverb/reverb_client.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_client.dart';
 
 class ReverbAuthHandler {
   final ReverbClient _client;

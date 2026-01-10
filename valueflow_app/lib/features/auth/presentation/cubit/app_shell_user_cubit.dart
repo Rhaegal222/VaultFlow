@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/auth/domain/entities/user_entity.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
+import 'package:kmsmobile/features/auth/domain/entities/user_entity.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
 
 /// A wrapper around UserProfileCubit that keeps user data always visible.
 /// Used in AppShell for navigation bar, icons, and permissions.

@@ -1,5 +1,5 @@
-import 'package:vaultflow/core/notifications/reverb/reverb_client.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_channels.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_client.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_channels.dart';
 
 class ReverbChannelService {
   final ReverbClient _client;

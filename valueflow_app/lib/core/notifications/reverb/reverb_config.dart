@@ -1,4 +1,4 @@
-import 'package:vaultflow/app/app_config.dart';
+import 'package:kmsmobile/app/config/app_config.dart';
 
 class ReverbConfig {
   static String get host => AppConfig.reverbHost;

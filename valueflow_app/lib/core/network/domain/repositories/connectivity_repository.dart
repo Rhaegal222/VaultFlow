@@ -1,6 +1,6 @@
 // lib/core/network/domain/repositories/connectivity_repository.dart
 
-import 'package:vaultflow/core/network/domain/entities/connectivity_status.dart';
+import 'package:kmsmobile/core/network/domain/entities/connectivity_status.dart';
 
 /// Repository for network connectivity operations
 abstract class ConnectivityRepository {

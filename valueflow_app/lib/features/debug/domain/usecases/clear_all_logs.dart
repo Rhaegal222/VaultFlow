@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/logging/domain/repositories/log_repository.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/logging/domain/repositories/log_repository.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
 
 /// Use case for clearing all logs from the database
 class ClearAllLogs implements UseCase<void, NoParams> {

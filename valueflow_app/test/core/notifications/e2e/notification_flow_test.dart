@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vaultflow/core/notifications/domain/models/notification_payload.dart';
-import 'package:vaultflow/core/notifications/routing/notification_router.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_payload.dart';
+import 'package:kmsmobile/core/notifications/routing/notification_router.dart';
 
 // Mock Navigation Service or GoRouter if possible
 // For this E2E test, we'll test the Router logic which is the core of the flow.

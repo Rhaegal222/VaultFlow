@@ -1,22 +1,22 @@
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vaultflow/app/database/app_database.dart';
-import 'package:vaultflow/core/db/core/migration_metadata.dart';
-import 'package:vaultflow/core/module/feature_module.dart';
-import 'package:vaultflow/features/profile/data/datasources/navigation_bar_style_local_datasource.dart';
-import 'package:vaultflow/features/profile/data/datasources/settings_local_datasource.dart';
-import 'package:vaultflow/features/profile/data/repositories/navigation_bar_style_repository_impl.dart';
-import 'package:vaultflow/features/profile/data/repositories/settings_repository_impl.dart';
-import 'package:vaultflow/features/profile/domain/repositories/navigation_bar_style_repository.dart';
-import 'package:vaultflow/features/profile/domain/repositories/settings_repository.dart';
-import 'package:vaultflow/features/profile/domain/usecases/get_app_settings.dart';
-import 'package:vaultflow/features/profile/domain/usecases/get_navigation_bar_style_usecase.dart';
-import 'package:vaultflow/features/profile/domain/usecases/set_navigation_bar_style_usecase.dart';
-import 'package:vaultflow/features/profile/domain/usecases/update_nav_style.dart';
-import 'package:vaultflow/features/profile/domain/usecases/update_theme_mode.dart';
-import 'package:vaultflow/features/profile/presentation/cubit/navigation_bar_style_cubit.dart';
-import 'package:vaultflow/features/profile/presentation/cubit/settings_cubit.dart';
-import 'package:vaultflow/features/profile/presentation/cubit/notification_settings_cubit.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
+import 'package:kmsmobile/core/db/core/migration_metadata.dart';
+import 'package:kmsmobile/core/module/feature_module.dart';
+import 'package:kmsmobile/features/profile/data/datasources/navigation_bar_style_local_datasource.dart';
+import 'package:kmsmobile/features/profile/data/datasources/settings_local_datasource.dart';
+import 'package:kmsmobile/features/profile/data/repositories/navigation_bar_style_repository_impl.dart';
+import 'package:kmsmobile/features/profile/data/repositories/settings_repository_impl.dart';
+import 'package:kmsmobile/features/profile/domain/repositories/navigation_bar_style_repository.dart';
+import 'package:kmsmobile/features/profile/domain/repositories/settings_repository.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/get_app_settings.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/get_navigation_bar_style_usecase.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/set_navigation_bar_style_usecase.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/update_nav_style.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/update_theme_mode.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/navigation_bar_style_cubit.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/settings_cubit.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/notification_settings_cubit.dart';
 
 class ProfileModule extends FeatureModule {
   @override
@@ -29,7 +29,7 @@ class ProfileModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
     // =========================================================================
     // CUBITS
     // =========================================================================

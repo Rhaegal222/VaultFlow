@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'package:vaultflow/core/notifications/ports/push_token_port.dart';
-import 'package:vaultflow/core/notifications/push/register_push_token_usecase.dart';
+import 'package:kmsmobile/core/notifications/ports/push_token_port.dart';
+import 'package:kmsmobile/core/notifications/push/register_push_token_usecase.dart';
 
 class PushTokenRefreshHandler {
   final PushTokenPort _tokenPort;

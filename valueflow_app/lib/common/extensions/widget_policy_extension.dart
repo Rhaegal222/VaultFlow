@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/access/policy_gate.dart';
-import 'package:vaultflow/features/auth/domain/entities/policy.dart';
+import 'package:kmsmobile/common/widgets/access/policy_gate.dart';
+import 'package:kmsmobile/features/auth/domain/entities/policy.dart';
 
 /// Extensions on [Widget] to easily wrap them with [PolicyGate].
 extension WidgetPolicyExtension on Widget {

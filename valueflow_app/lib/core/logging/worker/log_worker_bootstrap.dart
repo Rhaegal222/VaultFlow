@@ -1,21 +1,21 @@
 import 'dart:convert';
 
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/core/tasks/domain/services/communication_service.dart';
-import 'package:vaultflow/core/tasks/data/services/communication_service_impl.dart';
-import 'package:vaultflow/core/logging/data/datasources/log_console_datasource.dart';
-import 'package:vaultflow/core/logging/data/datasources/log_file_datasource.dart';
-import 'package:vaultflow/core/logging/data/datasources/log_remote_datasource.dart';
-import 'package:vaultflow/core/logging/data/datasources/worker_log_isolate_datasource.dart';
-import 'package:vaultflow/core/logging/data/repositories/log_repository_impl.dart';
-import 'package:vaultflow/core/logging/data/repositories/log_routing_repository_impl.dart';
-import 'package:vaultflow/core/logging/data/utils/log_buffer.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/repositories/log_repository.dart';
-import 'package:vaultflow/core/logging/domain/repositories/log_routing_repository.dart';
-import 'package:vaultflow/core/logging/domain/services/worker_log_service.dart';
-import 'package:vaultflow/core/logging/domain/usecases/flush_logs_usecase.dart';
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/tasks/domain/services/communication_service.dart';
+import 'package:kmsmobile/core/tasks/data/services/communication_service_impl.dart';
+import 'package:kmsmobile/core/logging/data/datasources/log_console_datasource.dart';
+import 'package:kmsmobile/core/logging/data/datasources/log_file_datasource.dart';
+import 'package:kmsmobile/core/logging/data/datasources/log_remote_datasource.dart';
+import 'package:kmsmobile/core/logging/data/datasources/worker_log_isolate_datasource.dart';
+import 'package:kmsmobile/core/logging/data/repositories/log_repository_impl.dart';
+import 'package:kmsmobile/core/logging/data/repositories/log_routing_repository_impl.dart';
+import 'package:kmsmobile/core/logging/data/utils/log_buffer.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/repositories/log_repository.dart';
+import 'package:kmsmobile/core/logging/domain/repositories/log_routing_repository.dart';
+import 'package:kmsmobile/core/logging/domain/services/worker_log_service.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/flush_logs_usecase.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
 
 /// Bootstraps the logging system for a background worker isolate.
 ///

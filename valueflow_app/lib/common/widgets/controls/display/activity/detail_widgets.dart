@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/controls/base/ui_control.dart';
-import 'package:vaultflow/common/widgets/controls/display/avatar_group_control.dart';
+import 'package:kmsmobile/common/widgets/controls/base/ui_control.dart';
+import 'package:kmsmobile/common/widgets/controls/display/avatar_group_control.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class FullScreenTaskDetailControl extends UiControl {

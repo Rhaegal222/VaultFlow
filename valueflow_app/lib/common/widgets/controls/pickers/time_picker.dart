@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
 
 /// Enum per le diverse viste del time picker.
 enum TimePickerView { clock, manualInput }

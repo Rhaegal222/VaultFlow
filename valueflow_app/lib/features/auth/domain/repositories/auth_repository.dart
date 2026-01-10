@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/features/auth/domain/entities/auth_result_entity.dart';
-import 'package:vaultflow/features/auth/domain/entities/token_entity.dart';
-import 'package:vaultflow/features/auth/domain/entities/user_entity.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/features/auth/domain/entities/auth_result_entity.dart';
+import 'package:kmsmobile/features/auth/domain/entities/token_entity.dart';
+import 'package:kmsmobile/features/auth/domain/entities/user_entity.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 

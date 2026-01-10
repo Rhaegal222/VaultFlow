@@ -1,4 +1,4 @@
-import 'package:vaultflow/features/auth/domain/entities/work_schedule.dart';
+import 'package:kmsmobile/features/auth/domain/entities/work_schedule.dart';
 
 class WorkScheduleModel extends WorkSchedule {
   const WorkScheduleModel({

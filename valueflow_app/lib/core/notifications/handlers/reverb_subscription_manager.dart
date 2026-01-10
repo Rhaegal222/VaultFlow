@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_client.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_client.dart';
 
 class ReverbSubscriptionManager {
   final ReverbClient _client;

@@ -21,10 +21,11 @@ class ConnectivityAdapter {
   /// Comodità sincrona
   bool get isOnline => _last?.hasNetwork ?? false;
 
-  /// Comodità async: vero se c'è almeno una rete attiva
+  /// Comodità async: vero se c'è almeno una rete attiva e la modalitá aereo è disattivata
   Future<bool> hasConnectivity() async {
     final state = await current();
     return state.hasNetwork &&
+        !state.isAirplaneMode &&
         (state.type == ConnectivityType.wifi ||
             state.type == ConnectivityType.mobile ||
             state.type == ConnectivityType.ethernet);
@@ -85,9 +86,12 @@ class ConnectivityAdapter {
 
     final chosen = pick();
 
+    final isAir = results.contains(ConnectivityResult.none);
+
     return ConnectivityState(
       type: _mapType(chosen),
       hasNetwork: hasNet,
+      isAirplaneMode: isAir,
       raw: results,
     );
   }

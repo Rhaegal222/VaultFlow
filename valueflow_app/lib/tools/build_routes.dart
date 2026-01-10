@@ -389,11 +389,12 @@ String _emitRoutingTreeDart(String packageName, List<RouteInfo> routeTree) {
   b.writeln('');
   b.writeln("import 'package:flutter/material.dart';");
   b.writeln("import 'package:go_router/go_router.dart';");
-  b.writeln("import 'package:$packageName/app/routing/app_route_node.dart';");
   b.writeln(
-      "import 'package:$packageName/app/routing/generated/app_pages.g.dart';");
+      "import 'package:$packageName/app/presentation/routing/app_route_node.dart';");
   b.writeln(
-      "import 'package:$packageName/app/routing/navigation/navigation_service.dart';");
+      "import 'package:$packageName/app/presentation/routing/generated/app_pages.g.dart';");
+  b.writeln(
+      "import 'package:$packageName/app/presentation/routing/navigation/navigation_service.dart';");
   b.writeln('');
   b.writeln(_generateAppRoutesClassString(routeTree));
   b.writeln('');
@@ -501,7 +502,7 @@ Future<void> main() async {
   print('📁 Repo root: ${repo.path}');
 
   await _createFileCache([
-    p.join(repo.path, 'lib', 'app', 'pages'),
+    p.join(repo.path, 'lib', 'app', 'presentation', 'pages'),
     p.join(repo.path, 'lib', 'features'),
   ]);
 
@@ -540,7 +541,8 @@ Future<void> main() async {
   };
 
   // --- OUTPUT: tutti in lib/app/routing/generated/ ---
-  final genDir = p.join(repo.path, 'lib', 'app', 'routing', 'generated');
+  final genDir =
+      p.join(repo.path, 'lib', 'app', 'presentation', 'routing', 'generated');
 
   // 1) Barrel con le pagine
   final pagesBarrel = File(p.join(genDir, 'app_pages.g.dart'));

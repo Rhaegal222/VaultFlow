@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:vaultflow/common/widgets/controls/actions/base_tile_control.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
-import 'package:vaultflow/features/debug/presentation/debug_logs/widgets/log_details_sheet.dart';
+import 'package:kmsmobile/common/widgets/controls/actions/base_tile_control.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_level.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_logs/widgets/log_details_sheet.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class LogEntryTile extends StatelessWidget {

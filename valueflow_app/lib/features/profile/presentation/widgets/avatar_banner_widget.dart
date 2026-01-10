@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/feedback/page_banner_widget.dart';
+import 'package:kmsmobile/common/widgets/feedback/page_banner_widget.dart';
 
 enum Season { spring, summer, autumn, winter }
 

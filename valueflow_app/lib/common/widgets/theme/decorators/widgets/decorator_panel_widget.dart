@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/theme/colors/colors.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/core/decorator_interfaces.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/core/decorator_notifier.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/widgets/decorator_color_picker_widget.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/colors.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/core/decorator_interfaces.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/core/decorator_notifier.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/widgets/decorator_color_picker_widget.dart';
 import 'package:provider/provider.dart';
 
 class DecoratorPanelWidget extends StatelessWidget {

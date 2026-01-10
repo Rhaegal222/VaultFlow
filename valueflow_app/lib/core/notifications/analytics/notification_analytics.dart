@@ -1,4 +1,4 @@
-import 'package:vaultflow/core/notifications/domain/models/notification_payload.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_payload.dart';
 
 class NotificationAnalytics {
   // Inject AnalyticsService

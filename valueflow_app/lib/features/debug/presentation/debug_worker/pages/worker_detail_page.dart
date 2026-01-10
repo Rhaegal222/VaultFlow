@@ -3,11 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/common/widgets/app_bars/modern_app_bar.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/cubit/worker_detail_cubit.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/cubit/worker_detail_state.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/widgets/log_entry_card.dart';
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/common/widgets/app_bars/modern_app_bar.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/cubit/worker_detail_cubit.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/cubit/worker_detail_state.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/widgets/log_entry_card.dart';
 
 class WorkerDetailPage extends StatelessWidget {
   const WorkerDetailPage({super.key});

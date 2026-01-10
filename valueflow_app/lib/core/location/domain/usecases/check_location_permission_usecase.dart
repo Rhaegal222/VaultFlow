@@ -1,9 +1,9 @@
 // FILE: lib/core/location/domain/usecases/check_location_permission_usecase.dart
 
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/core/location/domain/repositories/location_repository.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/core/location/domain/repositories/location_repository.dart';
 
 class CheckLocationPermissionUseCase implements UseCase<bool, NoParams> {
   final LocationRepository repository;

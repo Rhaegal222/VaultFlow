@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:geolocator/geolocator.dart';
-import 'package:vaultflow/core/error/exception.dart';
-import 'package:vaultflow/core/location/data/models/user_position_model.dart';
-import 'package:vaultflow/core/location/domain/entities/location_params.dart'
+import 'package:kmsmobile/core/error/exception.dart';
+import 'package:kmsmobile/core/location/data/models/user_position_model.dart';
+import 'package:kmsmobile/core/location/domain/entities/location_params.dart'
     as domain;
 
 abstract class LocationDataSource {

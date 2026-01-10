@@ -1,7 +1,7 @@
 // lib/app/observer/observers/connectivity_observer.dart
 
 import 'dart:async';
-import 'package:vaultflow/core/network/connectivity/connectivity.dart';
+import 'package:kmsmobile/core/network/connectivity/connectivity.dart';
 import '../core/observer_contract.dart';
 import '../core/observer_bus.dart';
 import '../core/observer_event.dart';

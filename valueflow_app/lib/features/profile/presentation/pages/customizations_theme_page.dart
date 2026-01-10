@@ -2,14 +2,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/widgets/decorator_panel_widget.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/widgets/decorator_selector_widget.dart';
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/common/widgets/theme/colors/feature_colors.dart';
-import 'package:vaultflow/features/profile/presentation/widgets/font_picker.dart';
-import 'package:vaultflow/features/profile/presentation/widgets/theme_picker.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/widgets/decorator_panel_widget.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/widgets/decorator_selector_widget.dart';
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/feature_colors.dart';
+import 'package:kmsmobile/features/profile/presentation/widgets/font_picker.dart';
+import 'package:kmsmobile/features/profile/presentation/widgets/theme_picker.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 
 class CustomizationsThemePage extends StatefulWidget {
   const CustomizationsThemePage({super.key});

@@ -1,0 +1,415 @@
+{
+  "@@locale": "en",
+  "permissions_title": "Permissions",
+  "@permissions_title": {
+    "description": "Title for the permissions feature"
+  },
+  "permissions_requestNew": "Request Permission",
+  "@permissions_requestNew": {
+    "description": "Button to request a new permission"
+  },
+  "permissions_employeesTitle": "Employees Permissions",
+  "@permissions_employeesTitle": {
+    "description": "Title for the employees permissions page"
+  },
+  "permissions_sortNotImplemented": "Sorting not implemented yet",
+  "@permissions_sortNotImplemented": {
+    "description": "Message shown when sorting is not implemented"
+  },
+  "permissions_approveTitle": "Approve Permission",
+  "@permissions_approveTitle": {
+    "description": "Title for the approve confirmation dialog"
+  },
+  "permissions_approveMessage": "Are you sure you want to approve this permission?",
+  "@permissions_approveMessage": {
+    "description": "Message for the approve confirmation dialog"
+  },
+  "permissions_approveSuccess": "Permission approved",
+  "@permissions_approveSuccess": {
+    "description": "Success message after approving a permission"
+  },
+  "permissions_rejectTitle": "Reject Permission",
+  "@permissions_rejectTitle": {
+    "description": "Title for the reject confirmation dialog"
+  },
+  "permissions_rejectMessage": "Are you sure you want to reject this request?",
+  "@permissions_rejectMessage": {
+    "description": "Message for the reject confirmation dialog"
+  },
+  "@permissions_approveAction": {
+    "description": "Label for approve button"
+  },
+  "permissions_approveAction": "Approve",
+  "@permissions_rejectAction": {
+    "description": "Label for reject button"
+  },
+  "permissions_rejectAction": "Reject",
+  "@permissions_cancelAction": {
+    "description": "Label for cancel button"
+  },
+  "permissions_cancelAction": "Cancel",
+  "permissions_rejectSuccess": "Permission rejected",
+  "@permissions_rejectSuccess": {
+    "description": "Success message after rejecting a permission"
+  },
+  "permissions_sortTooltip": "Sort",
+  "@permissions_sortTooltip": {
+    "description": "Tooltip for the sort button"
+  },
+  "permissions_filterTooltip": "Filter",
+  "@permissions_filterTooltip": {
+    "description": "Tooltip for the filter button"
+  },
+  "permissions_employeeNameFallback": "Employee {id}",
+  "@permissions_employeeNameFallback": {
+    "description": "Fallback name for employee",
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "123"
+      }
+    }
+  },
+  "permissions_infoSection": "Info",
+  "@permissions_infoSection": {
+    "description": "Title for the info section"
+  },
+  "permissions_detailTitle": "Details",
+  "@permissions_detailTitle": {
+    "description": "Title for the details section"
+  },
+  "permissions_noteLabel": "Note",
+  "@permissions_noteLabel": {
+    "description": "Label for note section"
+  },
+  "permissions_myTitle": "My Permissions",
+  "@permissions_myTitle": {
+    "description": "Title for My Permissions page"
+  },
+  "permissions_newRequestTooltip": "New request",
+  "@permissions_newRequestTooltip": {
+    "description": "Tooltip for new request button"
+  },
+  "permissions_requestTitle": "Request a Permission",
+  "@permissions_requestTitle": {
+    "description": "Title for Permission Request page"
+  },
+  "permissions_permissionDate": "Permission date",
+  "@permissions_permissionDate": {
+    "description": "Label for permission date"
+  },
+  "permissions_startTime": "Start",
+  "@permissions_startTime": {
+    "description": "Label for start time"
+  },
+  "permissions_endTime": "End",
+  "@permissions_endTime": {
+    "description": "Label for end time"
+  },
+  "permissions_startDate": "From",
+  "@permissions_startDate": {
+    "description": "Label for start date"
+  },
+  "permissions_endDate": "To",
+  "@permissions_endDate": {
+    "description": "Label for end date"
+  },
+  "permissions_justification": "Justification",
+  "@permissions_justification": {
+    "description": "Label for justification field"
+  },
+  "permissions_required": "Required",
+  "@permissions_required": {
+    "description": "Subtitle indicating required field"
+  },
+  "permissions_justificationPlaceholder": "Enter the reason...",
+  "@permissions_justificationPlaceholder": {
+    "description": "Placeholder for justification text area"
+  },
+  "permissions_submitting": "Sending...",
+  "@permissions_submitting": {
+    "description": "Button label while submitting"
+  },
+  "permissions_submitRequest": "Send request",
+  "@permissions_submitRequest": {
+    "description": "Button label to submit request"
+  },
+  "permissions_confirmTitle": "Do you confirm the {action} of the permission?\n\n",
+  "permissions_applicantLabel": "Applicant: ",
+  "permissions_typeLabelRich": "Type: ",
+  "permissions_periodLabel": "Period: ",
+  "permissions_warningLabel": "WARNING: ",
+  "permissions_directCollaboratorWarning": "you are not the direct manager of {user}.",
+  "permissions_userFallback": "User {userId}",
+  "permissions_thisUser": "this user",
+  "permissions_approvalActionName": "approval",
+  "permissions_rejectionActionName": "rejection",
+  "permissions_requestSent": "Request sent successfully",
+  "@permissions_requestSent": {
+    "description": "Success message after sending request"
+  },
+  "permissions_typeLabel": "Permission type",
+  "@permissions_typeLabel": {
+    "description": "Label for permission type picker"
+  },
+  "permissions_typeHint": "Select a type",
+  "@permissions_typeHint": {
+    "description": "Hint for permission type picker"
+  },
+  "permissions_typeSheetTitle": "Select type",
+  "@permissions_typeSheetTitle": {
+    "description": "Sheet title for type selection"
+  },
+  "permissions_typeVacation": "Vacation",
+  "@permissions_typeVacation": {
+    "description": "Vacation permission type"
+  },
+  "permissions_typeIllness": "Illness",
+  "@permissions_typeIllness": {
+    "description": "Illness permission type"
+  },
+  "permissions_typePermesso": "Leave",
+  "@permissions_typePermesso": {
+    "description": "Hourly leave permission type"
+  },
+  "permissions_typeOther": "Other",
+  "@permissions_typeOther": {
+    "description": "Other permission type"
+  },
+  "permissions_cardJustification": "Justification",
+  "@permissions_cardJustification": {
+    "description": "Label for justification in card"
+  },
+  "permissions_cardNoJustification": "No justification",
+  "@permissions_cardNoJustification": {
+    "description": "Placeholder when no justification"
+  },
+  "permissions_selectActionTitle": "Handle Permission",
+  "@permissions_selectActionTitle": {
+    "description": "Title of the action selection dialog after tap"
+  },
+  "permissions_selectActionMessage": "What would you like to do with the request from {user}?",
+  "@permissions_selectActionMessage": {
+    "description": "Message of the action selection dialog",
+    "placeholders": {
+      "user": {
+        "type": "String",
+        "example": "John Doe"
+      }
+    }
+  },
+  "permissions_cardApproved": "APPROVED",
+  "@permissions_cardApproved": {
+    "description": "Approved status pill text"
+  },
+  "permissions_cardAttachFile": "Attach file",
+  "@permissions_cardAttachFile": {
+    "description": "Label for file attachment"
+  },
+  "permissions_cardSend": "Send",
+  "@permissions_cardSend": {
+    "description": "Send button label"
+  },
+  "permissions_cardTimeExpired": "Time expired",
+  "@permissions_cardTimeExpired": {
+    "description": "Message when time expired"
+  },
+  "permissions_cardUploadWithinMinutes": "Upload certificate within: {minutes}m",
+  "@permissions_cardUploadWithinMinutes": {
+    "description": "Upload deadline in minutes",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "permissions_cardUploadWithinHours": "Upload certificate within: {hours}h {minutes}m",
+  "@permissions_cardUploadWithinHours": {
+    "description": "Upload deadline in hours and minutes",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "permissions_cardCertificateSent": "Certificate sent.",
+  "@permissions_cardCertificateSent": {
+    "description": "Success message after certificate upload"
+  },
+  "permissions_cardSendError": "Error while sending.",
+  "@permissions_cardSendError": {
+    "description": "Error message during send"
+  },
+  "permissions_cardSendErrorDetail": "Error while sending: {error}",
+  "@permissions_cardSendErrorDetail": {
+    "description": "Error message with detail",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "permissions_dateOn": "On",
+  "@permissions_dateOn": {
+    "description": "Date prefix 'On'"
+  },
+  "permissions_dateFrom": "From:",
+  "@permissions_dateFrom": {
+    "description": "Date prefix 'From'"
+  },
+  "permissions_dateTo": "to:",
+  "@permissions_dateTo": {
+    "description": "Date prefix 'To'"
+  },
+  "permissions_timeFrom": "from:",
+  "@permissions_timeFrom": {
+    "description": "Time prefix 'from'"
+  },
+  "permissions_timeTo": "to:",
+  "@permissions_timeTo": {
+    "description": "Time prefix 'to'"
+  },
+  "permissions_swipeApprove": "Approve",
+  "@permissions_swipeApprove": {
+    "description": "Swipe action to approve"
+  },
+  "permissions_swipeReject": "Reject",
+  "@permissions_swipeReject": {
+    "description": "Swipe action to reject"
+  },
+  "permissions_filterSheetTitle": "Filter permissions",
+  "@permissions_filterSheetTitle": {
+    "description": "Filter sheet title"
+  },
+  "permissions_filterReset": "Reset",
+  "@permissions_filterReset": {
+    "description": "Reset filters button"
+  },
+  "permissions_filterByStatus": "Status",
+  "@permissions_filterByStatus": {
+    "description": "Filter by status section title"
+  },
+  "permissions_filterByDate": "Filter by date",
+  "@permissions_filterByDate": {
+    "description": "Filter by date section title"
+  },
+  "permissions_filterDateReset": "Reset",
+  "@permissions_filterDateReset": {
+    "description": "Reset date filter button"
+  },
+  "permissions_filterDateFrom": "From",
+  "@permissions_filterDateFrom": {
+    "description": "Date from label"
+  },
+  "permissions_filterDateTo": "To",
+  "@permissions_filterDateTo": {
+    "description": "Date to label"
+  },
+  "permissions_filterViewOptions": "View options",
+  "@permissions_filterViewOptions": {
+    "description": "View options section title"
+  },
+  "permissions_filterPastRequests": "Past requests",
+  "@permissions_filterPastRequests": {
+    "description": "Past requests toggle label"
+  },
+  "permissions_filterPastRequestsSub": "Show also expired requests",
+  "@permissions_filterPastRequestsSub": {
+    "description": "Past requests toggle subtitle"
+  },
+  "permissions_filterAll": "All",
+  "@permissions_filterAll": {
+    "description": "All filter option"
+  },
+  "permissions_filterPending": "Pending",
+  "@permissions_filterPending": {
+    "description": "Pending filter option"
+  },
+  "permissions_filterApproved": "Approved",
+  "@permissions_filterApproved": {
+    "description": "Approved filter option"
+  },
+  "permissions_filterRejected": "Rejected",
+  "@permissions_filterRejected": {
+    "description": "Rejected filter option"
+  },
+  "permissions_searchEmployee": "Search employee",
+  "@permissions_searchEmployee": {
+    "description": "Search employee label"
+  },
+  "permissions_searchEmployeePlaceholder": "Employee name...",
+  "@permissions_searchEmployeePlaceholder": {
+    "description": "Search employee placeholder"
+  },
+  "permissions_statusPending": "PENDING",
+  "@permissions_statusPending": {
+    "description": "Pending status display"
+  },
+  "permissions_statusApproved": "APPROVED",
+  "@permissions_statusApproved": {
+    "description": "Approved status display"
+  },
+  "permissions_statusRejected": "REJECTED",
+  "@permissions_statusRejected": {
+    "description": "Rejected status display"
+  },
+  "permissions_typeVacationDisplay": "VACATION",
+  "@permissions_typeVacationDisplay": {
+    "description": "Vacation type display in uppercase"
+  },
+  "permissions_typeIllnessDisplay": "ILLNESS",
+  "@permissions_typeIllnessDisplay": {
+    "description": "Illness type display in uppercase"
+  },
+  "permissions_typeLeaveDisplay": "LEAVE",
+  "@permissions_typeLeaveDisplay": {
+    "description": "Leave type display in uppercase"
+  },
+  "permissions_typeOtherDisplay": "OTHER",
+  "@permissions_typeOtherDisplay": {
+    "description": "Other type display in uppercase"
+  },
+  "permissions_sortBy": "Sort by",
+  "@permissions_sortBy": {
+    "description": "Label for sorting"
+  },
+  "permissions_sortNewest": "Newest",
+  "@permissions_sortNewest": {
+    "description": "Sort option newest"
+  },
+  "permissions_sortOldest": "Oldest",
+  "@permissions_sortOldest": {
+    "description": "Sort option oldest"
+  },
+  "permissions_emptyStateTitle": "No permission requests",
+  "permissions_emptyStateSubtitle": "To get started, follow the instructions below.",
+  "permissions_emptyStateInstructions": "How to request a permission:",
+  "permissions_emptyStateInstrStep1": "Tap the + button above",
+  "permissions_emptyStateInstrStep2": "Select the type and dates",
+  "permissions_emptyStateInstrStep3": "Submit the request to your manager",
+  "permissions_emptyStateFiltered": "No requests found with current filters. Try adjusting your filters.",
+  "permissions_employees_viewDaily": "Daily",
+  "@permissions_employees_viewDaily": {
+    "description": "Label for daily view in employees permissions"
+  },
+  "permissions_employees_directCollaboratorsOnlyAlert": "Viewing only requests from your direct reports",
+  "@permissions_employees_directCollaboratorsOnlyAlert": {
+    "description": "Alert message when viewing only direct collaborators"
+  },
+  "permissions_employees_emptyTitle": "No Requests",
+  "@permissions_employees_emptyTitle": {
+    "description": "Title for empty permissions list"
+  },
+  "permissions_employees_emptyMessage": "No permission requests found for this period.",
+  "@permissions_employees_emptyMessage": {
+    "description": "Message for empty permissions list"
+  },
+  "permissions_viewPending": "Pending",
+  "permissions_viewAll": "All",
+  "permissions_directCollaboratorsOnly": "Only Direct Reports",
+  "permissions_missingToday": "Who is missing today?",
+  "permissions_selectDate": "Select date"
+}

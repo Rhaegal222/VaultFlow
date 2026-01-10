@@ -1,6 +1,6 @@
 // lib/common/widgets/controls/actions/base_tile_control.dart
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/controls/base/ui_control.dart';
+import 'package:kmsmobile/common/widgets/controls/base/ui_control.dart';
 
 /// Base tile control senza trailing icon.
 /// Usato come base per NavigationControl e SelectionControl.

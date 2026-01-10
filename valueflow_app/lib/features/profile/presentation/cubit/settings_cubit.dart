@@ -1,10 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/profile/domain/entities/theme_preference.dart';
-import 'package:vaultflow/features/profile/domain/usecases/get_app_settings.dart';
-import 'package:vaultflow/features/profile/domain/usecases/update_nav_style.dart';
-import 'package:vaultflow/features/profile/domain/usecases/update_theme_mode.dart';
-import 'package:vaultflow/features/profile/presentation/cubit/settings_state.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/profile/domain/entities/theme_preference.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/get_app_settings.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/update_nav_style.dart';
+import 'package:kmsmobile/features/profile/domain/usecases/update_theme_mode.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/settings_state.dart';
 
 /// Cubit for managing application settings state
 class SettingsCubit extends Cubit<SettingsState> {

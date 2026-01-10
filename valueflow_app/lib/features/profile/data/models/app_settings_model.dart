@@ -1,5 +1,5 @@
-import 'package:vaultflow/features/profile/domain/entities/app_settings.dart';
-import 'package:vaultflow/features/profile/domain/entities/theme_preference.dart';
+import 'package:kmsmobile/features/profile/domain/entities/app_settings.dart';
+import 'package:kmsmobile/features/profile/domain/entities/theme_preference.dart';
 
 /// Data model for AppSettings with local storage serialization
 class AppSettingsModel extends AppSettings {

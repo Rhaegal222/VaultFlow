@@ -3,37 +3,37 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vaultflow/app/database/app_database.dart';
-import 'package:vaultflow/app/routing/navigation/navigation_service.dart';
-import 'package:vaultflow/core/db/core/migration_metadata.dart';
-import 'package:vaultflow/core/infrastructure/domain/services/device_info_service.dart';
-import 'package:vaultflow/core/module/feature_module.dart';
-import 'package:vaultflow/core/notifications/data/datasources/notification_preferences_local_datasource.dart';
-import 'package:vaultflow/core/notifications/data/datasources/push_remote_datasource.dart';
-import 'package:vaultflow/core/notifications/data/repositories/notification_preferences_repository_impl.dart';
-import 'package:vaultflow/core/notifications/data/repositories/push_repository_impl.dart';
-import 'package:vaultflow/core/notifications/domain/repositories/notification_preferences_repository.dart';
-import 'package:vaultflow/core/notifications/domain/repositories/push_repository.dart';
-import 'package:vaultflow/core/notifications/domain/usecases/get_notification_preferences_usecase.dart';
-import 'package:vaultflow/core/notifications/domain/usecases/save_notification_preferences_usecase.dart';
-import 'package:vaultflow/core/notifications/handlers/firebase_message_handler.dart';
-import 'package:vaultflow/core/notifications/handlers/notification_click_handler.dart';
-import 'package:vaultflow/core/notifications/handlers/reverb_subscription_manager.dart';
-import 'package:vaultflow/core/notifications/local/local_notification_datasource.dart';
-import 'package:vaultflow/core/notifications/permission/notification_permission_service.dart';
-import 'package:vaultflow/core/notifications/ports/notification_message_handler.dart';
-import 'package:vaultflow/core/notifications/ports/notification_port.dart';
-import 'package:vaultflow/core/notifications/ports/push_token_port.dart';
-import 'package:vaultflow/core/notifications/push/push_token_datasource.dart';
-import 'package:vaultflow/core/notifications/push/push_token_refresh_handler.dart';
-import 'package:vaultflow/core/notifications/push/register_push_token_usecase.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_client.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_connection_manager.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_channel_service.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
+import 'package:kmsmobile/app/presentation/routing/navigation/navigation_service.dart';
+import 'package:kmsmobile/core/db/core/migration_metadata.dart';
+import 'package:kmsmobile/core/infrastructure/domain/services/device_info_service.dart';
+import 'package:kmsmobile/core/module/feature_module.dart';
+import 'package:kmsmobile/core/notifications/data/datasources/notification_preferences_local_datasource.dart';
+import 'package:kmsmobile/core/notifications/data/datasources/push_remote_datasource.dart';
+import 'package:kmsmobile/core/notifications/data/repositories/notification_preferences_repository_impl.dart';
+import 'package:kmsmobile/core/notifications/data/repositories/push_repository_impl.dart';
+import 'package:kmsmobile/core/notifications/domain/repositories/notification_preferences_repository.dart';
+import 'package:kmsmobile/core/notifications/domain/repositories/push_repository.dart';
+import 'package:kmsmobile/core/notifications/domain/usecases/get_notification_preferences_usecase.dart';
+import 'package:kmsmobile/core/notifications/domain/usecases/save_notification_preferences_usecase.dart';
+import 'package:kmsmobile/core/notifications/handlers/firebase_message_handler.dart';
+import 'package:kmsmobile/core/notifications/handlers/notification_click_handler.dart';
+import 'package:kmsmobile/core/notifications/handlers/reverb_subscription_manager.dart';
+import 'package:kmsmobile/core/notifications/local/local_notification_datasource.dart';
+import 'package:kmsmobile/core/notifications/permission/notification_permission_service.dart';
+import 'package:kmsmobile/core/notifications/ports/notification_message_handler.dart';
+import 'package:kmsmobile/core/notifications/ports/notification_port.dart';
+import 'package:kmsmobile/core/notifications/ports/push_token_port.dart';
+import 'package:kmsmobile/core/notifications/push/push_token_datasource.dart';
+import 'package:kmsmobile/core/notifications/push/push_token_refresh_handler.dart';
+import 'package:kmsmobile/core/notifications/push/register_push_token_usecase.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_client.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_connection_manager.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_channel_service.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:vaultflow/features/auth/domain/repositories/auth_repository.dart';
-import 'package:vaultflow/core/notifications/routing/notification_router.dart';
-import 'package:vaultflow/features/auth/data/datasources/auth_local_datasource.dart';
+import 'package:kmsmobile/features/auth/domain/repositories/auth_repository.dart';
+import 'package:kmsmobile/core/notifications/routing/notification_router.dart';
+import 'package:kmsmobile/features/auth/data/datasources/auth_local_datasource.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class NotificationModule extends FeatureModule {
@@ -47,7 +47,7 @@ class NotificationModule extends FeatureModule {
   List<RouteBase> get routes => [];
 
   @override
-  Future<void> registerDependencies(GetIt sl, AppDatabase? db) async {
+  Future<void> registerDependencies(GetIt sl, AppDatabase db) async {
     // ===========================================================================
     // PORTS (Interfaces)
     // ===========================================================================

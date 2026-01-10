@@ -1,10 +1,10 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/features/profile/data/datasources/settings_local_datasource.dart';
-import 'package:vaultflow/features/profile/data/models/app_settings_model.dart';
-import 'package:vaultflow/features/profile/domain/entities/app_settings.dart';
-import 'package:vaultflow/features/profile/domain/entities/theme_preference.dart';
-import 'package:vaultflow/features/profile/domain/repositories/settings_repository.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/features/profile/data/datasources/settings_local_datasource.dart';
+import 'package:kmsmobile/features/profile/data/models/app_settings_model.dart';
+import 'package:kmsmobile/features/profile/domain/entities/app_settings.dart';
+import 'package:kmsmobile/features/profile/domain/entities/theme_preference.dart';
+import 'package:kmsmobile/features/profile/domain/repositories/settings_repository.dart';
 
 /// Implementation of SettingsRepository using local storage
 class SettingsRepositoryImpl implements SettingsRepository {

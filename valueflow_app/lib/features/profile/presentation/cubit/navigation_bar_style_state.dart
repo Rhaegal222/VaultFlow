@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/features/profile/domain/entities/navigation_bar_style.dart';
+import 'package:kmsmobile/features/profile/domain/entities/navigation_bar_style.dart';
 
 /// Base class for all navigation bar style states.
 abstract class NavigationBarStyleState extends Equatable {

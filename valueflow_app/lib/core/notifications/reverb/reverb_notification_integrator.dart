@@ -1,6 +1,6 @@
-import 'package:vaultflow/core/notifications/ports/notification_port.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_client.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_event_mapper.dart';
+import 'package:kmsmobile/core/notifications/ports/notification_port.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_client.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_event_mapper.dart';
 
 class ReverbNotificationIntegrator {
   final ReverbClient _reverbClient;

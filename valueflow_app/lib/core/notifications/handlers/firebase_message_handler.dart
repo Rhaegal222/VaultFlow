@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:vaultflow/core/notifications/domain/models/notification_payload.dart';
-import 'package:vaultflow/core/notifications/ports/notification_message_handler.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_payload.dart';
+import 'package:kmsmobile/core/notifications/ports/notification_message_handler.dart';
 
 class FirebaseMessageHandler implements NotificationMessageHandler {
   final FirebaseMessaging _firebaseMessaging;

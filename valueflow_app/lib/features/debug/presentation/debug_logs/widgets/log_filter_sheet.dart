@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/common_widgets.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/features/debug/domain/enums/log_filter.dart';
-import 'package:vaultflow/features/debug/domain/enums/log_sort_order_enum.dart';
-import 'package:vaultflow/features/debug/presentation/common/log_cubit_base.dart';
+import 'package:kmsmobile/common/widgets/common_widgets.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/features/debug/domain/enums/log_filter.dart';
+import 'package:kmsmobile/features/debug/domain/enums/log_sort_order_enum.dart';
+import 'package:kmsmobile/features/debug/presentation/common/log_cubit_base.dart';
 
 class LogFilterSheet {
   const LogFilterSheet._();
@@ -128,8 +128,8 @@ class _FilterContentState<S extends LogStateInterface>
         title: 'Log Level',
         backLabel: context.l10n.common_back,
         applyLabel: context.l10n.common_confirm,
-        searchLabel: context.l10n.debug_filter_searchLabel,
-        searchPlaceholder: context.l10n.debug_filter_searchPlaceholder,
+        searchLabel: context.l10n.activities_searchLabel,
+        searchPlaceholder: context.l10n.activities_searchPlaceholder,
         items: LogFilter.values.where((l) => l != LogFilter.all).toList(),
         selectedIds: _localFilterLevels.map((l) => l.index).toList(),
         labelBuilder: (l) => l.label,

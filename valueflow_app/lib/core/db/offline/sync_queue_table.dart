@@ -11,6 +11,6 @@ class SyncQueue extends Table {
       const Constant('pending'))(); // pending, in_progress, failed, success
   IntColumn get retryCount => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
-  TextColumn get feature => text()(); // e.g. 'timestamp', 'profile'
+  TextColumn get feature => text()(); // e.g. module id from FeatureModule
   TextColumn get error => text().nullable()(); // Last error message
 }

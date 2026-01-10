@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/app/routing/navigation/navigation_service.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/features/auth/domain/entities/policy.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/app_shell_user_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/app/presentation/routing/navigation/navigation_service.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/features/auth/domain/entities/policy.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/app_shell_user_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
 
 /// Defines an action item in a smart menu.
 class MenuAction {

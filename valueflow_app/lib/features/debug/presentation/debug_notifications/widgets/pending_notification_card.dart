@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/controls/custom_control.dart';
-import 'package:vaultflow/common/widgets/controls/actions/swipe_control.dart';
-import 'package:vaultflow/common/widgets/controls/actions/button_control.dart';
+import 'package:kmsmobile/common/widgets/controls/custom_control.dart';
+import 'package:kmsmobile/common/widgets/controls/actions/swipe_control.dart';
+import 'package:kmsmobile/common/widgets/controls/actions/button_control.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
 

@@ -1,6 +1,6 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/features/profile/domain/entities/navigation_bar_style.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/features/profile/domain/entities/navigation_bar_style.dart';
 
 /// Repository contract for managing navigation bar style preferences.
 /// Handles reading and writing the selected navigation bar visual style.

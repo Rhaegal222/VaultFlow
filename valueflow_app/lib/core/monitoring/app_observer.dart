@@ -4,9 +4,9 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/core/monitoring/core/event_bridge.dart';
-import 'package:vaultflow/core/monitoring/core/observer_manager.dart';
-import 'package:vaultflow/core/monitoring/diagnostics/observer_diagnostics.dart';
+import 'package:kmsmobile/core/monitoring/core/event_bridge.dart';
+import 'package:kmsmobile/core/monitoring/core/observer_manager.dart';
+import 'package:kmsmobile/core/monitoring/diagnostics/observer_diagnostics.dart';
 
 class AppObserverController {
   const AppObserverController._();

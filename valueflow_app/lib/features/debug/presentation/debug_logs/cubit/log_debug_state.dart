@@ -1,8 +1,8 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/features/debug/domain/enums/log_filter.dart';
-import 'package:vaultflow/features/debug/domain/enums/log_sort_order_enum.dart';
-import 'package:vaultflow/features/debug/presentation/common/log_cubit_base.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/features/debug/domain/enums/log_filter.dart';
+import 'package:kmsmobile/features/debug/domain/enums/log_sort_order_enum.dart';
+import 'package:kmsmobile/features/debug/presentation/common/log_cubit_base.dart';
 
 enum LogDebugStatus { initial, loading, success, failure }
 

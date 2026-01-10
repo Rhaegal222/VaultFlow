@@ -1078,8 +1078,6 @@
     "description": "Error message for past date selection"
   },
   "debug_notification_pastDateError": "The selected date/time is in the past",
-  "debug_workerLogsEmptyTitle": "No logs available",
-  "debug_workerLogsEmptyMessage": "Worker logs will appear here",
   "debug_workerLogsCount": "{count} logs",
   "@debug_workerLogsCount": {
     "description": "Log count",
@@ -1091,7 +1089,6 @@
   },
   "debug_dateToday": "Today",
   "debug_dateYesterday": "Yesterday",
-  "debug_logs_title": "Application Logs",
   "debug_logs_count_summary": "{displayed} displayed / {total} total logs",
   "@debug_logs_count_summary": {
     "placeholders": {
@@ -1102,6 +1099,26 @@
         "type": "int"
       }
     }
+  },
+  "debug_access_title": "Debug Access",
+  "@debug_access_title": {
+    "description": "Title for debug access dialog"
+  },
+  "debug_access_unlock": "Unlock",
+  "@debug_access_unlock": {
+    "description": "Unlock button label using password"
+  },
+  "debug_access_cancel": "Cancel",
+  "@debug_access_cancel": {
+    "description": "Cancel button label"
+  },
+  "debug_access_success": "Debug Mode Unlocked 🔓",
+  "@debug_access_success": {
+    "description": "Success message when debug mode is unlocked"
+  },
+  "debug_access_denied": "Access Denied ❌",
+  "@debug_access_denied": {
+    "description": "Error message when password is wrong"
   },
   "debug_httpLog_request": "Request",
   "@debug_httpLog_request": {

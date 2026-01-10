@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vaultflow/features/profile/data/models/app_settings_model.dart';
-import 'package:vaultflow/features/profile/domain/entities/theme_preference.dart';
+import 'package:kmsmobile/features/profile/data/models/app_settings_model.dart';
+import 'package:kmsmobile/features/profile/domain/entities/theme_preference.dart';
 
 /// Local data source for application settings using SharedPreferences
 abstract class SettingsLocalDataSource {

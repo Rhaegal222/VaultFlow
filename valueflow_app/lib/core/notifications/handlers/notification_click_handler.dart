@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'package:vaultflow/core/notifications/ports/notification_message_handler.dart';
-import 'package:vaultflow/core/notifications/routing/notification_router.dart';
+import 'package:kmsmobile/core/notifications/ports/notification_message_handler.dart';
+import 'package:kmsmobile/core/notifications/routing/notification_router.dart';
 
 class NotificationClickHandler {
   final NotificationMessageHandler _messageHandler;

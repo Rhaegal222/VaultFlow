@@ -2,18 +2,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/pages/app_page.dart';
-import 'package:vaultflow/common/widgets/app_bars/modern_app_bar.dart';
-import 'package:vaultflow/common/widgets/containers/section.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/cubit/worker_debug_cubit.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/cubit/worker_debug_state.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/widgets/worker/worker_detail_card.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/widgets/worker/worker_menu_sheet.dart';
+import 'package:kmsmobile/app/presentation/pages/app_page.dart';
+import 'package:kmsmobile/common/widgets/app_bars/modern_app_bar.dart';
+import 'package:kmsmobile/common/widgets/containers/section.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/cubit/worker_debug_cubit.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/cubit/worker_debug_state.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/widgets/worker/worker_detail_card.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/widgets/worker/worker_menu_sheet.dart';
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/pages/worker_logs_page.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/widgets/foreground/foreground_service_card.dart';
-import 'package:vaultflow/common/widgets/controls/dialogs/control_dialog.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/pages/worker_logs_page.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/widgets/foreground/foreground_service_card.dart';
+import 'package:kmsmobile/common/widgets/controls/dialogs/control_dialog.dart';
 
 /// Pagina di monitoraggio e gestione dei background worker
 class DebugWorkerPage extends StatelessWidget {

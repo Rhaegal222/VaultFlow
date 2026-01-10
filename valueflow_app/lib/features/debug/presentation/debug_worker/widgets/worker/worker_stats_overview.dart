@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
-import 'package:vaultflow/common/widgets/containers/bordered_box.dart';
+import 'package:kmsmobile/common/widgets/containers/bordered_box.dart';
 
 /// A compact stats overview widget using [BorderedBox] design.
 ///

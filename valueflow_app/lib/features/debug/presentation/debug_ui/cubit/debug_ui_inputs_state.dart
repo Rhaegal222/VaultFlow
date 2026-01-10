@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:vaultflow/common/widgets/controls/inputs/file_control.dart';
+import 'package:kmsmobile/common/widgets/controls/inputs/file_control.dart';
 
 class DebugUiInputsState extends Equatable {
   final List<FileAttachment> files;

@@ -1,6 +1,6 @@
 // lib/core/ui/controls/dialogs/control_dialog.dart
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
 import 'text_input_dialog_body.dart';
 
 @immutable

@@ -50,5 +50,5 @@ export 'loaders/linear_loader_control.dart';
 export 'loaders/animated_dots_loader.dart';
 
 // Re-export commonly used containers and layouts for convenience
-export 'package:vaultflow/common/widgets/containers/containers.dart';
-export 'package:vaultflow/common/widgets/layouts/layouts.dart';
+export 'package:kmsmobile/common/widgets/containers/containers.dart';
+export 'package:kmsmobile/common/widgets/layouts/layouts.dart';

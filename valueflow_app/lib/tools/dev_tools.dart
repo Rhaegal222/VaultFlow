@@ -14,7 +14,7 @@ import 'dart:io';
 
 void main() async {
   print('\n╔══════════════════════════════════════════════════════════════╗');
-  print('║                    VAULTFLOW APP DEV TOOLS                         ║');
+  print('║                    KMS APP DEV TOOLS                         ║');
   print('╚══════════════════════════════════════════════════════════════╝\n');
 
   while (true) {

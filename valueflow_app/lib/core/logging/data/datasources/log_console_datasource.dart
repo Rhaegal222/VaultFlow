@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_origin.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_level.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_origin.dart';
 
 class LogConsoleDataSource {
   Future<void> log(LogEntry entry) async {

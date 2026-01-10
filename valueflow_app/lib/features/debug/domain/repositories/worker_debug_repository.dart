@@ -1,8 +1,8 @@
 // lib/features/debug/domain/repositories/worker_debug_repository.dart
 
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/features/debug/domain/entities/worker_debug_info.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/features/debug/domain/entities/worker_debug_info.dart';
 
 abstract class WorkerDebugRepository {
   /// Get all workers with their debug information

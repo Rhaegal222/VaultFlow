@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/core/fonts/font_config.dart';
-import 'package:vaultflow/core/fonts/font_repository.dart';
-import 'package:vaultflow/core/fonts/font_state.dart';
+import 'package:kmsmobile/core/fonts/font_config.dart';
+import 'package:kmsmobile/core/fonts/font_repository.dart';
+import 'package:kmsmobile/core/fonts/font_state.dart';
 
 /// Cubit for managing font state globally
 class FontCubit extends Cubit<FontState> {

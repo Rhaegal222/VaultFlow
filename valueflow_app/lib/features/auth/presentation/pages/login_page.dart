@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/app_config.dart';
-import 'package:vaultflow/app/routing/generated/routing_tree.g.dart';
-import 'package:vaultflow/app/routing/navigation/navigation_service.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/core/infrastructure/domain/services/url_service.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/login_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/login_state.dart';
+import 'package:kmsmobile/app/config/app_config.dart';
+import 'package:kmsmobile/app/presentation/routing/generated/routing_tree.g.dart';
+import 'package:kmsmobile/app/presentation/routing/navigation/navigation_service.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/core/infrastructure/domain/services/url_service.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/login_state.dart';
 import 'package:get_it/get_it.dart';
 
 class LoginPage extends StatelessWidget {

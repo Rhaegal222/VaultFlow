@@ -1,9 +1,9 @@
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_level.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
 
 /// Extension methods for convenient logging with LogMessageUseCase
-import 'package:vaultflow/core/logging/domain/enums/log_origin.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_origin.dart';
 
 /// Extension methods for convenient logging with LogMessageUseCase
 extension LoggerExtensions on LogMessageUseCase {

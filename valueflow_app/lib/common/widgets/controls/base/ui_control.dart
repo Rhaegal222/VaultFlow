@@ -2,12 +2,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/common/widgets/controls/base/access_policy.dart';
-import 'package:vaultflow/common/widgets/controls/base/control_decoration.dart';
-import 'package:vaultflow/common/widgets/controls/base/control_size.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
+import 'package:kmsmobile/common/widgets/controls/base/access_policy.dart';
+import 'package:kmsmobile/common/widgets/controls/base/control_decoration.dart';
+import 'package:kmsmobile/common/widgets/controls/base/control_size.dart';
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
 
 /// Base astratta per tutti i controlli UI.
 /// Gestisce label/stato e wrapping con decorator/pill.

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/mockups/realistic_phone_mockup.dart';
-import 'package:vaultflow/features/profile/presentation/cubit/settings_cubit.dart';
-import 'package:vaultflow/features/profile/presentation/cubit/settings_state.dart';
-import 'package:vaultflow/features/profile/domain/entities/theme_preference.dart'
+import 'package:kmsmobile/common/widgets/mockups/realistic_phone_mockup.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/settings_cubit.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/settings_state.dart';
+import 'package:kmsmobile/features/profile/domain/entities/theme_preference.dart'
     as domain;
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
 
 class ThemePicker extends StatelessWidget {
   const ThemePicker({super.key});

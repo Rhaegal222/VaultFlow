@@ -1,68 +1,32 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
-import 'package:vaultflow/app/app_config.dart';
-import 'package:vaultflow/app/database/app_database.dart';
-// import 'package:vaultflow/core/db/core/db_config.dart'; // Unused
-import 'package:vaultflow/core/infrastructure/battery_optimization_service.dart';
-import 'package:vaultflow/features/auth/data/interceptors/auth_interceptor.dart';
-import 'package:vaultflow/features/auth/data/interceptors/token_refresh_interceptor.dart';
-import 'package:vaultflow/core/network/interceptors/tracing_interceptor.dart';
-import 'package:vaultflow/core/network/interceptors/retry_interceptor.dart';
-import 'package:vaultflow/core/network/interceptors/circuit_breaker_interceptor.dart';
-import 'package:vaultflow/core/network/interceptors/error_mapping_interceptor.dart';
-import 'package:vaultflow/core/network/interceptors/sanitized_logging_interceptor.dart';
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/app/config/app_config.dart';
+import 'package:kmsmobile/app/data/database/app_database.dart';
+import 'package:kmsmobile/core/db/core/db_config.dart';
+import 'package:kmsmobile/core/infrastructure/battery_optimization_service.dart';
+import 'package:kmsmobile/features/auth/data/interceptors/auth_interceptor.dart';
+import 'package:kmsmobile/features/auth/data/interceptors/token_refresh_interceptor.dart';
+import 'package:kmsmobile/core/network/interceptors/tracing_interceptor.dart';
+import 'package:kmsmobile/core/network/interceptors/retry_interceptor.dart';
+import 'package:kmsmobile/core/network/interceptors/circuit_breaker_interceptor.dart';
+import 'package:kmsmobile/core/network/interceptors/error_mapping_interceptor.dart';
+import 'package:kmsmobile/core/network/interceptors/sanitized_logging_interceptor.dart';
+import 'package:kmsmobile/features/time/data/interceptors/mock_time_interceptor.dart';
+import 'package:kmsmobile/features/timestamp/data/tasks/location_background_task.dart';
+import 'package:kmsmobile/features/timestamp/data/tasks/timestamp_sync_background_task.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
 
 /// Initializes App-specific bindings (Database, Network, Feature Tasks).
-Future<AppDatabase?> initAppBindings(GetIt sl) async {
+Future<void> initAppBindings(GetIt sl) async {
   // ===========================================================================
   // CORE - DATABASE
   // ===========================================================================
-  final db = await _initDatabase(sl);
+  await _initDatabase(sl);
 
   // ===========================================================================
-  // EXTERNAL - DIO
+  // NETWORK (Dio)
   // ===========================================================================
-  _initDio(sl);
-
-  // ===========================================================================
-  // BACKGROUND TASKS - FEATURE SPECIFIC
-  // ===========================================================================
-
-  /*
-    // Note: This is not used in the current version
-    // Instructions for future use:
-    // 1. Register background tasks in their respective feature modules
-    // 2. Use sl.registerLazySingleton() for tasks that need to be initialized only once
-    // 3. Use sl.registerFactory() for tasks that need to be initialized each time they are used
-  */
-
-  // ===========================================================================
-  // PLATFORM SERVICES
-  // ===========================================================================
-  sl.registerLazySingleton(() => BatteryOptimizationService());
-
-  return db;
-}
-
-/// Helper function to initialize and register AppDatabase.
-Future<AppDatabase?> _initDatabase(GetIt sl) async {
-  // TODO: Database Decommissioned
-  // Un-comment to re-enable database
-  /*
-  final config = DatabaseConfig.production();
-  final database = await AppDatabase.create(config);
-  sl.registerLazySingleton<AppDatabase>(() => database);
-  debugPrint('🗄️ [DB] Database initialized: ${config.fileName}');
-  return database;
-  */
-  debugPrint('🗄️ [DB] Database decommissioned - Skipping initialization');
-  return null;
-}
-
-/// Helper function to initialize and register Dio.
-void _initDio(GetIt sl) {
   if (!sl.isRegistered<Dio>()) {
     sl.registerLazySingleton<Dio>(() {
       // Use AppConfig.normalizedApiUrl to ensure correct base URL with /api/mobile and trailing slash
@@ -79,6 +43,10 @@ void _initDio(GetIt sl) {
           'Content-Type': 'application/json',
         },
       ));
+
+      // Add Mock Time Interceptor (Development/Testing)
+      // Add Mock Time Interceptor (Development/Testing)
+      dio.interceptors.add(sl<MockTimeInterceptor>());
 
       // Add Tracing Interceptor FIRST to ensure X-Trace-Id is present
       dio.interceptors.add(TracingInterceptor());
@@ -114,4 +82,36 @@ void _initDio(GetIt sl) {
       return dio;
     });
   }
+
+  // ===========================================================================
+  // BACKGROUND TASKS - FEATURE SPECIFIC
+  // ===========================================================================
+
+  // Note: Location services (LocationRepository, use cases) are now registered in LocationModule
+  // Note: Timestamp services are registered in TimestampModule
+
+  // Tasks - These are background task definitions that coordinate between features
+  sl.registerFactory(() => TimestampSyncBackgroundTask(
+        timestampRepository: sl(),
+        logger: sl<LogMessageUseCase>(),
+      ));
+
+  sl.registerFactory(() => LocationBackgroundTask(
+        getCurrentPositionUseCase: sl(),
+        timestampRepository: sl(),
+        logger: sl<LogMessageUseCase>(),
+      ));
+
+  // ===========================================================================
+  // PLATFORM SERVICES
+  // ===========================================================================
+  sl.registerLazySingleton(() => BatteryOptimizationService());
+}
+
+/// Helper function to initialize and register AppDatabase.
+Future<void> _initDatabase(GetIt sl) async {
+  final config = DatabaseConfig.production();
+  final database = await AppDatabase.create(config);
+  sl.registerLazySingleton<AppDatabase>(() => database);
+  debugPrint('🗄️ [DB] Database initialized: ${config.fileName}');
 }

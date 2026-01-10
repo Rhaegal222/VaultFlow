@@ -98,6 +98,648 @@ abstract class AppLocalizations {
     Locale('it')
   ];
 
+  /// Label for activity type field
+  ///
+  /// In en, this message translates to:
+  /// **'Activity Type'**
+  String get activities_activityType;
+
+  /// Label for apply button
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get activities_apply;
+
+  /// Label for apply filters button
+  ///
+  /// In en, this message translates to:
+  /// **'Apply Filters'**
+  String get activities_applyFilters;
+
+  /// Header for assigned employees section
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned Employees'**
+  String get activities_assignedEmployees;
+
+  /// Header for assigned vehicles section
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned Vehicles'**
+  String get activities_assignedVehicles;
+
+  /// Label for back button
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get activities_back;
+
+  /// No description provided for @activities_birthDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of Birth'**
+  String get activities_birthDate;
+
+  /// No description provided for @activities_birthPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place of Birth'**
+  String get activities_birthPlace;
+
+  /// Label for client field
+  ///
+  /// In en, this message translates to:
+  /// **'Client'**
+  String get activities_client;
+
+  /// Count of collaborators
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 Collaborator} other {{count} Collaborators}}'**
+  String activities_collaboratorsCount(int count);
+
+  /// No description provided for @activities_company.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get activities_company;
+
+  /// No description provided for @activities_contacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get activities_contacts;
+
+  /// No description provided for @activities_contract.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract'**
+  String get activities_contract;
+
+  /// No description provided for @activities_contractExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract Expiry'**
+  String get activities_contractExpiry;
+
+  /// Label for create new activity button
+  ///
+  /// In en, this message translates to:
+  /// **'Create new activity'**
+  String get activities_createNew;
+
+  /// Label for date field
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get activities_date;
+
+  /// Text when date is not available
+  ///
+  /// In en, this message translates to:
+  /// **'Date N/A'**
+  String get activities_dateNotAvailable;
+
+  /// Label for date range filter
+  ///
+  /// In en, this message translates to:
+  /// **'Date Range'**
+  String get activities_dateRangeLabel;
+
+  /// Placeholder text for activity detail
+  ///
+  /// In en, this message translates to:
+  /// **'Activity Detail Placeholder'**
+  String get activities_detailPlaceholder;
+
+  /// Title for activity detail page
+  ///
+  /// In en, this message translates to:
+  /// **'Activity Detail'**
+  String get activities_detailTitle;
+
+  /// Label for details
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get activities_details;
+
+  /// No description provided for @activities_detailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity Details'**
+  String get activities_detailsTitle;
+
+  /// No description provided for @activities_education.
+  ///
+  /// In en, this message translates to:
+  /// **'Education'**
+  String get activities_education;
+
+  /// Label for email field
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get activities_email;
+
+  /// Label for employee in team list
+  ///
+  /// In en, this message translates to:
+  /// **'Employee'**
+  String get activities_employee;
+
+  /// No description provided for @activities_employeeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee Hours'**
+  String get activities_employeeHours;
+
+  /// Message shown when search yields no results
+  ///
+  /// In en, this message translates to:
+  /// **'Try changing your search filters'**
+  String get activities_emptyFilterMessage;
+
+  /// Label for end date field
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get activities_endDate;
+
+  /// Label for end date
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get activities_endDateLabel;
+
+  /// No description provided for @activities_endTime.
+  ///
+  /// In en, this message translates to:
+  /// **'End Time'**
+  String get activities_endTime;
+
+  /// Message shown when an error occurs
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading activities'**
+  String get activities_errorLoading;
+
+  /// Title for error dialogs
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get activities_errorTitle;
+
+  /// Label for external companies filter
+  ///
+  /// In en, this message translates to:
+  /// **'External Companies'**
+  String get activities_externalCompanies;
+
+  /// Label for the filter button
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get activities_filter;
+
+  /// Title of the filter sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Filter Activities'**
+  String get activities_filterTitle;
+
+  /// Tooltip for filter button
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get activities_filterTooltip;
+
+  /// Label for start time in schedule
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get activities_fromTime;
+
+  /// Header for general info section
+  ///
+  /// In en, this message translates to:
+  /// **'General Info'**
+  String get activities_generalInfo;
+
+  /// Label for go to date button
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Date'**
+  String get activities_goToDate;
+
+  /// No description provided for @activities_hiringDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiring Date'**
+  String get activities_hiringDate;
+
+  /// Title for hours details sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Hours Details'**
+  String get activities_hoursDetails;
+
+  /// Label for ID field
+  ///
+  /// In en, this message translates to:
+  /// **'ID'**
+  String get activities_idLabel;
+
+  /// Label for internal companies filter
+  ///
+  /// In en, this message translates to:
+  /// **'Internal Companies'**
+  String get activities_internalCompanies;
+
+  /// No description provided for @activities_job.
+  ///
+  /// In en, this message translates to:
+  /// **'Job'**
+  String get activities_job;
+
+  /// Label for job field
+  ///
+  /// In en, this message translates to:
+  /// **'Job'**
+  String get activities_jobLabel;
+
+  /// Label for logistics section
+  ///
+  /// In en, this message translates to:
+  /// **'Logistics'**
+  String get activities_logistics;
+
+  /// Label for manager filter
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get activities_managerLabel;
+
+  /// Count of team members
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 member} other {{count} members}}'**
+  String activities_membersCount(int count);
+
+  /// No description provided for @activities_model.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get activities_model;
+
+  /// Section title for user's work hours
+  ///
+  /// In en, this message translates to:
+  /// **'My Hours'**
+  String get activities_myHours;
+
+  /// Label for name
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get activities_name;
+
+  /// Label for name field
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get activities_nameLabel;
+
+  /// Message shown when the list is empty
+  ///
+  /// In en, this message translates to:
+  /// **'No activities found'**
+  String get activities_noActivitiesFound;
+
+  /// No description provided for @activities_noActivitiesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no activities for this date.'**
+  String get activities_noActivitiesMessage;
+
+  /// No description provided for @activities_noActivitiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No activities'**
+  String get activities_noActivitiesTitle;
+
+  /// Text for not available data
+  ///
+  /// In en, this message translates to:
+  /// **'N/A'**
+  String get activities_notAvailable;
+
+  /// Label for notes section
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get activities_notes;
+
+  /// Label for number field
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get activities_numberLabel;
+
+  /// No description provided for @activities_personalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Info'**
+  String get activities_personalInfo;
+
+  /// No description provided for @activities_phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get activities_phone;
+
+  /// Label for planning type filter
+  ///
+  /// In en, this message translates to:
+  /// **'Planning Type'**
+  String get activities_planningTypeLabel;
+
+  /// No description provided for @activities_plate.
+  ///
+  /// In en, this message translates to:
+  /// **'Plate'**
+  String get activities_plate;
+
+  /// Label for reset button
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get activities_reset;
+
+  /// Label for reset filters button
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Filters'**
+  String get activities_resetFilters;
+
+  /// Label for responsible field
+  ///
+  /// In en, this message translates to:
+  /// **'Responsible'**
+  String get activities_responsible;
+
+  /// Label for the retry button
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get activities_retry;
+
+  /// Label for search field
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get activities_searchLabel;
+
+  /// Placeholder for the search bar
+  ///
+  /// In en, this message translates to:
+  /// **'Search activities...'**
+  String get activities_searchPlaceholder;
+
+  /// Label for selected items
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get activities_selected;
+
+  /// Label for sort by
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get activities_sortBy;
+
+  /// Sort option newest
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get activities_sortNewest;
+
+  /// Sort option oldest
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest'**
+  String get activities_sortOldest;
+
+  /// No description provided for @activities_specialization.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialization'**
+  String get activities_specialization;
+
+  /// Label for start date field
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get activities_startDate;
+
+  /// Label for start date
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get activities_startDateLabel;
+
+  /// No description provided for @activities_startTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Time'**
+  String get activities_startTime;
+
+  /// Label for completed stats
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get activities_statsCompleted;
+
+  /// Label for total stats
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get activities_statsTotal;
+
+  /// Label for status
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get activities_status;
+
+  /// Status cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get activities_statusCancelled;
+
+  /// Status completed
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get activities_statusCompleted;
+
+  /// Status in progress
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get activities_statusInProgress;
+
+  /// Label for status filter
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get activities_statusLabel;
+
+  /// Status registered
+  ///
+  /// In en, this message translates to:
+  /// **'Registered'**
+  String get activities_statusRegistered;
+
+  /// Status scheduled
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get activities_statusScheduled;
+
+  /// Label for supervisor/foreman in team list
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor'**
+  String get activities_supervisor;
+
+  /// No description provided for @activities_team.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get activities_team;
+
+  /// No description provided for @activities_ticket.
+  ///
+  /// In en, this message translates to:
+  /// **'Support Ticket'**
+  String get activities_ticket;
+
+  /// Label for time field
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get activities_time;
+
+  /// Title of the Activities page
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get activities_title;
+
+  /// Label for title field
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get activities_titleLabel;
+
+  /// Label for end time in schedule
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get activities_toTime;
+
+  /// Label for today
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get activities_today;
+
+  /// Label for type
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get activities_type;
+
+  /// Label for type filter
+  ///
+  /// In en, this message translates to:
+  /// **'Activity Type'**
+  String get activities_typeLabel;
+
+  /// No description provided for @activities_vehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get activities_vehicle;
+
+  /// No description provided for @activities_vehicleNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle Number'**
+  String get activities_vehicleNumber;
+
+  /// No description provided for @activities_vehicles.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicles & Equipment'**
+  String get activities_vehicles;
+
+  /// Text for remaining items count
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} others'**
+  String activities_vehiclesAndOthers(int count);
+
+  /// Count of vehicles
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1 {1 vehicle} other {{count} vehicles}}'**
+  String activities_vehiclesCount(int count);
+
+  /// Label for all activities toggle
+  ///
+  /// In en, this message translates to:
+  /// **'All Activities'**
+  String get activities_viewAll;
+
+  /// Label for daily view
+  ///
+  /// In en, this message translates to:
+  /// **'Daily View'**
+  String get activities_viewDaily;
+
+  /// Button to view work hours details
+  ///
+  /// In en, this message translates to:
+  /// **'View Hours'**
+  String get activities_viewHours;
+
+  /// Label for list view
+  ///
+  /// In en, this message translates to:
+  /// **'List View'**
+  String get activities_viewList;
+
+  /// Label for my activities toggle
+  ///
+  /// In en, this message translates to:
+  /// **'My Activities'**
+  String get activities_viewMine;
+
+  /// Label for work details section
+  ///
+  /// In en, this message translates to:
+  /// **'Work Details'**
+  String get activities_workDetails;
+
+  /// No description provided for @activities_workLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Work Location'**
+  String get activities_workLocation;
+
   /// No description provided for @allow.
   ///
   /// In en, this message translates to:
@@ -290,6 +932,18 @@ abstract class AppLocalizations {
   /// **'Username'**
   String get auth_username;
 
+  /// Title for access denied page
+  ///
+  /// In en, this message translates to:
+  /// **'Access Denied'**
+  String get common_accessDenied;
+
+  /// Message for access denied page
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have the necessary permissions to view this page.'**
+  String get common_accessDeniedMessage;
+
   /// Common back button label
   ///
   /// In en, this message translates to:
@@ -320,6 +974,18 @@ abstract class AppLocalizations {
   /// **'Error'**
   String get common_error;
 
+  /// Navigation bar label for Home
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get common_home;
+
+  /// Subtitle for access denied page
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient Permissions'**
+  String get common_insufficientPermissions;
+
   /// Common loading message
   ///
   /// In en, this message translates to:
@@ -331,6 +997,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OK'**
   String get common_ok;
+
+  /// Generic password label
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get common_password;
+
+  /// Message shown during app bootstrap
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing...'**
+  String get common_preparing;
+
+  /// Navigation bar label for Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get common_profile;
 
   /// Message shown when an update is available
   ///
@@ -355,6 +1039,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update Now'**
   String get common_update_now;
+
+  /// Version display string
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String common_version(String version);
+
+  /// No description provided for @company_deadlines_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline calendar'**
+  String get company_deadlines_body;
+
+  /// No description provided for @company_deadlines_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadlines'**
+  String get company_deadlines_title;
+
+  /// No description provided for @company_employees_permissions_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee permissions'**
+  String get company_employees_permissions_label;
+
+  /// No description provided for @company_employees_permissions_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage permission requests and approvals'**
+  String get company_employees_permissions_subtitle;
+
+  /// No description provided for @company_employees_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Employees'**
+  String get company_employees_title;
+
+  /// No description provided for @company_menu_activities_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Activities'**
+  String get company_menu_activities_label;
+
+  /// No description provided for @company_menu_activities_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity planning and management'**
+  String get company_menu_activities_subtitle;
+
+  /// No description provided for @company_menu_deadlines_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadlines'**
+  String get company_menu_deadlines_label;
+
+  /// No description provided for @company_menu_deadlines_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar and reminders'**
+  String get company_menu_deadlines_subtitle;
+
+  /// No description provided for @company_menu_employees_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Employees'**
+  String get company_menu_employees_label;
+
+  /// No description provided for @company_menu_employees_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization chart and staff management'**
+  String get company_menu_employees_subtitle;
+
+  /// No description provided for @company_menu_notes_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get company_menu_notes_label;
+
+  /// No description provided for @company_menu_notes_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal notes and memos'**
+  String get company_menu_notes_subtitle;
+
+  /// No description provided for @company_menu_payments_label.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get company_menu_payments_label;
+
+  /// No description provided for @company_menu_payments_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices, expenses, receipts'**
+  String get company_menu_payments_subtitle;
+
+  /// No description provided for @company_notes_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Company notes'**
+  String get company_notes_body;
+
+  /// No description provided for @company_notes_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get company_notes_title;
+
+  /// No description provided for @company_payments_body.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment management'**
+  String get company_payments_body;
+
+  /// No description provided for @company_payments_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get company_payments_title;
+
+  /// No description provided for @company_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get company_title;
 
   /// Generic error message shown in production
   ///
@@ -488,65 +1298,11 @@ abstract class AppLocalizations {
   /// **'Morning'**
   String get dashboard_morning;
 
-  /// No description provided for @dashboard_netWorth_assets.
-  ///
-  /// In en, this message translates to:
-  /// **'Assets'**
-  String get dashboard_netWorth_assets;
-
-  /// No description provided for @dashboard_netWorth_funds.
-  ///
-  /// In en, this message translates to:
-  /// **'Funds'**
-  String get dashboard_netWorth_funds;
-
-  /// No description provided for @dashboard_netWorth_title.
-  ///
-  /// In en, this message translates to:
-  /// **'Net Worth'**
-  String get dashboard_netWorth_title;
-
   /// Message when schedule configuration is missing
   ///
   /// In en, this message translates to:
   /// **'Configuration not available'**
   String get dashboard_noSchedule;
-
-  /// No description provided for @dashboard_quickStats_expenses.
-  ///
-  /// In en, this message translates to:
-  /// **'Expenses'**
-  String get dashboard_quickStats_expenses;
-
-  /// No description provided for @dashboard_quickStats_garage.
-  ///
-  /// In en, this message translates to:
-  /// **'Garage'**
-  String get dashboard_quickStats_garage;
-
-  /// No description provided for @dashboard_quickStats_goals.
-  ///
-  /// In en, this message translates to:
-  /// **'Goals'**
-  String get dashboard_quickStats_goals;
-
-  /// No description provided for @dashboard_quickStats_income.
-  ///
-  /// In en, this message translates to:
-  /// **'Income'**
-  String get dashboard_quickStats_income;
-
-  /// No description provided for @dashboard_quickStats_thisMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'This Month'**
-  String get dashboard_quickStats_thisMonth;
-
-  /// No description provided for @dashboard_quickStats_title.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick Stats'**
-  String get dashboard_quickStats_title;
 
   /// Validation error for empty reason
   ///
@@ -559,24 +1315,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reason too short (min 3 characters)'**
   String get dashboard_reasonTooShort;
-
-  /// No description provided for @dashboard_recentTransactions_noTransactions.
-  ///
-  /// In en, this message translates to:
-  /// **'No transactions yet'**
-  String get dashboard_recentTransactions_noTransactions;
-
-  /// No description provided for @dashboard_recentTransactions_title.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent Transactions'**
-  String get dashboard_recentTransactions_title;
-
-  /// No description provided for @dashboard_recentTransactions_viewAll.
-  ///
-  /// In en, this message translates to:
-  /// **'View All'**
-  String get dashboard_recentTransactions_viewAll;
 
   /// Schedule summary for multiple slots
   ///
@@ -633,6 +1371,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Total hours'**
   String get dashboard_totalHours;
+
+  /// Cancel button label
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get debug_access_cancel;
+
+  /// Error message when password is wrong
+  ///
+  /// In en, this message translates to:
+  /// **'Access Denied ❌'**
+  String get debug_access_denied;
+
+  /// Success message when debug mode is unlocked
+  ///
+  /// In en, this message translates to:
+  /// **'Debug Mode Unlocked 🔓'**
+  String get debug_access_success;
+
+  /// Title for debug access dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Debug Access'**
+  String get debug_access_title;
+
+  /// Unlock button label using password
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get debug_access_unlock;
 
   /// Title of active workers section
   ///
@@ -1933,7 +2701,7 @@ abstract class AppLocalizations {
   /// No description provided for @debug_logs_title.
   ///
   /// In en, this message translates to:
-  /// **'Application Logs'**
+  /// **'System Logs'**
   String get debug_logs_title;
 
   /// Title of the map widget
@@ -2464,6 +3232,72 @@ abstract class AppLocalizations {
   /// **'Debug System'**
   String get debug_system_title;
 
+  /// Label for adjust offset section
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust Offset'**
+  String get debug_timeTravel_adjustOffset;
+
+  /// Label for app time
+  ///
+  /// In en, this message translates to:
+  /// **'App Time'**
+  String get debug_timeTravel_appTime;
+
+  /// Title for custom time selection section
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Time'**
+  String get debug_timeTravel_customTime;
+
+  /// Label for date selector
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get debug_timeTravel_date;
+
+  /// Title for Time Travel debugger card
+  ///
+  /// In en, this message translates to:
+  /// **'Time Travel Debugger'**
+  String get debug_timeTravel_debugger;
+
+  /// Label for device time
+  ///
+  /// In en, this message translates to:
+  /// **'Device Time'**
+  String get debug_timeTravel_deviceTime;
+
+  /// Label for mocked state
+  ///
+  /// In en, this message translates to:
+  /// **'MOCKED'**
+  String get debug_timeTravel_mocked;
+
+  /// Label for time offset
+  ///
+  /// In en, this message translates to:
+  /// **'Offset'**
+  String get debug_timeTravel_offset;
+
+  /// Button label to reset time
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to Real Time'**
+  String get debug_timeTravel_reset;
+
+  /// Label for time selector
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get debug_timeTravel_time;
+
+  /// Title for Time Travel page
+  ///
+  /// In en, this message translates to:
+  /// **'Time Travel'**
+  String get debug_timeTravel_title;
+
   /// Title for the debug feature
   ///
   /// In en, this message translates to:
@@ -2485,13 +3319,13 @@ abstract class AppLocalizations {
   /// No description provided for @debug_workerLogsEmptyMessage.
   ///
   /// In en, this message translates to:
-  /// **'Worker logs will appear here'**
+  /// **'Try changing filters or refreshing'**
   String get debug_workerLogsEmptyMessage;
 
   /// No description provided for @debug_workerLogsEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'No logs available'**
+  /// **'No logs found'**
   String get debug_workerLogsEmptyTitle;
 
   /// Title for worker logs menu sheet
@@ -2715,6 +3549,678 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open Network Settings'**
   String get openNetworkSettings;
+
+  /// No description provided for @permissions_applicantLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Applicant: '**
+  String get permissions_applicantLabel;
+
+  /// No description provided for @permissions_approvalActionName.
+  ///
+  /// In en, this message translates to:
+  /// **'approval'**
+  String get permissions_approvalActionName;
+
+  /// Label for approve button
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get permissions_approveAction;
+
+  /// Message for the approve confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to approve this permission?'**
+  String get permissions_approveMessage;
+
+  /// Success message after approving a permission
+  ///
+  /// In en, this message translates to:
+  /// **'Permission approved'**
+  String get permissions_approveSuccess;
+
+  /// Title for the approve confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Approve Permission'**
+  String get permissions_approveTitle;
+
+  /// Label for cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get permissions_cancelAction;
+
+  /// Approved status pill text
+  ///
+  /// In en, this message translates to:
+  /// **'APPROVED'**
+  String get permissions_cardApproved;
+
+  /// Label for file attachment
+  ///
+  /// In en, this message translates to:
+  /// **'Attach file'**
+  String get permissions_cardAttachFile;
+
+  /// Success message after certificate upload
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate sent.'**
+  String get permissions_cardCertificateSent;
+
+  /// Label for justification in card
+  ///
+  /// In en, this message translates to:
+  /// **'Justification'**
+  String get permissions_cardJustification;
+
+  /// Placeholder when no justification
+  ///
+  /// In en, this message translates to:
+  /// **'No justification'**
+  String get permissions_cardNoJustification;
+
+  /// Send button label
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get permissions_cardSend;
+
+  /// Error message during send
+  ///
+  /// In en, this message translates to:
+  /// **'Error while sending.'**
+  String get permissions_cardSendError;
+
+  /// Error message with detail
+  ///
+  /// In en, this message translates to:
+  /// **'Error while sending: {error}'**
+  String permissions_cardSendErrorDetail(String error);
+
+  /// Message when time expired
+  ///
+  /// In en, this message translates to:
+  /// **'Time expired'**
+  String get permissions_cardTimeExpired;
+
+  /// Upload deadline in hours and minutes
+  ///
+  /// In en, this message translates to:
+  /// **'Upload certificate within: {hours}h {minutes}m'**
+  String permissions_cardUploadWithinHours(int hours, int minutes);
+
+  /// Upload deadline in minutes
+  ///
+  /// In en, this message translates to:
+  /// **'Upload certificate within: {minutes}m'**
+  String permissions_cardUploadWithinMinutes(int minutes);
+
+  /// No description provided for @permissions_confirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you confirm the {action} of the permission?\n\n'**
+  String permissions_confirmTitle(Object action);
+
+  /// Date prefix 'From'
+  ///
+  /// In en, this message translates to:
+  /// **'From:'**
+  String get permissions_dateFrom;
+
+  /// Date prefix 'On'
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get permissions_dateOn;
+
+  /// Date prefix 'To'
+  ///
+  /// In en, this message translates to:
+  /// **'to:'**
+  String get permissions_dateTo;
+
+  /// Title for the details section
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get permissions_detailTitle;
+
+  /// No description provided for @permissions_directCollaboratorWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'you are not the direct manager of {user}.'**
+  String permissions_directCollaboratorWarning(Object user);
+
+  /// No description provided for @permissions_directCollaboratorsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only Direct Reports'**
+  String get permissions_directCollaboratorsOnly;
+
+  /// Fallback name for employee
+  ///
+  /// In en, this message translates to:
+  /// **'Employee {id}'**
+  String permissions_employeeNameFallback(String id);
+
+  /// Title for the employees permissions page
+  ///
+  /// In en, this message translates to:
+  /// **'Employees Permissions'**
+  String get permissions_employeesTitle;
+
+  /// Alert message when viewing only direct collaborators
+  ///
+  /// In en, this message translates to:
+  /// **'Viewing only requests from your direct reports'**
+  String get permissions_employees_directCollaboratorsOnlyAlert;
+
+  /// Message for empty permissions list
+  ///
+  /// In en, this message translates to:
+  /// **'No permission requests found for this period.'**
+  String get permissions_employees_emptyMessage;
+
+  /// Title for empty permissions list
+  ///
+  /// In en, this message translates to:
+  /// **'No Requests'**
+  String get permissions_employees_emptyTitle;
+
+  /// Label for daily view in employees permissions
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get permissions_employees_viewDaily;
+
+  /// No description provided for @permissions_emptyStateFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests found with current filters. Try adjusting your filters.'**
+  String get permissions_emptyStateFiltered;
+
+  /// No description provided for @permissions_emptyStateInstrStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the + button above'**
+  String get permissions_emptyStateInstrStep1;
+
+  /// No description provided for @permissions_emptyStateInstrStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the type and dates'**
+  String get permissions_emptyStateInstrStep2;
+
+  /// No description provided for @permissions_emptyStateInstrStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit the request to your manager'**
+  String get permissions_emptyStateInstrStep3;
+
+  /// No description provided for @permissions_emptyStateInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'How to request a permission:'**
+  String get permissions_emptyStateInstructions;
+
+  /// No description provided for @permissions_emptyStateSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'To get started, follow the instructions below.'**
+  String get permissions_emptyStateSubtitle;
+
+  /// No description provided for @permissions_emptyStateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No permission requests'**
+  String get permissions_emptyStateTitle;
+
+  /// Label for end date
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get permissions_endDate;
+
+  /// Label for end time
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get permissions_endTime;
+
+  /// All filter option
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get permissions_filterAll;
+
+  /// Approved filter option
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get permissions_filterApproved;
+
+  /// Filter by date section title
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by date'**
+  String get permissions_filterByDate;
+
+  /// Filter by status section title
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get permissions_filterByStatus;
+
+  /// Date from label
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get permissions_filterDateFrom;
+
+  /// Reset date filter button
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get permissions_filterDateReset;
+
+  /// Date to label
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get permissions_filterDateTo;
+
+  /// Past requests toggle label
+  ///
+  /// In en, this message translates to:
+  /// **'Past requests'**
+  String get permissions_filterPastRequests;
+
+  /// Past requests toggle subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Show also expired requests'**
+  String get permissions_filterPastRequestsSub;
+
+  /// Pending filter option
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get permissions_filterPending;
+
+  /// Rejected filter option
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get permissions_filterRejected;
+
+  /// Reset filters button
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get permissions_filterReset;
+
+  /// Filter sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Filter permissions'**
+  String get permissions_filterSheetTitle;
+
+  /// Tooltip for the filter button
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get permissions_filterTooltip;
+
+  /// View options section title
+  ///
+  /// In en, this message translates to:
+  /// **'View options'**
+  String get permissions_filterViewOptions;
+
+  /// Title for the info section
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get permissions_infoSection;
+
+  /// Label for justification field
+  ///
+  /// In en, this message translates to:
+  /// **'Justification'**
+  String get permissions_justification;
+
+  /// Placeholder for justification text area
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the reason...'**
+  String get permissions_justificationPlaceholder;
+
+  /// No description provided for @permissions_missingToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is missing today?'**
+  String get permissions_missingToday;
+
+  /// Title for My Permissions page
+  ///
+  /// In en, this message translates to:
+  /// **'My Permissions'**
+  String get permissions_myTitle;
+
+  /// Tooltip for new request button
+  ///
+  /// In en, this message translates to:
+  /// **'New request'**
+  String get permissions_newRequestTooltip;
+
+  /// Label for note section
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get permissions_noteLabel;
+
+  /// No description provided for @permissions_periodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Period: '**
+  String get permissions_periodLabel;
+
+  /// Label for permission date
+  ///
+  /// In en, this message translates to:
+  /// **'Permission date'**
+  String get permissions_permissionDate;
+
+  /// Label for reject button
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get permissions_rejectAction;
+
+  /// Message for the reject confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to reject this request?'**
+  String get permissions_rejectMessage;
+
+  /// Success message after rejecting a permission
+  ///
+  /// In en, this message translates to:
+  /// **'Permission rejected'**
+  String get permissions_rejectSuccess;
+
+  /// Title for the reject confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Reject Permission'**
+  String get permissions_rejectTitle;
+
+  /// No description provided for @permissions_rejectionActionName.
+  ///
+  /// In en, this message translates to:
+  /// **'rejection'**
+  String get permissions_rejectionActionName;
+
+  /// Button to request a new permission
+  ///
+  /// In en, this message translates to:
+  /// **'Request Permission'**
+  String get permissions_requestNew;
+
+  /// Success message after sending request
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent successfully'**
+  String get permissions_requestSent;
+
+  /// Title for Permission Request page
+  ///
+  /// In en, this message translates to:
+  /// **'Request a Permission'**
+  String get permissions_requestTitle;
+
+  /// Subtitle indicating required field
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get permissions_required;
+
+  /// Search employee label
+  ///
+  /// In en, this message translates to:
+  /// **'Search employee'**
+  String get permissions_searchEmployee;
+
+  /// Search employee placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Employee name...'**
+  String get permissions_searchEmployeePlaceholder;
+
+  /// Message of the action selection dialog
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to do with the request from {user}?'**
+  String permissions_selectActionMessage(String user);
+
+  /// Title of the action selection dialog after tap
+  ///
+  /// In en, this message translates to:
+  /// **'Handle Permission'**
+  String get permissions_selectActionTitle;
+
+  /// No description provided for @permissions_selectDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date'**
+  String get permissions_selectDate;
+
+  /// Label for sorting
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get permissions_sortBy;
+
+  /// Sort option newest
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get permissions_sortNewest;
+
+  /// Message shown when sorting is not implemented
+  ///
+  /// In en, this message translates to:
+  /// **'Sorting not implemented yet'**
+  String get permissions_sortNotImplemented;
+
+  /// Sort option oldest
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest'**
+  String get permissions_sortOldest;
+
+  /// Tooltip for the sort button
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get permissions_sortTooltip;
+
+  /// Label for start date
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get permissions_startDate;
+
+  /// Label for start time
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get permissions_startTime;
+
+  /// Approved status display
+  ///
+  /// In en, this message translates to:
+  /// **'APPROVED'**
+  String get permissions_statusApproved;
+
+  /// Pending status display
+  ///
+  /// In en, this message translates to:
+  /// **'PENDING'**
+  String get permissions_statusPending;
+
+  /// Rejected status display
+  ///
+  /// In en, this message translates to:
+  /// **'REJECTED'**
+  String get permissions_statusRejected;
+
+  /// Button label to submit request
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get permissions_submitRequest;
+
+  /// Button label while submitting
+  ///
+  /// In en, this message translates to:
+  /// **'Sending...'**
+  String get permissions_submitting;
+
+  /// Swipe action to approve
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get permissions_swipeApprove;
+
+  /// Swipe action to reject
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get permissions_swipeReject;
+
+  /// No description provided for @permissions_thisUser.
+  ///
+  /// In en, this message translates to:
+  /// **'this user'**
+  String get permissions_thisUser;
+
+  /// Time prefix 'from'
+  ///
+  /// In en, this message translates to:
+  /// **'from:'**
+  String get permissions_timeFrom;
+
+  /// Time prefix 'to'
+  ///
+  /// In en, this message translates to:
+  /// **'to:'**
+  String get permissions_timeTo;
+
+  /// Title for the permissions feature
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get permissions_title;
+
+  /// Hint for permission type picker
+  ///
+  /// In en, this message translates to:
+  /// **'Select a type'**
+  String get permissions_typeHint;
+
+  /// Illness permission type
+  ///
+  /// In en, this message translates to:
+  /// **'Illness'**
+  String get permissions_typeIllness;
+
+  /// Illness type display in uppercase
+  ///
+  /// In en, this message translates to:
+  /// **'ILLNESS'**
+  String get permissions_typeIllnessDisplay;
+
+  /// Label for permission type picker
+  ///
+  /// In en, this message translates to:
+  /// **'Permission type'**
+  String get permissions_typeLabel;
+
+  /// No description provided for @permissions_typeLabelRich.
+  ///
+  /// In en, this message translates to:
+  /// **'Type: '**
+  String get permissions_typeLabelRich;
+
+  /// Leave type display in uppercase
+  ///
+  /// In en, this message translates to:
+  /// **'LEAVE'**
+  String get permissions_typeLeaveDisplay;
+
+  /// Other permission type
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get permissions_typeOther;
+
+  /// Other type display in uppercase
+  ///
+  /// In en, this message translates to:
+  /// **'OTHER'**
+  String get permissions_typeOtherDisplay;
+
+  /// Hourly leave permission type
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get permissions_typePermesso;
+
+  /// Sheet title for type selection
+  ///
+  /// In en, this message translates to:
+  /// **'Select type'**
+  String get permissions_typeSheetTitle;
+
+  /// Vacation permission type
+  ///
+  /// In en, this message translates to:
+  /// **'Vacation'**
+  String get permissions_typeVacation;
+
+  /// Vacation type display in uppercase
+  ///
+  /// In en, this message translates to:
+  /// **'VACATION'**
+  String get permissions_typeVacationDisplay;
+
+  /// No description provided for @permissions_userFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'User {userId}'**
+  String permissions_userFallback(Object userId);
+
+  /// No description provided for @permissions_viewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get permissions_viewAll;
+
+  /// No description provided for @permissions_viewPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get permissions_viewPending;
+
+  /// No description provided for @permissions_warningLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'WARNING: '**
+  String get permissions_warningLabel;
 
   /// Stamp button customization option
   ///
@@ -3147,6 +4653,744 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Server Unreachable'**
   String get serverUnreachableTitle;
+
+  /// No description provided for @support_categoryBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug'**
+  String get support_categoryBug;
+
+  /// No description provided for @support_categoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get support_categoryOther;
+
+  /// No description provided for @support_categorySuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestion'**
+  String get support_categorySuggestion;
+
+  /// No description provided for @support_categoryTimestamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Timestamp Problem'**
+  String get support_categoryTimestamp;
+
+  /// No description provided for @support_detailCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get support_detailCategory;
+
+  /// No description provided for @support_detailDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get support_detailDate;
+
+  /// No description provided for @support_detailDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get support_detailDescription;
+
+  /// No description provided for @support_detailDeviceInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Device Info'**
+  String get support_detailDeviceInfo;
+
+  /// No description provided for @support_detailStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get support_detailStatus;
+
+  /// No description provided for @support_detailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Issue Details'**
+  String get support_detailTitle;
+
+  /// No description provided for @support_detailUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get support_detailUser;
+
+  /// No description provided for @support_detailUserFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'User #{userId}'**
+  String support_detailUserFallback(int userId);
+
+  /// No description provided for @support_deviceAppVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App Version'**
+  String get support_deviceAppVersion;
+
+  /// No description provided for @support_deviceBuildNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Build Number'**
+  String get support_deviceBuildNumber;
+
+  /// No description provided for @support_deviceManufacturer.
+  ///
+  /// In en, this message translates to:
+  /// **'Manufacturer'**
+  String get support_deviceManufacturer;
+
+  /// No description provided for @support_deviceModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get support_deviceModel;
+
+  /// No description provided for @support_devicePlatform.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform'**
+  String get support_devicePlatform;
+
+  /// No description provided for @support_deviceSdk.
+  ///
+  /// In en, this message translates to:
+  /// **'SDK'**
+  String get support_deviceSdk;
+
+  /// No description provided for @support_deviceVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get support_deviceVersion;
+
+  /// No description provided for @support_filterByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by category'**
+  String get support_filterByCategory;
+
+  /// No description provided for @support_filterByStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by status'**
+  String get support_filterByStatus;
+
+  /// No description provided for @support_issuesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No issues reported yet'**
+  String get support_issuesEmpty;
+
+  /// No description provided for @support_issuesNewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'New Issue'**
+  String get support_issuesNewTooltip;
+
+  /// No description provided for @support_issuesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues'**
+  String get support_issuesTitle;
+
+  /// No description provided for @support_issuesTitleManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Issues'**
+  String get support_issuesTitleManage;
+
+  /// No description provided for @support_issuesTitleMy.
+  ///
+  /// In en, this message translates to:
+  /// **'My Issues'**
+  String get support_issuesTitleMy;
+
+  /// No description provided for @support_menuManageIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Issues'**
+  String get support_menuManageIssues;
+
+  /// No description provided for @support_menuManageIssuesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'All reported issues'**
+  String get support_menuManageIssuesSub;
+
+  /// No description provided for @support_menuMyIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'My Issues'**
+  String get support_menuMyIssues;
+
+  /// No description provided for @support_menuMyIssuesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Your submitted issues'**
+  String get support_menuMyIssuesSub;
+
+  /// No description provided for @support_menuTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get support_menuTitle;
+
+  /// No description provided for @support_reportCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get support_reportCategoryLabel;
+
+  /// No description provided for @support_reportDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the issue in detail...'**
+  String get support_reportDescriptionHint;
+
+  /// No description provided for @support_reportDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get support_reportDescriptionLabel;
+
+  /// No description provided for @support_reportSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Report'**
+  String get support_reportSubmit;
+
+  /// No description provided for @support_reportSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting...'**
+  String get support_reportSubmitting;
+
+  /// No description provided for @support_reportSuccessMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you! Your report has been submitted. Our team will review it shortly.'**
+  String get support_reportSuccessMessage;
+
+  /// No description provided for @support_reportSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Sent'**
+  String get support_reportSuccessTitle;
+
+  /// No description provided for @support_reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report Issue'**
+  String get support_reportTitle;
+
+  /// No description provided for @support_reportTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Brief description of the issue'**
+  String get support_reportTitleHint;
+
+  /// No description provided for @support_reportTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get support_reportTitleLabel;
+
+  /// No description provided for @support_searchPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Search issues...'**
+  String get support_searchPlaceholder;
+
+  /// No description provided for @support_sortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get support_sortNewest;
+
+  /// No description provided for @support_sortOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest'**
+  String get support_sortOldest;
+
+  /// No description provided for @support_statusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get support_statusClosed;
+
+  /// No description provided for @support_statusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get support_statusInProgress;
+
+  /// No description provided for @support_statusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get support_statusOpen;
+
+  /// No description provided for @support_statusResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get support_statusResolved;
+
+  /// No description provided for @support_viewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get support_viewDetails;
+
+  /// Title for the system health feature
+  ///
+  /// In en, this message translates to:
+  /// **'System Health'**
+  String get systemHealth_title;
+
+  /// Afternoon shift label
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon'**
+  String get timestamp_afternoon;
+
+  /// Shift completion percentage
+  ///
+  /// In en, this message translates to:
+  /// **'Completed at {percent}%'**
+  String timestamp_completedAt(int percent);
+
+  /// Multiple shifts recorded
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Shifts recorded'**
+  String timestamp_dayCompletedMultiple(int count);
+
+  /// 1 shift recorded
+  ///
+  /// In en, this message translates to:
+  /// **'1 Shift recorded'**
+  String get timestamp_dayCompletedOne;
+
+  /// Entry time label
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get timestamp_entry;
+
+  /// No description provided for @timestamp_error_connectionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection error. Check your network and try again.'**
+  String get timestamp_error_connectionError;
+
+  /// No description provided for @timestamp_error_employee_not_active.
+  ///
+  /// In en, this message translates to:
+  /// **'Employee not active or not associated with the user.'**
+  String get timestamp_error_employee_not_active;
+
+  /// No description provided for @timestamp_error_generic.
+  ///
+  /// In en, this message translates to:
+  /// **'An error occurred. Please try again later.'**
+  String get timestamp_error_generic;
+
+  /// No description provided for @timestamp_error_invalid_employee_config.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid employee configuration or missing working hours.'**
+  String get timestamp_error_invalid_employee_config;
+
+  /// No description provided for @timestamp_error_justification_not_required.
+  ///
+  /// In en, this message translates to:
+  /// **'Justification is not required.'**
+  String get timestamp_error_justification_not_required;
+
+  /// No description provided for @timestamp_error_missing_justification_delay.
+  ///
+  /// In en, this message translates to:
+  /// **'Please provide a justification for late entry.'**
+  String get timestamp_error_missing_justification_delay;
+
+  /// No description provided for @timestamp_error_noConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection available. Please try again later.'**
+  String get timestamp_error_noConnection;
+
+  /// No description provided for @timestamp_error_no_active_timestamp.
+  ///
+  /// In en, this message translates to:
+  /// **'No active timestamp found.'**
+  String get timestamp_error_no_active_timestamp;
+
+  /// No description provided for @timestamp_error_no_working_hours.
+  ///
+  /// In en, this message translates to:
+  /// **'No working hours available for clocking in today.'**
+  String get timestamp_error_no_working_hours;
+
+  /// No description provided for @timestamp_error_offlineFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Operation saved locally. It will sync when online.'**
+  String get timestamp_error_offlineFallback;
+
+  /// No description provided for @timestamp_error_offline_fallback_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline fallback failed.'**
+  String get timestamp_error_offline_fallback_failed;
+
+  /// No description provided for @timestamp_error_offline_save_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save timestamp offline.'**
+  String get timestamp_error_offline_save_failed;
+
+  /// No description provided for @timestamp_error_offline_stop_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to stop timestamp offline. Please try again.'**
+  String get timestamp_error_offline_stop_failed;
+
+  /// No description provided for @timestamp_error_permission_active_wait.
+  ///
+  /// In en, this message translates to:
+  /// **'Active permission, please wait for the tolerance window.'**
+  String get timestamp_error_permission_active_wait;
+
+  /// No description provided for @timestamp_error_permission_in_progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Permission in progress, you cannot clock in now.'**
+  String get timestamp_error_permission_in_progress;
+
+  /// No description provided for @timestamp_error_permission_too_close.
+  ///
+  /// In en, this message translates to:
+  /// **'You have an approved permission within 30 minutes.'**
+  String get timestamp_error_permission_too_close;
+
+  /// No description provided for @timestamp_error_position_date_mismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Position must be recorded on the same day as the timestamp.'**
+  String get timestamp_error_position_date_mismatch;
+
+  /// No description provided for @timestamp_error_position_interval_too_short.
+  ///
+  /// In en, this message translates to:
+  /// **'Too early to save another position.'**
+  String get timestamp_error_position_interval_too_short;
+
+  /// No description provided for @timestamp_error_timestamp_already_active.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have an active timestamp. Stop the current one first.'**
+  String get timestamp_error_timestamp_already_active;
+
+  /// No description provided for @timestamp_error_timestamp_already_justified.
+  ///
+  /// In en, this message translates to:
+  /// **'The timestamp is already justified.'**
+  String get timestamp_error_timestamp_already_justified;
+
+  /// Exit time label
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get timestamp_exit;
+
+  /// In progress status badge
+  ///
+  /// In en, this message translates to:
+  /// **'IN PROGRESS'**
+  String get timestamp_inProgress;
+
+  /// Label for press interaction mode
+  ///
+  /// In en, this message translates to:
+  /// **'Press'**
+  String get timestamp_interaction_press;
+
+  /// Label for slide interaction mode
+  ///
+  /// In en, this message translates to:
+  /// **'Slide'**
+  String get timestamp_interaction_slide;
+
+  /// Local data not synced message
+  ///
+  /// In en, this message translates to:
+  /// **'Local data not synced'**
+  String get timestamp_localDataNotSynced;
+
+  /// Message for local data waiting for sync
+  ///
+  /// In en, this message translates to:
+  /// **'Local data - Waiting for sync'**
+  String get timestamp_localDataWaitingSync;
+
+  /// Morning shift label
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get timestamp_morning;
+
+  /// Message when no activity
+  ///
+  /// In en, this message translates to:
+  /// **'No activity'**
+  String get timestamp_noActivity;
+
+  /// Message for no work scheduled
+  ///
+  /// In en, this message translates to:
+  /// **'No work scheduled for today'**
+  String get timestamp_noWorkScheduled;
+
+  /// Label for non-working day
+  ///
+  /// In en, this message translates to:
+  /// **'Non-working Day'**
+  String get timestamp_nonWorkingDay;
+
+  /// Notification body for missed start
+  ///
+  /// In en, this message translates to:
+  /// **'Your shift started 10 minutes ago. Remember to stamp START!'**
+  String get timestamp_notification_missedStartBody;
+
+  /// Notification title for missed start
+  ///
+  /// In en, this message translates to:
+  /// **'Missed Start Alert'**
+  String get timestamp_notification_missedStartTitle;
+
+  /// No description provided for @timestamp_notification_reminderEndBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shift ended 5 minutes ago. Remember to stamp STOP!'**
+  String get timestamp_notification_reminderEndBody;
+
+  /// Notification title for shift end reminder
+  ///
+  /// In en, this message translates to:
+  /// **'Shift End Reminder'**
+  String get timestamp_notification_reminderEndTitle;
+
+  /// Notification body for shift start reminder
+  ///
+  /// In en, this message translates to:
+  /// **'Your shift starts in 5 minutes (at {time})'**
+  String timestamp_notification_reminderStartBody(String time);
+
+  /// Notification title for shift start reminder
+  ///
+  /// In en, this message translates to:
+  /// **'Shift Start Reminder'**
+  String get timestamp_notification_reminderStartTitle;
+
+  /// Notification body for shift start
+  ///
+  /// In en, this message translates to:
+  /// **'Your work shift has just started. Remember to stop the timestamp when you finish.'**
+  String get timestamp_notification_shiftStartedBody;
+
+  /// Notification title for shift start
+  ///
+  /// In en, this message translates to:
+  /// **'Your shift has started'**
+  String get timestamp_notification_shiftStartedTitle;
+
+  /// Notification body for shift end
+  ///
+  /// In en, this message translates to:
+  /// **'We wish you a pleasant rest of your day and kindly remind you to start the timestamp again when you resume work, if required.'**
+  String get timestamp_notification_shiftStoppedBody;
+
+  /// Notification title for shift end
+  ///
+  /// In en, this message translates to:
+  /// **'Your shift has ended'**
+  String get timestamp_notification_shiftStoppedTitle;
+
+  /// Offline status badge
+  ///
+  /// In en, this message translates to:
+  /// **'OFFLINE'**
+  String get timestamp_offline;
+
+  /// Overtime shift label
+  ///
+  /// In en, this message translates to:
+  /// **'Overtime'**
+  String get timestamp_overtime;
+
+  /// Permission type hourly leave
+  ///
+  /// In en, this message translates to:
+  /// **'Hourly Leave'**
+  String get timestamp_permission_hourlyLeave;
+
+  /// Permission type illness
+  ///
+  /// In en, this message translates to:
+  /// **'Illness'**
+  String get timestamp_permission_illness;
+
+  /// Permission type leave
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get timestamp_permission_leave;
+
+  /// Permission type other
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get timestamp_permission_other;
+
+  /// Permission type vacation
+  ///
+  /// In en, this message translates to:
+  /// **'Vacation'**
+  String get timestamp_permission_vacation;
+
+  /// Label for planned activity
+  ///
+  /// In en, this message translates to:
+  /// **'Planned Activity'**
+  String get timestamp_plannedActivity;
+
+  /// Label for press to justify
+  ///
+  /// In en, this message translates to:
+  /// **'Justify'**
+  String get timestamp_press_justify;
+
+  /// Label for press to start
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get timestamp_press_start;
+
+  /// Label for press to stop
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get timestamp_press_stop;
+
+  /// Scheduled with multiple shifts
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled • {count} shifts to complete'**
+  String timestamp_scheduledMultiple(int count);
+
+  /// Scheduled with one shift
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled • 1 shift to complete'**
+  String get timestamp_scheduledOne;
+
+  /// Generic shift label with number
+  ///
+  /// In en, this message translates to:
+  /// **'Shift {number}'**
+  String timestamp_shift(int number);
+
+  /// Shift progress label
+  ///
+  /// In en, this message translates to:
+  /// **'Shift progress'**
+  String get timestamp_shiftProgress;
+
+  /// Label for slide to justify delay
+  ///
+  /// In en, this message translates to:
+  /// **'Slide to justify'**
+  String get timestamp_slide_delay;
+
+  /// Label for slide to stamp entry
+  ///
+  /// In en, this message translates to:
+  /// **'Slide to stamp entry'**
+  String get timestamp_slide_entry;
+
+  /// Label for slide to stamp exit
+  ///
+  /// In en, this message translates to:
+  /// **'Slide to stamp exit'**
+  String get timestamp_slide_exit;
+
+  /// Title for the timestamp feature
+  ///
+  /// In en, this message translates to:
+  /// **'Timestamp'**
+  String get timestamp_title;
+
+  /// Travel shift label
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get timestamp_travel;
+
+  /// Timestamp type: On Call
+  ///
+  /// In en, this message translates to:
+  /// **'ON CALL'**
+  String get timestamp_type_onCall;
+
+  /// Timestamp type: Other
+  ///
+  /// In en, this message translates to:
+  /// **'OTHER'**
+  String get timestamp_type_other;
+
+  /// Timestamp type: Overtime
+  ///
+  /// In en, this message translates to:
+  /// **'OVERTIME'**
+  String get timestamp_type_overtime;
+
+  /// Timestamp type: Travel
+  ///
+  /// In en, this message translates to:
+  /// **'TRAVEL'**
+  String get timestamp_type_travel;
+
+  /// Timestamp type: Work
+  ///
+  /// In en, this message translates to:
+  /// **'WORK'**
+  String get timestamp_type_work;
+
+  /// Message when offline waiting for sync
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for sync'**
+  String get timestamp_waitingSync;
+
+  /// No description provided for @timestamp_warning_duration_too_short.
+  ///
+  /// In en, this message translates to:
+  /// **'The timestamp lasted less than 15 minutes and was deleted.'**
+  String get timestamp_warning_duration_too_short;
+
+  /// Card label for daily timestamp card
+  ///
+  /// In en, this message translates to:
+  /// **'Your day'**
+  String get timestamp_yourDay;
 }
 
 class _AppLocalizationsDelegate

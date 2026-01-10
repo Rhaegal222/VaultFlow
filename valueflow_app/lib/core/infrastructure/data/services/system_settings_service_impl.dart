@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:app_settings/app_settings.dart';
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/infrastructure/domain/services/system_settings_service.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/infrastructure/domain/services/system_settings_service.dart';
 
 /// Implementation of SystemSettingsService using app_settings package
 class SystemSettingsServiceImpl implements SystemSettingsService {

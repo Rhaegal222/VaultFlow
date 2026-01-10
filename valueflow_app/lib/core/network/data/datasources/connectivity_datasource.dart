@@ -1,7 +1,7 @@
 // lib/core/network/data/datasources/connectivity_datasource.dart
 
-import 'package:vaultflow/core/network/connectivity/connectivity_adapter.dart';
-import 'package:vaultflow/core/network/connectivity/connectivity_state.dart';
+import 'package:kmsmobile/core/network/connectivity/connectivity_adapter.dart';
+import 'package:kmsmobile/core/network/connectivity/connectivity_state.dart';
 
 /// DataSource for connectivity operations
 abstract class ConnectivityDataSource {

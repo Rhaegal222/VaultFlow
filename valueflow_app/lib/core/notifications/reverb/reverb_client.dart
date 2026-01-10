@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_jitter/flutter_jitter.dart';
 import 'package:flutter_jitter/flutter_jitter_options.dart';
-import 'package:vaultflow/app/app_config.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_config.dart';
+import 'package:kmsmobile/app/config/app_config.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_config.dart';
 
 typedef AuthTokenProvider = Future<String?> Function();
 
@@ -85,7 +85,7 @@ class ReverbClient {
     // If not initialized, queue it
     if (!_isInitialized) {
       debugPrint(
-          '[ReverbClient] Queueing subscription for $channelName ($eventName)');
+          '[ReverbClient] ⏳ Queueing subscription for $channelName ($eventName) - Client not yet initialized');
       _pendingSubscriptions.add(() {
         listen(channelName, eventName, callback, isPrivate: isPrivate);
       });
@@ -110,7 +110,8 @@ class ReverbClient {
   Future<void> _ensureJitterInstanceAndSubscribe(
       String channelName, bool isPrivate) async {
     if (_activeJitterSubscriptions.contains(channelName)) {
-      // Already subscribed (instance exists and is listening)
+      debugPrint(
+          '[ReverbClient] ✅ Already subscribed to $channelName. Skipping Jitter creation.');
       return;
     }
 
@@ -158,17 +159,28 @@ class ReverbClient {
       _channelInstances[channelName] = instance;
 
       instance.listen((message) {
+        debugPrint('[ReverbClient] 📥 MESSAGE RECEIVED:');
+        debugPrint('  ├─ Channel: $channelName');
+        debugPrint('  ├─ Event: ${message.event}');
+        debugPrint('  └─ Data: ${message.data}');
+
         // Dispatch to all matching listeners for THIS channel
         final key = '$channelName:${message.event}';
         if (_channelListeners.containsKey(key)) {
+          debugPrint(
+              '[ReverbClient] 🎯 Dispatching to ${_channelListeners[key]!.length} listeners for key: $key');
           for (final cb in _channelListeners[key]!) {
             try {
               cb(message.data);
             } catch (e) {
               debugPrint(
-                  '[ReverbClient] Error in event callback ($channelName): $e');
+                  '[ReverbClient] ❌ Error in event callback ($channelName): $e');
             }
           }
+        } else {
+          debugPrint('[ReverbClient] ⚠️ No listener found for key: $key');
+          debugPrint(
+              '  └─ Registered keys: ${_channelListeners.keys.join(', ')}');
         }
       }, channelName, isPrivate: isPrivate);
 

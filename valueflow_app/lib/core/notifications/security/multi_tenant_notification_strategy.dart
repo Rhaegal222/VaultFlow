@@ -1,4 +1,4 @@
-import 'package:vaultflow/core/notifications/domain/models/notification_payload.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_payload.dart';
 
 abstract class MultiTenantNotificationStrategy {
   Future<bool> shouldHandle(NotificationPayload payload);

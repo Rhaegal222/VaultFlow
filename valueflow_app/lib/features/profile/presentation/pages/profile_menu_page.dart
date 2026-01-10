@@ -1,20 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/common/widgets/controls/dialogs/control_dialog.dart';
-import 'package:vaultflow/common/widgets/scaffolds/smart_menu_scaffold.dart';
-import 'package:vaultflow/core/constants/app_permissions.dart';
-import 'package:vaultflow/features/auth/domain/entities/policy.dart';
+import 'package:kmsmobile/common/widgets/controls/dialogs/control_dialog.dart';
+import 'package:kmsmobile/common/widgets/scaffolds/smart_menu_scaffold.dart';
+import 'package:kmsmobile/app/constants/app_permissions.dart';
+import 'package:kmsmobile/features/auth/domain/entities/policy.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/app/routing/generated/routing_tree.g.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/common/widgets/controls/dialogs/message_dialog_body.dart';
-import 'package:vaultflow/common/widgets/feedback/page_banner_widget.dart';
-import 'package:vaultflow/common/widgets/theme/colors/feature_colors.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/auth_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/auth_state.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
+import 'package:kmsmobile/app/presentation/routing/generated/routing_tree.g.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/common/widgets/controls/dialogs/message_dialog_body.dart';
+import 'package:kmsmobile/common/widgets/feedback/page_banner_widget.dart';
+import 'package:kmsmobile/common/widgets/theme/colors/feature_colors.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/auth_state.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
+import 'package:kmsmobile/features/timestamp/presentation/cubit/timestamp_cubit.dart';
+import 'package:kmsmobile/features/timestamp/presentation/cubit/timestamp_state.dart';
 
 class ProfileMenuPage extends StatelessWidget {
   const ProfileMenuPage({super.key});
@@ -28,10 +30,12 @@ class ProfileMenuPage extends StatelessWidget {
         [
           BlocBuilder<UserProfileCubit, UserProfileState>(
             builder: (context, state) {
-              final firstName =
-                  state is UserProfileLoaded ? state.user.firstName ?? '' : '';
-              final lastName =
-                  state is UserProfileLoaded ? state.user.lastName ?? '' : '';
+              final firstName = state is UserProfileLoaded
+                  ? state.user.dipendente?.firstName ?? ''
+                  : '';
+              final lastName = state is UserProfileLoaded
+                  ? state.user.dipendente?.lastName ?? ''
+                  : '';
               final name = firstName.isNotEmpty || lastName.isNotEmpty
                   ? '$firstName $lastName'.trim()
                   : context.l10n.profile_userName_fallback;
@@ -86,6 +90,13 @@ class ProfileMenuPage extends StatelessWidget {
       groups: [
         [
           MenuAction(
+            label: context.l10n.profile_menu_permissions,
+            subtitle: context.l10n.profile_menu_permissions_sub,
+            icon: PhosphorIcons.calendarPlus(PhosphorIconsStyle.light),
+            color: FeatureColors.getColorFor('blue', 1),
+            route: Routes.profilePersonalPermissions,
+          ),
+          MenuAction(
             label: context.l10n.profile_menu_payslips,
             subtitle: context.l10n.profile_menu_payslips_sub,
             icon: PhosphorIcons.file(PhosphorIconsStyle.light),
@@ -113,12 +124,7 @@ class ProfileMenuPage extends StatelessWidget {
             subtitle: context.l10n.profile_menu_support_sub,
             icon: PhosphorIcons.question(PhosphorIconsStyle.light),
             color: FeatureColors.getColorFor('teal', 1),
-            onTap: () {
-              // TODO: Implement support feature
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.l10n.dashboard_comingSoon)),
-              );
-            },
+            route: Routes.profileSupport,
           ),
         ],
         [
@@ -136,8 +142,16 @@ class ProfileMenuPage extends StatelessWidget {
 
   Future<void> _handleLogout(BuildContext context) async {
     final authCubit = context.read<AuthCubit>();
+    final timestampCubitState = context.read<TimestampCubit>().state;
 
-    final message = context.l10n.profile_logout_dialog_message;
+    // Check if there is an active timestamp directly from common state
+    final isActive = timestampCubitState is TimestampLoaded
+        ? timestampCubitState.state.isActive
+        : false;
+
+    final message = isActive
+        ? '${context.l10n.profile_logout_dialog_message}\n\n${context.l10n.profile_logout_dialog_warning_active_timestamp}'
+        : context.l10n.profile_logout_dialog_message;
 
     final confirmed = await ControlDialog.show<bool>(
           context: context,

@@ -1,10 +1,10 @@
 // lib/core/ui/navigation/navbar/skins/rounded_nav_bar.dart
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_bar.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_bar_item.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_bar_style.dart';
-import 'package:vaultflow/common/widgets/navigation_bars/nav_constants.dart';
-import 'package:vaultflow/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_bar.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_bar_item.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_bar_style.dart';
+import 'package:kmsmobile/common/widgets/navigation_bars/nav_constants.dart';
+import 'package:kmsmobile/common/widgets/theme/decorators/extensions/dynamic_decorator_extensions.dart';
 
 class RoundedNavBar extends NavBar {
   const RoundedNavBar({

@@ -1,4 +1,4 @@
-import 'package:vaultflow/core/logging/domain/enums/log_level.dart';
+import 'package:kmsmobile/core/logging/domain/enums/log_level.dart';
 
 enum LogSinkType {
   console,

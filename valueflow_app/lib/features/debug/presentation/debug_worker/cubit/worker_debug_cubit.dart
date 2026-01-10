@@ -1,15 +1,15 @@
 // lib/features/debug/presentation/debug_worker/cubit/worker_debug_cubit.dart
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/debug/domain/usecases/force_run_worker.dart';
-import 'package:vaultflow/features/debug/domain/usecases/get_workers_debug_info.dart';
-import 'package:vaultflow/features/debug/domain/usecases/refresh_workers_debug_info.dart';
-import 'package:vaultflow/features/debug/presentation/debug_worker/cubit/worker_debug_state.dart';
-import 'package:vaultflow/features/debug/data/datasources/foreground_service_debug_datasource.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/force_run_worker.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/get_workers_debug_info.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/refresh_workers_debug_info.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_worker/cubit/worker_debug_state.dart';
+import 'package:kmsmobile/features/debug/data/datasources/foreground_service_debug_datasource.dart';
 
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/debug/domain/usecases/cancel_worker.dart';
-import 'package:vaultflow/features/debug/domain/usecases/cancel_all_workers.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/cancel_worker.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/cancel_all_workers.dart';
 
 class WorkerDebugCubit extends Cubit<WorkerDebugState> {
   final GetWorkersDebugInfo getWorkersDebugInfo;

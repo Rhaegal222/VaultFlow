@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/auth/domain/usecases/verify_2fa_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/resend_2fa_usecase.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/two_factor_verify_state.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/verify_2fa_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/resend_2fa_usecase.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/two_factor_verify_state.dart';
 
 class TwoFactorVerifyCubit extends Cubit<TwoFactorVerifyState> {
   final Verify2FAUseCase verify2FAUseCase;

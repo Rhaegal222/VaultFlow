@@ -1,6 +1,6 @@
 # Sistema Decoratori Modulare
 
-Generato il 2025-12-15 09:45:18.459421
+Generato il 2026-01-09 16:26:57.970144
 
 ## Decoratori Disponibili (5)
 

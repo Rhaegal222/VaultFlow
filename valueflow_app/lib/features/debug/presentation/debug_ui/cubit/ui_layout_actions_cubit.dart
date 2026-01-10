@@ -1,7 +1,7 @@
 // lib/features/debug/presentation/debug_ui/cubit/ui_layout_actions_cubit.dart
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/debug/presentation/debug_ui/cubit/ui_layout_actions_state.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_ui/cubit/ui_layout_actions_state.dart';
 
 class UiLayoutActionsCubit extends Cubit<UiLayoutActionsState> {
   UiLayoutActionsCubit() : super(const UiLayoutActionsState());

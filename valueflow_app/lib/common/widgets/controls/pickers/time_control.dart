@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:intl/intl.dart';
-import 'package:vaultflow/common/widgets/layouts/constants.dart';
-import 'package:vaultflow/common/widgets/controls/base/ui_control.dart';
-import 'package:vaultflow/common/widgets/controls/pickers/picker_adapters.dart';
+import 'package:kmsmobile/common/widgets/layouts/constants.dart';
+import 'package:kmsmobile/common/widgets/controls/base/ui_control.dart';
+import 'package:kmsmobile/common/widgets/controls/pickers/picker_adapters.dart';
 
 class TimeControl extends UiControl {
   final TimeOfDay? selectedTime;

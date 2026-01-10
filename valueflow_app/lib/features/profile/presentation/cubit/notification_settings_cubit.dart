@@ -1,9 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/core/notifications/domain/models/notification_preferences.dart';
-import 'package:vaultflow/core/notifications/domain/usecases/get_notification_preferences_usecase.dart';
-import 'package:vaultflow/core/notifications/domain/usecases/save_notification_preferences_usecase.dart';
-import 'package:vaultflow/features/profile/presentation/cubit/notification_settings_state.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/core/notifications/domain/models/notification_preferences.dart';
+import 'package:kmsmobile/core/notifications/domain/usecases/get_notification_preferences_usecase.dart';
+import 'package:kmsmobile/core/notifications/domain/usecases/save_notification_preferences_usecase.dart';
+import 'package:kmsmobile/features/profile/presentation/cubit/notification_settings_state.dart';
 
 class NotificationSettingsCubit extends Cubit<NotificationSettingsState> {
   final GetNotificationPreferencesUseCase _getPreferences;

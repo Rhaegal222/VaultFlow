@@ -1,4 +1,4 @@
-import 'package:vaultflow/core/error/failure.dart';
+import 'package:kmsmobile/core/error/failure.dart';
 
 /// Base exception for notification related errors
 abstract class NotificationException implements Exception {

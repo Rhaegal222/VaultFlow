@@ -1,4 +1,4 @@
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
 
 class LogRemoteDataSource {
   Future<void> sendBatch(List<LogEntry> entries) async {

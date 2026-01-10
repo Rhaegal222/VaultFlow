@@ -1,5 +1,5 @@
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/repositories/log_repository.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/repositories/log_repository.dart';
 
 /// Use case for logging messages
 /// This is the primary entry point for all logging in the application

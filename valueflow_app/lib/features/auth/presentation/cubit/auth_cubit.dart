@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/auth/domain/repositories/auth_repository.dart';
-import 'package:vaultflow/features/auth/domain/usecases/check_auth_usecase.dart';
-import 'package:vaultflow/features/auth/domain/usecases/logout_usecase.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/auth_state.dart';
-import 'package:vaultflow/core/notifications/reverb/reverb_connection_manager.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/auth/domain/repositories/auth_repository.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/check_auth_usecase.dart';
+import 'package:kmsmobile/features/auth/domain/usecases/logout_usecase.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/auth_state.dart';
+import 'package:kmsmobile/core/notifications/reverb/reverb_connection_manager.dart';
 
 class AuthCubit extends Cubit<AuthState> {
   final CheckAuthUseCase checkAuthUseCase;

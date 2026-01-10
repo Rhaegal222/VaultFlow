@@ -1,6 +1,6 @@
-import 'package:vaultflow/core/logging/domain/entities/log_entry.dart';
-import 'package:vaultflow/core/logging/domain/entities/log_sink_descriptor.dart';
-import 'package:vaultflow/core/logging/logging_config.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_entry.dart';
+import 'package:kmsmobile/core/logging/domain/entities/log_sink_descriptor.dart';
+import 'package:kmsmobile/core/logging/logging_config.dart';
 
 /// Repository responsible for determining which sinks should receive a log entry
 abstract class LogRoutingRepository {

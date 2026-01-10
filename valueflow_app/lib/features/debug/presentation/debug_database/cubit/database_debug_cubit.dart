@@ -1,14 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/features/debug/domain/usecases/clear_database_table.dart';
-import 'package:vaultflow/features/debug/domain/usecases/clear_synced_data.dart';
-import 'package:vaultflow/features/debug/domain/usecases/execute_sql_query.dart';
-import 'package:vaultflow/features/debug/domain/usecases/get_database_header_counts.dart';
-import 'package:vaultflow/features/debug/domain/usecases/get_database_tables.dart';
-import 'package:vaultflow/features/debug/domain/usecases/get_table_data.dart';
-import 'package:vaultflow/features/debug/domain/usecases/reset_database.dart';
-import 'package:vaultflow/features/debug/presentation/debug_database/cubit/database_debug_state.dart';
-import 'package:vaultflow/features/debug/domain/entities/database_debug_info.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/clear_database_table.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/clear_synced_data.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/execute_sql_query.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/get_database_header_counts.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/get_database_tables.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/get_table_data.dart';
+import 'package:kmsmobile/features/debug/domain/usecases/reset_database.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_database/cubit/database_debug_state.dart';
+import 'package:kmsmobile/features/debug/domain/entities/database_debug_info.dart';
 
 class DatabaseDebugCubit extends Cubit<DatabaseDebugState> {
   final GetDatabaseTables getDatabaseTables;

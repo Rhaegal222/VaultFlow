@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/app/app_defaults.dart';
+import 'package:kmsmobile/app/config/app_defaults.dart';
 import 'locale_repository.dart';
 import 'locale_state.dart';
 

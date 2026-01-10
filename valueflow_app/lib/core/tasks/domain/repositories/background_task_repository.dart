@@ -1,4 +1,4 @@
-import 'package:vaultflow/core/tasks/domain/entities/task_constraints.dart';
+import 'package:kmsmobile/core/tasks/domain/entities/task_constraints.dart';
 
 /// Repository interface for background task scheduling and management
 abstract class BackgroundTaskRepository {

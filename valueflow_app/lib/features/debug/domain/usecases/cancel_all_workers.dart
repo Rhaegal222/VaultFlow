@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/usecases/usecase.dart';
-import 'package:vaultflow/features/debug/domain/repositories/worker_debug_repository.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/usecases/usecase.dart';
+import 'package:kmsmobile/features/debug/domain/repositories/worker_debug_repository.dart';
 
 class CancelAllWorkers implements UseCase<void, NoParams> {
   final WorkerDebugRepository repository;

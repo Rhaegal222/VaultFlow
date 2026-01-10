@@ -170,17 +170,5 @@
   "dashboard_menuUpdateAppSub": "Scarica la versione più recente",
   "@dashboard_menuUpdateAppSub": {
     "description": "Sottotitolo voce menu aggiorna app"
-  },
-  "dashboard_netWorth_title": "Patrimonio Netto",
-  "dashboard_netWorth_assets": "Asset",
-  "dashboard_netWorth_funds": "Fondi",
-  "dashboard_quickStats_title": "Statistiche Rapide",
-  "dashboard_quickStats_garage": "Garage",
-  "dashboard_quickStats_goals": "Obiettivi",
-  "dashboard_quickStats_income": "Entrate",
-  "dashboard_quickStats_expenses": "Uscite",
-  "dashboard_quickStats_thisMonth": "Questo Mese",
-  "dashboard_recentTransactions_title": "Transazioni Recenti",
-  "dashboard_recentTransactions_viewAll": "Vedi Tutto",
-  "dashboard_recentTransactions_noTransactions": "Nessuna transazione"
+  }
 }

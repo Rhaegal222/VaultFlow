@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/controls/controls.dart';
-import 'package:vaultflow/core/localization/l10n_extensions.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/forgot_password_cubit.dart';
-import 'package:vaultflow/features/auth/presentation/cubit/forgot_password_state.dart';
+import 'package:kmsmobile/common/widgets/controls/controls.dart';
+import 'package:kmsmobile/core/localization/l10n_extensions.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/forgot_password_cubit.dart';
+import 'package:kmsmobile/features/auth/presentation/cubit/forgot_password_state.dart';
 
 class ForgotPasswordResetStep extends StatefulWidget {
   final String token;

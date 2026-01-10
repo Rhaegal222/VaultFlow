@@ -1,7 +1,7 @@
 // lib/core/presentation/error_listener_builder.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:vaultflow/common/widgets/controls/dialogs/control_dialog.dart';
+import 'package:kmsmobile/common/widgets/controls/dialogs/control_dialog.dart';
 
 /// Builder for creating error listeners that automatically show dialogs
 /// when errors occur in Cubit states.

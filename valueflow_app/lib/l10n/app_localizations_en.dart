@@ -9,6 +9,355 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get activities_activityType => 'Activity Type';
+
+  @override
+  String get activities_apply => 'Apply';
+
+  @override
+  String get activities_applyFilters => 'Apply Filters';
+
+  @override
+  String get activities_assignedEmployees => 'Assigned Employees';
+
+  @override
+  String get activities_assignedVehicles => 'Assigned Vehicles';
+
+  @override
+  String get activities_back => 'Back';
+
+  @override
+  String get activities_birthDate => 'Date of Birth';
+
+  @override
+  String get activities_birthPlace => 'Place of Birth';
+
+  @override
+  String get activities_client => 'Client';
+
+  @override
+  String activities_collaboratorsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Collaborators',
+      one: '1 Collaborator',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activities_company => 'Company';
+
+  @override
+  String get activities_contacts => 'Contacts';
+
+  @override
+  String get activities_contract => 'Contract';
+
+  @override
+  String get activities_contractExpiry => 'Contract Expiry';
+
+  @override
+  String get activities_createNew => 'Create new activity';
+
+  @override
+  String get activities_date => 'Date';
+
+  @override
+  String get activities_dateNotAvailable => 'Date N/A';
+
+  @override
+  String get activities_dateRangeLabel => 'Date Range';
+
+  @override
+  String get activities_detailPlaceholder => 'Activity Detail Placeholder';
+
+  @override
+  String get activities_detailTitle => 'Activity Detail';
+
+  @override
+  String get activities_details => 'Details';
+
+  @override
+  String get activities_detailsTitle => 'Activity Details';
+
+  @override
+  String get activities_education => 'Education';
+
+  @override
+  String get activities_email => 'Email';
+
+  @override
+  String get activities_employee => 'Employee';
+
+  @override
+  String get activities_employeeHours => 'Employee Hours';
+
+  @override
+  String get activities_emptyFilterMessage =>
+      'Try changing your search filters';
+
+  @override
+  String get activities_endDate => 'To';
+
+  @override
+  String get activities_endDateLabel => 'To';
+
+  @override
+  String get activities_endTime => 'End Time';
+
+  @override
+  String get activities_errorLoading => 'Error loading activities';
+
+  @override
+  String get activities_errorTitle => 'Error';
+
+  @override
+  String get activities_externalCompanies => 'External Companies';
+
+  @override
+  String get activities_filter => 'Filter';
+
+  @override
+  String get activities_filterTitle => 'Filter Activities';
+
+  @override
+  String get activities_filterTooltip => 'Filter';
+
+  @override
+  String get activities_fromTime => 'From';
+
+  @override
+  String get activities_generalInfo => 'General Info';
+
+  @override
+  String get activities_goToDate => 'Go to Date';
+
+  @override
+  String get activities_hiringDate => 'Hiring Date';
+
+  @override
+  String get activities_hoursDetails => 'Hours Details';
+
+  @override
+  String get activities_idLabel => 'ID';
+
+  @override
+  String get activities_internalCompanies => 'Internal Companies';
+
+  @override
+  String get activities_job => 'Job';
+
+  @override
+  String get activities_jobLabel => 'Job';
+
+  @override
+  String get activities_logistics => 'Logistics';
+
+  @override
+  String get activities_managerLabel => 'Manager';
+
+  @override
+  String activities_membersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count members',
+      one: '1 member',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activities_model => 'Model';
+
+  @override
+  String get activities_myHours => 'My Hours';
+
+  @override
+  String get activities_name => 'Name';
+
+  @override
+  String get activities_nameLabel => 'Name';
+
+  @override
+  String get activities_noActivitiesFound => 'No activities found';
+
+  @override
+  String get activities_noActivitiesMessage =>
+      'There are no activities for this date.';
+
+  @override
+  String get activities_noActivitiesTitle => 'No activities';
+
+  @override
+  String get activities_notAvailable => 'N/A';
+
+  @override
+  String get activities_notes => 'Notes';
+
+  @override
+  String get activities_numberLabel => 'Number';
+
+  @override
+  String get activities_personalInfo => 'Personal Info';
+
+  @override
+  String get activities_phone => 'Phone';
+
+  @override
+  String get activities_planningTypeLabel => 'Planning Type';
+
+  @override
+  String get activities_plate => 'Plate';
+
+  @override
+  String get activities_reset => 'Reset';
+
+  @override
+  String get activities_resetFilters => 'Reset Filters';
+
+  @override
+  String get activities_responsible => 'Responsible';
+
+  @override
+  String get activities_retry => 'Retry';
+
+  @override
+  String get activities_searchLabel => 'Search';
+
+  @override
+  String get activities_searchPlaceholder => 'Search activities...';
+
+  @override
+  String get activities_selected => 'Selected';
+
+  @override
+  String get activities_sortBy => 'Sort by';
+
+  @override
+  String get activities_sortNewest => 'Newest';
+
+  @override
+  String get activities_sortOldest => 'Oldest';
+
+  @override
+  String get activities_specialization => 'Specialization';
+
+  @override
+  String get activities_startDate => 'From';
+
+  @override
+  String get activities_startDateLabel => 'From';
+
+  @override
+  String get activities_startTime => 'Start Time';
+
+  @override
+  String get activities_statsCompleted => 'Completed';
+
+  @override
+  String get activities_statsTotal => 'Total';
+
+  @override
+  String get activities_status => 'Status';
+
+  @override
+  String get activities_statusCancelled => 'Cancelled';
+
+  @override
+  String get activities_statusCompleted => 'Completed';
+
+  @override
+  String get activities_statusInProgress => 'In Progress';
+
+  @override
+  String get activities_statusLabel => 'Status';
+
+  @override
+  String get activities_statusRegistered => 'Registered';
+
+  @override
+  String get activities_statusScheduled => 'Scheduled';
+
+  @override
+  String get activities_supervisor => 'Supervisor';
+
+  @override
+  String get activities_team => 'Team';
+
+  @override
+  String get activities_ticket => 'Support Ticket';
+
+  @override
+  String get activities_time => 'Time';
+
+  @override
+  String get activities_title => 'Activities';
+
+  @override
+  String get activities_titleLabel => 'Title';
+
+  @override
+  String get activities_toTime => 'To';
+
+  @override
+  String get activities_today => 'Today';
+
+  @override
+  String get activities_type => 'Type';
+
+  @override
+  String get activities_typeLabel => 'Activity Type';
+
+  @override
+  String get activities_vehicle => 'Vehicle';
+
+  @override
+  String get activities_vehicleNumber => 'Vehicle Number';
+
+  @override
+  String get activities_vehicles => 'Vehicles & Equipment';
+
+  @override
+  String activities_vehiclesAndOthers(int count) {
+    return '+$count others';
+  }
+
+  @override
+  String activities_vehiclesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vehicles',
+      one: '1 vehicle',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activities_viewAll => 'All Activities';
+
+  @override
+  String get activities_viewDaily => 'Daily View';
+
+  @override
+  String get activities_viewHours => 'View Hours';
+
+  @override
+  String get activities_viewList => 'List View';
+
+  @override
+  String get activities_viewMine => 'My Activities';
+
+  @override
+  String get activities_workDetails => 'Work Details';
+
+  @override
+  String get activities_workLocation => 'Work Location';
+
+  @override
   String get allow => 'Allow use';
 
   @override
@@ -115,6 +464,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get auth_username => 'Username';
 
   @override
+  String get common_accessDenied => 'Access Denied';
+
+  @override
+  String get common_accessDeniedMessage =>
+      'You do not have the necessary permissions to view this page.';
+
+  @override
   String get common_back => 'Back';
 
   @override
@@ -130,10 +486,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get common_error => 'Error';
 
   @override
+  String get common_home => 'Home';
+
+  @override
+  String get common_insufficientPermissions => 'Insufficient Permissions';
+
+  @override
   String get common_loading => 'Loading...';
 
   @override
   String get common_ok => 'OK';
+
+  @override
+  String get common_password => 'Password';
+
+  @override
+  String get common_preparing => 'Preparing...';
+
+  @override
+  String get common_profile => 'Profile';
 
   @override
   String get common_update_available_message =>
@@ -147,6 +518,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get common_update_now => 'Update Now';
+
+  @override
+  String common_version(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get company_deadlines_body => 'Deadline calendar';
+
+  @override
+  String get company_deadlines_title => 'Deadlines';
+
+  @override
+  String get company_employees_permissions_label => 'Employee permissions';
+
+  @override
+  String get company_employees_permissions_subtitle =>
+      'Manage permission requests and approvals';
+
+  @override
+  String get company_employees_title => 'Employees';
+
+  @override
+  String get company_menu_activities_label => 'Activities';
+
+  @override
+  String get company_menu_activities_subtitle =>
+      'Activity planning and management';
+
+  @override
+  String get company_menu_deadlines_label => 'Deadlines';
+
+  @override
+  String get company_menu_deadlines_subtitle => 'Calendar and reminders';
+
+  @override
+  String get company_menu_employees_label => 'Employees';
+
+  @override
+  String get company_menu_employees_subtitle =>
+      'Organization chart and staff management';
+
+  @override
+  String get company_menu_notes_label => 'Notes';
+
+  @override
+  String get company_menu_notes_subtitle => 'Internal notes and memos';
+
+  @override
+  String get company_menu_payments_label => 'Payments';
+
+  @override
+  String get company_menu_payments_subtitle => 'Invoices, expenses, receipts';
+
+  @override
+  String get company_notes_body => 'Company notes';
+
+  @override
+  String get company_notes_title => 'Notes';
+
+  @override
+  String get company_payments_body => 'Payment management';
+
+  @override
+  String get company_payments_title => 'Payments';
+
+  @override
+  String get company_title => 'Company';
 
   @override
   String get core_unexpected_error =>
@@ -226,50 +665,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboard_morning => 'Morning';
 
   @override
-  String get dashboard_netWorth_assets => 'Assets';
-
-  @override
-  String get dashboard_netWorth_funds => 'Funds';
-
-  @override
-  String get dashboard_netWorth_title => 'Net Worth';
-
-  @override
   String get dashboard_noSchedule => 'Configuration not available';
-
-  @override
-  String get dashboard_quickStats_expenses => 'Expenses';
-
-  @override
-  String get dashboard_quickStats_garage => 'Garage';
-
-  @override
-  String get dashboard_quickStats_goals => 'Goals';
-
-  @override
-  String get dashboard_quickStats_income => 'Income';
-
-  @override
-  String get dashboard_quickStats_thisMonth => 'This Month';
-
-  @override
-  String get dashboard_quickStats_title => 'Quick Stats';
 
   @override
   String get dashboard_reasonRequired => 'The reason is required';
 
   @override
   String get dashboard_reasonTooShort => 'Reason too short (min 3 characters)';
-
-  @override
-  String get dashboard_recentTransactions_noTransactions =>
-      'No transactions yet';
-
-  @override
-  String get dashboard_recentTransactions_title => 'Recent Transactions';
-
-  @override
-  String get dashboard_recentTransactions_viewAll => 'View All';
 
   @override
   String dashboard_scheduleSummaryMultiple(int count) {
@@ -307,6 +709,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboard_totalHours => 'Total hours';
+
+  @override
+  String get debug_access_cancel => 'Cancel';
+
+  @override
+  String get debug_access_denied => 'Access Denied ❌';
+
+  @override
+  String get debug_access_success => 'Debug Mode Unlocked 🔓';
+
+  @override
+  String get debug_access_title => 'Debug Access';
+
+  @override
+  String get debug_access_unlock => 'Unlock';
 
   @override
   String get debug_activeWorkers => 'ACTIVE';
@@ -1011,7 +1428,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get debug_logs_title => 'Application Logs';
+  String get debug_logs_title => 'System Logs';
 
   @override
   String get debug_mapTitle => 'Visual Map';
@@ -1301,6 +1718,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debug_system_title => 'Debug System';
 
   @override
+  String get debug_timeTravel_adjustOffset => 'Adjust Offset';
+
+  @override
+  String get debug_timeTravel_appTime => 'App Time';
+
+  @override
+  String get debug_timeTravel_customTime => 'Custom Time';
+
+  @override
+  String get debug_timeTravel_date => 'Date';
+
+  @override
+  String get debug_timeTravel_debugger => 'Time Travel Debugger';
+
+  @override
+  String get debug_timeTravel_deviceTime => 'Device Time';
+
+  @override
+  String get debug_timeTravel_mocked => 'MOCKED';
+
+  @override
+  String get debug_timeTravel_offset => 'Offset';
+
+  @override
+  String get debug_timeTravel_reset => 'Reset to Real Time';
+
+  @override
+  String get debug_timeTravel_time => 'Time';
+
+  @override
+  String get debug_timeTravel_title => 'Time Travel';
+
+  @override
   String get debug_title => 'Debug';
 
   @override
@@ -1312,10 +1762,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get debug_workerLogsEmptyMessage => 'Worker logs will appear here';
+  String get debug_workerLogsEmptyMessage =>
+      'Try changing filters or refreshing';
 
   @override
-  String get debug_workerLogsEmptyTitle => 'No logs available';
+  String get debug_workerLogsEmptyTitle => 'No logs found';
 
   @override
   String get debug_workerLogsMenuTitle => 'Log Options';
@@ -1446,6 +1897,366 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openNetworkSettings => 'Open Network Settings';
+
+  @override
+  String get permissions_applicantLabel => 'Applicant: ';
+
+  @override
+  String get permissions_approvalActionName => 'approval';
+
+  @override
+  String get permissions_approveAction => 'Approve';
+
+  @override
+  String get permissions_approveMessage =>
+      'Are you sure you want to approve this permission?';
+
+  @override
+  String get permissions_approveSuccess => 'Permission approved';
+
+  @override
+  String get permissions_approveTitle => 'Approve Permission';
+
+  @override
+  String get permissions_cancelAction => 'Cancel';
+
+  @override
+  String get permissions_cardApproved => 'APPROVED';
+
+  @override
+  String get permissions_cardAttachFile => 'Attach file';
+
+  @override
+  String get permissions_cardCertificateSent => 'Certificate sent.';
+
+  @override
+  String get permissions_cardJustification => 'Justification';
+
+  @override
+  String get permissions_cardNoJustification => 'No justification';
+
+  @override
+  String get permissions_cardSend => 'Send';
+
+  @override
+  String get permissions_cardSendError => 'Error while sending.';
+
+  @override
+  String permissions_cardSendErrorDetail(String error) {
+    return 'Error while sending: $error';
+  }
+
+  @override
+  String get permissions_cardTimeExpired => 'Time expired';
+
+  @override
+  String permissions_cardUploadWithinHours(int hours, int minutes) {
+    return 'Upload certificate within: ${hours}h ${minutes}m';
+  }
+
+  @override
+  String permissions_cardUploadWithinMinutes(int minutes) {
+    return 'Upload certificate within: ${minutes}m';
+  }
+
+  @override
+  String permissions_confirmTitle(Object action) {
+    return 'Do you confirm the $action of the permission?\n\n';
+  }
+
+  @override
+  String get permissions_dateFrom => 'From:';
+
+  @override
+  String get permissions_dateOn => 'On';
+
+  @override
+  String get permissions_dateTo => 'to:';
+
+  @override
+  String get permissions_detailTitle => 'Details';
+
+  @override
+  String permissions_directCollaboratorWarning(Object user) {
+    return 'you are not the direct manager of $user.';
+  }
+
+  @override
+  String get permissions_directCollaboratorsOnly => 'Only Direct Reports';
+
+  @override
+  String permissions_employeeNameFallback(String id) {
+    return 'Employee $id';
+  }
+
+  @override
+  String get permissions_employeesTitle => 'Employees Permissions';
+
+  @override
+  String get permissions_employees_directCollaboratorsOnlyAlert =>
+      'Viewing only requests from your direct reports';
+
+  @override
+  String get permissions_employees_emptyMessage =>
+      'No permission requests found for this period.';
+
+  @override
+  String get permissions_employees_emptyTitle => 'No Requests';
+
+  @override
+  String get permissions_employees_viewDaily => 'Daily';
+
+  @override
+  String get permissions_emptyStateFiltered =>
+      'No requests found with current filters. Try adjusting your filters.';
+
+  @override
+  String get permissions_emptyStateInstrStep1 => 'Tap the + button above';
+
+  @override
+  String get permissions_emptyStateInstrStep2 => 'Select the type and dates';
+
+  @override
+  String get permissions_emptyStateInstrStep3 =>
+      'Submit the request to your manager';
+
+  @override
+  String get permissions_emptyStateInstructions =>
+      'How to request a permission:';
+
+  @override
+  String get permissions_emptyStateSubtitle =>
+      'To get started, follow the instructions below.';
+
+  @override
+  String get permissions_emptyStateTitle => 'No permission requests';
+
+  @override
+  String get permissions_endDate => 'To';
+
+  @override
+  String get permissions_endTime => 'End';
+
+  @override
+  String get permissions_filterAll => 'All';
+
+  @override
+  String get permissions_filterApproved => 'Approved';
+
+  @override
+  String get permissions_filterByDate => 'Filter by date';
+
+  @override
+  String get permissions_filterByStatus => 'Status';
+
+  @override
+  String get permissions_filterDateFrom => 'From';
+
+  @override
+  String get permissions_filterDateReset => 'Reset';
+
+  @override
+  String get permissions_filterDateTo => 'To';
+
+  @override
+  String get permissions_filterPastRequests => 'Past requests';
+
+  @override
+  String get permissions_filterPastRequestsSub => 'Show also expired requests';
+
+  @override
+  String get permissions_filterPending => 'Pending';
+
+  @override
+  String get permissions_filterRejected => 'Rejected';
+
+  @override
+  String get permissions_filterReset => 'Reset';
+
+  @override
+  String get permissions_filterSheetTitle => 'Filter permissions';
+
+  @override
+  String get permissions_filterTooltip => 'Filter';
+
+  @override
+  String get permissions_filterViewOptions => 'View options';
+
+  @override
+  String get permissions_infoSection => 'Info';
+
+  @override
+  String get permissions_justification => 'Justification';
+
+  @override
+  String get permissions_justificationPlaceholder => 'Enter the reason...';
+
+  @override
+  String get permissions_missingToday => 'Who is missing today?';
+
+  @override
+  String get permissions_myTitle => 'My Permissions';
+
+  @override
+  String get permissions_newRequestTooltip => 'New request';
+
+  @override
+  String get permissions_noteLabel => 'Note';
+
+  @override
+  String get permissions_periodLabel => 'Period: ';
+
+  @override
+  String get permissions_permissionDate => 'Permission date';
+
+  @override
+  String get permissions_rejectAction => 'Reject';
+
+  @override
+  String get permissions_rejectMessage =>
+      'Are you sure you want to reject this request?';
+
+  @override
+  String get permissions_rejectSuccess => 'Permission rejected';
+
+  @override
+  String get permissions_rejectTitle => 'Reject Permission';
+
+  @override
+  String get permissions_rejectionActionName => 'rejection';
+
+  @override
+  String get permissions_requestNew => 'Request Permission';
+
+  @override
+  String get permissions_requestSent => 'Request sent successfully';
+
+  @override
+  String get permissions_requestTitle => 'Request a Permission';
+
+  @override
+  String get permissions_required => 'Required';
+
+  @override
+  String get permissions_searchEmployee => 'Search employee';
+
+  @override
+  String get permissions_searchEmployeePlaceholder => 'Employee name...';
+
+  @override
+  String permissions_selectActionMessage(String user) {
+    return 'What would you like to do with the request from $user?';
+  }
+
+  @override
+  String get permissions_selectActionTitle => 'Handle Permission';
+
+  @override
+  String get permissions_selectDate => 'Select date';
+
+  @override
+  String get permissions_sortBy => 'Sort by';
+
+  @override
+  String get permissions_sortNewest => 'Newest';
+
+  @override
+  String get permissions_sortNotImplemented => 'Sorting not implemented yet';
+
+  @override
+  String get permissions_sortOldest => 'Oldest';
+
+  @override
+  String get permissions_sortTooltip => 'Sort';
+
+  @override
+  String get permissions_startDate => 'From';
+
+  @override
+  String get permissions_startTime => 'Start';
+
+  @override
+  String get permissions_statusApproved => 'APPROVED';
+
+  @override
+  String get permissions_statusPending => 'PENDING';
+
+  @override
+  String get permissions_statusRejected => 'REJECTED';
+
+  @override
+  String get permissions_submitRequest => 'Send request';
+
+  @override
+  String get permissions_submitting => 'Sending...';
+
+  @override
+  String get permissions_swipeApprove => 'Approve';
+
+  @override
+  String get permissions_swipeReject => 'Reject';
+
+  @override
+  String get permissions_thisUser => 'this user';
+
+  @override
+  String get permissions_timeFrom => 'from:';
+
+  @override
+  String get permissions_timeTo => 'to:';
+
+  @override
+  String get permissions_title => 'Permissions';
+
+  @override
+  String get permissions_typeHint => 'Select a type';
+
+  @override
+  String get permissions_typeIllness => 'Illness';
+
+  @override
+  String get permissions_typeIllnessDisplay => 'ILLNESS';
+
+  @override
+  String get permissions_typeLabel => 'Permission type';
+
+  @override
+  String get permissions_typeLabelRich => 'Type: ';
+
+  @override
+  String get permissions_typeLeaveDisplay => 'LEAVE';
+
+  @override
+  String get permissions_typeOther => 'Other';
+
+  @override
+  String get permissions_typeOtherDisplay => 'OTHER';
+
+  @override
+  String get permissions_typePermesso => 'Leave';
+
+  @override
+  String get permissions_typeSheetTitle => 'Select type';
+
+  @override
+  String get permissions_typeVacation => 'Vacation';
+
+  @override
+  String get permissions_typeVacationDisplay => 'VACATION';
+
+  @override
+  String permissions_userFallback(Object userId) {
+    return 'User $userId';
+  }
+
+  @override
+  String get permissions_viewAll => 'All';
+
+  @override
+  String get permissions_viewPending => 'Pending';
+
+  @override
+  String get permissions_warningLabel => 'WARNING: ';
 
   @override
   String get profile_buttons_stamp => 'Stamp Button';
@@ -1678,4 +2489,413 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get serverUnreachableTitle => 'Server Unreachable';
+
+  @override
+  String get support_categoryBug => 'Bug';
+
+  @override
+  String get support_categoryOther => 'Other';
+
+  @override
+  String get support_categorySuggestion => 'Suggestion';
+
+  @override
+  String get support_categoryTimestamp => 'Timestamp Problem';
+
+  @override
+  String get support_detailCategory => 'Category';
+
+  @override
+  String get support_detailDate => 'Date';
+
+  @override
+  String get support_detailDescription => 'Description';
+
+  @override
+  String get support_detailDeviceInfo => 'Device Info';
+
+  @override
+  String get support_detailStatus => 'Status';
+
+  @override
+  String get support_detailTitle => 'Issue Details';
+
+  @override
+  String get support_detailUser => 'User';
+
+  @override
+  String support_detailUserFallback(int userId) {
+    return 'User #$userId';
+  }
+
+  @override
+  String get support_deviceAppVersion => 'App Version';
+
+  @override
+  String get support_deviceBuildNumber => 'Build Number';
+
+  @override
+  String get support_deviceManufacturer => 'Manufacturer';
+
+  @override
+  String get support_deviceModel => 'Model';
+
+  @override
+  String get support_devicePlatform => 'Platform';
+
+  @override
+  String get support_deviceSdk => 'SDK';
+
+  @override
+  String get support_deviceVersion => 'Version';
+
+  @override
+  String get support_filterByCategory => 'Filter by category';
+
+  @override
+  String get support_filterByStatus => 'Filter by status';
+
+  @override
+  String get support_issuesEmpty => 'No issues reported yet';
+
+  @override
+  String get support_issuesNewTooltip => 'New Issue';
+
+  @override
+  String get support_issuesTitle => 'Issues';
+
+  @override
+  String get support_issuesTitleManage => 'Manage Issues';
+
+  @override
+  String get support_issuesTitleMy => 'My Issues';
+
+  @override
+  String get support_menuManageIssues => 'Manage Issues';
+
+  @override
+  String get support_menuManageIssuesSub => 'All reported issues';
+
+  @override
+  String get support_menuMyIssues => 'My Issues';
+
+  @override
+  String get support_menuMyIssuesSub => 'Your submitted issues';
+
+  @override
+  String get support_menuTitle => 'Support';
+
+  @override
+  String get support_reportCategoryLabel => 'Category';
+
+  @override
+  String get support_reportDescriptionHint => 'Describe the issue in detail...';
+
+  @override
+  String get support_reportDescriptionLabel => 'Description';
+
+  @override
+  String get support_reportSubmit => 'Submit Report';
+
+  @override
+  String get support_reportSubmitting => 'Submitting...';
+
+  @override
+  String get support_reportSuccessMessage =>
+      'Thank you! Your report has been submitted. Our team will review it shortly.';
+
+  @override
+  String get support_reportSuccessTitle => 'Report Sent';
+
+  @override
+  String get support_reportTitle => 'Report Issue';
+
+  @override
+  String get support_reportTitleHint => 'Brief description of the issue';
+
+  @override
+  String get support_reportTitleLabel => 'Title';
+
+  @override
+  String get support_searchPlaceholder => 'Search issues...';
+
+  @override
+  String get support_sortNewest => 'Newest';
+
+  @override
+  String get support_sortOldest => 'Oldest';
+
+  @override
+  String get support_statusClosed => 'Closed';
+
+  @override
+  String get support_statusInProgress => 'In Progress';
+
+  @override
+  String get support_statusOpen => 'Open';
+
+  @override
+  String get support_statusResolved => 'Resolved';
+
+  @override
+  String get support_viewDetails => 'View details';
+
+  @override
+  String get systemHealth_title => 'System Health';
+
+  @override
+  String get timestamp_afternoon => 'Afternoon';
+
+  @override
+  String timestamp_completedAt(int percent) {
+    return 'Completed at $percent%';
+  }
+
+  @override
+  String timestamp_dayCompletedMultiple(int count) {
+    return '$count Shifts recorded';
+  }
+
+  @override
+  String get timestamp_dayCompletedOne => '1 Shift recorded';
+
+  @override
+  String get timestamp_entry => 'Entry';
+
+  @override
+  String get timestamp_error_connectionError =>
+      'Connection error. Check your network and try again.';
+
+  @override
+  String get timestamp_error_employee_not_active =>
+      'Employee not active or not associated with the user.';
+
+  @override
+  String get timestamp_error_generic =>
+      'An error occurred. Please try again later.';
+
+  @override
+  String get timestamp_error_invalid_employee_config =>
+      'Invalid employee configuration or missing working hours.';
+
+  @override
+  String get timestamp_error_justification_not_required =>
+      'Justification is not required.';
+
+  @override
+  String get timestamp_error_missing_justification_delay =>
+      'Please provide a justification for late entry.';
+
+  @override
+  String get timestamp_error_noConnection =>
+      'No connection available. Please try again later.';
+
+  @override
+  String get timestamp_error_no_active_timestamp =>
+      'No active timestamp found.';
+
+  @override
+  String get timestamp_error_no_working_hours =>
+      'No working hours available for clocking in today.';
+
+  @override
+  String get timestamp_error_offlineFallback =>
+      'Operation saved locally. It will sync when online.';
+
+  @override
+  String get timestamp_error_offline_fallback_failed =>
+      'Offline fallback failed.';
+
+  @override
+  String get timestamp_error_offline_save_failed =>
+      'Unable to save timestamp offline.';
+
+  @override
+  String get timestamp_error_offline_stop_failed =>
+      'Unable to stop timestamp offline. Please try again.';
+
+  @override
+  String get timestamp_error_permission_active_wait =>
+      'Active permission, please wait for the tolerance window.';
+
+  @override
+  String get timestamp_error_permission_in_progress =>
+      'Permission in progress, you cannot clock in now.';
+
+  @override
+  String get timestamp_error_permission_too_close =>
+      'You have an approved permission within 30 minutes.';
+
+  @override
+  String get timestamp_error_position_date_mismatch =>
+      'Position must be recorded on the same day as the timestamp.';
+
+  @override
+  String get timestamp_error_position_interval_too_short =>
+      'Too early to save another position.';
+
+  @override
+  String get timestamp_error_timestamp_already_active =>
+      'You already have an active timestamp. Stop the current one first.';
+
+  @override
+  String get timestamp_error_timestamp_already_justified =>
+      'The timestamp is already justified.';
+
+  @override
+  String get timestamp_exit => 'Exit';
+
+  @override
+  String get timestamp_inProgress => 'IN PROGRESS';
+
+  @override
+  String get timestamp_interaction_press => 'Press';
+
+  @override
+  String get timestamp_interaction_slide => 'Slide';
+
+  @override
+  String get timestamp_localDataNotSynced => 'Local data not synced';
+
+  @override
+  String get timestamp_localDataWaitingSync => 'Local data - Waiting for sync';
+
+  @override
+  String get timestamp_morning => 'Morning';
+
+  @override
+  String get timestamp_noActivity => 'No activity';
+
+  @override
+  String get timestamp_noWorkScheduled => 'No work scheduled for today';
+
+  @override
+  String get timestamp_nonWorkingDay => 'Non-working Day';
+
+  @override
+  String get timestamp_notification_missedStartBody =>
+      'Your shift started 10 minutes ago. Remember to stamp START!';
+
+  @override
+  String get timestamp_notification_missedStartTitle => 'Missed Start Alert';
+
+  @override
+  String get timestamp_notification_reminderEndBody =>
+      'Your shift ended 5 minutes ago. Remember to stamp STOP!';
+
+  @override
+  String get timestamp_notification_reminderEndTitle => 'Shift End Reminder';
+
+  @override
+  String timestamp_notification_reminderStartBody(String time) {
+    return 'Your shift starts in 5 minutes (at $time)';
+  }
+
+  @override
+  String get timestamp_notification_reminderStartTitle =>
+      'Shift Start Reminder';
+
+  @override
+  String get timestamp_notification_shiftStartedBody =>
+      'Your work shift has just started. Remember to stop the timestamp when you finish.';
+
+  @override
+  String get timestamp_notification_shiftStartedTitle =>
+      'Your shift has started';
+
+  @override
+  String get timestamp_notification_shiftStoppedBody =>
+      'We wish you a pleasant rest of your day and kindly remind you to start the timestamp again when you resume work, if required.';
+
+  @override
+  String get timestamp_notification_shiftStoppedTitle => 'Your shift has ended';
+
+  @override
+  String get timestamp_offline => 'OFFLINE';
+
+  @override
+  String get timestamp_overtime => 'Overtime';
+
+  @override
+  String get timestamp_permission_hourlyLeave => 'Hourly Leave';
+
+  @override
+  String get timestamp_permission_illness => 'Illness';
+
+  @override
+  String get timestamp_permission_leave => 'Leave';
+
+  @override
+  String get timestamp_permission_other => 'Other';
+
+  @override
+  String get timestamp_permission_vacation => 'Vacation';
+
+  @override
+  String get timestamp_plannedActivity => 'Planned Activity';
+
+  @override
+  String get timestamp_press_justify => 'Justify';
+
+  @override
+  String get timestamp_press_start => 'Start';
+
+  @override
+  String get timestamp_press_stop => 'Stop';
+
+  @override
+  String timestamp_scheduledMultiple(int count) {
+    return 'Scheduled • $count shifts to complete';
+  }
+
+  @override
+  String get timestamp_scheduledOne => 'Scheduled • 1 shift to complete';
+
+  @override
+  String timestamp_shift(int number) {
+    return 'Shift $number';
+  }
+
+  @override
+  String get timestamp_shiftProgress => 'Shift progress';
+
+  @override
+  String get timestamp_slide_delay => 'Slide to justify';
+
+  @override
+  String get timestamp_slide_entry => 'Slide to stamp entry';
+
+  @override
+  String get timestamp_slide_exit => 'Slide to stamp exit';
+
+  @override
+  String get timestamp_title => 'Timestamp';
+
+  @override
+  String get timestamp_travel => 'Travel';
+
+  @override
+  String get timestamp_type_onCall => 'ON CALL';
+
+  @override
+  String get timestamp_type_other => 'OTHER';
+
+  @override
+  String get timestamp_type_overtime => 'OVERTIME';
+
+  @override
+  String get timestamp_type_travel => 'TRAVEL';
+
+  @override
+  String get timestamp_type_work => 'WORK';
+
+  @override
+  String get timestamp_waitingSync => 'Waiting for sync';
+
+  @override
+  String get timestamp_warning_duration_too_short =>
+      'The timestamp lasted less than 15 minutes and was deleted.';
+
+  @override
+  String get timestamp_yourDay => 'Your day';
 }

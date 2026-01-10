@@ -1,4 +1,4 @@
-import 'package:vaultflow/features/profile/domain/entities/user_profile.dart';
+import 'package:kmsmobile/features/profile/domain/entities/user_profile.dart';
 
 /// Data model for UserProfile with JSON serialization
 class UserProfileModel extends UserProfile {

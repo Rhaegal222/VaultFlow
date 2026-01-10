@@ -1,6 +1,6 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/infrastructure/domain/services/url_service.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/infrastructure/domain/services/url_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Implementation of UrlService using url_launcher package

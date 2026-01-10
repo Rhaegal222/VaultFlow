@@ -2,8 +2,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import 'package:vaultflow/common/widgets/containers/section.dart';
-import 'package:vaultflow/features/debug/presentation/debug_database/widgets/db/db_record.dart';
+import 'package:kmsmobile/common/widgets/containers/section.dart';
+import 'package:kmsmobile/features/debug/presentation/debug_database/widgets/db/db_record.dart';
 
 class DbTableViewerSection extends StatelessWidget {
   final String? tableName;

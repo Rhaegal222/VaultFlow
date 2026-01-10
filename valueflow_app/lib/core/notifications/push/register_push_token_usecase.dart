@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:vaultflow/core/infrastructure/domain/services/device_info_service.dart';
-import 'package:vaultflow/core/error/failure.dart';
-import 'package:vaultflow/core/notifications/domain/repositories/push_repository.dart';
-import 'package:vaultflow/core/notifications/ports/push_token_port.dart';
+import 'package:kmsmobile/core/infrastructure/domain/services/device_info_service.dart';
+import 'package:kmsmobile/core/error/failure.dart';
+import 'package:kmsmobile/core/notifications/domain/repositories/push_repository.dart';
+import 'package:kmsmobile/core/notifications/ports/push_token_port.dart';
 
 class RegisterPushTokenUseCase {
   final PushRepository _repository;

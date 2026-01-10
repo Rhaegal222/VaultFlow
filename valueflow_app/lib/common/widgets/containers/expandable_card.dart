@@ -1,6 +1,6 @@
 // base_expandable_card.dart
 import 'package:flutter/material.dart';
-import 'package:vaultflow/common/widgets/controls/custom_control.dart';
+import 'package:kmsmobile/common/widgets/controls/custom_control.dart';
 
 /// Card base espandibile che usa CustomControl per header + contenuto scrollabile.
 abstract class ControlExpandableCard extends StatefulWidget {

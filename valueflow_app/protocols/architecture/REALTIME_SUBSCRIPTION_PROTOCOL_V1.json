@@ -1,0 +1,52 @@
+{
+  "REALTIME_SUBSCRIPTION_PROTOCOL_V1": {
+    "meta": {
+      "version": "1.0.0",
+      "release_date": "2025-12-30",
+      "role": "Real-time Subscription & Highlighting Pattern",
+      "strategy": "MIXIN-BASED CENTRALIZATION",
+      "objective": "Standardizzare la gestione delle sottoscrizioni Reverb e il feedback visivo (highlighting) nelle pagine della KMS Mobile.",
+      "primary_directive": "Ogni pagina che richiede aggiornamenti real-time deve utilizzare il `ReverbSubscriptionMixin` per garantire cleanup, de-duplicazione e coerenza visiva."
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/architecture/REALTIME_SUBSCRIPTION_PROTOCOL_V1.json",
+      "mixin_path": "lib/core/notifications/reverb/mixins/reverb_subscription_mixin.dart"
+    },
+    "implementation_rules": {
+      "mixin_usage": "Il mixin deve essere applicato allo Stato di un StatefulWidget.",
+      "channel_standard": "Le sottoscrizioni devono basarsi principalmente sul canale privato dell'utente 'users.{userId}'.",
+      "highlighting": "Utilizzare il Set `_highlightedIds` fornito dal mixin per tracciare gli elementi da evidenziare.",
+      "cleanup": "Il mixin gestisce automaticamente la disconnessione nel `dispose`."
+    },
+    "execution_workflow": {
+      "PHASE_1_MIXIN_CREATION": {
+        "objective": "Implementare il ReverbSubscriptionMixin.",
+        "steps": [
+          {
+            "action": "CREATE_MIXIN",
+            "file": "lib/core/notifications/reverb/mixins/reverb_subscription_mixin.dart",
+            "instruction": "Creare un mixin `ReverbSubscriptionMixin<T extends StatefulWidget> on State<T>`."
+          }
+        ]
+      },
+      "PHASE_2_PAGE_REFACORING": {
+        "objective": "Migrare le pagine esistenti al nuovo pattern.",
+        "steps": [
+          {
+            "action": "APPLY_MIXIN",
+            "instruction": "Aggiungere `with ReverbSubscriptionMixin` allo stato della pagina."
+          },
+          {
+            "action": "REPLACE_LOGIC",
+            "instruction": "Sostituire i metodi locali di subscription con le chiamate ai metodi del mixin."
+          }
+        ]
+      }
+    },
+    "validation_checklist": [
+      "Verificare che non ci siano sottoscrizioni pendenti dopo il dispose",
+      "Assicurarsi che l'highlighting svanisca correttamente tramite callback",
+      "Verificare la corretta risoluzione dell'ID utente dal Cubit"
+    ]
+  }
+}

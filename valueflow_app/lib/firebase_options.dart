@@ -44,16 +44,16 @@ class DefaultFirebaseOptions {
     apiKey: 'AIzaSyCNIzxnfXRNeVa3AzXZRbHLJk7T9Nzx_zo',
     appId: '1:239949078704:android:1aaeff73906327761c5b75',
     messagingSenderId: '239949078704',
-    projectId: 'VaultFlow-mobile-8c7c5',
-    storageBucket: 'VaultFlow-mobile-8c7c5.firebasestorage.app',
+    projectId: 'kms-mobile-8c7c5',
+    storageBucket: 'kms-mobile-8c7c5.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBij8Atl2nfmbR7tG9R5_EqNRUzLQOmEFM',
     appId: '1:239949078704:ios:a3b40cb9b06c86e01c5b75',
     messagingSenderId: '239949078704',
-    projectId: 'VaultFlow-mobile-8c7c5',
-    storageBucket: 'VaultFlow-mobile-8c7c5.firebasestorage.app',
-    iosBundleId: 'com.vaultflow.VaultFlowmobile',
+    projectId: 'kms-mobile-8c7c5',
+    storageBucket: 'kms-mobile-8c7c5.firebasestorage.app',
+    iosBundleId: 'it.kernel.kmsmobile',
   );
 }

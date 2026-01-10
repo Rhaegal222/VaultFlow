@@ -1,6 +1,6 @@
-import 'package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart';
-import 'package:vaultflow/core/logging/domain/extensions/logger_extensions.dart';
-import 'package:vaultflow/core/notifications/errors/notification_exceptions.dart';
+import 'package:kmsmobile/core/logging/domain/usecases/log_message_usecase.dart';
+import 'package:kmsmobile/core/logging/domain/extensions/logger_extensions.dart';
+import 'package:kmsmobile/core/notifications/errors/notification_exceptions.dart';
 
 class NotificationRetryPolicy {
   final int maxRetries;
