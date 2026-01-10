@@ -12,8 +12,6 @@ import 'package:vaultflow_app/core/logging/data/local/tables/logs_table.dart';
 import 'package:vaultflow_app/core/logging/data/local/daos/log_dao.dart';
 
 // Timestamp Feature Tables
-import 'package:vaultflow_app/features/timestamp/timestamp_tables.dart';
-import 'package:vaultflow_app/features/timestamp/data/local/database/daos/timestamp_dao_impl.dart';
 
 part 'app_database.g.dart';
 
@@ -21,20 +19,12 @@ part 'app_database.g.dart';
   tables: [
     // Core
     SyncQueue,
-    // Log, // Removed legacy table
 
-    // Timestamp Feature
-    TimestampType,
-    TimestampStatus,
-    TimestampSync,
-    TimestampJustification,
-    TimestampPosition,
-    TimestampErrorLog,
+    // Logging
     LogsTable,
   ],
   daos: [
     LogDao,
-    TimestampDaoImpl,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -102,7 +92,7 @@ class AppDatabase extends _$AppDatabase {
       rethrow;
     }
     await customStatement('VACUUM;');
-    // Re-seed static data to prevent application breakage after logout
+    // Re-seed static data if needed
     await seedStaticData();
   }
 
@@ -135,9 +125,6 @@ class AppDatabase extends _$AppDatabase {
       return true;
     } catch (e) {
       debugPrint('🚨 [AppDatabase] Schema Validation Failed: $e');
-      // If we can't validate, assume it's fine or let migrations handle it.
-      // But for strict check, usually returning false is safer if we want to force clean state.
-      // However, if query fails, maybe DB is locked or broken. Let's return false to trigger nuke.
       return false;
     }
   }
@@ -195,8 +182,6 @@ class AppDatabase extends _$AppDatabase {
       }
 
       // 5. Critical Column Check for logs_table (V3 fix)
-      // This ensures that if the table existed but without V3 columns (workerName, origin),
-      // they are added safely.
       if (actualTables.contains('logs_table')) {
         await _ensureLogsTableColumns();
       }
@@ -243,26 +228,9 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
-  /// Seeding static data for TimestampTypes.
-  /// Should be called AFTER migration/schema validation.
+  /// Seeding static data.
   Future<void> seedStaticData() async {
-    try {
-      await batch((batch) {
-        batch.insertAllOnConflictUpdate(timestampType, [
-          const TimestampTypeCompanion(
-              id: Value(1), descrizione: Value('LAVORATIVO')),
-          const TimestampTypeCompanion(
-              id: Value(2), descrizione: Value('STRAORDINARIO')),
-          const TimestampTypeCompanion(
-              id: Value(3), descrizione: Value("REPERIBILITA'")),
-          const TimestampTypeCompanion(
-              id: Value(4), descrizione: Value('TRASFERTA')),
-        ]);
-      });
-      debugPrint('🌱 [AppDatabase] Static data seeded.');
-    } catch (e) {
-      debugPrint('🚨 [AppDatabase] Seeding failed: $e');
-    }
+    // No static data needed for now
   }
 
   /// Completely deletes the database file.
@@ -280,4 +248,3 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 }
-

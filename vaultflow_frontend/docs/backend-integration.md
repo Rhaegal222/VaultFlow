@@ -43,7 +43,7 @@ Il backend VaultFlow è costruito con **Laravel 11** e fornisce API REST per fun
 ### Struttura Backend
 
 ```
-valueflow_backend/
+vaultflow_backend/
 ├── app/
 │   ├── Contracts/           # Interfacce (NotificationProviderInterface)
 │   ├── Data/                # DTOs (spatie/laravel-data)
@@ -81,7 +81,7 @@ docker compose up -d
 ### Production (Separate)
 
 ```bash
-cd valueflow_backend
+cd vaultflow_backend
 docker build -t vaultflow-backend .
 docker run -p 80:80 -e DB_HOST=your-db-host vaultflow-backend
 ```
@@ -92,7 +92,7 @@ docker run -p 80:80 -e DB_HOST=your-db-host vaultflow-backend
 DB_CONNECTION=pgsql
 DB_HOST=pgsql
 DB_PORT=5432
-DB_DATABASE=valueflow
+DB_DATABASE=vaultflow
 DB_USERNAME=sail
 DB_PASSWORD=password
 

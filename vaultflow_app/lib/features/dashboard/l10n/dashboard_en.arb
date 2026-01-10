@@ -8,15 +8,6 @@
   "@dashboard_greeting": {
     "description": "Greeting message with user name"
   },
-  "dashboard_anomaly": "Anomaly {percentage}%",
-  "@dashboard_anomaly": {
-    "description": "Monthly anomaly percentage pill text",
-    "placeholders": {
-      "percentage": {
-        "type": "int"
-      }
-    }
-  },
   "dashboard_scheduleTitle": "Work Schedule",
   "@dashboard_scheduleTitle": {
     "description": "Title for work schedule card"
@@ -192,5 +183,21 @@
   "dashboard_menuUpdateAppSub": "Update app to the latest version",
   "@dashboard_menuUpdateAppSub": {
     "description": "Update app menu item subtitle"
+  },
+  "dashboard_user_placeholder": "Guest",
+  "@dashboard_user_placeholder": {
+    "description": "Placeholder for unknown user name"
+  },
+  "dashboard_greeting_morning": "Good morning,",
+  "@dashboard_greeting_morning": {
+    "description": "Morning greeting"
+  },
+  "dashboard_greeting_afternoon": "Good afternoon,",
+  "@dashboard_greeting_afternoon": {
+    "description": "Afternoon greeting"
+  },
+  "dashboard_greeting_evening": "Good evening,",
+  "@dashboard_greeting_evening": {
+    "description": "Evening greeting"
   }
 }

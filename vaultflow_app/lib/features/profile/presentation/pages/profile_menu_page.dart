@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:vaultflow_app/common/widgets/controls/dialogs/control_dialog.dart';
 import 'package:vaultflow_app/common/widgets/scaffolds/smart_menu_scaffold.dart';
-import 'package:vaultflow_app/app/constants/app_permissions.dart';
-import 'package:vaultflow_app/features/auth/domain/entities/policy.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:vaultflow_app/app/presentation/routing/generated/routing_tree.g.dart';
 import 'package:vaultflow_app/common/widgets/controls/controls.dart';
@@ -15,8 +13,6 @@ import 'package:vaultflow_app/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vaultflow_app/features/auth/presentation/cubit/auth_state.dart';
 import 'package:vaultflow_app/features/auth/presentation/cubit/user_profile/user_profile_cubit.dart';
 import 'package:vaultflow_app/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
-import 'package:vaultflow_app/features/timestamp/presentation/cubit/timestamp_cubit.dart';
-import 'package:vaultflow_app/features/timestamp/presentation/cubit/timestamp_state.dart';
 
 class ProfileMenuPage extends StatelessWidget {
   const ProfileMenuPage({super.key});
@@ -30,23 +26,18 @@ class ProfileMenuPage extends StatelessWidget {
         [
           BlocBuilder<UserProfileCubit, UserProfileState>(
             builder: (context, state) {
-              final firstName = state is UserProfileLoaded
-                  ? state.user.dipendente?.firstName ?? ''
-                  : '';
-              final lastName = state is UserProfileLoaded
-                  ? state.user.dipendente?.lastName ?? ''
-                  : '';
-              final name = firstName.isNotEmpty || lastName.isNotEmpty
-                  ? '$firstName $lastName'.trim()
+              final userName = state is UserProfileLoaded
+                  ? (state.user.name ?? context.l10n.profile_userName_fallback)
                   : context.l10n.profile_userName_fallback;
               final email = state is UserProfileLoaded
                   ? state.user.email
                   : context.l10n.profile_email_fallback;
               return PageBannerWidget.profile(
-                userName: name,
+                userName: userName,
                 userEmail: email,
-                avatarPath:
-                    null, // TODO: implement avatar path from user profile
+                avatarPath: state is UserProfileLoaded
+                    ? state.user.profileImagePath
+                    : null,
               );
             },
           ),
@@ -90,36 +81,6 @@ class ProfileMenuPage extends StatelessWidget {
       groups: [
         [
           MenuAction(
-            label: context.l10n.profile_menu_permissions,
-            subtitle: context.l10n.profile_menu_permissions_sub,
-            icon: PhosphorIcons.calendarPlus(PhosphorIconsStyle.light),
-            color: FeatureColors.getColorFor('blue', 1),
-            route: Routes.profilePersonalPermissions,
-          ),
-          MenuAction(
-            label: context.l10n.profile_menu_payslips,
-            subtitle: context.l10n.profile_menu_payslips_sub,
-            icon: PhosphorIcons.file(PhosphorIconsStyle.light),
-            color: FeatureColors.getColorFor('green', 1),
-            onTap: () {
-              // TODO: implement payslips route
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(context.l10n.dashboard_comingSoon)),
-              );
-            },
-            policy: PermissionPolicy(AppPermissions.debug.read),
-          ),
-        ],
-        [
-          MenuAction(
-            label: context.l10n.profile_menu_customizations,
-            subtitle: context.l10n.profile_menu_customizations_sub,
-            icon: PhosphorIcons.sliders(PhosphorIconsStyle.light),
-            color: FeatureColors.getColorFor('purple', 1),
-            route: Routes.profileCustomizations,
-            policy: PermissionPolicy(AppPermissions.debug.read),
-          ),
-          MenuAction(
             label: context.l10n.profile_menu_support,
             subtitle: context.l10n.profile_menu_support_sub,
             icon: PhosphorIcons.question(PhosphorIconsStyle.light),
@@ -142,16 +103,8 @@ class ProfileMenuPage extends StatelessWidget {
 
   Future<void> _handleLogout(BuildContext context) async {
     final authCubit = context.read<AuthCubit>();
-    final timestampCubitState = context.read<TimestampCubit>().state;
 
-    // Check if there is an active timestamp directly from common state
-    final isActive = timestampCubitState is TimestampLoaded
-        ? timestampCubitState.state.isActive
-        : false;
-
-    final message = isActive
-        ? '${context.l10n.profile_logout_dialog_message}\n\n${context.l10n.profile_logout_dialog_warning_active_timestamp}'
-        : context.l10n.profile_logout_dialog_message;
+    final message = context.l10n.profile_logout_dialog_message;
 
     final confirmed = await ControlDialog.show<bool>(
           context: context,
@@ -182,4 +135,3 @@ class ProfileMenuPage extends StatelessWidget {
     await authCubit.logout();
   }
 }
-

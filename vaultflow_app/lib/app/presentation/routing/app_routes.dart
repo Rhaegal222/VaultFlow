@@ -34,9 +34,6 @@ class AppRoutes {
   /// Dashboard page
   static const String dashboard = '/dashboard';
 
-  /// Company section
-  static const String company = '/company';
-
   /// User profile
   static const String profile = '/profile';
 
@@ -46,15 +43,6 @@ class AppRoutes {
   // ============================================================================
   // FEATURE ROUTES
   // ============================================================================
-
-  /// Timestamp management
-  static const String timestamp = '/timestamp';
-
-  /// Activities/History
-  static const String activities = '/activities';
-
-  /// Locations
-  static const String locations = '/locations';
 
   /// System health
   static const String systemHealth = '/system-health';
@@ -100,11 +88,6 @@ class AppRoutes {
   /// Example: `AppRoutes.userProfile(42)`
   static String userProfile(int userId) => '/users/$userId';
 
-  /// Activity details
-  ///
-  /// Example: `AppRoutes.activityDetails('abc-123')`
-  static String activityDetails(String activityId) => '/activities/$activityId';
-
   // ============================================================================
   // DIALOG ROUTES (Future - Dialog as Routes pattern)
   // ============================================================================
@@ -128,10 +111,7 @@ class AppRoutes {
 
   /// Check if a route is a shell route (main app sections)
   static bool isShellRoute(String route) =>
-      route == dashboard ||
-      route == company ||
-      route == profile ||
-      route == debug;
+      route == dashboard || route == profile || route == debug;
 }
 
 /// Route names enum for better organization and type safety
@@ -148,14 +128,12 @@ enum RouteName {
   /// Main sections
   dashboard,
   home,
-  company,
+
   profile,
   debug,
 
   /// Features
-  timestamp,
-  activities,
-  locations,
+
   systemHealth,
 
   /// Errors
@@ -169,7 +147,6 @@ enum RouteName {
   /// Parametrized
   productDetails,
   userProfile,
-  activityDetails,
 
   /// Dialogs
   confirmLogout,
@@ -193,18 +170,12 @@ extension RouteNameExtension on RouteName {
         return AppRoutes.passwordReset;
       case RouteName.dashboard:
         return AppRoutes.dashboard;
-      case RouteName.company:
-        return AppRoutes.company;
+
       case RouteName.profile:
         return AppRoutes.profile;
       case RouteName.debug:
         return AppRoutes.debug;
-      case RouteName.timestamp:
-        return AppRoutes.timestamp;
-      case RouteName.activities:
-        return AppRoutes.activities;
-      case RouteName.locations:
-        return AppRoutes.locations;
+
       case RouteName.systemHealth:
         return AppRoutes.systemHealth;
       case RouteName.error:

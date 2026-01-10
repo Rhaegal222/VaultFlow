@@ -3,5 +3,5 @@
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return response()->json(['message' => 'ValueFlow Backend API']);
+    return response()->json(['message' => 'VaultFow Backend API']);
 });

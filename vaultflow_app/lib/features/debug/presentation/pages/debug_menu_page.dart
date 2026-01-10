@@ -59,13 +59,6 @@ class DebugMenuPage extends StatelessWidget {
             route: Routes.debugDebugDatabase,
           ),
           MenuAction(
-            icon: PhosphorIcons.clockUser(PhosphorIconsStyle.light),
-            label: context.l10n.debug_menu_timeTravel,
-            subtitle: context.l10n.debug_menu_timeTravelSubtitle,
-            color: FeatureColors.getColorFor('teal', 2),
-            route: Routes.debugDebugTimeTravel,
-          ),
-          MenuAction(
             icon: PhosphorIcons.squaresFour(PhosphorIconsStyle.light),
             label: context.l10n.debug_menu_uiCatalog,
             subtitle: context.l10n.debug_menu_uiCatalogSubtitle,
@@ -77,4 +70,3 @@ class DebugMenuPage extends StatelessWidget {
     );
   }
 }
-

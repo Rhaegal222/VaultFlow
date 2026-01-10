@@ -22,9 +22,9 @@ class AppPermissions {
   static const revisioni = _Revisioni();
   static const rifornimenti = _Rifornimenti();
   static const cisterna = _Cisterna();
-  static const aziende = _Aziende();
+
   static const pagamenti = _Pagamenti();
-  static const pianificazioneAttivita = _PianificazioneAttivita();
+
   static const configurazioni = _Configurazioni();
   static const attrezzature = _Attrezzature();
   static const appunti = _Appunti();
@@ -47,7 +47,7 @@ class AppPermissions {
   static const merciConsegnate = _MerciConsegnate();
   static const ricerca = _Ricerca();
   static const sommario = _Sommario();
-  static const marcatempo = _Marcatempo();
+
   static const cedolini = _Cedolini();
   static const affidamentiCommessa = _AffidamentiCommessa();
 }
@@ -290,14 +290,6 @@ class _Cisterna {
   final delete = 'delete-rifornimento-cisterna';
 }
 
-class _Aziende {
-  const _Aziende();
-  final read = 'read-aziende';
-  final create = 'create-azienda';
-  final update = 'update-azienda';
-  final delete = 'delete-azienda';
-}
-
 class _Pagamenti {
   const _Pagamenti();
   final read = 'read-pagamenti';
@@ -313,24 +305,6 @@ class _Pagamenti {
   final createConsorziata = 'create-pagamento-consorziata';
   final updateConsorziata = 'update-pagamento-consorziata';
   final updateEspletato = 'update-pagamento-espletato';
-}
-
-class _PianificazioneAttivita {
-  const _PianificazioneAttivita();
-  final read = 'read-pianificazione';
-  final create = 'create-attivita';
-  final update = 'update-attivita';
-  final annullare = 'annullare-attivita';
-  final export = 'export-attivita';
-  final createRapporto = 'create-rapporto-attivita';
-  final delete = 'delete-attivita';
-  final manageAllRapporti = 'manage-all-rapporti';
-  final updateRapporto = 'update-rapporto-attivita';
-  final deleteRapporto = 'delete-rapporto-attivita';
-  final readRapporto = 'read-rapporto-attivita';
-  final readDipendenti = 'read-pianificazione-dipendenti';
-  final readAutomezzi = 'read-pianificazione-automezzi';
-  final manageOrariPrecedenti = 'manage-orari-precedenti';
 }
 
 class _Configurazioni {
@@ -373,7 +347,6 @@ class _Comuni {
 
 class _Menu {
   const _Menu();
-  final readAzienda = 'read-pianificazione';
 }
 
 class _Fatture {
@@ -509,16 +482,6 @@ class _Ricerca {
 class _Sommario {
   const _Sommario();
   final seeWelcomeHome = 'see-welcome-home';
-}
-
-class _Marcatempo {
-  const _Marcatempo();
-  final read = 'read-marcatempo';
-  final start = 'start-marcatempo';
-  final stop = 'stop-marcatempo';
-  final readStraordinari = 'read-straordinari';
-  final readPosizione = 'read-posizione';
-  final confermaAmministratore = 'conferma-marcatempo-amministratore';
 }
 
 class _Cedolini {

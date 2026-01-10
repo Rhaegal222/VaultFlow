@@ -1,36 +1,45 @@
+import 'package:equatable/equatable.dart';
 import 'package:vaultflow_app/features/auth/data/models/company_model.dart';
 import 'package:vaultflow_app/features/auth/data/models/work_schedule_model.dart';
-import 'package:vaultflow_app/features/activities/domain/entities/employee.dart';
 
-class EmployeeModel extends Employee {
-  final String nome;
-  final String cognome;
+class EmployeeModel extends Equatable {
+  final int id;
+  final String firstName;
+  final String lastName;
+  final String? email;
+  final String? avatarUrl;
+  final String? workLocation;
+  final String? birthDate;
+  final String? birthPlace;
+  final String? hiringDate;
+  final String? education;
+  final String? companyName;
+  final String? contractExpiry;
+  final String? phoneNumber;
+  final String? specialization;
   final String? codiceFiscale;
   final CompanyModel? azienda;
   final List<WorkScheduleModel> orariLavorativi;
 
   const EmployeeModel({
-    required super.id,
-    required this.nome,
-    required this.cognome,
+    required this.id,
+    required this.firstName,
+    required this.lastName,
+    this.email,
+    this.avatarUrl,
+    this.workLocation,
+    this.birthDate,
+    this.birthPlace,
+    this.hiringDate,
+    this.education,
+    this.companyName,
+    this.contractExpiry,
+    this.phoneNumber,
+    this.specialization,
     this.codiceFiscale,
     this.azienda,
     this.orariLavorativi = const [],
-    super.email,
-    super.avatarUrl,
-    super.workLocation,
-    super.birthDate,
-    super.birthPlace,
-    super.hiringDate,
-    super.education,
-    super.companyName,
-    super.contractExpiry,
-    super.phoneNumber,
-    super.specialization,
-  }) : super(
-          firstName: nome,
-          lastName: cognome,
-        );
+  });
 
   factory EmployeeModel.fromJson(Map<String, dynamic> json) {
     final aziendaData =
@@ -38,8 +47,8 @@ class EmployeeModel extends Employee {
 
     return EmployeeModel(
       id: json['id'] as int,
-      nome: json['nome'] as String? ?? '',
-      cognome: json['cognome'] as String? ?? '',
+      firstName: json['nome'] as String? ?? '',
+      lastName: json['cognome'] as String? ?? '',
       codiceFiscale: json['codice_fiscale'] as String?,
       email: json['email_aziendale'] as String? ??
           json['email_privata'] as String? ??
@@ -66,17 +75,47 @@ class EmployeeModel extends Employee {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'nome': nome,
-      'cognome': cognome,
+      'nome': firstName,
+      'cognome': lastName,
       'codice_fiscale': codiceFiscale,
       'azienda': azienda?.toJson(),
       'orari_lavorativi': orariLavorativi.map((e) => e.toJson()).toList(),
+      'email_aziendale':
+          email, // Assuming email maps to email_aziendale for serialization
+      'avatar_url': avatarUrl,
+      'SedeLavoro': workLocation,
+      'DataNascita': birthDate,
+      'LuogoNascita': birthPlace,
+      'DataAssunzione': hiringDate,
+      'TitoloStudio': education,
+      // companyName is derived from azienda, so not directly serialized here unless needed
+      'DataScadenzaContratto': contractExpiry,
+      'numero_aziendale':
+          phoneNumber, // Assuming phoneNumber maps to numero_aziendale
+      'specializzazione': specialization,
     };
   }
 
   @override
-  List<Object?> get props =>
-      [id, nome, cognome, codiceFiscale, azienda, orariLavorativi];
+  List<Object?> get props => [
+        id,
+        firstName,
+        lastName,
+        codiceFiscale,
+        azienda,
+        orariLavorativi,
+        email,
+        avatarUrl,
+        workLocation,
+        birthDate,
+        birthPlace,
+        hiringDate,
+        education,
+        companyName,
+        contractExpiry,
+        phoneNumber,
+        specialization,
+      ];
 
   String get statusSuffix {
     final isExternal = azienda?.esterna == true;
@@ -84,4 +123,3 @@ class EmployeeModel extends Employee {
     return "${isExternal ? ' (E)' : ''}${isPreposto ? ' (P)' : ''}";
   }
 }
-

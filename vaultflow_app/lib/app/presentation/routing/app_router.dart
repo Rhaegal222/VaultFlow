@@ -33,7 +33,7 @@ class AppRouter {
     final all = Routes.goRoutes;
 
     // Roots that live inside the Shell (bottom navigation)
-    const shellRoots = {'/dashboard', '/company', '/profile', '/debug'};
+    const shellRoots = {'/dashboard', '/profile', '/debug'};
     final shellChildren = <RouteBase>[];
     final otherTopLevel = <RouteBase>[];
 
@@ -85,19 +85,6 @@ class AppRouter {
                       route: AppRoutes.dashboard,
                     ),
                   );
-                  // Azienda
-                  if (PermissionPolicy(AppPermissions.menu.readAzienda)
-                      .check(user)) {
-                    tabs.add(
-                      NavBarItem(
-                        icon: PhosphorIcons.briefcase(PhosphorIconsStyle.light),
-                        activeIcon:
-                            PhosphorIcons.briefcase(PhosphorIconsStyle.fill),
-                        label: context.l10n.company_title,
-                        route: AppRoutes.company,
-                      ),
-                    );
-                  }
 
                   // Profilo (Always visible)
                   tabs.add(
@@ -257,4 +244,3 @@ class AppRouter {
     return router;
   }
 }
-

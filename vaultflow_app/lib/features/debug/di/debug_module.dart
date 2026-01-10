@@ -158,7 +158,6 @@ class DebugModule extends FeatureModule {
     sl.registerLazySingleton<DatabaseDebugRepository>(
       () => DatabaseDebugRepositoryImpl(
         localDataSource: sl(),
-        timestampDao: sl(),
       ),
     );
     sl.registerLazySingleton<LocationDebugRepository>(
@@ -179,12 +178,11 @@ class DebugModule extends FeatureModule {
     sl.registerLazySingleton<LocationDebugLocalDataSource>(
       // Re-registering with new dependencies
       () => LocationDebugLocalDataSourceImpl(
-        timestampLocalDataSource: sl(),
         locationRepository: sl(),
       ),
     );
     sl.registerLazySingleton<LocationDebugRemoteDataSource>(
-      () => LocationDebugRemoteDataSourceImpl(repository: sl()),
+      () => LocationDebugRemoteDataSourceImpl(),
     );
 
     sl.registerLazySingleton<WorkerDebugLocalDataSource>(
@@ -202,4 +200,3 @@ class DebugModule extends FeatureModule {
     );
   }
 }
-

@@ -35,11 +35,6 @@ routes:
     auth: public
     guards: ["system", "error:server_unreachable"]
     children:
-      - path: "timestamp-offline"
-        name: "timestampOffline"
-        widget: "TimestampPage"
-        auth: private
-        guards: ["auth"]
 
   - path: "/error-location"
     name: "errorLocation"
@@ -77,46 +72,6 @@ routes:
         widget: "DesktopLoginQrPage"
         guards: ["auth", "system"]
 
-  - path: "/company"
-    name: "company"
-    widget: "CompanyMenuPage"
-    auth: private
-    shell: main
-    guards: ["auth", "system"]
-    children:
-      - path: "employees"
-        name: "employees"
-        widget: "EmployeesMenuPage"
-        guards: ["auth", "system"]
-        children:
-          - path: "permissions"
-            name: "permissions"
-            widget: "EmployeesPermissionsPage"
-            guards: ["auth", "system"]
-      - path: "activities"
-        name: "activities"
-        widget: "ActivitiesPage"
-        guards: ["auth", "system"]
-        children:
-          - path: ":activityKey"
-            name: "activityDetail"
-            widget: "ActivityDetailPage"
-            guards: ["auth", "system"]
-      - path: "notes"
-        name: "companyNotes"
-        widget: "CompanyNotesPage"
-        guards: ["auth", "system"]
-
-      - path: "payments"
-        name: "companyPayments"
-        widget: "CompanyPaymentsPage"
-        guards: ["auth", "system"]
-
-      - path: "deadlines"
-        name: "companyDeadlines"
-        widget: "CompanyDeadlinesPage"
-        guards: ["auth", "system"]
-
   - path: "/profile"
     name: "profile"
     widget: "ProfileMenuPage"
@@ -124,16 +79,6 @@ routes:
     shell: main
     guards: ["auth", "system"]
     children:
-      - path: "personal-permissions"
-        name: "personalPermissions"
-        widget: "MyPermissionsPage"
-        guards: ["auth", "system"]
-        children:
-          - path: "request"
-            name: "permissionsRequest"
-            widget: "PermissionRequestPage"
-            guards: ["auth", "system"]
-
       - path: "customizations"
         name: "customizations"
         widget: "CustomizationsMenuPage"
@@ -158,11 +103,6 @@ routes:
             name: "buttons"
             widget: "CustomizationsButtonPage"
             guards: ["auth", "system", "dev_only"]
-            children:
-              - path: "stamp-button"
-                name: "stampButton"
-                widget: "CustomizationsStampButtonPage"
-                guards: ["auth", "system", "dev_only"]
 
       - path: "support"
         name: "support"
@@ -217,11 +157,6 @@ routes:
       - path: "system"
         name: "debugSystem"
         widget: "DebugSystemPage"
-        guards: ["auth", "system", "dev_only"]
-
-      - path: "time-travel"
-        name: "debugTimeTravel"
-        widget: "TimeTravelPage"
         guards: ["auth", "system", "dev_only"]
 
       - path: "database"

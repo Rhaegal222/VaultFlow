@@ -490,7 +490,7 @@
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = T5ZRFAQEDM;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "KMS Mobile";
+				INFOPLIST_KEY_CFBundleDisplayName = "VaultFlow";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -686,7 +686,7 @@
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = T5ZRFAQEDM;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "KMS Mobile";
+				INFOPLIST_KEY_CFBundleDisplayName = "VaultFlow";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -720,7 +720,7 @@
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = T5ZRFAQEDM;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "KMS Mobile";
+				INFOPLIST_KEY_CFBundleDisplayName = "VaultFlow";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

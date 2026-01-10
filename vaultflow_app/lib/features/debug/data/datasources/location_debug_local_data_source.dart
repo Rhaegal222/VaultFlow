@@ -4,7 +4,6 @@ import 'package:geocoding/geocoding.dart';
 import 'package:vaultflow_app/core/location/domain/entities/user_position.dart';
 import 'package:vaultflow_app/core/location/domain/repositories/location_repository.dart';
 import 'package:vaultflow_app/features/debug/domain/entities/location_debug_info.dart';
-import 'package:vaultflow_app/features/timestamp/data/datasources/timestamp_local_datasource.dart';
 
 abstract class LocationDebugLocalDataSource {
   Future<UserPosition?> getCurrentPosition();
@@ -20,7 +19,6 @@ abstract class LocationDebugLocalDataSource {
 }
 
 class LocationDebugLocalDataSourceImpl implements LocationDebugLocalDataSource {
-  final TimestampLocalDataSource timestampLocalDataSource;
   final LocationRepository locationRepository;
 
   // StreamController broadcast per permettere ascoltatori multipli (UI, log, etc.)
@@ -28,7 +26,6 @@ class LocationDebugLocalDataSourceImpl implements LocationDebugLocalDataSource {
   StreamSubscription? _locationSubscription;
 
   LocationDebugLocalDataSourceImpl({
-    required this.timestampLocalDataSource,
     required this.locationRepository,
   });
 
@@ -124,24 +121,7 @@ class LocationDebugLocalDataSourceImpl implements LocationDebugLocalDataSource {
   @override
   Future<List<UserPosition>> getWorkerPositions() async {
     try {
-      final positions = await timestampLocalDataSource.getRecentPositions();
-      return positions.map((p) {
-        // Mappatura sicura verso l'oggetto Position di Geolocator
-        // Assumiamo che 'p' sia un modello database o simile
-        return UserPosition(
-          latitude: p.latitude,
-          longitude: p.longitude,
-          timestamp: p.timestamp,
-          accuracy: p.accuracy ?? 0.0,
-          altitude: p.altitude ?? 0.0,
-          heading: p.heading ?? 0.0,
-          speed: p.speed ?? 0.0,
-          speedAccuracy: p.speedAccuracy ?? 0.0,
-          altitudeAccuracy: p.altitudeAccuracy ?? 0.0,
-          headingAccuracy: p.headingAccuracy ?? 0.0,
-          isMocked: p.isMocked,
-        );
-      }).toList();
+      return [];
     } catch (e) {
       return [];
     }
@@ -153,4 +133,3 @@ class LocationDebugLocalDataSourceImpl implements LocationDebugLocalDataSource {
     _positionController.close();
   }
 }
-

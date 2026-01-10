@@ -1,12 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vaultflow_app/core/notifications/local/local_notification_datasource.dart';
 import '../mocks/mock_flutter_local_notifications_plugin.dart';
+import 'package:flutter/services.dart';
+import 'package:timezone/data/latest.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
 
 void main() {
   late LocalNotificationDataSource dataSource;
   late MockFlutterLocalNotificationsPlugin mockPlugin;
 
   setUp(() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('flutter_timezone'),
+      (MethodCall methodCall) async {
+        if (methodCall.method == 'getLocalTimezone') {
+          return 'UTC';
+        }
+        return null;
+      },
+    );
+    tz.initializeTimeZones();
     mockPlugin = MockFlutterLocalNotificationsPlugin();
     dataSource = LocalNotificationDataSource(plugin: mockPlugin);
   });
@@ -33,7 +48,8 @@ void main() {
     });
 
     test('scheduleNotification should call plugin.zonedSchedule', () async {
-      final scheduledDate = DateTime.now().add(const Duration(hours: 1));
+      final scheduledDate =
+          tz.TZDateTime.now(tz.local).add(const Duration(hours: 1));
 
       await dataSource.scheduleNotification(
         id: 2,
@@ -62,4 +78,3 @@ void main() {
     });
   });
 }
-

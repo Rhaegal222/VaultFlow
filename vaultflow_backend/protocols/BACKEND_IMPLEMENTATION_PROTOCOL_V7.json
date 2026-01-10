@@ -95,7 +95,11 @@
             "DEPENDENCIES": {
                 "description": "Gestione dipendenze.",
                 "rule": "SOLO librerie ufficiali Laravel e Spatie. VIETATI wrapper per servizi esterni.",
-                "allowed_packages": ["laravel/*", "spatie/*", "predis/predis"],
+                "allowed_packages": [
+                    "laravel/*",
+                    "spatie/*",
+                    "predis/predis"
+                ],
                 "forbidden_packages": [
                     "laravel-notification-channels/*",
                     "altri wrapper vendor"
@@ -108,7 +112,7 @@
                 "DB_CONNECTION=pgsql",
                 "DB_HOST=pgsql (in Docker) o 127.0.0.1 (locale)",
                 "DB_PORT=5432",
-                "DB_DATABASE=valueflow",
+                "DB_DATABASE=vaultflow",
                 "DB_USERNAME=sail",
                 "DB_PASSWORD=password"
             ],
@@ -119,7 +123,7 @@
             "PHASE_0_ENVIRONMENT_SETUP": {
                 "objective": "Configurare l'ambiente Docker.",
                 "steps": [
-                    "Eseguire: curl -s \"https://laravel.build/valueflow_backend?with=pgsql,redis,mailpit\" | bash",
+                    "Eseguire: curl -s \"https://laravel.build/vaultflow_backend?with=pgsql,redis,mailpit\" | bash",
                     "Navigare nella cartella e avviare: ./vendor/bin/sail up -d",
                     "Eseguire migrazioni: ./vendor/bin/sail artisan migrate"
                 ]

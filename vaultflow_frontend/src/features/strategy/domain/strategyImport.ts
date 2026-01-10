@@ -1,14 +1,14 @@
 /**
- * Strategy Import - .valueflow file parser
+ * Strategy Import - .vaultflow file parser
  * Validates and parses strategy files for import
  */
 
 import { Strategy, StrategyStep, StepType, AmountSource } from "./types";
 
 /**
- * .valueflow file structure
+ * .vaultflow file structure
  */
-export interface ValueflowFile {
+export interface VaultflowFile {
   version: string;
   type: "strategy";
   data: {
@@ -40,9 +40,9 @@ const VALID_AMOUNT_SOURCES: AmountSource[] = [
 ];
 
 /**
- * Validates .valueflow file structure
+ * Validates .vaultflow file structure
  */
-export const validateValueflowFile = (data: unknown): data is ValueflowFile => {
+export const validateVaultflowFile = (data: unknown): data is VaultflowFile => {
   if (!data || typeof data !== "object") return false;
 
   const file = data as Record<string, unknown>;
@@ -75,16 +75,16 @@ export const validateValueflowFile = (data: unknown): data is ValueflowFile => {
 };
 
 /**
- * Parses .valueflow file content and creates a Strategy object
- * @param content - JSON string from .valueflow file
+ * Parses .vaultflow file content and creates a Strategy object
+ * @param content - JSON string from .vaultflow file
  * @returns Strategy object or null if invalid
  */
-export const parseValueflowFile = (content: string): Strategy | null => {
+export const parseVaultflowFile = (content: string): Strategy | null => {
   try {
     const parsed = JSON.parse(content);
 
-    if (!validateValueflowFile(parsed)) {
-      console.error("Invalid .valueflow file structure");
+    if (!validateVaultflowFile(parsed)) {
+      console.error("Invalid .vaultflow file structure");
       return null;
     }
 
@@ -113,18 +113,18 @@ export const parseValueflowFile = (content: string): Strategy | null => {
 
     return strategy;
   } catch (error) {
-    console.error("Failed to parse .valueflow file:", error);
+    console.error("Failed to parse .vaultflow file:", error);
     return null;
   }
 };
 
 /**
- * Creates a .valueflow file content from a Strategy
+ * Creates a .vaultflow file content from a Strategy
  * @param strategy - Strategy to export
- * @returns JSON string for .valueflow file
+ * @returns JSON string for .vaultflow file
  */
-export const createValueflowFile = (strategy: Strategy): string => {
-  const file: ValueflowFile = {
+export const createVaultflowFile = (strategy: Strategy): string => {
+  const file: VaultflowFile = {
     version: "1.0",
     type: "strategy",
     data: {

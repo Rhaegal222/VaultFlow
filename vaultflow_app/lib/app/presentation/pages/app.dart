@@ -13,10 +13,9 @@ import 'package:vaultflow_app/features/auth/presentation/cubit/app_shell_user_cu
 import 'package:vaultflow_app/features/auth/presentation/cubit/user_profile/user_profile_state.dart';
 import 'package:vaultflow_app/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:vaultflow_app/features/profile/presentation/cubit/settings_cubit.dart';
-import 'package:vaultflow_app/features/timestamp/presentation/cubit/timestamp_cubit.dart';
 
 import 'package:provider/provider.dart';
-import 'package:vaultflow_app/features/timestamp/presentation/notifiers/button_style_notifier.dart';
+
 import 'package:vaultflow_app/l10n/app_localizations.dart';
 import 'package:vaultflow_app/core/localization/locale_cubit.dart';
 import 'package:vaultflow_app/core/localization/locale_state.dart';
@@ -66,9 +65,6 @@ class _AppState extends State<App> {
         ),
 
         // TimestampModel Cubit (app-wide for dashboard)
-        BlocProvider<TimestampCubit>(
-          create: (_) => GetIt.I<TimestampCubit>(),
-        ),
 
         // Settings Cubit (app-wide for theme/nav)
         BlocProvider<SettingsCubit>(
@@ -90,9 +86,9 @@ class _AppState extends State<App> {
           ChangeNotifierProvider<DecoratorNotifier>(
             create: (_) => GetIt.I<DecoratorNotifier>(),
           ),
-          ChangeNotifierProvider<ButtonStyleNotifier>(
-            create: (_) => GetIt.I<ButtonStyleNotifier>(),
-          ),
+          // ChangeNotifierProvider<ButtonStyleNotifier>(
+          //   create: (_) => GetIt.I<ButtonStyleNotifier>(),
+          // ),
         ],
         child: AppThemeBuilder(
           builder: (light, dark, mode) => ObserverSubsystemBootstrap(
@@ -120,4 +116,3 @@ class _AppState extends State<App> {
     );
   }
 }
-

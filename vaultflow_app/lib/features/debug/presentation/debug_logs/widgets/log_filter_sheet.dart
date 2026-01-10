@@ -128,8 +128,8 @@ class _FilterContentState<S extends LogStateInterface>
         title: 'Log Level',
         backLabel: context.l10n.common_back,
         applyLabel: context.l10n.common_confirm,
-        searchLabel: context.l10n.activities_searchLabel,
-        searchPlaceholder: context.l10n.activities_searchPlaceholder,
+        searchLabel: context.l10n.debug_filter_searchLabel,
+        searchPlaceholder: context.l10n.debug_filter_searchPlaceholder,
         items: LogFilter.values.where((l) => l != LogFilter.all).toList(),
         selectedIds: _localFilterLevels.map((l) => l.index).toList(),
         labelBuilder: (l) => l.label,
@@ -342,4 +342,3 @@ class _FilterContentState<S extends LogStateInterface>
     }
   }
 }
-

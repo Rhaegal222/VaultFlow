@@ -70,7 +70,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="kmsmobile" />
+                <data android:scheme="vaultflow" />
             </intent-filter>
         </activity>
         
@@ -82,7 +82,7 @@
         
         <!-- Foreground Service notification icon -->
         <meta-data
-            android:name="it.kms.mobile.service.NOTIFICATION_ICON"
+            android:name="com.vaultflow.app.service.NOTIFICATION_ICON"
             android:resource="@mipmap/ic_notification" />
         
         <!-- WorkManager inizializzazione -->

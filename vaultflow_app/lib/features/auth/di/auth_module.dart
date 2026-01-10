@@ -7,7 +7,7 @@ import 'package:vaultflow_app/core/module/feature_module.dart';
 import 'package:vaultflow_app/core/notifications/ports/notification_port.dart';
 import 'package:vaultflow_app/core/notifications/push/register_push_token_usecase.dart';
 import 'package:vaultflow_app/features/auth/auth_config.dart';
-import 'package:vaultflow_app/features/time/data/interceptors/mock_time_interceptor.dart';
+
 import 'package:vaultflow_app/features/auth/data/datasources/auth_local_datasource.dart';
 import 'package:vaultflow_app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:vaultflow_app/features/auth/data/interceptors/auth_interceptor.dart';
@@ -74,7 +74,6 @@ class AuthModule extends FeatureModule {
           localDataSource: sl(),
           baseUrl: AppConfig.apiUrl,
           logger: sl<LogMessageUseCase>(),
-          mockTimeInterceptor: sl<MockTimeInterceptor>(),
           onSessionExpired: () {
             // Trigger logout on session expiry
             // Use lazy resolution to avoid circular dependency
@@ -154,7 +153,6 @@ class AuthModule extends FeatureModule {
     sl.registerLazySingleton(() => UserProfileCubit(
           getCurrentUserUseCase: sl(),
           authRepository: sl(),
-          scheduleWeeklyShiftRemindersUseCase: sl(),
           logger: sl<LogMessageUseCase>(),
           registerPushTokenUseCase: sl.isRegistered<RegisterPushTokenUseCase>()
               ? sl<RegisterPushTokenUseCase>()
@@ -162,4 +160,3 @@ class AuthModule extends FeatureModule {
         ));
   }
 }
-

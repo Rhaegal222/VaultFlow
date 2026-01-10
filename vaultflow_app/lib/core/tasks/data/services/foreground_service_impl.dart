@@ -70,7 +70,7 @@ class ForegroundServiceImpl implements ForegroundService {
       notificationTitle: notificationTitle,
       notificationText: notificationBody,
       notificationIcon: const NotificationIcon(
-        metaDataName: 'it.kms.mobile.service.NOTIFICATION_ICON',
+        metaDataName: 'com.vaultflow.app.service.NOTIFICATION_ICON',
       ),
       callback: _entryPoint!,
       notificationButtons: _buttons
@@ -105,4 +105,3 @@ class ForegroundServiceImpl implements ForegroundService {
     );
   }
 }
-

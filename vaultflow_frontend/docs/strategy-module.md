@@ -285,13 +285,13 @@ strategy: {
 
 ---
 
-## Import/Export - File .valueflow
+## Import/Export - File .vaultflow
 
-Il modulo supporta l'import di strategie tramite **drag-and-drop** di file `.valueflow`.
+Il modulo supporta l'import di strategie tramite **drag-and-drop** di file `.vaultflow`.
 
 ### Formato File
 
-I file `.valueflow` sono file JSON con la seguente struttura:
+I file `.vaultflow` sono file JSON con la seguente struttura:
 
 ```json
 {
@@ -340,7 +340,7 @@ I file `.valueflow` sono file JSON con la seguente struttura:
 
 ### Come Importare
 
-1. Trascina un file `.valueflow` sulla pagina Strategia
+1. Trascina un file `.vaultflow` sulla pagina Strategia
 2. Un overlay confermerà il riconoscimento del file
 3. L'editor si aprirà con la strategia importata
 4. Assegna gli asset/fondi mancanti
@@ -350,8 +350,8 @@ I file `.valueflow` sono file JSON con la seguente struttura:
 
 ```typescript
 // Parsing
-parseValueflowFile(content: string): Strategy | null
+parseVaultflowFile(content: string): Strategy | null
 
 // Export
-createValueflowFile(strategy: Strategy): string
+createVaultflowFile(strategy: Strategy): string
 ```

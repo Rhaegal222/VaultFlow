@@ -22,7 +22,7 @@ import {
 import { useStrategy } from "../features/strategy/application/useStrategy";
 import { useFinance } from "@context/FinanceContext";
 import { usePrivacy } from "@context/PrivacyContext";
-import { parseValueflowFile } from "../features/strategy/domain/strategyImport";
+import { parseVaultflowFile } from "../features/strategy/domain/strategyImport";
 import StrategyEditor from "../features/strategy/presentation/components/StrategyEditor";
 import StrategyAlerts from "../features/strategy/presentation/components/StrategyAlerts";
 import { formatCurrency, PRIVACY_MASK } from "../shared/utils";
@@ -97,7 +97,7 @@ const Strategy = () => {
     }
   };
 
-  // Drag-and-drop .valueflow import
+  // Drag-and-drop .vaultflow import
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
@@ -119,27 +119,27 @@ const Strategy = () => {
 
     const files = Array.from(e.dataTransfer.files);
     const strategyFile = files.find(
-      (f) => f.name.endsWith(".valueflow") || f.name.endsWith(".json")
+      (f) => f.name.endsWith(".vaultflow") || f.name.endsWith(".json")
     );
 
     if (!strategyFile) {
-      console.warn("No .valueflow or .json file found in drop");
+      console.warn("No .vaultflow or .json file found in drop");
       return;
     }
 
     try {
       const content = await strategyFile.text();
-      const strategy = parseValueflowFile(content);
+      const strategy = parseVaultflowFile(content);
 
       if (strategy) {
         // Open editor with imported strategy
         setEditorStrategy(strategy);
         setIsEditorOpen(true);
       } else {
-        alert(t("strategy.import_error", "File .valueflow non valido"));
+        alert(t("strategy.import_error", "File .vaultflow non valido"));
       }
     } catch (error) {
-      console.error("Error reading .valueflow file:", error);
+      console.error("Error reading .vaultflow file:", error);
       alert(t("strategy.import_error", "Errore durante l'importazione"));
     }
   };
@@ -199,7 +199,7 @@ const Strategy = () => {
           <div className="bg-white dark:bg-slate-800 rounded-2xl p-8 shadow-2xl border-4 border-dashed border-blue-500 text-center">
             <div className="text-4xl mb-4">📥</div>
             <p className="text-xl font-bold text-slate-800 dark:text-white">
-              {t("strategy.drop_here", "Rilascia qui il file .valueflow")}
+              {t("strategy.drop_here", "Rilascia qui il file .vaultflow")}
             </p>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
               {t("strategy.drop_hint", "Per importare una strategia")}
@@ -261,11 +261,10 @@ const Strategy = () => {
                     <button
                       key={s.id}
                       onClick={() => setActiveStrategy(s.id)}
-                      className={`w-full text-left px-4 py-2.5 text-sm flex items-center justify-between ${
-                        s.id === activeStrategy?.id
+                      className={`w-full text-left px-4 py-2.5 text-sm flex items-center justify-between ${s.id === activeStrategy?.id
                           ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium"
                           : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-                      }`}
+                        }`}
                     >
                       <span className="truncate">{s.name}</span>
                       {s.id === activeStrategy?.id && (
@@ -352,13 +351,12 @@ const Strategy = () => {
             return (
               <div
                 key={step.id}
-                className={`p-5 rounded-xl border flex items-center gap-5 transition-all ${
-                  completed
+                className={`p-5 rounded-xl border flex items-center gap-5 transition-all ${completed
                     ? "bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800"
                     : isBlocked
-                    ? "bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-60"
-                    : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-                }`}
+                      ? "bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-60"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+                  }`}
               >
                 {/* Status Icon */}
                 <button
@@ -384,24 +382,22 @@ const Strategy = () => {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <h4
-                      className={`font-bold text-lg ${
-                        completed
+                      className={`font-bold text-lg ${completed
                           ? "text-emerald-900 dark:text-emerald-400 line-through"
                           : isBlocked
-                          ? "text-slate-400 dark:text-slate-500"
-                          : "text-slate-800 dark:text-white"
-                      }`}
+                            ? "text-slate-400 dark:text-slate-500"
+                            : "text-slate-800 dark:text-white"
+                        }`}
                     >
                       {step.label}
                     </h4>
                     {getStepBadge(step.type)}
                   </div>
                   <p
-                    className={`text-sm ${
-                      completed || isBlocked
+                    className={`text-sm ${completed || isBlocked
                         ? "text-slate-400 dark:text-slate-500"
                         : "text-slate-500 dark:text-slate-400"
-                    }`}
+                      }`}
                   >
                     {step.description}
                   </p>
@@ -427,13 +423,12 @@ const Strategy = () => {
 
                 <div className="text-right">
                   <div
-                    className={`text-2xl font-mono font-bold ${
-                      completed
+                    className={`text-2xl font-mono font-bold ${completed
                         ? "text-emerald-600 dark:text-emerald-400"
                         : isBlocked
-                        ? "text-slate-300 dark:text-slate-600"
-                        : "text-slate-800 dark:text-white"
-                    }`}
+                          ? "text-slate-300 dark:text-slate-600"
+                          : "text-slate-800 dark:text-white"
+                      }`}
                   >
                     {formatCurrency(
                       amount,

@@ -1,6 +1,0 @@
-Risolti bugs relativi alla dashboard
-- Migliorata la sincronizzazione in tempo reale per le approvazioni dei permessi.
-- Ottimizzata la gestione delle notifiche per i responsabili.
-- Rifattorizzata l'architettura delle sottoscrizioni Reverb per una maggiore stabilità.
-- Migliorato il sistema di monitoraggio della connettività con rilevamento della modalità aereo.
-- Risolti bug minori e migliorate le performance generali.

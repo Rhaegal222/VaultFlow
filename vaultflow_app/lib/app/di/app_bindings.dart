@@ -12,9 +12,7 @@ import 'package:vaultflow_app/core/network/interceptors/retry_interceptor.dart';
 import 'package:vaultflow_app/core/network/interceptors/circuit_breaker_interceptor.dart';
 import 'package:vaultflow_app/core/network/interceptors/error_mapping_interceptor.dart';
 import 'package:vaultflow_app/core/network/interceptors/sanitized_logging_interceptor.dart';
-import 'package:vaultflow_app/features/time/data/interceptors/mock_time_interceptor.dart';
-import 'package:vaultflow_app/features/timestamp/data/tasks/location_background_task.dart';
-import 'package:vaultflow_app/features/timestamp/data/tasks/timestamp_sync_background_task.dart';
+
 import 'package:vaultflow_app/core/logging/domain/usecases/log_message_usecase.dart';
 
 /// Initializes App-specific bindings (Database, Network, Feature Tasks).
@@ -43,10 +41,6 @@ Future<void> initAppBindings(GetIt sl) async {
           'Content-Type': 'application/json',
         },
       ));
-
-      // Add Mock Time Interceptor (Development/Testing)
-      // Add Mock Time Interceptor (Development/Testing)
-      dio.interceptors.add(sl<MockTimeInterceptor>());
 
       // Add Tracing Interceptor FIRST to ensure X-Trace-Id is present
       dio.interceptors.add(TracingInterceptor());
@@ -91,16 +85,6 @@ Future<void> initAppBindings(GetIt sl) async {
   // Note: Timestamp services are registered in TimestampModule
 
   // Tasks - These are background task definitions that coordinate between features
-  sl.registerFactory(() => TimestampSyncBackgroundTask(
-        timestampRepository: sl(),
-        logger: sl<LogMessageUseCase>(),
-      ));
-
-  sl.registerFactory(() => LocationBackgroundTask(
-        getCurrentPositionUseCase: sl(),
-        timestampRepository: sl(),
-        logger: sl<LogMessageUseCase>(),
-      ));
 
   // ===========================================================================
   // PLATFORM SERVICES
@@ -115,4 +99,3 @@ Future<void> _initDatabase(GetIt sl) async {
   sl.registerLazySingleton<AppDatabase>(() => database);
   debugPrint('🗄️ [DB] Database initialized: ${config.fileName}');
 }
-

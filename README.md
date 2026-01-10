@@ -95,11 +95,11 @@ docker compose up -d
 
 ```bash
 # Frontend
-cd valueflow_frontend
+cd vaultflow_frontend
 docker build -t vaultflow-frontend .
 
 # Backend
-cd valueflow_backend
+cd vaultflow_backend
 docker build -t vaultflow-backend .
 ```
 
@@ -110,7 +110,7 @@ docker build -t vaultflow-backend .
 ```
 VaultFlow/
 ├── docker-compose.yml          # Orchestrazione sviluppo
-├── valueflow_frontend/         # React SPA
+├── vaultflow_frontend/         # React SPA
 │   ├── src/
 │   │   ├── components/         # Componenti UI riutilizzabili
 │   │   ├── context/            # React Context (Finance, Sync, Theme)
@@ -121,7 +121,7 @@ VaultFlow/
 │   ├── Dockerfile              # Produzione (Nginx)
 │   └── Dockerfile.dev          # Sviluppo (Vite)
 │
-└── valueflow_backend/          # Laravel API
+└── vaultflow_backend/          # Laravel API
     ├── app/
     │   ├── Http/Controllers/   # API Controllers
     │   ├── Services/           # Business Logic

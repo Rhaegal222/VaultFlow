@@ -160,6 +160,6 @@ Il modulo **Tax** e **Expert** prevede l'integrazione di logiche validate da:
 
 ## Documentazione Correlata
 
-- [Protocol V7 Guide](../valueflow_frontend/docs/protocol-v7-guide.md)
-- [Backend Integration](../valueflow_frontend/docs/backend-integration.md)
+- [Protocol V7 Guide](../vaultflow_frontend/docs/protocol-v7-guide.md)
+- [Backend Integration](../vaultflow_frontend/docs/backend-integration.md)
 - [Mobile App Implementation Plan](./MOBILE_APP_IMPLEMENTATION_PLAN.md)

@@ -9,24 +9,18 @@ import 'package:vaultflow_app/features/auth/data/constants/auth_endpoints.dart';
 import 'package:vaultflow_app/core/logging/domain/usecases/log_message_usecase.dart';
 import 'package:vaultflow_app/core/logging/domain/extensions/logger_extensions.dart';
 
-import 'package:vaultflow_app/features/time/data/interceptors/mock_time_interceptor.dart';
-
 class TokenRefreshInterceptor extends Interceptor {
   final AuthLocalDataSource localDataSource;
-  final String baseUrl; // To create a separate Dio for refresh
+  final String baseUrl;
   final VoidCallback? onSessionExpired;
   final LogMessageUseCase _logger;
-  final MockTimeInterceptor _mockTimeInterceptor;
 
   TokenRefreshInterceptor({
     required this.localDataSource,
     required this.baseUrl,
     required LogMessageUseCase logger,
-    required MockTimeInterceptor mockTimeInterceptor,
     this.onSessionExpired,
-  })  : _logger = logger,
-        _mockTimeInterceptor = mockTimeInterceptor;
-
+  }) : _logger = logger;
   bool _isRefreshing = false;
   Completer<void>? _refreshCompleter;
 
@@ -96,9 +90,6 @@ class TokenRefreshInterceptor extends Interceptor {
           loggerName: 'Auth',
         );
         final refreshDio = Dio(BaseOptions(baseUrl: normalizedBase));
-
-        // Add shared interceptors
-        refreshDio.interceptors.add(_mockTimeInterceptor);
 
         _logger.debug(
           '🔄 REFRESH REQUEST:\n  URL: $normalizedBase${AuthEndpoints.refresh}\n  Refresh Token: ${token.refreshToken}',
@@ -182,4 +173,3 @@ class TokenRefreshInterceptor extends Interceptor {
     );
   }
 }
-

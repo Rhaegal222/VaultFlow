@@ -8,12 +8,12 @@ services:
   # ============================================
   frontend:
     build:
-      context: ./valueflow_frontend
+      context: ./vaultflow_frontend
       dockerfile: Dockerfile.dev
     container_name: vaultflow-frontend
     restart: unless-stopped
     volumes:
-      - ./valueflow_frontend:/app
+      - ./vaultflow_frontend:/app
       - /app/node_modules
     environment:
       - VITE_API_URL=${APP_PROTOCOL}://api.vaultflow.${DOMAIN}
@@ -36,13 +36,13 @@ services:
     container_name: vaultflow-backend
     working_dir: /var/www/html
     volumes:
-      - ./valueflow_backend:/var/www/html
+      - ./vaultflow_backend:/var/www/html
     environment:
       - APP_URL=${APP_PROTOCOL}://api.vaultflow.${DOMAIN}
       - DB_CONNECTION=pgsql
       - DB_HOST=pgsql
       - DB_PORT=5432
-      - DB_DATABASE=valueflow
+      - DB_DATABASE=vaultflow
       - DB_USERNAME=sail
       - DB_PASSWORD=password
       - CACHE_STORE=redis
@@ -77,20 +77,20 @@ services:
   # DATABASE (PostgreSQL) - Internal Only
   # ============================================
   pgsql:
-    image: 'postgres:17-alpine'
+    image: "postgres:17-alpine"
     container_name: vaultflow-db
     restart: unless-stopped
     environment:
-      PGPASSWORD: 'password'
-      POSTGRES_DB: 'valueflow'
-      POSTGRES_USER: 'sail'
-      POSTGRES_PASSWORD: 'password'
+      PGPASSWORD: "password"
+      POSTGRES_DB: "vaultflow"
+      POSTGRES_USER: "sail"
+      POSTGRES_PASSWORD: "password"
     volumes:
-      - 'vaultflow-pgsql:/var/lib/postgresql/data'
+      - "vaultflow-pgsql:/var/lib/postgresql/data"
     networks:
       - vaultflow-internal
     healthcheck:
-      test: [ "CMD", "pg_isready", "-q", "-d", "valueflow", "-U", "sail" ]
+      test: ["CMD", "pg_isready", "-q", "-d", "vaultflow", "-U", "sail"]
       interval: 5s
       retries: 5
       timeout: 5s
@@ -99,15 +99,15 @@ services:
   # REDIS (Cache & Queue) - Internal Only
   # ============================================
   redis:
-    image: 'redis:alpine'
+    image: "redis:alpine"
     container_name: vaultflow-redis
     restart: unless-stopped
     volumes:
-      - 'vaultflow-redis:/data'
+      - "vaultflow-redis:/data"
     networks:
       - vaultflow-internal
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       retries: 5
       timeout: 5s
@@ -116,7 +116,7 @@ services:
   # MAILPIT (Dev Email)
   # ============================================
   mailpit:
-    image: 'axllent/mailpit:latest'
+    image: "axllent/mailpit:latest"
     container_name: vaultflow-mailpit
     restart: unless-stopped
     networks:

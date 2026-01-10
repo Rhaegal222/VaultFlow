@@ -1,6 +1,6 @@
 name: vaultflow_app
 description: >
-  KMS Mobile - Applicazione Flutter per la gestione aziendale
+  VaultFlow - Applicazione Flutter per la gestione aziendale
   (prima release di produzione).
 publish_to: "none"
 # Versioning

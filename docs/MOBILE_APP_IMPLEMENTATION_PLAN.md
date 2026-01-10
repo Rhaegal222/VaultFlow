@@ -1,10 +1,10 @@
-# Implementation Plan: valueflow_app (Flutter Mobile)
+# Implementation Plan: vaultflow_app (Flutter Mobile)
 
 > **Versione:** 1.0.0 | **Basato su:** kms_app protocols | **Target:** iOS + Android
 
 ## Panoramica
 
-Creazione di `valueflow_app`, l'applicazione Flutter mobile per VaultFlow, seguendo l'architettura e i protocolli definiti in `kms_app`.
+Creazione di `vaultflow_app`, l'applicazione Flutter mobile per VaultFlow, seguendo l'architettura e i protocolli definiti in `kms_app`.
 
 ### Principi Architetturali (da kms_app)
 
@@ -24,11 +24,11 @@ Creazione di `valueflow_app`, l'applicazione Flutter mobile per VaultFlow, segue
 
 ### Phase 0: Project Initialization
 
-#### [NEW] valueflow_app/
+#### [NEW] vaultflow_app/
 
 ```bash
-flutter create valueflow_app --org com.vaultflow
-cd valueflow_app
+flutter create vaultflow_app --org com.vaultflow
+cd vaultflow_app
 ```
 
 #### [NEW] pubspec.yaml
@@ -157,7 +157,7 @@ features/{feature}/
 
 ### Phase 4: Backend Integration
 
-#### API Endpoints (da valueflow_backend)
+#### API Endpoints (da vaultflow_backend)
 
 | Feature      | Endpoint                             | Method |
 | ------------ | ------------------------------------ | ------ |

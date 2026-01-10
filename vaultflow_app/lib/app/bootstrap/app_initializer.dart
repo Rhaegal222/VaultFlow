@@ -4,9 +4,8 @@ import 'dart:convert';
 import 'package:dartz/dartz.dart' as dartz;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:vaultflow_app/core/location/domain/entities/user_position.dart';
-import 'package:vaultflow_app/firebase_options.dart';
+// import 'package:firebase_core/firebase_core.dart';
+// import 'package:vaultflow_app/firebase_options.dart';
 import 'package:get_it/get_it.dart';
 import 'package:vaultflow_app/app/config/app_config.dart';
 import 'package:vaultflow_app/app/config/logging_profiles.dart';
@@ -21,7 +20,7 @@ import 'package:vaultflow_app/core/logging/domain/entities/log_entry.dart';
 import 'package:vaultflow_app/core/logging/domain/enums/log_level.dart';
 import 'package:vaultflow_app/core/logging/domain/enums/log_origin.dart';
 import 'package:vaultflow_app/core/logging/domain/repositories/log_repository.dart';
-import 'package:vaultflow_app/features/timestamp/domain/repositories/timestamp_repository.dart';
+
 import 'package:vaultflow_app/app/presentation/routing/guards/core/guards.dart';
 import 'package:vaultflow_app/core/tasks/infrastructure/background_task_service.dart';
 import 'package:vaultflow_app/app/data/worker/app_worker_entry_point.dart';
@@ -67,8 +66,9 @@ class AppInitializer {
     _initGuards();
     _installGlobalErrorHandlers();
     _initIsolateCommunication();
+    _initIsolateCommunication();
     _initRealtimeNotifications();
-    await _initPushNotifications();
+    // await _initPushNotifications();
 
     if (onBeforeBootstrap != null) {
       await onBeforeBootstrap!.call();
@@ -77,7 +77,7 @@ class AppInitializer {
       await onAfterBootstrap!.call();
     }
 
-    await _initUser();
+    // await _initUser();
 
     // Run initial system health checks to detect issues early
     // (connectivity, location, time sync, etc.)
@@ -143,15 +143,16 @@ class AppInitializer {
   }
 
   static Future<void> _initFirebase() async {
-    try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-      debugPrint('$_source: Firebase initialized successfully 🔥');
-    } catch (e) {
-      debugPrint('$_source: Firebase initialization failed: $e');
-      // Don't rethrow - app can continue without push notifications
-    }
+    // try {
+    //   await Firebase.initializeApp(
+    //     options: DefaultFirebaseOptions.currentPlatform,
+    //   );
+    //   debugPrint('$_source: Firebase initialized successfully 🔥');
+    // } catch (e) {
+    //   debugPrint('$_source: Firebase initialization failed: $e');
+    //   // Don't rethrow - app can continue without push notifications
+    // }
+    debugPrint('$_source: Firebase initialization SKIPPED (user request) 🚫');
   }
 
   static Future<void> _initServices() async {
@@ -189,8 +190,8 @@ class AppInitializer {
       final service = sl<ForegroundService>();
       service.setEntryPoint(appForegroundEntryPoint);
       await service.initialize(
-        channelId: 'kms_foreground_service',
-        channelName: 'KMS Location Tracking',
+        channelId: 'vaultflow_foreground_service',
+        channelName: 'VaultFlow Location Tracking',
         channelDescription: 'Running in background for location tracking',
         iconName: 'ic_notification', // maps to @mipmap/ic_launcher
         buttons: kDebugMode ? ['Invia Pos', 'Termina'] : ['Termina'],
@@ -426,44 +427,8 @@ class AppInitializer {
 
   static Future<void> _handleSavePosition(Map<dynamic, dynamic> message) async {
     try {
-      final posData = message['position'] as Map<dynamic, dynamic>?;
-      if (posData == null) {
-        debugPrint('$_source: SAVE_POSITION received without position data');
-        return;
-      }
-
-      final position = UserPosition(
-        latitude: (posData['latitude'] as num).toDouble(),
-        longitude: (posData['longitude'] as num).toDouble(),
-        timestamp: DateTime.tryParse(posData['timestamp']?.toString() ?? '') ??
-            DateTime.now(),
-        accuracy: (posData['accuracy'] as num?)?.toDouble() ?? 0.0,
-        altitude: (posData['altitude'] as num?)?.toDouble() ?? 0.0,
-        altitudeAccuracy:
-            (posData['altitudeAccuracy'] as num?)?.toDouble() ?? 0.0,
-        heading: (posData['heading'] as num?)?.toDouble() ?? 0.0,
-        headingAccuracy:
-            (posData['headingAccuracy'] as num?)?.toDouble() ?? 0.0,
-        speed: (posData['speed'] as num?)?.toDouble() ?? 0.0,
-        speedAccuracy: (posData['speedAccuracy'] as num?)?.toDouble() ?? 0.0,
-        isMocked: posData['isMocked'] as bool? ?? false,
-      );
-
-      // Save via repository (handles local save + API sync)
-      if (GetIt.I.isRegistered<TimestampRepository>()) {
-        final result = await GetIt.I<TimestampRepository>().savePosition(
-          position: position,
-        );
-
-        result.fold(
-          (failure) {
-            debugPrint('$_source: Position queued/skipped: ${failure.message}');
-          },
-          (_) {
-            debugPrint('$_source: Position saved successfully');
-          },
-        );
-      }
+      debugPrint(
+          '$_source: SAVE_POSITION received but Timestamp feature is disabled: $message');
     } catch (e, stack) {
       debugPrint('$_source: Failed to handle SAVE_POSITION: $e');
       debugPrintStack(stackTrace: stack);
@@ -492,18 +457,8 @@ class AppInitializer {
     // Reload critical data when worker finishes
     try {
       // 1. Refresh Timestamp/Activities
-      if (GetIt.I.isRegistered<TimestampRepository>()) {
-        // final repo = GetIt.I<TimestampRepository>();
-        // Trigger a refresh (implementation depends on how UI listens,
-        // usually via Stream or by invalidating cache)
-        // For now, we can perhaps re-fetch active timestamp if we have a global manager
-        // or just rely on the fact that next UI interaction hits DB.
-
-        // Better: Dispatch to SystemHealth or UserProfile if they hold state.
-
-        // If getting active timestamp is cached, we might need to clear cache.
-        // Assuming repository handles live data or we need to notify generic listeners.
-      }
+      // 1. Refresh Timestamp/Activities
+      // if (GetIt.I.isRegistered<TimestampRepository>()) {}
 
       debugPrint('$_source: Processed generic REFRESH signal.');
     } catch (e) {
@@ -511,4 +466,3 @@ class AppInitializer {
     }
   }
 }
-

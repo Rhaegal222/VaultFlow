@@ -2,18 +2,11 @@
 // ignore_for_file: depend_on_referenced_packages
 
 export 'package:vaultflow_app/app/presentation/pages/loading_page.dart';
-export 'package:vaultflow_app/features/activities/presentation/pages/activities_page.dart';
-export 'package:vaultflow_app/features/activities/presentation/pages/activity_detail_page.dart';
 export 'package:vaultflow_app/features/auth/presentation/pages/desktop_authorization_qr_page.dart';
 export 'package:vaultflow_app/features/auth/presentation/pages/desktop_login_qr_page.dart';
 export 'package:vaultflow_app/features/auth/presentation/pages/forgot_password/forgot_password_page.dart';
 export 'package:vaultflow_app/features/auth/presentation/pages/login_page.dart';
 export 'package:vaultflow_app/features/auth/presentation/pages/two_factor_verify_page.dart';
-export 'package:vaultflow_app/features/company/pages/company_deadlines_page.dart';
-export 'package:vaultflow_app/features/company/pages/company_menu_page.dart';
-export 'package:vaultflow_app/features/company/pages/company_notes_page.dart';
-export 'package:vaultflow_app/features/company/pages/company_payments_page.dart';
-export 'package:vaultflow_app/features/company/pages/employees_menu_page.dart';
 export 'package:vaultflow_app/features/dashboard/presentation/pages/dashboard_page.dart';
 export 'package:vaultflow_app/features/debug/presentation/debug_database/pages/debug_database_page.dart';
 export 'package:vaultflow_app/features/debug/presentation/debug_location/pages/debug_location_page.dart';
@@ -35,20 +28,12 @@ export 'package:vaultflow_app/features/error/presentation/pages/error_location_p
 export 'package:vaultflow_app/features/error/presentation/pages/error_location_permission_page.dart';
 export 'package:vaultflow_app/features/error/presentation/pages/error_server_unreachable_page.dart';
 export 'package:vaultflow_app/features/error/presentation/pages/error_time_page.dart';
-export 'package:vaultflow_app/features/permissions/presentation/pages/employees_permissions_page.dart';
-export 'package:vaultflow_app/features/permissions/presentation/pages/my_permissions_page.dart';
-export 'package:vaultflow_app/features/permissions/presentation/pages/permission_request_page.dart';
-export 'package:vaultflow_app/features/profile/presentation/pages/customizations_button_page.dart';
 export 'package:vaultflow_app/features/profile/presentation/pages/customizations_language_page.dart';
 export 'package:vaultflow_app/features/profile/presentation/pages/customizations_menu_page.dart';
 export 'package:vaultflow_app/features/profile/presentation/pages/customizations_navbar_page.dart';
-export 'package:vaultflow_app/features/profile/presentation/pages/customizations_stamp_button_page.dart';
 export 'package:vaultflow_app/features/profile/presentation/pages/customizations_theme_page.dart';
 export 'package:vaultflow_app/features/profile/presentation/pages/profile_menu_page.dart';
 export 'package:vaultflow_app/features/support/presentation/pages/manage_issues_page.dart';
 export 'package:vaultflow_app/features/support/presentation/pages/my_issues_page.dart';
 export 'package:vaultflow_app/features/support/presentation/pages/report_issue_page.dart';
 export 'package:vaultflow_app/features/support/presentation/pages/support_menu_page.dart';
-export 'package:vaultflow_app/features/time/presentation/pages/time_travel_page.dart';
-export 'package:vaultflow_app/features/timestamp/presentation/pages/timestamp_page.dart';
-

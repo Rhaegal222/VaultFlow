@@ -54,6 +54,6 @@ class DefaultFirebaseOptions {
     messagingSenderId: '239949078704',
     projectId: 'kms-mobile-8c7c5',
     storageBucket: 'kms-mobile-8c7c5.firebasestorage.app',
-    iosBundleId: 'it.kernel.kmsmobile',
+    iosBundleId: 'com.vaultflow.app',
   );
 }

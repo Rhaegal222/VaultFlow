@@ -1,5 +1,3 @@
-import 'package:vaultflow_app/features/auth/data/models/company_model.dart';
-import 'package:vaultflow_app/features/auth/data/models/employee_model.dart';
 import 'package:vaultflow_app/features/auth/domain/entities/user_entity.dart';
 
 class UserModel extends UserEntity {
@@ -9,8 +7,6 @@ class UserModel extends UserEntity {
     super.name,
     super.roles = const [],
     super.permissions = const [],
-    super.dipendente,
-    super.aziende = const [],
     super.profileImagePath,
   });
 
@@ -26,13 +22,6 @@ class UserModel extends UserEntity {
             return p.toString();
           }).toList() ??
           [],
-      dipendente: json['dipendente'] != null
-          ? EmployeeModel.fromJson(json['dipendente'])
-          : null,
-      aziende: (json['aziende'] as List<dynamic>?)
-              ?.map((e) => CompanyModel.fromJson(e))
-              .toList() ??
-          [],
       profileImagePath: json['profile_image_path'],
     );
   }
@@ -44,10 +33,7 @@ class UserModel extends UserEntity {
       'name': name,
       'roles': roles,
       'permissions': permissions,
-      'dipendente': dipendente?.toJson(),
-      'aziende': aziende.map((e) => e.toJson()).toList(),
       'profile_image_path': profileImagePath,
     };
   }
 }
-

@@ -8,15 +8,6 @@
   "@dashboard_greeting": {
     "description": "Messaggio di benventuno con nome utente"
   },
-  "dashboard_anomaly": "Anomalia {percentage}%",
-  "@dashboard_anomaly": {
-    "description": "Testo pillola percentuale anomalia mensile",
-    "placeholders": {
-      "percentage": {
-        "type": "int"
-      }
-    }
-  },
   "dashboard_scheduleTitle": "Orari di lavoro",
   "@dashboard_scheduleTitle": {
     "description": "Titolo per la card orari di lavoro"
@@ -170,5 +161,9 @@
   "dashboard_menuUpdateAppSub": "Scarica la versione più recente",
   "@dashboard_menuUpdateAppSub": {
     "description": "Sottotitolo voce menu aggiorna app"
-  }
+  },
+  "dashboard_user_placeholder": "Ospite",
+  "dashboard_greeting_morning": "Buongiorno,",
+  "dashboard_greeting_afternoon": "Buon pomeriggio,",
+  "dashboard_greeting_evening": "Buonasera,"
 }

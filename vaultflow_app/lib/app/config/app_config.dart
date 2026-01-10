@@ -46,7 +46,7 @@ class AppConfig {
     // 2) Main variables
     env = _str('APP_ENV', fallback: kReleaseMode ? 'prod' : 'dev');
     flavor = _str('APP_FLAVOR', fallback: 'default');
-    appName = _str('APP_NAME', fallback: 'KMS Mobile');
+    appName = _str('APP_NAME', fallback: 'VaultFlow');
     appVersion = _str('APP_VERSION', fallback: 'N/A');
     buildNumber = _str('APP_BUILD', fallback: 'N/A');
 
@@ -235,4 +235,3 @@ class AppConfig {
     return int.tryParse(v);
   }
 }
-

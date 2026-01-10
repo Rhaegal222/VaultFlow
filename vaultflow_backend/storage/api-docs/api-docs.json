@@ -1,8 +1,8 @@
 {
     "openapi": "3.0.0",
     "info": {
-        "title": "ValueFlow Backend API",
-        "description": "API Documentation for ValueFlow Backend",
+        "title": "VaultFow Backend API",
+        "description": "API Documentation for VaultFow Backend",
         "version": "1.0.0"
     },
     "paths": {

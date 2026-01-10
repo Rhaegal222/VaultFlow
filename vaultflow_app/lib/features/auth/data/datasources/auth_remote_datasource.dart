@@ -90,7 +90,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       // In production this will be:
       // final response = await dio.post(AuthEndpoints.loginDesktop, data: {'qr_code': qrCode});
 
-      if (qrCode.contains('valid') || qrCode.contains('kms')) {
+      if (qrCode.contains('valid') || qrCode.contains('vaultflow')) {
         return {
           'status_code': 200,
           'token': {
@@ -131,7 +131,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       // In production:
       // await dio.post(AuthEndpoints.authorizeDesktop, data: {'qr_code': qrCode});
 
-      if (!qrCode.contains('valid') && !qrCode.contains('kms')) {
+      if (!qrCode.contains('valid') && !qrCode.contains('vaultflow')) {
         throw ServerException('Invalid QR Code');
       }
     } on DioException catch (e) {
@@ -400,4 +400,3 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
   }
 }
-

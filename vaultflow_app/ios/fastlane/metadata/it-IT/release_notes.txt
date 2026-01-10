@@ -1,5 +1,0 @@
-Miglioramenti alla timbratura e alle notifiche (v3.4.0):
-• Timbratura garantita: ora le operazioni si completano correttamente anche in background o standby.
-• Supporto esteso: risolti i blocchi dovuti al risparmio energetico su modelli Xiaomi, Samsung e altri.
-• Notifiche: promemoria di inizio/fine turno più puntuali.
-• Performance: navigazione più fluida e risoluzione di piccoli bug grafici e di connessione.

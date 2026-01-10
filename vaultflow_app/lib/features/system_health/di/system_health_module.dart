@@ -11,7 +11,7 @@ import 'package:vaultflow_app/features/auth/domain/repositories/auth_repository.
 import 'package:vaultflow_app/features/system_health/data/datasources/system_check_datasource.dart';
 import 'package:vaultflow_app/features/system_health/data/repositories/system_health_repository_impl.dart';
 import 'package:vaultflow_app/features/system_health/data/services/check_policy_service.dart';
-import 'package:vaultflow_app/features/time/domain/repositories/time_repository.dart';
+
 import 'package:vaultflow_app/features/system_health/domain/repositories/system_health_repository.dart';
 import 'package:vaultflow_app/features/system_health/domain/usecases/check_system_health_usecase.dart';
 import 'package:vaultflow_app/features/system_health/domain/usecases/run_single_check_usecase.dart';
@@ -39,7 +39,6 @@ class SystemHealthModule extends FeatureModule {
           connectivityRepository: sl(),
           dio: sl<Dio>(),
           locationRepository: sl<LocationRepository>(),
-          timeRepository: sl<TimeRepository>(),
           sharedPreferences: sl<SharedPreferences>(),
         ),
       );
@@ -105,4 +104,3 @@ class SystemHealthModule extends FeatureModule {
     }
   }
 }
-
