@@ -64,10 +64,6 @@
   "@profile_logout_dialog_message": {
     "description": "Message for logout confirmation dialog"
   },
-  "profile_logout_dialog_warning_active_timestamp": "Warning: you have an active timestamp. Proceeding with logout will stop the timestamp.",
-  "@profile_logout_dialog_warning_active_timestamp": {
-    "description": "Additional warning message if timestamp is active"
-  },
   "profile_logout_dialog_cancel": "Cancel",
   "@profile_logout_dialog_cancel": {
     "description": "Cancel button for logout dialog"
@@ -95,14 +91,6 @@
   "profile_customizations_navbar_sub": "Customize the navigation bar appearance",
   "@profile_customizations_navbar_sub": {
     "description": "Subtitle for navigation bar customization"
-  },
-  "profile_customizations_buttons": "Action Buttons",
-  "@profile_customizations_buttons": {
-    "description": "Action buttons customization option"
-  },
-  "profile_customizations_buttons_sub": "Modify button style and interaction",
-  "@profile_customizations_buttons_sub": {
-    "description": "Subtitle for action buttons customization"
   },
   "profile_theme_title": "Theme & Style",
   "@profile_theme_title": {
@@ -181,14 +169,6 @@
   "@profile_notifications_vibration_sub": {
     "description": "Subtitle for notification vibration toggle"
   },
-  "profile_notifications_shifts": "Work Shifts",
-  "@profile_notifications_shifts": {
-    "description": "Toggle for shift reminders"
-  },
-  "profile_notifications_shifts_sub": "Reminders for shift start and end",
-  "@profile_notifications_shifts_sub": {
-    "description": "Subtitle for shift reminders toggle"
-  },
   "profile_theme_light": "Light",
   "@profile_theme_light": {
     "description": "Light theme option"
@@ -204,30 +184,6 @@
   "profile_theme_system_sub": "Automatically changes with device",
   "@profile_theme_system_sub": {
     "description": "Subtitle for system theme option"
-  },
-  "profile_buttons_title": "Action Buttons",
-  "@profile_buttons_title": {
-    "description": "Title for action buttons page"
-  },
-  "profile_buttons_stamp": "Stamp Button",
-  "@profile_buttons_stamp": {
-    "description": "Stamp button customization option"
-  },
-  "profile_buttons_stamp_sub": "Customize the stamp button appearance",
-  "@profile_buttons_stamp_sub": {
-    "description": "Subtitle for stamp button customization"
-  },
-  "profile_stamp_button_title": "Stamp Button",
-  "@profile_stamp_button_title": {
-    "description": "Title for stamp button settings page"
-  },
-  "profile_stamp_interaction": "Button Interaction",
-  "@profile_stamp_interaction": {
-    "description": "Label for button interaction setting"
-  },
-  "profile_stamp_interaction_sub": "Choose your preferred interaction type",
-  "@profile_stamp_interaction_sub": {
-    "description": "Subtitle for button interaction setting"
   },
   "profile_navbar_style_standard": "Standard",
   "@profile_navbar_style_standard": {

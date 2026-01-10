@@ -258,8 +258,6 @@ class _FilterContentState extends State<_FilterContent> {
 
   String _getCategoryLabel(BuildContext context, IssueCategory? category) {
     switch (category) {
-      case IssueCategory.timestampProblem:
-        return context.l10n.support_categoryTimestamp;
       case IssueCategory.bug:
         return context.l10n.support_categoryBug;
       case IssueCategory.suggestion:
@@ -273,8 +271,6 @@ class _FilterContentState extends State<_FilterContent> {
 
   IconData _getCategoryIcon(IssueCategory? category) {
     switch (category) {
-      case IssueCategory.timestampProblem:
-        return PhosphorIcons.clock(PhosphorIconsStyle.light);
       case IssueCategory.bug:
         return PhosphorIcons.bug(PhosphorIconsStyle.light);
       case IssueCategory.suggestion:
@@ -288,8 +284,6 @@ class _FilterContentState extends State<_FilterContent> {
 
   Color _getCategoryColor(IssueCategory? category) {
     switch (category) {
-      case IssueCategory.timestampProblem:
-        return FeatureColors.getColorFor('orange', 1);
       case IssueCategory.bug:
         return FeatureColors.getColorFor('red', 1);
       case IssueCategory.suggestion:
@@ -401,4 +395,3 @@ class _FilterContentState extends State<_FilterContent> {
     );
   }
 }
-

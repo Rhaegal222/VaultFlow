@@ -28,16 +28,12 @@ class IssueCategorySheet {
 
   // Helpers exposed for public usage
   static String labelOf(BuildContext context, IssueCategory c) => switch (c) {
-        IssueCategory.timestampProblem =>
-          context.l10n.support_categoryTimestamp,
         IssueCategory.bug => context.l10n.support_categoryBug,
         IssueCategory.suggestion => context.l10n.support_categorySuggestion,
         IssueCategory.other => context.l10n.support_categoryOther,
       };
 
   static IconData iconOf(IssueCategory c) => switch (c) {
-        IssueCategory.timestampProblem =>
-          PhosphorIcons.clock(PhosphorIconsStyle.light),
         IssueCategory.bug => PhosphorIcons.bug(PhosphorIconsStyle.light),
         IssueCategory.suggestion =>
           PhosphorIcons.lightbulb(PhosphorIconsStyle.light),
@@ -46,8 +42,6 @@ class IssueCategorySheet {
       };
 
   static Color colorOf(IssueCategory c) => switch (c) {
-        IssueCategory.timestampProblem =>
-          FeatureColors.getColorFor('orange', 1),
         IssueCategory.bug => FeatureColors.getColorFor('red', 1),
         IssueCategory.suggestion => FeatureColors.getColorFor('blue', 1),
         IssueCategory.other => FeatureColors.getColorFor('gray', 1),
@@ -82,4 +76,3 @@ class _CategorySheetContent extends StatelessWidget {
     );
   }
 }
-

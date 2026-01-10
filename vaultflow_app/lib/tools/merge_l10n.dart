@@ -52,8 +52,16 @@ void main() async {
       }
 
       jsonContent.forEach((key, value) {
+        // Specifically handle @@locale
+        if (key == '@@locale') {
+          if (!mergedArbs[lang]!.containsKey('@@locale')) {
+            mergedArbs[lang]!['@@locale'] = lang;
+          }
+          return;
+        }
+
         if (key.startsWith('@'))
-          return; // Skip metadata keys for duplicate check for now
+          return; // Skip metadata keys for duplicate check now
 
         if (mergedArbs[lang]!.containsKey(key)) {
           final existingSource = keySourceMap['$lang.$key'];

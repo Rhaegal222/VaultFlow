@@ -64,10 +64,6 @@
   "@profile_logout_dialog_message": {
     "description": "Messaggio per il dialogo di conferma logout"
   },
-  "profile_logout_dialog_warning_active_timestamp": "Attenzione: hai un marcatempo attivo. Procedendo con il logout, il marcatempo verrà fermato.",
-  "@profile_logout_dialog_warning_active_timestamp": {
-    "description": "Messaggio di avviso aggiuntivo se il marcatempo è attivo"
-  },
   "profile_logout_dialog_cancel": "Annulla",
   "@profile_logout_dialog_cancel": {
     "description": "Pulsante annulla per il dialogo di logout"
@@ -95,14 +91,6 @@
   "profile_customizations_navbar_sub": "Personalizza l'aspetto della barra di navigazione",
   "@profile_customizations_navbar_sub": {
     "description": "Sottotitolo per personalizzazione barra di navigazione"
-  },
-  "profile_customizations_buttons": "Pulsanti di azione",
-  "@profile_customizations_buttons": {
-    "description": "Opzione personalizzazione pulsanti azione"
-  },
-  "profile_customizations_buttons_sub": "Modifica stile e interazione dei pulsanti",
-  "@profile_customizations_buttons_sub": {
-    "description": "Sottotitolo per personalizzazione pulsanti azione"
   },
   "profile_theme_title": "Tema e Stile",
   "@profile_theme_title": {
@@ -181,14 +169,6 @@
   "@profile_notifications_vibration_sub": {
     "description": "Sottotitolo per toggle vibrazione notifiche"
   },
-  "profile_notifications_shifts": "Turni di Lavoro",
-  "@profile_notifications_shifts": {
-    "description": "Toggle per promemoria turni"
-  },
-  "profile_notifications_shifts_sub": "Promemoria inizio e fine turno",
-  "@profile_notifications_shifts_sub": {
-    "description": "Sottotitolo per toggle promemoria turni"
-  },
   "profile_theme_light": "Chiaro",
   "@profile_theme_light": {
     "description": "Opzione tema chiaro"
@@ -204,30 +184,6 @@
   "profile_theme_system_sub": "Cambia automaticamente con il dispositivo",
   "@profile_theme_system_sub": {
     "description": "Sottotitolo opzione tema sistema"
-  },
-  "profile_buttons_title": "Pulsanti di azione",
-  "@profile_buttons_title": {
-    "description": "Titolo per la pagina pulsanti azione"
-  },
-  "profile_buttons_stamp": "Pulsante di timbratura",
-  "@profile_buttons_stamp": {
-    "description": "Opzione personalizzazione pulsante timbratura"
-  },
-  "profile_buttons_stamp_sub": "Personalizza l'aspetto del pulsante di timbratura",
-  "@profile_buttons_stamp_sub": {
-    "description": "Sottotitolo per personalizzazione pulsante timbratura"
-  },
-  "profile_stamp_button_title": "Pulsante di timbratura",
-  "@profile_stamp_button_title": {
-    "description": "Titolo per la pagina impostazioni pulsante timbratura"
-  },
-  "profile_stamp_interaction": "Interazione del pulsante",
-  "@profile_stamp_interaction": {
-    "description": "Etichetta per impostazione interazione pulsante"
-  },
-  "profile_stamp_interaction_sub": "Scegli il tipo di interazione preferito",
-  "@profile_stamp_interaction_sub": {
-    "description": "Sottotitolo per impostazione interazione pulsante"
   },
   "profile_navbar_style_standard": "Standard",
   "@profile_navbar_style_standard": {

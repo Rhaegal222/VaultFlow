@@ -180,28 +180,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'An unexpected error occurred. Please try again later or contact support.';
 
   @override
-  String get dashboard_afternoon => 'Afternoon';
-
-  @override
   String get dashboard_comingSoon => 'Feature coming soon...';
 
   @override
   String get dashboard_defaultUser => 'User';
-
-  @override
-  String dashboard_earlyExitMessage(String now, String scheduled) {
-    return 'You are leaving at $now before $scheduled. Confirm?';
-  }
-
-  @override
-  String get dashboard_earlyExitTitle => 'Early exit';
-
-  @override
-  String get dashboard_enterReasonHint => 'Enter the reason';
-
-  @override
-  String get dashboard_enterReasonMessage =>
-      'Enter the reason for the justification';
 
   @override
   String get dashboard_greeting => 'Welcome back,';
@@ -226,22 +208,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dashboard_justificationRequiredMessage =>
-      'The system requires a justification for the exit (e.g., Overtime).';
-
-  @override
-  String get dashboard_justificationRequiredTitle => 'Justification required';
-
-  @override
-  String get dashboard_justificationSaved => 'Justification saved';
-
-  @override
-  String get dashboard_justifyDelayTitle => 'Justify Delay';
-
-  @override
-  String get dashboard_justifyExitTitle => 'Justify Exit';
-
-  @override
   String get dashboard_menuDesktopAccess => 'Desktop Access';
 
   @override
@@ -254,53 +220,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboard_menuUpdateAppSub => 'Update app to the latest version';
 
   @override
-  String get dashboard_morning => 'Morning';
-
-  @override
-  String get dashboard_noSchedule => 'Configuration not available';
-
-  @override
-  String get dashboard_reasonRequired => 'The reason is required';
-
-  @override
-  String get dashboard_reasonTooShort => 'Reason too short (min 3 characters)';
-
-  @override
-  String dashboard_scheduleSummaryMultiple(int count) {
-    return '$count time slots';
-  }
-
-  @override
-  String dashboard_scheduleSummaryOne(
-      String start, String end, String duration) {
-    return '$start - $end • $duration';
-  }
-
-  @override
-  String dashboard_scheduleSummaryTwo(String morningStart, String morningEnd,
-      String afternoonStart, String afternoonEnd) {
-    return 'Schedule: $morningStart-$morningEnd and $afternoonStart-$afternoonEnd';
-  }
-
-  @override
-  String get dashboard_scheduleTitle => 'Work Schedule';
-
-  @override
-  String dashboard_shift(int number) {
-    return 'Shift $number';
-  }
-
-  @override
-  String get dashboard_shifts => 'Shifts';
-
-  @override
-  String get dashboard_timeSlots => 'Time slots';
-
-  @override
   String get dashboard_title => 'Dashboard';
-
-  @override
-  String get dashboard_totalHours => 'Total hours';
 
   @override
   String get dashboard_user_placeholder => 'Guest';
@@ -1201,13 +1121,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Scheduled Notifications Test';
 
   @override
-  String get debug_notification_shiftSection => 'Shift Reminders Test';
-
-  @override
-  String get debug_notification_shiftTest =>
-      'Test Shift Reminder (Tomorrow 9:00)';
-
-  @override
   String get debug_notification_showNow => 'Show Notification Now';
 
   @override
@@ -1449,9 +1362,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noConnectionTitle => 'No Connection';
 
   @override
-  String get offlineTimesheet => 'Offline Timesheet';
-
-  @override
   String get openDateTimeSettings => 'Open Date/Time Settings';
 
   @override
@@ -1459,23 +1369,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openNetworkSettings => 'Open Network Settings';
-
-  @override
-  String get profile_buttons_stamp => 'Stamp Button';
-
-  @override
-  String get profile_buttons_stamp_sub =>
-      'Customize the stamp button appearance';
-
-  @override
-  String get profile_buttons_title => 'Action Buttons';
-
-  @override
-  String get profile_customizations_buttons => 'Action Buttons';
-
-  @override
-  String get profile_customizations_buttons_sub =>
-      'Modify button style and interaction';
 
   @override
   String get profile_customizations_language => 'Language';
@@ -1518,10 +1411,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profile_logout_dialog_title => 'Confirm Logout';
-
-  @override
-  String get profile_logout_dialog_warning_active_timestamp =>
-      'Warning: you have an active timestamp. Proceeding with logout will stop the timestamp.';
 
   @override
   String get profile_menu_customizations => 'Customizations';
@@ -1600,13 +1489,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get profile_notifications_shifts => 'Work Shifts';
-
-  @override
-  String get profile_notifications_shifts_sub =>
-      'Reminders for shift start and end';
-
-  @override
   String get profile_notifications_sound => 'Sounds';
 
   @override
@@ -1620,16 +1502,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profile_notifications_vibration_sub => 'Vibrate on receipt';
-
-  @override
-  String get profile_stamp_button_title => 'Stamp Button';
-
-  @override
-  String get profile_stamp_interaction => 'Button Interaction';
-
-  @override
-  String get profile_stamp_interaction_sub =>
-      'Choose your preferred interaction type';
 
   @override
   String get profile_theme_colors => 'Theme & Colors';
@@ -1700,9 +1572,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get support_categorySuggestion => 'Suggestion';
-
-  @override
-  String get support_categoryTimestamp => 'Timestamp Problem';
 
   @override
   String get support_detailCategory => 'Category';

@@ -7,7 +7,6 @@
   "serverUnreachableSubtitle": "Controlla Connessione Internet o DNS",
   "serverUnreachableMessage": "Impossibile raggiungere il server. Potrebbe trattarsi di un problema di rete, blocco DNS o disservizio temporaneo.",
   "serverUnreachableTips": "  •  Se usi VPN o proxy, prova a disabilitarli.\n  •  Prova a cambiare rete o usa un hotspot.",
-  "offlineTimesheet": "Marcatempo Offline",
   "noConnectionTitle": "Nessuna Connessione",
   "noConnectionSubtitle": "Controlla Rete o Modalità Aereo",
   "noConnectionMessage": "Sembra che il dispositivo non sia connesso a Internet.\nControlla Wi-Fi/Dati Mobili e riprova.",

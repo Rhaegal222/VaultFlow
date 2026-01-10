@@ -119,7 +119,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get common_accessDeniedMessage =>
-      'You do not have the necessary permissions to view this page.';
+      'Non hai i permessi necessari per visualizzare questa pagina.';
 
   @override
   String get common_back => 'Indietro';
@@ -152,7 +152,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get common_password => 'Password';
 
   @override
-  String get common_preparing => 'Preparing…';
+  String get common_preparing => 'Preparazione...';
 
   @override
   String get common_profile => 'Profilo';
@@ -172,7 +172,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String common_version(String version) {
-    return 'Version $version';
+    return 'Versione $version';
   }
 
   @override
@@ -180,28 +180,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Si è verificato un errore imprevisto. Riprova più tardi o contatta l\'assistenza.';
 
   @override
-  String get dashboard_afternoon => 'Pomeriggio';
-
-  @override
   String get dashboard_comingSoon => 'Funzionalità in arrivo...';
 
   @override
   String get dashboard_defaultUser => 'Utente';
-
-  @override
-  String dashboard_earlyExitMessage(String now, String scheduled) {
-    return 'Stai uscendo alle $now prima delle $scheduled. Confermi?';
-  }
-
-  @override
-  String get dashboard_earlyExitTitle => 'Uscita anticipata';
-
-  @override
-  String get dashboard_enterReasonHint => 'Inserisci il motivo';
-
-  @override
-  String get dashboard_enterReasonMessage =>
-      'Inserisci il motivo della giustificazione';
 
   @override
   String get dashboard_greeting => 'Ciao';
@@ -226,23 +208,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get dashboard_justificationRequiredMessage =>
-      'Il sistema richiede una giustificazione per l\'uscita (es. Straordinario).';
-
-  @override
-  String get dashboard_justificationRequiredTitle =>
-      'Giustificazione richiesta';
-
-  @override
-  String get dashboard_justificationSaved => 'Giustificazione salvata';
-
-  @override
-  String get dashboard_justifyDelayTitle => 'Giustifica Ritardo';
-
-  @override
-  String get dashboard_justifyExitTitle => 'Giustifica Uscita';
-
-  @override
   String get dashboard_menuDesktopAccess => 'Accedi da Desktop';
 
   @override
@@ -256,54 +221,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get dashboard_menuUpdateAppSub => 'Scarica la versione più recente';
 
   @override
-  String get dashboard_morning => 'Mattina';
-
-  @override
-  String get dashboard_noSchedule => 'Configurazione non disponibile';
-
-  @override
-  String get dashboard_reasonRequired => 'Il motivo è obbligatorio';
-
-  @override
-  String get dashboard_reasonTooShort =>
-      'Motivo troppo corto (min 3 caratteri)';
-
-  @override
-  String dashboard_scheduleSummaryMultiple(int count) {
-    return '$count fasce orarie';
-  }
-
-  @override
-  String dashboard_scheduleSummaryOne(
-      String start, String end, String duration) {
-    return '$start - $end • $duration';
-  }
-
-  @override
-  String dashboard_scheduleSummaryTwo(String morningStart, String morningEnd,
-      String afternoonStart, String afternoonEnd) {
-    return 'Orari: $morningStart-$morningEnd e $afternoonStart-$afternoonEnd';
-  }
-
-  @override
-  String get dashboard_scheduleTitle => 'Orari di lavoro';
-
-  @override
-  String dashboard_shift(int number) {
-    return 'Turno $number';
-  }
-
-  @override
-  String get dashboard_shifts => 'Turni';
-
-  @override
-  String get dashboard_timeSlots => 'Fasce orarie';
-
-  @override
   String get dashboard_title => 'Dashboard';
-
-  @override
-  String get dashboard_totalHours => 'Ore totali';
 
   @override
   String get dashboard_user_placeholder => 'Ospite';
@@ -1204,13 +1122,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get debug_notification_scheduledSection => 'Test Notifiche Schedulate';
 
   @override
-  String get debug_notification_shiftSection => 'Test Shift Reminders';
-
-  @override
-  String get debug_notification_shiftTest =>
-      'Test Reminder Turno (Domani 9:00)';
-
-  @override
   String get debug_notification_showNow => 'Mostra Notifica Ora';
 
   @override
@@ -1451,9 +1362,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noConnectionTitle => 'Nessuna Connessione';
 
   @override
-  String get offlineTimesheet => 'Marcatempo Offline';
-
-  @override
   String get openDateTimeSettings => 'Apri Impostazioni Data/Ora';
 
   @override
@@ -1461,23 +1369,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get openNetworkSettings => 'Apri Impostazioni Rete';
-
-  @override
-  String get profile_buttons_stamp => 'Pulsante di timbratura';
-
-  @override
-  String get profile_buttons_stamp_sub =>
-      'Personalizza l\'aspetto del pulsante di timbratura';
-
-  @override
-  String get profile_buttons_title => 'Pulsanti di azione';
-
-  @override
-  String get profile_customizations_buttons => 'Pulsanti di azione';
-
-  @override
-  String get profile_customizations_buttons_sub =>
-      'Modifica stile e interazione dei pulsanti';
 
   @override
   String get profile_customizations_language => 'Lingua';
@@ -1520,10 +1411,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get profile_logout_dialog_title => 'Conferma disconnessione';
-
-  @override
-  String get profile_logout_dialog_warning_active_timestamp =>
-      'Attenzione: hai un marcatempo attivo. Procedendo con il logout, il marcatempo verrà fermato.';
 
   @override
   String get profile_menu_customizations => 'Personalizzazioni';
@@ -1603,13 +1490,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get profile_notifications_shifts => 'Turni di Lavoro';
-
-  @override
-  String get profile_notifications_shifts_sub =>
-      'Promemoria inizio e fine turno';
-
-  @override
   String get profile_notifications_sound => 'Suoni';
 
   @override
@@ -1624,16 +1504,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get profile_notifications_vibration_sub => 'Vibra alla ricezione';
-
-  @override
-  String get profile_stamp_button_title => 'Pulsante di timbratura';
-
-  @override
-  String get profile_stamp_interaction => 'Interazione del pulsante';
-
-  @override
-  String get profile_stamp_interaction_sub =>
-      'Scegli il tipo di interazione preferito';
 
   @override
   String get profile_theme_colors => 'Tema e Colori';
@@ -1705,9 +1575,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get support_categorySuggestion => 'Suggerimento';
-
-  @override
-  String get support_categoryTimestamp => 'Problema con il Marcatempo';
 
   @override
   String get support_detailCategory => 'Categoria';

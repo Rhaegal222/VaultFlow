@@ -1049,14 +1049,6 @@
   "@debug_notification_time": {
     "description": "Label for time picker"
   },
-  "@debug_notification_shiftSection": {
-    "description": "Section title for shift reminders"
-  },
-  "debug_notification_shiftSection": "Shift Reminders Test",
-  "@debug_notification_shiftTest": {
-    "description": "Button label for shift reminder test"
-  },
-  "debug_notification_shiftTest": "Test Shift Reminder (Tomorrow 9:00)",
   "@debug_notification_pendingTitle": {
     "description": "Title for pending notifications list",
     "placeholders": {

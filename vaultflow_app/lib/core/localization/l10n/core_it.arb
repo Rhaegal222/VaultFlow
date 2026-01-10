@@ -49,21 +49,36 @@
     "description": "Etichetta pulsante aggiorna ora"
   },
   "common_home": "Home",
+  "@common_home": {
+    "description": "Etichetta Home per la barra di navigazione"
+  },
   "common_profile": "Profilo",
+  "@common_profile": {
+    "description": "Etichetta Profilo per la barra di navigazione"
+  },
   "common_password": "Password",
+  "@common_password": {
+    "description": "Etichetta generica per la password"
+  },
   "common_accessDenied": "Accesso Negato",
+  "@common_accessDenied": {
+    "description": "Titolo per la pagina di accesso negato"
+  },
   "common_insufficientPermissions": "Permessi insufficienti",
-  "common_accessDeniedMessage": "You do not have the necessary permissions to view this page.",
+  "@common_insufficientPermissions": {
+    "description": "Sottotitolo per la pagina di accesso negato"
+  },
+  "common_accessDeniedMessage": "Non hai i permessi necessari per visualizzare questa pagina.",
   "@common_accessDeniedMessage": {
-    "description": "Message for access denied page"
+    "description": "Messaggio per la pagina di accesso negato"
   },
-  "common_preparing": "Preparing…",
+  "common_preparing": "Preparazione...",
   "@common_preparing": {
-    "description": "Message shown during app bootstrap"
+    "description": "Messaggio mostrato durante l'avvio dell'app"
   },
-  "common_version": "Version {version}",
+  "common_version": "Versione {version}",
   "@common_version": {
-    "description": "Version display string",
+    "description": "Stringa di visualizzazione della versione",
     "placeholders": {
       "version": {
         "type": "String",

@@ -410,12 +410,6 @@ abstract class AppLocalizations {
   /// **'An unexpected error occurred. Please try again later or contact support.'**
   String get core_unexpected_error;
 
-  /// Afternoon shift label
-  ///
-  /// In en, this message translates to:
-  /// **'Afternoon'**
-  String get dashboard_afternoon;
-
   /// Coming soon placeholder message
   ///
   /// In en, this message translates to:
@@ -427,30 +421,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User'**
   String get dashboard_defaultUser;
-
-  /// Early exit confirmation dialog message
-  ///
-  /// In en, this message translates to:
-  /// **'You are leaving at {now} before {scheduled}. Confirm?'**
-  String dashboard_earlyExitMessage(String now, String scheduled);
-
-  /// Early exit confirmation dialog title
-  ///
-  /// In en, this message translates to:
-  /// **'Early exit'**
-  String get dashboard_earlyExitTitle;
-
-  /// Enter reason hint text
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the reason'**
-  String get dashboard_enterReasonHint;
-
-  /// Enter reason prompt message
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the reason for the justification'**
-  String get dashboard_enterReasonMessage;
 
   /// Greeting message with user name
   ///
@@ -488,36 +458,6 @@ abstract class AppLocalizations {
   /// **'{hours}h {minutes}m'**
   String dashboard_hoursMinutes(int hours, int minutes);
 
-  /// Justification required dialog message
-  ///
-  /// In en, this message translates to:
-  /// **'The system requires a justification for the exit (e.g., Overtime).'**
-  String get dashboard_justificationRequiredMessage;
-
-  /// Justification required dialog title
-  ///
-  /// In en, this message translates to:
-  /// **'Justification required'**
-  String get dashboard_justificationRequiredTitle;
-
-  /// Success message after saving justification
-  ///
-  /// In en, this message translates to:
-  /// **'Justification saved'**
-  String get dashboard_justificationSaved;
-
-  /// Justify arrival delay dialog title
-  ///
-  /// In en, this message translates to:
-  /// **'Justify Delay'**
-  String get dashboard_justifyDelayTitle;
-
-  /// Justify exit dialog title
-  ///
-  /// In en, this message translates to:
-  /// **'Justify Exit'**
-  String get dashboard_justifyExitTitle;
-
   /// Desktop access menu item label
   ///
   /// In en, this message translates to:
@@ -542,85 +482,11 @@ abstract class AppLocalizations {
   /// **'Update app to the latest version'**
   String get dashboard_menuUpdateAppSub;
 
-  /// Morning shift label
-  ///
-  /// In en, this message translates to:
-  /// **'Morning'**
-  String get dashboard_morning;
-
-  /// Message when schedule configuration is missing
-  ///
-  /// In en, this message translates to:
-  /// **'Configuration not available'**
-  String get dashboard_noSchedule;
-
-  /// Validation error for empty reason
-  ///
-  /// In en, this message translates to:
-  /// **'The reason is required'**
-  String get dashboard_reasonRequired;
-
-  /// Validation error for short reason
-  ///
-  /// In en, this message translates to:
-  /// **'Reason too short (min 3 characters)'**
-  String get dashboard_reasonTooShort;
-
-  /// Schedule summary for multiple slots
-  ///
-  /// In en, this message translates to:
-  /// **'{count} time slots'**
-  String dashboard_scheduleSummaryMultiple(int count);
-
-  /// Schedule summary for single slot
-  ///
-  /// In en, this message translates to:
-  /// **'{start} - {end} • {duration}'**
-  String dashboard_scheduleSummaryOne(
-      String start, String end, String duration);
-
-  /// Schedule summary for two slots
-  ///
-  /// In en, this message translates to:
-  /// **'Schedule: {morningStart}-{morningEnd} and {afternoonStart}-{afternoonEnd}'**
-  String dashboard_scheduleSummaryTwo(String morningStart, String morningEnd,
-      String afternoonStart, String afternoonEnd);
-
-  /// Title for work schedule card
-  ///
-  /// In en, this message translates to:
-  /// **'Work Schedule'**
-  String get dashboard_scheduleTitle;
-
-  /// Generic shift label with number
-  ///
-  /// In en, this message translates to:
-  /// **'Shift {number}'**
-  String dashboard_shift(int number);
-
-  /// Number of shifts label
-  ///
-  /// In en, this message translates to:
-  /// **'Shifts'**
-  String get dashboard_shifts;
-
-  /// Time slots section title
-  ///
-  /// In en, this message translates to:
-  /// **'Time slots'**
-  String get dashboard_timeSlots;
-
   /// Title for the dashboard screen
   ///
   /// In en, this message translates to:
   /// **'Dashboard'**
   String get dashboard_title;
-
-  /// Total working hours label
-  ///
-  /// In en, this message translates to:
-  /// **'Total hours'**
-  String get dashboard_totalHours;
 
   /// Placeholder for unknown user name
   ///
@@ -2284,18 +2150,6 @@ abstract class AppLocalizations {
   /// **'Scheduled Notifications Test'**
   String get debug_notification_scheduledSection;
 
-  /// Section title for shift reminders
-  ///
-  /// In en, this message translates to:
-  /// **'Shift Reminders Test'**
-  String get debug_notification_shiftSection;
-
-  /// Button label for shift reminder test
-  ///
-  /// In en, this message translates to:
-  /// **'Test Shift Reminder (Tomorrow 9:00)'**
-  String get debug_notification_shiftTest;
-
   /// Button label to show notification now
   ///
   /// In en, this message translates to:
@@ -2716,12 +2570,6 @@ abstract class AppLocalizations {
   /// **'No Connection'**
   String get noConnectionTitle;
 
-  /// No description provided for @offlineTimesheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline Timesheet'**
-  String get offlineTimesheet;
-
   /// No description provided for @openDateTimeSettings.
   ///
   /// In en, this message translates to:
@@ -2739,36 +2587,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open Network Settings'**
   String get openNetworkSettings;
-
-  /// Stamp button customization option
-  ///
-  /// In en, this message translates to:
-  /// **'Stamp Button'**
-  String get profile_buttons_stamp;
-
-  /// Subtitle for stamp button customization
-  ///
-  /// In en, this message translates to:
-  /// **'Customize the stamp button appearance'**
-  String get profile_buttons_stamp_sub;
-
-  /// Title for action buttons page
-  ///
-  /// In en, this message translates to:
-  /// **'Action Buttons'**
-  String get profile_buttons_title;
-
-  /// Action buttons customization option
-  ///
-  /// In en, this message translates to:
-  /// **'Action Buttons'**
-  String get profile_customizations_buttons;
-
-  /// Subtitle for action buttons customization
-  ///
-  /// In en, this message translates to:
-  /// **'Modify button style and interaction'**
-  String get profile_customizations_buttons_sub;
 
   /// Language customization option
   ///
@@ -2847,12 +2665,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Confirm Logout'**
   String get profile_logout_dialog_title;
-
-  /// Additional warning message if timestamp is active
-  ///
-  /// In en, this message translates to:
-  /// **'Warning: you have an active timestamp. Proceeding with logout will stop the timestamp.'**
-  String get profile_logout_dialog_warning_active_timestamp;
 
   /// Menu item for customizations
   ///
@@ -2998,18 +2810,6 @@ abstract class AppLocalizations {
   /// **'Error: {message}'**
   String profile_notifications_error(String message);
 
-  /// Toggle for shift reminders
-  ///
-  /// In en, this message translates to:
-  /// **'Work Shifts'**
-  String get profile_notifications_shifts;
-
-  /// Subtitle for shift reminders toggle
-  ///
-  /// In en, this message translates to:
-  /// **'Reminders for shift start and end'**
-  String get profile_notifications_shifts_sub;
-
   /// Toggle for notification sounds
   ///
   /// In en, this message translates to:
@@ -3039,24 +2839,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vibrate on receipt'**
   String get profile_notifications_vibration_sub;
-
-  /// Title for stamp button settings page
-  ///
-  /// In en, this message translates to:
-  /// **'Stamp Button'**
-  String get profile_stamp_button_title;
-
-  /// Label for button interaction setting
-  ///
-  /// In en, this message translates to:
-  /// **'Button Interaction'**
-  String get profile_stamp_interaction;
-
-  /// Subtitle for button interaction setting
-  ///
-  /// In en, this message translates to:
-  /// **'Choose your preferred interaction type'**
-  String get profile_stamp_interaction_sub;
 
   /// Theme and colors section title
   ///
@@ -3189,12 +2971,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Suggestion'**
   String get support_categorySuggestion;
-
-  /// No description provided for @support_categoryTimestamp.
-  ///
-  /// In en, this message translates to:
-  /// **'Timestamp Problem'**
-  String get support_categoryTimestamp;
 
   /// No description provided for @support_detailCategory.
   ///

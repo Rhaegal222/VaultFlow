@@ -17,7 +17,6 @@
   "serverUnreachableSubtitle": "Check Internet Connection or DNS",
   "serverUnreachableMessage": "Could not reach the server. This could be a network issue, DNS block, or temporary service disruption.",
   "serverUnreachableTips": "  •  If using VPN or proxy, try disabling them.\n  •  Try switching networks or using a hotspot.",
-  "offlineTimesheet": "Offline Timesheet",
   "noConnectionTitle": "No Connection",
   "noConnectionSubtitle": "Check Network or Airplane Mode",
   "noConnectionMessage": "It seems that the device is not connected to the Internet.\nCheck Wi-Fi/Mobile Data and try again.",

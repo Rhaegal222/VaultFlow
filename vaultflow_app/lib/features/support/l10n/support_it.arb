@@ -1,16 +1,13 @@
 {
   "@@locale": "it",
-
   "support_menuTitle": "Supporto",
   "support_menuMyIssues": "Le mie segnalazioni",
   "support_menuMyIssuesSub": "Le tue segnalazioni inviate",
   "support_menuManageIssues": "Gestisci segnalazioni",
   "support_menuManageIssuesSub": "Tutte le segnalazioni",
-
   "support_issuesNewTooltip": "Nuova segnalazione",
   "support_issuesTitleMy": "Le mie segnalazioni",
   "support_issuesTitleManage": "Gestisci segnalazioni",
-
   "support_reportTitle": "Segnala Problema",
   "support_reportTitleLabel": "Titolo",
   "support_reportTitleHint": "Breve descrizione del problema",
@@ -21,32 +18,33 @@
   "support_reportSubmitting": "Invio in corso...",
   "support_reportSuccessTitle": "Segnalazione Inviata",
   "support_reportSuccessMessage": "Grazie! La tua segnalazione è stata inviata. Il nostro team la esaminerà a breve.",
-
-  "support_categoryTimestamp": "Problema con il Marcatempo",
   "support_categoryBug": "Bug",
   "support_categorySuggestion": "Suggerimento",
   "support_categoryOther": "Altro",
-
   "support_issuesTitle": "Segnalazioni",
   "support_issuesEmpty": "Nessuna segnalazione presente",
-
   "support_statusOpen": "Aperta",
   "support_statusInProgress": "In Lavorazione",
   "support_statusResolved": "Risolta",
   "support_statusClosed": "Chiusa",
-
   "support_searchPlaceholder": "Cerca segnalazioni...",
   "support_filterByStatus": "Filtra per stato",
   "support_filterByCategory": "Filtra per categoria",
   "support_sortNewest": "Più recenti",
   "support_sortOldest": "Più vecchi",
-
   "support_detailTitle": "Dettaglio Segnalazione",
   "support_detailDescription": "Descrizione",
   "support_detailDeviceInfo": "Info Dispositivo",
   "support_detailUser": "Utente",
   "support_detailDate": "Data",
   "support_detailUserFallback": "Utente #{userId}",
+  "@support_detailUserFallback": {
+    "placeholders": {
+      "userId": {
+        "type": "int"
+      }
+    }
+  },
   "support_viewDetails": "Visualizza dettagli",
   "support_detailStatus": "Stato",
   "support_detailCategory": "Categoria",

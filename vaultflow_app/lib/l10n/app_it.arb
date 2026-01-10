@@ -1,4 +1,5 @@
 {
+  "@@locale": "it",
   "@auth_backToLogin": {
     "description": "Bottone torna al login"
   },
@@ -102,8 +103,11 @@
   "@auth_username": {
     "description": "Etichetta per input nome utente"
   },
+  "@common_accessDenied": {
+    "description": "Titolo per la pagina di accesso negato"
+  },
   "@common_accessDeniedMessage": {
-    "description": "Message for access denied page"
+    "description": "Messaggio per la pagina di accesso negato"
   },
   "@common_back": {
     "description": "Testo per un'azione comune per tornare indietro"
@@ -120,14 +124,26 @@
   "@common_error": {
     "description": "Testo per un messaggio di errore comune"
   },
+  "@common_home": {
+    "description": "Etichetta Home per la barra di navigazione"
+  },
+  "@common_insufficientPermissions": {
+    "description": "Sottotitolo per la pagina di accesso negato"
+  },
   "@common_loading": {
     "description": "Testo per un indicatore di caricamento comune"
   },
   "@common_ok": {
     "description": "Testo per un'azione comune di OK"
   },
+  "@common_password": {
+    "description": "Etichetta generica per la password"
+  },
   "@common_preparing": {
-    "description": "Message shown during app bootstrap"
+    "description": "Messaggio mostrato durante l'avvio dell'app"
+  },
+  "@common_profile": {
+    "description": "Etichetta Profilo per la barra di navigazione"
   },
   "@common_update_available_message": {
     "description": "Messaggio di aggiornamento disponibile"
@@ -142,7 +158,7 @@
     "description": "Etichetta pulsante aggiorna ora"
   },
   "@common_version": {
-    "description": "Version display string",
+    "description": "Stringa di visualizzazione della versione",
     "placeholders": {
       "version": {
         "type": "String",
@@ -153,49 +169,11 @@
   "@core_unexpected_error": {
     "description": "Messaggio di errore generico da mostrare in produzione"
   },
-  "@dashboard_afternoon": {
-    "description": "Etichetta turno pomeriggio"
-  },
   "@dashboard_comingSoon": {
     "description": "Messaggio placeholder funzionalità in arrivo"
   },
-  "@dashboard_earlyExitMessage": {
-    "description": "Messaggio dialogo conferma uscita anticipata",
-    "placeholders": {
-      "now": {
-        "type": "String"
-      },
-      "scheduled": {
-        "type": "String"
-      }
-    }
-  },
-  "@dashboard_earlyExitTitle": {
-    "description": "Titolo dialogo conferma uscita anticipata"
-  },
-  "@dashboard_enterReasonHint": {
-    "description": "Suggerimento testo inserisci motivo"
-  },
-  "@dashboard_enterReasonMessage": {
-    "description": "Messaggio prompt inserisci motivo"
-  },
   "@dashboard_greeting": {
     "description": "Messaggio di benventuno con nome utente"
-  },
-  "@dashboard_justificationRequiredMessage": {
-    "description": "Messaggio dialogo giustificazione richiesta"
-  },
-  "@dashboard_justificationRequiredTitle": {
-    "description": "Titolo dialogo giustificazione richiesta"
-  },
-  "@dashboard_justificationSaved": {
-    "description": "Messaggio successo dopo salvataggio giustificazione"
-  },
-  "@dashboard_justifyDelayTitle": {
-    "description": "Titolo dialogo giustifica ritardo arrivo"
-  },
-  "@dashboard_justifyExitTitle": {
-    "description": "Titolo dialogo giustifica uscita"
   },
   "@dashboard_menuDesktopAccess": {
     "description": "Etichetta voce menu accesso desktop"
@@ -209,79 +187,8 @@
   "@dashboard_menuUpdateAppSub": {
     "description": "Sottotitolo voce menu aggiorna app"
   },
-  "@dashboard_morning": {
-    "description": "Etichetta turno mattina"
-  },
-  "@dashboard_noSchedule": {
-    "description": "Messaggio quando manca la configurazione orari"
-  },
-  "@dashboard_reasonRequired": {
-    "description": "Errore validazione motivo vuoto"
-  },
-  "@dashboard_reasonTooShort": {
-    "description": "Errore validazione motivo troppo corto"
-  },
-  "@dashboard_scheduleSummaryMultiple": {
-    "description": "Riepilogo orari per più slot",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@dashboard_scheduleSummaryOne": {
-    "description": "Riepilogo orari per singolo slot",
-    "placeholders": {
-      "start": {
-        "type": "String"
-      },
-      "end": {
-        "type": "String"
-      },
-      "duration": {
-        "type": "String"
-      }
-    }
-  },
-  "@dashboard_scheduleSummaryTwo": {
-    "description": "Riepilogo orari per due slot",
-    "placeholders": {
-      "morningStart": {
-        "type": "String"
-      },
-      "morningEnd": {
-        "type": "String"
-      },
-      "afternoonStart": {
-        "type": "String"
-      },
-      "afternoonEnd": {
-        "type": "String"
-      }
-    }
-  },
-  "@dashboard_scheduleTitle": {
-    "description": "Titolo per la card orari di lavoro"
-  },
-  "@dashboard_shift": {
-    "description": "Etichetta turno generico con numero",
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
-  "@dashboard_shifts": {
-    "description": "Etichetta numero turni"
-  },
-  "@dashboard_timeSlots": {
-    "description": "Titolo sezione fasce orarie"
-  },
   "@dashboard_title": {
     "description": "Titolo per la schermata dashboard"
-  },
-  "@dashboard_totalHours": {
-    "description": "Etichetta ore totali lavorate"
   },
   "@desktopAuthorization_error": {
     "description": "Messaggio errore autorizzazione",
@@ -302,21 +209,6 @@
   },
   "@desktopLogin_title": {
     "description": "Titolo per pagina login desktop"
-  },
-  "@profile_buttons_stamp": {
-    "description": "Opzione personalizzazione pulsante timbratura"
-  },
-  "@profile_buttons_stamp_sub": {
-    "description": "Sottotitolo per personalizzazione pulsante timbratura"
-  },
-  "@profile_buttons_title": {
-    "description": "Titolo per la pagina pulsanti azione"
-  },
-  "@profile_customizations_buttons": {
-    "description": "Opzione personalizzazione pulsanti azione"
-  },
-  "@profile_customizations_buttons_sub": {
-    "description": "Sottotitolo per personalizzazione pulsanti azione"
   },
   "@profile_customizations_language": {
     "description": "Opzione personalizzazione lingua"
@@ -356,9 +248,6 @@
   },
   "@profile_logout_dialog_title": {
     "description": "Titolo per il dialogo di conferma logout"
-  },
-  "@profile_logout_dialog_warning_active_timestamp": {
-    "description": "Messaggio di avviso aggiuntivo se il marcatempo è attivo"
   },
   "@profile_menu_customizations": {
     "description": "Voce di menu per le personalizzazioni"
@@ -437,12 +326,6 @@
       }
     }
   },
-  "@profile_notifications_shifts": {
-    "description": "Toggle per promemoria turni"
-  },
-  "@profile_notifications_shifts_sub": {
-    "description": "Sottotitolo per toggle promemoria turni"
-  },
   "@profile_notifications_sound": {
     "description": "Toggle per suoni notifiche"
   },
@@ -457,15 +340,6 @@
   },
   "@profile_notifications_vibration_sub": {
     "description": "Sottotitolo per toggle vibrazione notifiche"
-  },
-  "@profile_stamp_button_title": {
-    "description": "Titolo per la pagina impostazioni pulsante timbratura"
-  },
-  "@profile_stamp_interaction": {
-    "description": "Etichetta per impostazione interazione pulsante"
-  },
-  "@profile_stamp_interaction_sub": {
-    "description": "Sottotitolo per impostazione interazione pulsante"
   },
   "@profile_theme_colors": {
     "description": "Titolo sezione tema e colori"
@@ -509,6 +383,13 @@
   "@profile_userName_fallback": {
     "description": "Testo di fallback per il nome utente"
   },
+  "@support_detailUserFallback": {
+    "placeholders": {
+      "userId": {
+        "type": "int"
+      }
+    }
+  },
   "allow": "Consenti l’uso",
   "auth_backToLogin": "Torna al login",
   "auth_emailLabel": "E-mail",
@@ -542,7 +423,7 @@
   "auth_twoFactor_verifyButton": "Verifica",
   "auth_username": "Nome utente",
   "common_accessDenied": "Accesso Negato",
-  "common_accessDeniedMessage": "You do not have the necessary permissions to view this page.",
+  "common_accessDeniedMessage": "Non hai i permessi necessari per visualizzare questa pagina.",
   "common_back": "Indietro",
   "common_cancel": "Annulla",
   "common_close": "Chiudi",
@@ -553,49 +434,27 @@
   "common_loading": "Caricamento...",
   "common_ok": "OK",
   "common_password": "Password",
-  "common_preparing": "Preparing…",
+  "common_preparing": "Preparazione...",
   "common_profile": "Profilo",
   "common_update_available_message": "È disponibile una nuova versione dell'applicazione. Aggiornala per ottenere le ultime funzionalità e correzioni.",
   "common_update_available_title": "Aggiornamento Disponibile",
   "common_update_later": "Più tardi",
   "common_update_now": "Aggiorna Ora",
-  "common_version": "Version {version}",
+  "common_version": "Versione {version}",
   "core_unexpected_error": "Si è verificato un errore imprevisto. Riprova più tardi o contatta l'assistenza.",
-  "dashboard_afternoon": "Pomeriggio",
   "dashboard_comingSoon": "Funzionalità in arrivo...",
   "dashboard_defaultUser": "Utente",
-  "dashboard_earlyExitMessage": "Stai uscendo alle {now} prima delle {scheduled}. Confermi?",
-  "dashboard_earlyExitTitle": "Uscita anticipata",
-  "dashboard_enterReasonHint": "Inserisci il motivo",
-  "dashboard_enterReasonMessage": "Inserisci il motivo della giustificazione",
   "dashboard_greeting": "Ciao",
   "dashboard_greeting_afternoon": "Buon pomeriggio,",
   "dashboard_greeting_evening": "Buonasera,",
   "dashboard_greeting_morning": "Buongiorno,",
   "dashboard_hours": "{hours}h",
   "dashboard_hoursMinutes": "{hours}h {minutes}m",
-  "dashboard_justificationRequiredMessage": "Il sistema richiede una giustificazione per l'uscita (es. Straordinario).",
-  "dashboard_justificationRequiredTitle": "Giustificazione richiesta",
-  "dashboard_justificationSaved": "Giustificazione salvata",
-  "dashboard_justifyDelayTitle": "Giustifica Ritardo",
-  "dashboard_justifyExitTitle": "Giustifica Uscita",
   "dashboard_menuDesktopAccess": "Accedi da Desktop",
   "dashboard_menuDesktopAccessSub": "Inquadra il QR Code per accedere",
   "dashboard_menuUpdateApp": "Aggiorna App",
   "dashboard_menuUpdateAppSub": "Scarica la versione più recente",
-  "dashboard_morning": "Mattina",
-  "dashboard_noSchedule": "Configurazione non disponibile",
-  "dashboard_reasonRequired": "Il motivo è obbligatorio",
-  "dashboard_reasonTooShort": "Motivo troppo corto (min 3 caratteri)",
-  "dashboard_scheduleSummaryMultiple": "{count} fasce orarie",
-  "dashboard_scheduleSummaryOne": "{start} - {end} • {duration}",
-  "dashboard_scheduleSummaryTwo": "Orari: {morningStart}-{morningEnd} e {afternoonStart}-{afternoonEnd}",
-  "dashboard_scheduleTitle": "Orari di lavoro",
-  "dashboard_shift": "Turno {number}",
-  "dashboard_shifts": "Turni",
-  "dashboard_timeSlots": "Fasce orarie",
   "dashboard_title": "Dashboard",
-  "dashboard_totalHours": "Ore totali",
   "dashboard_user_placeholder": "Ospite",
   "debug_access_cancel": "Annulla",
   "debug_access_denied": "Accesso Negato ❌",
@@ -873,8 +732,6 @@
   "debug_notification_schedule_1m": "Tra 1 minuto",
   "debug_notification_schedule_5s": "Tra 5 secondi",
   "debug_notification_scheduledSection": "Test Notifiche Schedulate",
-  "debug_notification_shiftSection": "Test Shift Reminders",
-  "debug_notification_shiftTest": "Test Reminder Turno (Domani 9:00)",
   "debug_notification_showNow": "Mostra Notifica Ora",
   "debug_notification_time": "Ora",
   "debug_notification_timezoneDetection": "Rilevamento Timezone",
@@ -945,15 +802,9 @@
   "noConnectionSubtitle": "Controlla Rete o Modalità Aereo",
   "noConnectionTips": "  •  Abilita Wi-Fi o dati mobili.\n  •  Disattiva modalità aereo.\n  •  Riavvia il router o usa un'altra rete.",
   "noConnectionTitle": "Nessuna Connessione",
-  "offlineTimesheet": "Marcatempo Offline",
   "openDateTimeSettings": "Apri Impostazioni Data/Ora",
   "openGpsSettings": "Apri Impostazioni GPS",
   "openNetworkSettings": "Apri Impostazioni Rete",
-  "profile_buttons_stamp": "Pulsante di timbratura",
-  "profile_buttons_stamp_sub": "Personalizza l'aspetto del pulsante di timbratura",
-  "profile_buttons_title": "Pulsanti di azione",
-  "profile_customizations_buttons": "Pulsanti di azione",
-  "profile_customizations_buttons_sub": "Modifica stile e interazione dei pulsanti",
   "profile_customizations_language": "Lingua",
   "profile_customizations_navbar": "Barra di navigazione",
   "profile_customizations_navbar_sub": "Personalizza l'aspetto della barra di navigazione",
@@ -967,7 +818,6 @@
   "profile_logout_dialog_confirm": "Esci",
   "profile_logout_dialog_message": "Sei sicuro di voler disconnetterti dal tuo account?",
   "profile_logout_dialog_title": "Conferma disconnessione",
-  "profile_logout_dialog_warning_active_timestamp": "Attenzione: hai un marcatempo attivo. Procedendo con il logout, il marcatempo verrà fermato.",
   "profile_menu_customizations": "Personalizzazioni",
   "profile_menu_customizations_sub": "Personalizza la tua esperienza",
   "profile_menu_logout": "Esci",
@@ -992,16 +842,11 @@
   "profile_notifications_enable": "Abilita Notifiche",
   "profile_notifications_enable_sub": "Ricevi notifiche push e locali",
   "profile_notifications_error": "Errore: {message}",
-  "profile_notifications_shifts": "Turni di Lavoro",
-  "profile_notifications_shifts_sub": "Promemoria inizio e fine turno",
   "profile_notifications_sound": "Suoni",
   "profile_notifications_sound_sub": "Riproduci suoni alla ricezione",
   "profile_notifications_title": "Notifiche",
   "profile_notifications_vibration": "Vibrazione",
   "profile_notifications_vibration_sub": "Vibra alla ricezione",
-  "profile_stamp_button_title": "Pulsante di timbratura",
-  "profile_stamp_interaction": "Interazione del pulsante",
-  "profile_stamp_interaction_sub": "Scegli il tipo di interazione preferito",
   "profile_theme_colors": "Tema e Colori",
   "profile_theme_colors_sub": "Modalità chiara, scura o automatica",
   "profile_theme_customization": "Personalizzazione Effetti",
@@ -1024,7 +869,6 @@
   "support_categoryBug": "Bug",
   "support_categoryOther": "Altro",
   "support_categorySuggestion": "Suggerimento",
-  "support_categoryTimestamp": "Problema con il Marcatempo",
   "support_detailCategory": "Categoria",
   "support_detailDate": "Data",
   "support_detailDescription": "Descrizione",

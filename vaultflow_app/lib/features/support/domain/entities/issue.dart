@@ -2,7 +2,6 @@ import 'package:equatable/equatable.dart';
 
 /// Categories for issue reports
 enum IssueCategory {
-  timestampProblem, // Problema con il marcatempo
   bug,
   suggestion,
   other,
@@ -12,8 +11,6 @@ enum IssueCategory {
 extension IssueCategoryExtension on IssueCategory {
   String get localizationKey {
     switch (this) {
-      case IssueCategory.timestampProblem:
-        return 'support_category_timestamp';
       case IssueCategory.bug:
         return 'support_category_bug';
       case IssueCategory.suggestion:
@@ -25,8 +22,6 @@ extension IssueCategoryExtension on IssueCategory {
 
   String get value {
     switch (this) {
-      case IssueCategory.timestampProblem:
-        return 'timestamp_problem';
       case IssueCategory.bug:
         return 'bug';
       case IssueCategory.suggestion:
@@ -38,8 +33,6 @@ extension IssueCategoryExtension on IssueCategory {
 
   static IssueCategory fromValue(String value) {
     switch (value) {
-      case 'timestamp_problem':
-        return IssueCategory.timestampProblem;
       case 'bug':
         return IssueCategory.bug;
       case 'suggestion':

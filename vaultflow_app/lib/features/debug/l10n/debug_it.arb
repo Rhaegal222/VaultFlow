@@ -220,8 +220,6 @@
   "debug_notification_scheduleCustom": "Schedula Custom",
   "debug_notification_date": "Data",
   "debug_notification_time": "Ora",
-  "debug_notification_shiftSection": "Test Shift Reminders",
-  "debug_notification_shiftTest": "Test Reminder Turno (Domani 9:00)",
   "debug_notification_pendingTitle": "Notifiche In Attesa ({count})",
   "debug_notification_empty": "Nessuna notifica in attesa",
   "debug_notification_force": "Forza",
