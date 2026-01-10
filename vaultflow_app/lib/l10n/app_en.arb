@@ -327,10 +327,10 @@
     "description": "Title for the dashboard screen"
   },
   "@dashboard_totalHours": {
-    "description": "Total hours worked label"
+    "description": "Total working hours label"
   },
   "@dashboard_user_placeholder": {
-    "description": "Placeholder username for greeting"
+    "description": "Placeholder for unknown user name"
   },
   "@debug_access_cancel": {
     "description": "Cancel button label"
@@ -1521,7 +1521,7 @@
     "description": "System theme option"
   },
   "@profile_theme_system_sub": {
-    "description": "Subtitle for system theme option"
+    "description": "System theme option subtitle"
   },
   "@profile_theme_title": {
     "description": "Title for theme settings page"
@@ -2044,6 +2044,56 @@
   "profile_theme_light": "Light",
   "profile_theme_system": "System Default",
   "profile_theme_system_sub": "Automatically changes with device",
+  "profile_customizations_language": "Language",
+  "profile_customizations_navbar": "Navigation Bar",
+  "profile_customizations_navbar_sub": "Style and layout of the bar",
+  "profile_customizations_theme": "Theme",
+  "profile_customizations_theme_sub": "Dark, light, and system theme",
+  "profile_customizations_title": "Customizations",
+  "profile_email_fallback": "email@example.com",
+  "profile_language_en": "English",
+  "profile_language_it": "Italian",
+  "profile_logout_dialog_cancel": "Cancel",
+  "profile_logout_dialog_confirm": "Logout",
+  "profile_logout_dialog_message": "Are you sure you want to logout?",
+  "profile_logout_dialog_title": "Logout",
+  "profile_menu_customizations": "Customizations",
+  "profile_menu_customizations_sub": "Theme, language, and more",
+  "profile_menu_logout": "Logout",
+  "profile_menu_logout_sub": "Sign out from the app",
+  "profile_menu_notifications": "Notifications",
+  "profile_menu_notifications_sub": "Manage alerts and sounds",
+  "profile_menu_support": "Support",
+  "profile_menu_support_sub": "Report issues and get help",
+  "profile_navbar_description": "Select the style of the bottom navigation bar",
+  "profile_navbar_error": "Error loading styles",
+  "profile_navbar_preview_home": "Home",
+  "profile_navbar_preview_profile": "Profile",
+  "profile_navbar_style_attached": "Floating",
+  "profile_navbar_style_dot": "Dot",
+  "profile_navbar_style_rounded": "Rounded",
+  "profile_navbar_style_standard": "Standard",
+  "profile_navbar_title": "Navigation Bar Style",
+  "profile_notifications_enable": "Enable Notifications",
+  "profile_notifications_enable_sub": "Show alerts on this device",
+  "profile_notifications_error": "Error updating settings",
+  "profile_notifications_sound": "Sound",
+  "profile_notifications_sound_sub": "Play sound on alert",
+  "profile_notifications_title": "Notifications",
+  "profile_notifications_vibration": "Vibration",
+  "profile_notifications_vibration_sub": "Vibrate on alert",
+  "profile_theme_colors": "Colors",
+  "profile_theme_colors_sub": "Primary and accent colors",
+  "profile_theme_customization": "Theme Customization",
+  "profile_theme_customization_sub": "Customize theme details",
+  "profile_theme_dark": "Dark",
+  "profile_theme_effects": "Effects",
+  "profile_theme_effects_sub": "Gradients and shadows",
+  "profile_theme_font": "Typography",
+  "profile_theme_font_sub": "Font styles and sizes",
+  "profile_theme_light": "Light",
+  "profile_theme_system": "Follow System",
+  "profile_theme_system_sub": "Automatic theme based on system settings",
   "profile_theme_title": "Theme & Style",
   "profile_userName_fallback": "User Name",
   "retry": "Retry",

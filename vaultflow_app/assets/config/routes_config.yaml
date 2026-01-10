@@ -99,11 +99,6 @@ routes:
             widget: "CustomizationsLanguagePage"
             guards: ["auth", "system", "dev_only"]
 
-          - path: "buttons"
-            name: "buttons"
-            widget: "CustomizationsButtonPage"
-            guards: ["auth", "system", "dev_only"]
-
       - path: "support"
         name: "support"
         widget: "SupportMenuPage"

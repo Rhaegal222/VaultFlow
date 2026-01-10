@@ -283,9 +283,6 @@
   "@dashboard_totalHours": {
     "description": "Etichetta ore totali lavorate"
   },
-  "@dashboard_user_placeholder": {
-    "description": "Placeholder username for greeting"
-  },
   "@desktopAuthorization_error": {
     "description": "Messaggio errore autorizzazione",
     "placeholders": {

@@ -1,5 +1,4 @@
 import 'package:vaultflow_app/core/tasks/domain/repositories/background_task_repository.dart';
-import 'package:vaultflow_app/core/tasks/domain/entities/task_constraints.dart';
 import 'package:vaultflow_app/core/tasks/data/datasources/workmanager_datasource.dart';
 
 import 'package:get_it/get_it.dart';
@@ -40,14 +39,7 @@ class BackgroundTaskService {
   /// Schedule all required background tasks
   Future<void> scheduleAllTasks() async {
     try {
-      // Schedule timestamp sync (every hour)
-      await _repository.schedulePeriodic(
-        taskId: 'timestamp_sync',
-        frequency: const Duration(hours: 1),
-        constraints: const TaskConstraints(
-          networkType: NetworkType.connected,
-        ),
-      );
+      // Add background tasks here if needed in the future
     } catch (e, st) {
       _logger.error('Failed to schedule tasks [$_source] ❌',
           error: e, stackTrace: st);
@@ -66,4 +58,3 @@ class BackgroundTaskService {
     }
   }
 }
-

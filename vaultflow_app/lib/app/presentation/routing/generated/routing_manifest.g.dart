@@ -32,7 +32,6 @@ const Map<String, List<String>> routeGuards = {
   '/login/mfa-verify': ['auth:guest', 'system:connection', 'system:timeok'],
   '/profile': ['system', 'auth:required', 'auth'],
   '/profile/customizations': ['system', 'auth:required', 'auth', 'dev_only'],
-  '/profile/customizations/buttons': ['system', 'auth:required', 'auth', 'dev_only'],
   '/profile/customizations/language': ['system', 'auth:required', 'auth', 'dev_only'],
   '/profile/customizations/navbar': ['system', 'auth:required', 'auth', 'dev_only'],
   '/profile/customizations/theme': ['system', 'auth:required', 'auth', 'dev_only'],

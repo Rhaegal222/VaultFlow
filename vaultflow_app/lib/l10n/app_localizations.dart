@@ -616,13 +616,13 @@ abstract class AppLocalizations {
   /// **'Dashboard'**
   String get dashboard_title;
 
-  /// Total hours worked label
+  /// Total working hours label
   ///
   /// In en, this message translates to:
   /// **'Total hours'**
   String get dashboard_totalHours;
 
-  /// Placeholder username for greeting
+  /// Placeholder for unknown user name
   ///
   /// In en, this message translates to:
   /// **'Guest'**

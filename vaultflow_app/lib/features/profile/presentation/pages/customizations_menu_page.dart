@@ -36,16 +36,8 @@ class CustomizationsMenuPage extends StatelessWidget {
             color: FeatureColors.getColorFor('cyan', 1),
             route: Routes.profileCustomizationsLanguage,
           ),
-          MenuAction(
-            icon: PhosphorIcons.handTap(PhosphorIconsStyle.light),
-            label: context.l10n.profile_customizations_buttons,
-            subtitle: context.l10n.profile_customizations_buttons_sub,
-            color: FeatureColors.getColorFor('orange', 1),
-            route: Routes.profileCustomizationsButtons,
-          ),
         ],
       ],
     );
   }
 }
-
