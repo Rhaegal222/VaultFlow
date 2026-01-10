@@ -1,0 +1,160 @@
+{
+  "WORKER_PROTOCOL_V2": {
+    "meta": {
+      "version": "2.0.0",
+      "release_date": "2025-12-15",
+      "role": "Background Worker Implementation Guide",
+      "strategy": "WORKMANAGER PACKAGE - Flutter-Native Bridge",
+      "objective": "Definire tutti i passaggi per implementare background workers usando il package workmanager. Il native code richiede modifiche SOLO per nuovi permessi o task identifiers iOS.",
+      "primary_directive": "Usare workmanager package per scheduling. Aggiornare native code SOLO per permessi Android e task identifiers iOS.",
+      "cleanup_target": "WORKER_PROTOCOL_V1.json"
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/WORKER_PROTOCOL_V2.json",
+      "code_definition": "JSON Standard",
+      "security_level": "HIGH"
+    },
+    "architecture_overview": {
+      "description": "Sistema di background tasks basato su workmanager package Flutter. WorkManager (Android) e BGTaskScheduler (iOS) sono gestiti dal package.",
+      "key_principle": "Il workmanager package gestisce la comunicazione Flutter-Native. Modifiche native richieste SOLO per permessi e iOS task identifiers.",
+      "flow_diagram": [
+        "1. Flutter: Chiama Workmanager().registerPeriodicTask() via WorkManagerDataSource",
+        "2. Native: WorkManager/BGTaskScheduler riceve trigger dal sistema",
+        "3. Native: Esegue callbackDispatcher registrato in appWorkerEntryPoint",
+        "4. Flutter: appWorkerEntryPoint -> AppTaskBootstrap.execute() dispatch al worker corretto",
+        "5. Flutter: Worker eseguito con dipendenze GetIt, logs inviati al main isolate",
+        "6. Native: Riceve risultato true/false e notifica il sistema"
+      ],
+      "key_files": {
+        "flutter_entry": "lib/app/worker/app_worker_entry_point.dart",
+        "flutter_bootstrap": "lib/app/worker/app_task_bootstrap.dart",
+        "flutter_datasource": "lib/core/tasks/data/datasources/workmanager_datasource.dart",
+        "flutter_repository": "lib/core/tasks/data/repositories/background_task_repository_impl.dart",
+        "flutter_service": "lib/core/tasks/infrastructure/background_task_service.dart",
+        "android_manifest": "android/app/src/main/AndroidManifest.xml",
+        "ios_plist": "ios/Runner/Info.plist",
+        "ios_delegate": "ios/Runner/AppDelegate.swift"
+      }
+    },
+    "execution_workflow": {
+      "PHASE_1_DOMAIN": {
+        "objective": "Definire il task a livello di dominio Flutter",
+        "steps": [
+          {
+            "action": "CREATE_TASK_CLASS",
+            "file": "lib/features/{FEATURE}/data/tasks/{worker_name}_background_task.dart",
+            "instruction": "Creare classe che estende PeriodicBackgroundTask o OneTimeBackgroundTask",
+            "template": {
+              "imports": [
+                "package:vaultflow/core/tasks/domain/entities/background_task.dart",
+                "package:vaultflow/core/tasks/domain/entities/task_constraints.dart",
+                "package:vaultflow/core/tasks/domain/entities/task_result.dart",
+                "package:vaultflow/core/logging/domain/usecases/log_message_usecase.dart",
+                "package:vaultflow/core/logging/domain/extensions/logger_extensions.dart"
+              ],
+              "class_structure": {
+                "constructor": "Riceve LogMessageUseCase + dipendenze specifiche del task",
+                "taskId": "REQUIRED: Stringa unica snake_case (es. 'my_new_worker')",
+                "displayName": "REQUIRED: Nome leggibile (es. 'My New Worker')",
+                "frequency": "REQUIRED per PeriodicBackgroundTask: Duration",
+                "constraints": "REQUIRED: TaskConstraints(networkType, requiresBatteryNotLow)",
+                "execute": "REQUIRED: Metodo async che ritorna TaskResult"
+              }
+            },
+            "example_reference": "lib/features/timestamp/data/tasks/timestamp_sync_background_task.dart"
+          }
+        ]
+      },
+      "PHASE_2_FLUTTER_REGISTRATION": {
+        "objective": "Registrare il task nel bootstrap Flutter",
+        "steps": [
+          {
+            "action": "ADD_TASK_CASE",
+            "file": "lib/app/worker/app_task_bootstrap.dart",
+            "instruction": "Nella funzione execute(), aggiungere case per il nuovo taskId",
+            "code_pattern": "case 'my_new_worker': return await _runMyNewTask(logger);"
+          },
+          {
+            "action": "CREATE_RUN_FUNCTION",
+            "file": "lib/app/worker/app_task_bootstrap.dart",
+            "instruction": "Creare funzione statica per eseguire il task",
+            "code_pattern": "static Future<bool> _runMyNewTask(TaskLoggerPort logger) async { /* init deps, run task */ }"
+          }
+        ]
+      },
+      "PHASE_3_SCHEDULING": {
+        "objective": "Schedulare il task dall'app principale",
+        "steps": [
+          {
+            "action": "UPDATE_SERVICE",
+            "file": "lib/core/tasks/infrastructure/background_task_service.dart",
+            "instruction": "In scheduleAllTasks(), aggiungere schedulazione del nuovo task",
+            "code_pattern": "await _repository.schedulePeriodic(taskId: 'my_new_worker', frequency: const Duration(hours: 1), constraints: const TaskConstraints(networkType: NetworkType.connected));"
+          }
+        ]
+      },
+      "PHASE_4_NATIVE_CONFIG": {
+        "objective": "Configurare piattaforme native (SE NECESSARIO)",
+        "android": {
+          "when_to_modify": "SOLO se il task richiede nuovi permessi (location, bluetooth, etc.)",
+          "file": "android/app/src/main/AndroidManifest.xml",
+          "action": "Aggiungere uses-permission per il permesso necessario"
+        },
+        "ios": {
+          "when_to_modify": "SEMPRE per ogni nuovo worker",
+          "file": "ios/Runner/Info.plist",
+          "action": "Aggiungere task identifier a BGTaskSchedulerPermittedIdentifiers",
+          "code_pattern": "<string>$(PRODUCT_BUNDLE_IDENTIFIER).my_new_worker</string>"
+        },
+        "ios_delegate": {
+          "when_to_modify": "SEMPRE per ogni nuovo worker",
+          "file": "ios/Runner/AppDelegate.swift",
+          "action": "Registrare handler in registerBackgroundTasks() e aggiungere case in rescheduleTask()"
+        }
+      },
+      "PHASE_5_LOGGING": {
+        "objective": "Garantire che i log del worker siano visibili nell'app",
+        "steps": [
+          {
+            "action": "USE_LOGGER_IN_TASK",
+            "instruction": "Nel task, usare LogMessageUseCase con extension methods",
+            "code_patterns": {
+              "import": "import 'package:vaultflow/core/logging/domain/extensions/logger_extensions.dart';",
+              "debug": "_logger.debug('Starting task', tag: _source);",
+              "info": "_logger.info('Task completed', tag: _source);",
+              "error": "_logger.error('Task failed', tag: _source, error: e, stackTrace: st);"
+            }
+          }
+        ]
+      }
+    },
+    "validation_checklist": [
+      "✅ Task class estende PeriodicBackgroundTask o OneTimeBackgroundTask",
+      "✅ taskId è unico e usa snake_case",
+      "✅ Task case aggiunto in app_task_bootstrap.dart",
+      "✅ Task schedulato in BackgroundTaskService.scheduleAllTasks()",
+      "✅ iOS: Identifier aggiunto a BGTaskSchedulerPermittedIdentifiers in Info.plist",
+      "✅ iOS: Task registrato in AppDelegate.swift registerBackgroundTasks()",
+      "✅ Android: Permessi aggiunti se necessario",
+      "✅ Logging usa LogMessageUseCase con extension methods"
+    ],
+    "common_errors": {
+      "ios_task_not_running": {
+        "symptom": "Il task iOS non viene mai eseguito",
+        "cause": "Task identifier mancante in BGTaskSchedulerPermittedIdentifiers",
+        "fix": "Aggiungere <string>$(PRODUCT_BUNDLE_IDENTIFIER).{taskId}</string> in Info.plist"
+      },
+      "android_minimum_interval": {
+        "symptom": "Worker eseguito ogni 15 minuti invece dell'intervallo richiesto",
+        "cause": "Android WorkManager ha minimo 15 minuti per task periodici",
+        "fix": "Questo è un limite di sistema. Usare foreground service per intervalli più brevi."
+      },
+      "task_not_found": {
+        "symptom": "Task sconosciuto, fallback generico",
+        "cause": "taskId non registrato nel switch case di app_task_bootstrap.dart",
+        "fix": "Aggiungere case per il taskId in app_task_bootstrap.dart"
+      }
+    },
+    "agent_instructions": "Quando crei un nuovo worker: 1) Crea task class, 2) Registra in app_task_bootstrap.dart, 3) Schedula in BackgroundTaskService, 4) iOS SEMPRE: aggiungi identifier a Info.plist e handler a AppDelegate.swift, 5) Android: aggiungi permessi SOLO se necessario."
+  }
+}

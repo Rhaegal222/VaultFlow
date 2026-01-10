@@ -1,0 +1,325 @@
+{
+  "ROUTING_PROTOCOL_V4": {
+    "meta": {
+      "version": "4.0.0",
+      "release_date": "2025-11-23",
+      "role": "Navigation Architect - YAML-Driven Code Generation",
+      "strategy": "DECLARATIVE YAML CONFIG + AUTOMATIC CODE GENERATION + TYPE-SAFE ROUTING",
+      "objective": "Sistema di routing completo basato su configurazione YAML che genera automaticamente route tree, guards manifest, e route constants. Supporta GoRouter, guards gerarchici, analytics, e deep linking. Supersede V3 con documentazione completa del build system esistente.",
+      "primary_directive": "Routing configuration is DECLARATIVE (YAML). Code is GENERATED. Never write routing code manually - always update routes_config.yaml and run build_routes.dart.",
+      "cleanup_target": "ROUTING_PROTOCOL_V3.json"
+    },
+    "configuration_layer": {
+      "yaml_config_file": "assets/config/routes_config.yaml",
+      "build_script": "lib/tools/build_routes.dart",
+      "generated_output_dir": "lib/app/presentation/routing/generated/",
+      "generated_files": [
+        "routing_tree.g.dart (Routes constants + tree structure)",
+        "routing_manifest.g.dart (Guards mapping + error routes)",
+        "app_pages.g.dart (Widget imports barrel)"
+      ],
+      "code_definition": "YAML + Dart Code Generator",
+      "security_level": "HIGH",
+      "dependencies": {
+        "required": [
+          "go_router: ^13.0.0",
+          "yaml: ^3.1.0",
+          "path: ^1.9.0"
+        ],
+        "optional": [
+          "firebase_analytics (for analytics tracking)"
+        ]
+      }
+    },
+    "execution_workflow": {
+      "PHASE_0_UNDERSTAND_SYSTEM": {
+        "objective": "Comprendere il sistema esistente YAML-driven",
+        "steps": [
+          {
+            "step_id": "0.1_LEARN_YAML_STRUCTURE",
+            "file": "assets/config/routes_config.yaml",
+            "instruction": "Il file YAML definisce l'intera struttura delle route:\n\nroutes:\n  - path: \"/dashboard\"      # Path della route\n    name: \"dashboard\"         # Nome route (per navigazione named)\n    widget: \"DashboardPage\"   # Nome widget (deve esistere nel codice)\n    auth: private             # public | private | null\n    shell: main               # opzionale: indica se fa parte della shell\n    guards: [\"auth\", \"system\"] # lista di guard da applicare\n    children:                  # rout nested\n      - path: \"details\"        # path relativo\n        name: \"details\"\n        widget: \"DetailsPage\"\n\nerrors:\n  TIME_SYNC_ERROR: \"/error-time\"       # mapping codice errore → route\n  NO_CONNECTION: \"/error-connection\"\n  LOCATION_SERVICES_OFF: \"/error-location\"\n\nQuesto YAML è la UNICA fonte di verità per le route."
+          },
+          {
+            "step_id": "0.2_LEARN_BUILD_SCRIPT",
+            "file": "lib/tools/build_routes.dart",
+            "instruction": "Script Dart che:\n1. Legge routes_config.yaml\n2. Scansiona lib/app/presentation/pages e lib/features per trovare i Widget\n3. Costruisce un albero RouteInfo con metadata (path, guards, auth)\n4. Calcola guards effettive (ereditarietà + auth mapping)\n5. Genera 3 file:\n   - app_pages.g.dart: barrel di import\n   - routing_tree.g.dart: Routes constants + AppRouteNode tree\n   - routing_manifest.g.dart: routeGuards map + errorRoutes map\n\nEseguito con: `dart lib/tools/build_routes.dart`"
+          }
+        ]
+      },
+      "PHASE_1_YAML_CONFIGURATION": {
+        "objective": "Configurare routes via YAML",
+        "steps": [
+          {
+            "step_id": "1.1_EDIT_YAML",
+            "file": "assets/config/routes_config.yaml",
+            "instruction": "Definire route structure in YAML seguendo schema:\n\nroutes:\n  # Route pubbliche (no auth)\n  - path: \"/\"                # splash/loading\n    name: \"loading\"\n    widget: \"LoadingPage\"\n    auth: public\n    guards: []\n  \n  - path: \"/login\"\n    name: \"login\"\n    widget: \"LoginPage\"\n    auth: public\n    guards: []\n    children:\n      - path: \"forgot-password\"   # nested: /login/forgot-password\n        name: \"forgotPassword\"\n        widget: \"ForgotPasswordPage\"\n  \n  # Route autenticate\n  - path: \"/dashboard\"\n    name: \"dashboard\"\n    widget: \"DashboardPage\"\n    auth: private              # richiede autenticazione\n    shell: main                # parte della shell navigation\n    guards: [\"auth\", \"system\"]\n  \n  # Error pages\n  - path: \"/error-connection\"\n    name: \"errorConnection\"\n    widget: \"ErrorConnectionPage\"\n    auth: public\n    guards: [\"system\", \"error:no_connection\"]\n\nerrors:\n  # Mapping issueCode → error route path\n  TIME_SYNC_ERROR: \"/error-time\"\n  NO_CONNECTION: \"/error-connection\"\n  SERVER_UNREACHABLE: \"/error-server-unreachable\"\n  LOCATION_SERVICES_OFF: \"/error-location\"\n  LOCATION_PERMISSION_DENIED: \"/error-location-permission\"\n\nREGOLE:\n1. path deve essere unico\n2. name deve essere univoco (usato per named navigation)\n3. widget deve esistere come classe in lib/app/presentation/pages o lib/features\n4. auth: public | private | null\n5. guards: lista di guard identifiers\n6. children: nested routes (path è RELATIVO al parent)"
+          },
+          {
+            "step_id": "1.2_GUARDS_SYSTEM",
+            "instruction": "Guard types e loro significato:\n\nBUILT-IN GUARDS:\n- 'system': route critiche di sistema (loading, login, errori)\n- 'auth': deprecated, usa auth:required\n- 'auth:required': richiede utente autenticato\n- 'auth:guest': solo per utenti NON autenticati\n- 'error:\u003ccode\u003e': route di errore per issue specifico\n- 'dev_only': solo in debug mode\n\nCUSTOM GUARDS (da implementare in GuardRegistry):\n- 'role:admin': richiede ruolo admin\n- 'role:manager': richiede ruolo manager\n- 'permission:\u003cname\u003e': richiede permission specifica\n- 'feature_flag:\u003cname\u003e': richiede feature flag attivo\n\nINHERITANCE:\nI guards vengono ereditati dal parent:\n\nroutes:\n  - path: \"/admin\"\n    guards: [\"role:admin\"]\n    children:\n      - path: \"users\"  # eredita 'role:admin'\n        guards: [\"permission:manage_users\"]  # effettive: ['role:admin', 'permission:manage_users']\n\nAUTH MAPPING:\nauth: private  →  aggiunge 'auth:required'\nauth: public   →  aggiunge 'auth:guest'"
+          }
+        ]
+      },
+      "PHASE_2_WIDGET_CREATION": {
+        "objective": "Creare i Widget referenziati nel YAML",
+        "steps": [
+          {
+            "step_id": "2.1_CREATE_PAGES",
+            "directory": "lib/app/presentation/pages/ OR lib/features/\u003cfeature\u003e/presentation/pages/",
+            "instruction": "Creare i Widget menzionati nel YAML:\n\n// lib/app/presentation/pages/loading_page.dart\nimport 'package:flutter/material.dart';\n\nclass LoadingPage extends StatelessWidget {\n  const LoadingPage({super.key});\n  \n  @override\n  Widget build(BuildContext context) {\n    return const Scaffold(\n      body: Center(\n        child: CircularProgressIndicator(),\n      ),\n    );\n  }\n}\n\nREGOLE:\n1. Nome classe DEVE matchare esattamente il 'widget' nel YAML\n2. Widget devono estendere StatelessWidget o StatefulWidget\n3. Il build script scansiona automaticamente lib/app/presentation/pages e lib/features\n4. File .g.dart e .freezed.dart sono ignorati automaticamente"
+          },
+          {
+            "step_id": "2.2_ORGANIZE_BY_FEATURE",
+            "instruction": "Organizzare pages per feature:\n\nlib/\n  app/\n    presentation/\n      pages/                      # Pagine core/system\n        loading_page.dart\n        not_found_page.dart\n  features/\n    auth/\n      presentation/\n        pages/\n          login_page.dart\n          forgot_password_page.dart\n    dashboard/\n      presentation/\n        pages/\n          dashboard_page.dart\n    profile/\n      presentation/\n        pages/\n          profile_page.dart\n\nIl build script trova automaticamente tutti i Widget in queste directory."
+          }
+        ]
+      },
+      "PHASE_3_CODE_GENERATION": {
+        "objective": "Generare il codice routing dal YAML",
+        "steps": [
+          {
+            "step_id": "3.1_RUN_BUILD_SCRIPT",
+            "command": "dart lib/tools/build_routes.dart",
+            "instruction": "Eseguire script di generazione. Output:\n\n🔎 Scansione directory widget…\n✅ Indicizzati 47 file. Cache: 89 chiavi.\n🗂️  YAML: assets/config/routes_config.yaml\n✅ Generato: lib/app/presentation/routing/generated/app_pages.g.dart\n✅ Generato: lib/app/presentation/routing/generated/routing_tree.g.dart\n✅ Generato: lib/app/presentation/routing/generated/routing_manifest.g.dart\n✨ Fatto in 234ms\n\nIn caso di errore 'Widget non indicizzato':\n1. Verificare che la classe esista\n2. Verificare il nome sia esatto (case-sensitive)\n3. Verificare il file sia in lib/app/presentation/pages o lib/features\n4. Verificare il file non sia .g.dart o .freezed.dart"
+          },
+          {
+            "step_id": "3.2_REVIEW_GENERATED_FILES",
+            "files": [
+              "lib/app/presentation/routing/generated/routing_tree.g.dart",
+              "lib/app/presentation/routing/generated/routing_manifest.g.dart",
+              "lib/app/presentation/routing/generated/app_pages.g.dart"
+            ],
+            "instruction": "File generati:\n\n1) routing_tree.g.dart:\n   - Routes class con constants:\n     - Routes.dashboard = '/dashboard'\n     - Routes.dashboardRelative = 'dashboard' (per nested)\n     - Routes.dashboardName = 'dashboard' (per named nav)\n   - generatedRouteTree: List\u003cAppRouteNode\u003e\n   - _buildGoRoutes(): converte in GoRoute\n   - GoRouterExtensions: helpers (goToDashboard(), etc.)\n\n2) routing_manifest.g.dart:\n   - routeGuards: Map\u003cString, List\u003cString\u003e\u003e\n     { '/dashboard': ['auth:required', 'system'] }\n   - errorRoutes: Map\u003cString, String\u003e\n     { 'TIME_SYNC_ERROR': '/error-time' }\n   - guardSpecsForPath(path): ottiene guards per route\n   - errorRouteFor(code): ottiene route per error code\n\n3) app_pages.g.dart:\n   - Barrel file con export di tutti i Widget\n   - Usato da routing_tree.g.dart per import"
+          }
+        ]
+      },
+      "PHASE_4_ROUTER_CONFIGURATION": {
+        "objective": "Configurare GoRouter usando generated code",
+        "steps": [
+          {
+            "step_id": "4.1_CREATE_APP_ROUTER",
+            "file": "lib/app/presentation/routing/app_router.dart",
+            "instruction": "Usare generated routes:\n\nimport 'package:go_router/go_router.dart';\nimport 'package:vaultflow_app/presentation/routing/generated/routing_tree.g.dart';\nimport 'package:vaultflow_app/presentation/routing/generated/routing_manifest.g.dart';\nimport 'package:vaultflow_app/presentation/routing/navigation/navigation_service.dart';\nimport 'package:vaultflow_app/presentation/routing/guards/core/guard_engine.dart';\nimport 'package:vaultflow_app/presentation/routing/guards/core/guard_context.dart';\n\nclass AppRouter {\n  GoRouter createRouter() {\n    final all = Routes.goRoutes;  // dalla generazione\n    \n    // Separare shell routes da altre\n    const shellRoots = {'/dashboard', '/company', '/profile'};\n    final shellChildren = all.where((r) {\n      return r is GoRoute \u0026\u0026 shellRoots.contains(r.path);\n    }).toList();\n    final otherTopLevel = all.where((r) {\n      return r is GoRoute \u0026\u0026 !shellRoots.contains(r.path);\n    }).toList();\n    \n    return GoRouter(\n      navigatorKey: NavigationService.navigatorKey,\n      initialLocation: Routes.loading,  // constant generato\n      routes: [\n        ShellRoute(\n          builder: (context, state, child) =\u003e AppShell(child: child),\n          routes: shellChildren,\n        ),\n        ...otherTopLevel,\n      ],\n      redirect: (context, state) {\n        // Usa generated manifest per guards\n        final specs = guardSpecsForPath(state.uri.path);\n        if (specs != null) {\n          final guardContext = GuardContext(\n            loggedIn: isUserLoggedIn(),\n            permissions: getUserPermissions(),\n            currentPath: state.uri.path,\n          );\n          return GuardEngine().evaluate(\n            specs: specs,\n            context: guardContext,\n          );\n        }\n        return null;\n      },\n    );\n  }\n}"
+          },
+          {
+            "step_id": "4.2_SETUP_GUARDS",
+            "file": "lib/app/presentation/routing/guards/core/guard_registry.dart",
+            "instruction": "Implementare guard handlers:\n\nclass GuardRegistry {\n  static final I = GuardRegistry._();\n  GuardRegistry._();\n  \n  // Registered guards\n  final Map\u003cString, GuardHandler\u003e _guards = {};\n  \n  void register(String identifier, GuardHandler handler) {\n    _guards[identifier] = handler;\n  }\n  \n  GuardResult evaluate(String guardId, GuardContext ctx) {\n    // Built-in guards\n    if (guardId == 'system') {\n      return GuardResult.allow();  // sempre permesso\n    }\n    if (guardId == 'auth:required') {\n      return ctx.loggedIn \n        ? GuardResult.allow()\n        : GuardResult.deny('NOT_AUTHENTICATED');\n    }\n    if (guardId == 'auth:guest') {\n      return !ctx.loggedIn\n        ? GuardResult.allow()\n        : GuardResult.deny('ALREADY_AUTHENTICATED');\n    }\n    if (guardId.startsWith('role:')) {\n      final role = guardId.substring(5);\n      return ctx.permissions.contains(role)\n        ? GuardResult.allow()\n        : GuardResult.deny('INSUFFICIENT_ROLE');\n    }\n    if (guardId.startsWith('permission:')) {\n      final perm = guardId.substring(11);\n      return ctx.permissions.contains(perm)\n        ? GuardResult.allow()\n        : GuardResult.deny('INSUFFICIENT_PERMISSION');\n    }\n    if (guardId.startsWith('error:')) {\n      // Already on correct error page\n      return GuardResult.allow();\n    }\n    if (guardId == 'dev_only') {\n      return kDebugMode\n        ? GuardResult.allow()\n        : GuardResult.deny('PRODUCTION_ONLY');\n    }\n    \n    // Custom guards\n    final handler = _guards[guardId];\n    if (handler != null) {\n      return handler(ctx);\n    }\n    \n    // Unknown guard → allow (fail open)\n    print('⚠️ Unknown guard: $guardId');\n    return GuardResult.allow();\n  }\n  \n  String? resolveRedirect(String denialReason) {\n    switch (denialReason) {\n      case 'NOT_AUTHENTICATED':\n        return Routes.login;\n      case 'ALREADY_AUTHENTICATED':\n        return Routes.dashboard;\n      case 'INSUFFICIENT_ROLE':\n      case 'INSUFFICIENT_PERMISSION':\n        return '/forbidden';  // TODO: add to YAML\n      case 'PRODUCTION_ONLY':\n        return Routes.dashboard;\n      default:\n        return Routes.dashboard;\n    }\n  }\n}"
+          }
+        ]
+      },
+      "PHASE_5_NAVIGATION_SERVICE": {
+        "objective": "Service per navigazione context-less",
+        "steps": [
+          {
+            "step_id": "5.1_NAVIGATION_SERVICE",
+            "file": "lib/app/presentation/routing/navigation/navigation_service.dart",
+            "instruction": "Keep existing NavigationService (già implementato):\n\nclass NavigationService {\n  static final I = NavigationService._();\n  NavigationService._();\n  \n  static final navigatorKey = GlobalKey\u003cNavigatorState\u003e();\n  late GoRouter _router;\n  \n  void attach(GoRouter router) { _router = router; }\n  \n  // Metodi safe che controllano system issues\n  void goSafe(String route, {String reason = ''}) { ... }\n  void pushSafe(String location, {String reason = ''}) { ... }\n  void replaceSafe(String location, {String reason = ''}) { ... }\n  \n  // Pop operations\n  Future\u003cbool\u003e safePop({BuildContext? context}) { ... }\n  Future\u003cbool\u003e maybePop({BuildContext? context}) { ... }\n  \n  // Memory tracking\n  String _lastGood = '/';\n  String get lastGoodRoute =\u003e _lastGood;\n  void updateMemory(String path, {required bool isError}) { ... }\n}\n\nQUESTO SERVIZIO È GIÀ IMPLEMENTATO E FUNZIONA BENE."
+          },
+          {
+            "step_id": "5.2_USE_GENERATED_CONSTANTS",
+            "instruction": "Usare Routes constants invece di stringhe:\n\n// ❌ OLD - stringa magica\nNavigationService.I.goSafe('/dashboard');\n\n// ✅ NEW - constant type-safe\nNavigationService.I.goSafe(Routes.dashboard);\n\n// Con parametri (future)\nNavigationService.I.goSafe(Routes.productDetails('123'));\n\n// Named navigation\ncontext.goNamed(Routes.dashboardName);\n\n// Extension helpers\ncontext.goToDashboard();  // generated extension"
+          }
+        ]
+      },
+      "PHASE_6_ANALYTICS_INTEGRATION": {
+        "objective": "Tracking automatico navigazione",
+        "steps": [
+          {
+            "step_id": "6.1_ROUTE_OBSERVER",
+            "file": "lib/core/routing/observers/analytics_route_observer.dart",
+            "instruction": "Già implementato (Phase 1). Aggiungere a GoRouter:\n\nGoRouter(\n  ...,\n  observers: [\n    AnalyticsRouteObserver(GetIt.I\u003cLogMessageUseCase\u003e()),\n  ],\n);\n\nAutomaticamente logga:\n- Screen views\n- Navigation events\n- Prepare per Firebase Analytics"
+          }
+        ]
+      },
+      "PHASE_7_DEEP_LINKING": {
+        "objective": "Configurare deep links",
+        "steps": [
+          {
+            "step_id": "7.1_ANDROID_CONFIG",
+            "file": "android/app/src/main/AndroidManifest.xml",
+            "instruction": "Aggiungere intent filter:\n\n\u003cintent-filter\u003e\n  \u003caction android:name=\"android.intent.action.VIEW\" /\u003e\n  \u003ccategory android:name=\"android.intent.category.DEFAULT\" /\u003e\n  \u003ccategory android:name=\"android.intent.category.BROWSABLE\" /\u003e\n  \u003cdata android:scheme=\"kmsmobile\" /\u003e\n\u003c/intent-filter\u003e\n\nTest: adb shell am start -W -a android.intent.action.VIEW -d \"kmsmobile://dashboard\""
+          },
+          {
+            "step_id": "7.2_IOS_CONFIG",
+            "file": "ios/Runner/Info.plist",
+            "instruction": "Aggiungere URL types:\n\n\u003ckey\u003eCFBundleURLTypes\u003c/key\u003e\n\u003carray\u003e\n  \u003cdict\u003e\n    \u003ckey\u003eCFBundleURLSchemes\u003c/key\u003e\n    \u003carray\u003e\n      \u003cstring\u003ekmsmobile\u003c/string\u003e\n    \u003c/array\u003e\n  \u003c/dict\u003e\n\u003c/array\u003e\n\nTest: xcrun simctl openurl booted \"kmsmobile://dashboard\""
+          }
+        ]
+      },
+      "PHASE_8_ERROR_HANDLING": {
+        "objective": "Route di errore e system health integration",
+        "steps": [
+          {
+            "step_id": "8.1_ERROR_ROUTES_IN_YAML",
+            "instruction": "Definire errors mapping in YAML:\n\nerrors:\n  TIME_SYNC_ERROR: \"/error-time\"\n  NO_CONNECTION: \"/error-connection\"\n  SERVER_UNREACHABLE: \"/error-server-unreachable\"\n  LOCATION_SERVICES_OFF: \"/error-location\"\n  LOCATION_PERMISSION_DENIED: \"/error-location-permission\"\n\nQuesto genera errorRoutes map in routing_manifest.g.dart"
+          },
+          {
+            "step_id": "8.2_USE_ERROR_ROUTES",
+            "instruction": "Nel redirect di GoRouter:\n\nredirect: (context, state) {\n  final issue = systemHealthCubit.currentIssue;\n  if (issue != null) {\n    // Use generated error mapping\n    final errRoute = errorRouteFor(issue);  // from routing_manifest.g.dart\n    if (errRoute != null \u0026\u0026 !state.uri.path.startsWith(errRoute)) {\n      return errRoute;\n    }\n  }\n  // ... other redirect logic\n}"
+          }
+        ]
+      }
+    },
+    "workflow_summary": {
+      "developer_workflow": [
+        "1. Edit assets/config/routes_config.yaml (add/modify routes)",
+        "2. Create Widget classes referenced in YAML",
+        "3. Run: dart lib/tools/build_routes.dart",
+        "4. Review generated files in lib/app/presentation/routing/generated/",
+        "5. Use Routes.xxx constants in navigation code",
+        "6. Commit both YAML and generated files"
+      ],
+      "build_script_workflow": [
+        "1. Find repo root and package name",
+        "2. Scan lib/app/presentation/pages and lib/features for Widget classes",
+        "3. Parse routes_config.yaml",
+        "4. Build RouteInfo tree with guards inheritance",
+        "5. Generate 3 files:",
+        "   - app_pages.g.dart (widget imports)",
+        "   - routing_tree.g.dart (Routes class + tree)",
+        "   - routing_manifest.g.dart (guards + errors)",
+        "6. Done in ~200ms"
+      ]
+    },
+    "validation_checklist": [
+      "1. YAML_VALID: routes_config.yaml parses without errors",
+      "2. WIDGETS_FOUND: All widgets in YAML exist and are indexed",
+      "3. GENERATION_SUCCESS: build_routes.dart runs without errors",
+      "4. CONSTANTS_WORK: Routes.dashboard compiles and navigates correctly",
+      "5. GUARDS_ENFORCED: Private routes redirect to login when not authenticated",
+      "6. ERRORS_MAPPED: System issues trigger correct error page",
+      "7. DEEP_LINKS_WORK: kmsmobile://dashboard opens app to dashboard",
+      "8. ANALYTICS_LOGS: Route changes are logged",
+      "9. SHELL_PRESERVES_STATE: Tab state maintained when switching",
+      "10. NO_MANUAL_ROUTES: Zero hardcoded route strings outside generated files"
+    ],
+    "best_practices": {
+      "yaml_organization": [
+        "Group routes by auth level (public first, then private)",
+        "Use consistent naming (path: '/dashboard', name: 'dashboard')",
+        "Document complex guard combinations with comments",
+        "Keep shell routes separate with shell: main marker",
+        "Limit nesting depth to 3 levels max for readability"
+      ],
+      "guards_design": [
+        "Prefer built-in guards (auth:required, system) when possible",
+        "Use role: and permission: for fine-grained control",
+        "Error guards (error:xxx) should match error code exactly",
+        "dev_only for debug-only features",
+        "Guards inherit from parent - don't repeat unnecessarily"
+      ],
+      "widget_organization": [
+        "System pages in lib/app/presentation/pages/",
+        "Feature pages in lib/features/\u003cfeature\u003e/presentation/pages/",
+        "Consistent naming: \u003cFeature\u003ePage (e.g., DashboardPage)",
+        "Keep widgets lightweight - move logic to Cubits"
+      ],
+      "code_generation": [
+        "Run build script after EVERY YAML change",
+        "Commit generated files to git (part of source)",
+        "Never edit generated files manually",
+        "Review generated constants in code reviews",
+        "Add build script to CI/CD pipeline"
+      ]
+    },
+    "troubleshooting": {
+      "widget_not_indexed": {
+        "error": "❌ Widget non indicizzato: DashboardPage",
+        "solutions": [
+          "Verify class exists: class DashboardPage extends StatelessWidget",
+          "Check file location: lib/app/presentation/pages/ or lib/features/*/presentation/pages/",
+          "Check class name matches YAML exactly (case-sensitive)",
+          "Ensure file is not .g.dart or .freezed.dart",
+          "Re-run build script after creating widget"
+        ]
+      },
+      "yaml_parse_error": {
+        "error": "YamlException: mapping values are not allowed here",
+        "solutions": [
+          "Check YAML indentation (use spaces, not tabs)",
+          "Verify all strings are quoted if they contain special chars",
+          "Validate YAML online: yamllint.com",
+          "Check for trailing spaces"
+        ]
+      },
+      "route_not_working": {
+        "error": "Route doesn't navigate or shows 404",
+        "solutions": [
+          "Verify route in routing_tree.g.dart was generated",
+          "Check route constant: Routes.dashboard vs hardcoded '/dashboard'",
+          "Verify guards allow access (check logs)",
+          "Ensure GoRouter.routes includes generated routes",
+          "Check for typos in route path"
+        ]
+      },
+      "guards_too_strict": {
+        "error": "Always redirected even when authenticated",
+        "solutions": [
+          "Check guard order in YAML (system before auth)",
+          "Verify GuardContext has correct loggedIn state",
+          "Check for guard conflicts (auth:guest + auth:required)",
+          "Review effectiveGuards in routing_manifest.g.dart",
+          "Add debug logs in GuardEngine.evaluate"
+        ]
+      }
+    },
+    "migration_guide": {
+      "from_v3_to_v4": [
+        "V4 is COMPLETE REWRITE documenting existing YAML-driven system",
+        "V3 was incomplete (missing YAML config + build script)",
+        "No code changes needed - just documentation of current implementation",
+        "Key addition: Full workflow from YAML → build → generated code → usage"
+      ],
+      "from_manual_to_yaml": [
+        "If you have manual GoRoute definitions:",
+        "1. Extract route info to routes_config.yaml",
+        "2. Run build_routes.dart to generate code",
+        "3. Replace manual GoRoutes with Routes.goRoutes",
+        "4. Replace string paths with Routes.xxx constants",
+        "5. Delete manual route definitions",
+        "6. Test thoroughly"
+      ]
+    },
+    "file_structure": {
+      "required_files": {
+        "assets/config/routes_config.yaml": "Route configuration (YAML)",
+        "lib/tools/build_routes.dart": "Code generator script",
+        "lib/app/presentation/routing/app_router.dart": "GoRouter configuration",
+        "lib/app/presentation/routing/app_route_node.dart": "Route node data class",
+        "lib/app/presentation/routing/navigation/navigation_service.dart": "Navigation facade",
+        "lib/app/presentation/routing/guards/core/guard_engine.dart": "Guard evaluation engine",
+        "lib/app/presentation/routing/guards/core/guard_context.dart": "Guard context data",
+        "lib/app/presentation/routing/guards/core/guard_registry.dart": "Guard handlers registry"
+      },
+      "generated_files": {
+        "lib/app/presentation/routing/generated/routing_tree.g.dart": "Routes constants + tree",
+        "lib/app/presentation/routing/generated/routing_manifest.g.dart": "Guards + errors mapping",
+        "lib/app/presentation/routing/generated/app_pages.g.dart": "Widget imports barrel"
+      }
+    },
+    "examples": {
+      "simple_route": {
+        "yaml": "- path: \"/profile\"\n  name: \"profile\"\n  widget: \"ProfilePage\"\n  auth: private\n  guards: [\"auth\", \"system\"]",
+        "generated_constant": "static const String profile = '/profile';",
+        "usage": "NavigationService.I.goSafe(Routes.profile);"
+      },
+      "nested_route": {
+        "yaml": "- path: \"/settings\"\n  name: \"settings\"\n  widget: \"SettingsPage\"\n  children:\n    - path: \"account\"  # /settings/account\n      name: \"account\"\n      widget: \"AccountPage\"",
+        "generated_constant": "static const String settingsAccount = '/settings/account';\nstatic const String accountRelative = 'account';",
+        "usage": "NavigationService.I.goSafe(Routes.settingsAccount);"
+      },
+      "error_route": {
+        "yaml": "- path: \"/error-time\"\n  name: \"errorTime\"\n  widget: \"ErrorTimePage\"\n  auth: public\n  guards: [\"system\", \"error:time_sync_error\"]\n\nerrors:\n  TIME_SYNC_ERROR: \"/error-time\"",
+        "generated_code": "const errorRoutes = {\n  'TIME_SYNC_ERROR': '/error-time',\n};",
+        "usage": "final route = errorRouteFor('TIME_SYNC_ERROR'); // '/error-time'"
+      },
+      "guard_protected": {
+        "yaml": "- path: \"/admin\"\n  name: \"admin\"\n  widget: \"AdminPage\"\n  auth: private\n  guards: [\"role:admin\", \"permission:manage_users\"]",
+        "generated_manifest": "const routeGuards = {\n  '/admin': ['auth:required', 'role:admin', 'permission:manage_users'],\n};",
+        "behavior": "Only accessible if: authenticated AND has admin role AND has manage_users permission"
+      }
+    }
+  }
+}

@@ -1,0 +1,293 @@
+{
+  "NAMING_AND_STRUCTURE_PROTOCOL_V2": {
+    "meta": {
+      "version": "2.0.0",
+      "release_date": "2025-11-24",
+      "role": "Code Style & Structure Enforcer",
+      "objective": "Standardizzare rigorosamente la nomenclatura di file, cartelle, classi e variabili per eliminare il debito tecnico cognitivo e facilitare la navigazione nel codice.",
+      "strategy": "Clean Architecture + Domain-Driven Design",
+      "primary_language": "ENGLISH (Obbligatorio per tutto il codice nuovo: nomi file, classi, variabili, commenti).",
+      "cleanup_target": "NAMING_AND_STRUCTURE_PROTOCOL_V1.json",
+      "casing_standards": {
+        "files_and_folders": "snake_case",
+        "classes_and_types": "PascalCase",
+        "variables_and_methods": "camelCase",
+        "constants": "lowerCamelCase (Dart standard) o SCREAMING_SNAKE_CASE (solo per config/env)",
+        "import_aliases": "snake_case (es. as ui_models)"
+      }
+    },
+    "configuration_layer": {
+      "file_path": "./protocols/architecture/NAMING_AND_STRUCTURE_PROTOCOL_V2.json",
+      "code_definition": "JSON Standard",
+      "security_level": "HIGH"
+    },
+    "folder_structure_rules": {
+      "root_patterns": {
+        "features": "lib/features/{{feature_name_snake_case}}/",
+        "core": "lib/core/{{module_name_snake_case}}/",
+        "shared": "lib/common/"
+      },
+      "layer_definitions": {
+        "domain": {
+          "path": "domain/",
+          "allowed_subfolders": [
+            "entities",
+            "repositories",
+            "usecases",
+            "enums",
+            "failures",
+            "services"
+          ],
+          "rule": "Puro Dart. Nessuna dipendenza da Flutter (eccetto foundation), nessuna dipendenza da data layer o presentation.",
+          "purpose": "Business logic pura, indipendente da framework e infrastruttura."
+        },
+        "data": {
+          "path": "data/",
+          "allowed_subfolders": [
+            "models",
+            "repositories",
+            "datasources",
+            "dtos",
+            "services"
+          ],
+          "rule": "Dipende da Domain. Implementa interfacce. Gestisce la serializzazione e comunicazione con fonti esterne.",
+          "purpose": "Implementazioni concrete che comunicano con API, database, file system, etc."
+        },
+        "presentation": {
+          "path": "presentation/",
+          "allowed_subfolders": [
+            "cubit",
+            "pages",
+            "widgets",
+            "dialogs"
+          ],
+          "rule": "Dipende da Domain. Gestisce lo stato UI e i Widget.",
+          "purpose": "Layer di presentazione che reagisce agli eventi utente e mostra dati."
+        },
+        "di": {
+          "path": "di/",
+          "allowed_files": [
+            "{{feature_name}}_module.dart"
+          ],
+          "rule": "Contiene solo il modulo di dependency injection per la feature.",
+          "purpose": "Registrazione centralizzata delle dipendenze per la feature."
+        }
+      },
+      "core_modules_structure": {
+        "infrastructure": {
+          "description": "Servizi di infrastruttura puri (file picker, URL launcher, system settings)",
+          "layout": "domain/ (services, entities) + data/ (services impls) + di/ (module)",
+          "example": "lib/core/infrastructure/domain/services/file_picker_service.dart"
+        },
+        "network": {
+          "description": "HTTP client, interceptors, error handling",
+          "layout": "Similar to features but in core/"
+        },
+        "database": {
+          "description": "Local storage, cache, drift tables",
+          "layout": "Similar to features but in core/"
+        }
+      },
+      "legacy_handling": {
+        "rule": "Non mescolare file nuovi con vecchi.",
+        "implementation": "Creare una cartella `legacy/` nella root della feature o del layer specifico per i file non ancora migrati o in fase di deprecazione.",
+        "migration_pattern": "Spostare file legacy in legacy/, implementare nuova versione Clean Architecture, aggiornare riferimenti, eliminare legacy quando non più usata."
+      },
+      "anti_patterns": {
+        "forbidden_directories": [
+          "lib/core/infrastructure/contracts/",
+          "lib/features/{{feature}}/interfaces/",
+          "lib/common/base/"
+        ],
+        "reason": "Le interfacce devono risiedere nel domain layer. Non creare cartelle 'contracts' o 'interfaces' separate."
+      }
+    },
+    "file_naming_conventions": {
+      "general_rule": "nome_sostantivo + _ + suffisso_tipo.dart",
+      "domain_layer": {
+        "entities": "{entity_name}.dart (es. `user_profile.dart`, `picked_file.dart`)",
+        "repositories": "{entity_name}_repository.dart (es. `auth_repository.dart`) - INTERFACCE/CONTRATTI",
+        "usecases": "{verb}_{subject}_usecase.dart (es. `get_user_profile_usecase.dart`)",
+        "services": "{service_name}_service.dart (es. `file_picker_service.dart`, `url_service.dart`) - INTERFACCE per servizi infrastrutturali",
+        "enums": "{enum_name}.dart (es. `user_role.dart`)",
+        "failures": "{failure_type}_failure.dart (es. `network_failure.dart`)"
+      },
+      "data_layer": {
+        "models": "{entity_name}_model.dart (es. `user_profile_model.dart`)",
+        "datasources": "{entity_name}_{remote|local}_datasource.dart (es. `auth_remote_datasource.dart`)",
+        "repositories_impl": "{entity_name}_repository_impl.dart (es. `auth_repository_impl.dart`)",
+        "services_impl": "{service_name}_service_impl.dart (es. `file_picker_service_impl.dart`, `url_service_impl.dart`)",
+        "dtos": "{dto_name}_dto.dart (es. `login_request_dto.dart`)"
+      },
+      "presentation_layer": {
+        "cubits": "{feature}_cubit.dart (es. `login_cubit.dart`)",
+        "states": "{feature}_state.dart (es. `login_state.dart`)",
+        "pages": "{feature}_page.dart (es. `login_page.dart`) - Contenitore principale (Scaffold)",
+        "widgets": "{specific_name}_widget.dart o {specific_name}_card.dart (es. `login_form_widget.dart`)",
+        "dialogs": "{dialog_purpose}_dialog.dart (es. `confirmation_dialog.dart`)"
+      },
+      "di_layer": {
+        "module": "{feature_name}_module.dart (es. `auth_module.dart`, `infrastructure_module.dart`)"
+      }
+    },
+    "class_naming_conventions": {
+      "critical_rules": {
+        "NO_I_PREFIX": "❌ VIETATO il prefisso 'I' per le interfacce (No `IAuthRepository`, Sì `AuthRepository`).",
+        "IMPL_SUFFIX": "✅ Le implementazioni devono terminare con 'Impl' (es. `AuthRepositoryImpl`, `FilePickerServiceImpl`).",
+        "rationale": "Dart usa classi astratte per interfacce. Il prefisso 'I' è un anti-pattern C#/Java."
+      },
+      "domain_layer": {
+        "entity": "PascalCase (es. `UserProfile`, `PickedFile`)",
+        "repository_contract": "{Entity}Repository (es. `UserProfileRepository`, `AuthRepository`)",
+        "service_contract": "{Service}Service (es. `FilePickerService`, `UrlService`, `SystemSettingsService`)",
+        "usecase": "{Verb}{Subject}UseCase (es. `GetUserProfileUseCase`, `LoginUseCase`)",
+        "enum": "PascalCase (es. `UserRole`, `LoginStatus`)",
+        "failure": "{Type}Failure (es. `NetworkFailure`, `AuthFailure`)"
+      },
+      "data_layer": {
+        "model": "{Entity}Model (es. `UserProfileModel`)",
+        "datasource_contract": "{Entity}{SourceType}DataSource (es. `ProfileRemoteDataSource`)",
+        "datasource_impl": "{Entity}{SourceType}DataSourceImpl (es. `ProfileRemoteDataSourceImpl`)",
+        "repository_impl": "{Entity}RepositoryImpl (es. `UserProfileRepositoryImpl`)",
+        "service_impl": "{Service}ServiceImpl (es. `FilePickerServiceImpl`, `UrlServiceImpl`)",
+        "dto": "{Purpose}{RequestType}Dto (es. `LoginRequestDto`, `UserResponseDto`)"
+      },
+      "presentation_layer": {
+        "cubit": "{Feature}Cubit (es. `LoginCubit`)",
+        "state_base": "{Feature}State (es. `LoginState`)",
+        "state_subclasses": "{Feature}{Status} (es. `LoginLoading`, `LoginSuccess`, `LoginFailure`)",
+        "page": "{Feature}Page (es. `LoginPage`)",
+        "widget": "{SpecificName}{ComponentType} (es. `UserAvatarWidget`, `SubmitButton`)",
+        "dialog": "{Purpose}Dialog (es. `ConfirmationDialog`)"
+      },
+      "di_layer": {
+        "module": "{Feature}Module extends FeatureModule (es. `AuthModule`, `InfrastructureModule`)"
+      }
+    },
+    "variable_and_method_naming": {
+      "booleans": "Devono iniziare con verbi interrogativi: `is`, `has`, `can`, `should` (es. `isLoading`, `hasPermission`).",
+      "collections": "Devono essere plurali (es. `users`, `items`, `activityList`).",
+      "fetch_methods": {
+        "repository": "`get...` (es. `getActivities`, `getUserProfile`)",
+        "datasource": "`fetch...` (remote) o `get...` (local) (es. `fetchActivities`, `getCachedToken`)",
+        "usecase": "`call` (metodo callabile della classe)",
+        "service": "Verbi descrittivi (es. `pickFiles`, `launch`, `openSettings`)"
+      },
+      "cubit_methods": "Verbi imperativi che descrivono l'intento (es. `login`, `loadData`, `refresh`).",
+      "private_members": "Devono iniziare con underscore `_`.",
+      "callbacks": "Prefix `on` per callback (es. `onPressed`, `onChange`, `onSuccess`)"
+    },
+    "data_normalization_rules": {
+      "context": "Il backend restituisce JSON con casing inconsistente e misto ita/eng (es. 'OggettoCommessa').",
+      "rule": "L'Anti-Corruption Layer risiede nel `fromJson` del Model.",
+      "mapping": {
+        "json_key": "Mantenere originale nella map (es. `json['OggettoCommessa']`)",
+        "model_property": "CamelCase Inglese pulito (es. `final String projectTitle`)",
+        "transformation": "Avviene nel costruttore `fromJson` o `fromDto`."
+      },
+      "example": {
+        "backend": "{ \"OggettoCommessa\": \"Progetto ABC\", \"DataInizio\": \"2024-01-01\" }",
+        "model": "class Project { final String projectTitle; final DateTime startDate; }"
+      }
+    },
+    "dependency_injection_naming": {
+      "instance_name": "Utilizzare sempre `sl` (Service Locator) per l'istanza di GetIt.",
+      "registration_file": "`injection_container.dart` (main) o `{feature}_module.dart` (feature-specific)",
+      "pattern": "Registrare le dipendenze raggruppate per Feature, dall'esterno (Data) all'interno (Domain/Presentation).",
+      "module_pattern": {
+        "description": "Ogni feature ha un Module che estende FeatureModule",
+        "registration_order": [
+          "1. DataSources",
+          "2. Repositories (Data -> Domain)",
+          "3. UseCases",
+          "4. Services (Data -> Domain)",
+          "5. Cubits/Blocs"
+        ],
+        "example": "class AuthModule extends FeatureModule { void registerDependencies(GetIt sl, AppDatabase db) { ... } }"
+      }
+    },
+    "import_organization": {
+      "order": [
+        "1. Dart core libraries (dart:*)",
+        "2. Flutter libraries (package:flutter/*)",
+        "3. Third-party packages (package:*)",
+        "4. Local app imports (package:vaultflow/*)"
+      ],
+      "grouping": "Separare ogni gruppo con una riga vuota",
+      "relative_imports": "❌ VIETATI. Usare sempre import assoluti con package:vaultflow/"
+    },
+    "forbidden_patterns": {
+      "view_models": "❌ Suffisso `ViewModel` è proibito. Usare `Cubit`.",
+      "i_prefix": "❌ Prefisso `I` per interfacce è vietato (anti-pattern legacy).",
+      "services_for_business_logic": "❌ Suffisso `Service` è sconsigliato per business logic (usare `UseCase`). Ammesso solo per infrastructure wrapper puri (es. `FilePickerService`, `UrlService`).",
+      "managers": "❌ Evitare `Manager` se implica logica di stato (usare `Cubit`). Ammesso per singletons di infrastruttura a basso livello.",
+      "utils_classes": "❌ Evitare classi `Utils` o `Helpers` monolitiche. Preferire funzioni specifiche o extension methods.",
+      "god_objects": "❌ Nessuna classe deve avere più di 300 righe. Refactorare in classi più piccole e focalizzate.",
+      "contracts_folder": "❌ Non creare cartelle `contracts/` o `interfaces/`. Le interfacce vanno in `domain/repositories` o `domain/services`."
+    },
+    "best_practices": {
+      "single_responsibility": "Ogni file deve avere una singola responsabilità ben definita.",
+      "dependency_rule": "Le dipendenze puntano sempre verso l'interno: Presentation -> Domain <- Data",
+      "pure_domain": "Il domain layer non deve mai importare da data o presentation.",
+      "interface_segregation": "Preferire interfacce piccole e focalizzate a interfacce monolitiche.",
+      "explicit_types": "Evitare `var` e `dynamic` quando il tipo è conosciuto. Usare tipi espliciti.",
+      "null_safety": "Sfruttare Dart null safety. Usare `?` per nullable, evitare `!` quando possibile.",
+      "immutability": "Preferire classi immutabili con `final` fields e costruttori `const` quando possibile."
+    },
+    "refactoring_checklist": {
+      "before_starting": [
+        "✓ Identificare il layer corretto (domain/data/presentation)",
+        "✓ Verificare naming conventions (snake_case file, PascalCase class, NO 'I' prefix)",
+        "✓ Pianificare struttura cartelle (entities, repositories, services, etc.)",
+        "✓ Identificare dipendenze e direzione (sempre verso domain)"
+      ],
+      "during_refactoring": [
+        "✓ Creare domain layer per primo (interfacce pure)",
+        "✓ Implementare data layer (concrete implementations)",
+        "✓ Aggiornare presentation layer per usare domain",
+        "✓ Registrare in DI module",
+        "✓ Aggiornare tutti i riferimenti",
+        "✓ Eliminare file legacy"
+      ],
+      "after_refactoring": [
+        "✓ Verificare che non ci siano import circolari",
+        "✓ Controllare che domain non importi da data/presentation",
+        "✓ Assicurarsi che tutti i file seguano naming conventions",
+        "✓ Rimuovere cartelle vuote",
+        "✓ Eseguire `dart analyze` e risolvere eventuali warning"
+      ]
+    },
+    "validation_checklist": [
+      "✓ Tutti i file usano snake_case",
+      "✓ Tutte le classi usano PascalCase",
+      "✓ Nessun prefisso 'I' sulle interfacce",
+      "✓ Tutte le implementazioni hanno suffisso 'Impl'",
+      "✓ Domain layer non ha dipendenze da Flutter (eccetto foundation)",
+      "✓ I file sono organizzati per layer (domain/data/presentation/di)",
+      "✓ Ogni feature ha il proprio module per DI",
+      "✓ Non esistono cartelle 'contracts/' o 'interfaces/' separate",
+      "✓ Gli import sono organizzati correttamente (dart -> flutter -> packages -> local)",
+      "✓ Le dipendenze puntano verso l'interno (Presentation -> Domain <- Data)"
+    ],
+    "examples": {
+      "good_structure": {
+        "feature": "lib/features/auth/",
+        "domain": "domain/repositories/auth_repository.dart (interface), domain/usecases/login_usecase.dart",
+        "data": "data/repositories/auth_repository_impl.dart (implementation), data/datasources/auth_remote_datasource.dart",
+        "presentation": "presentation/cubit/login_cubit.dart, presentation/pages/login_page.dart",
+        "di": "di/auth_module.dart"
+      },
+      "good_core_infrastructure": {
+        "module": "lib/core/infrastructure/",
+        "domain": "domain/services/file_picker_service.dart (NO 'I' prefix), domain/entities/picked_file.dart",
+        "data": "data/services/file_picker_service_impl.dart (IMPL suffix)",
+        "di": "di/infrastructure_module.dart"
+      },
+      "bad_patterns": {
+        "i_prefix": "❌ lib/core/infrastructure/contracts/ifile_picker_service.dart",
+        "flat_structure": "❌ lib/core/infrastructure/file_picker_service.dart (no layer separation)",
+        "viewmodel": "❌ lib/features/auth/presentation/login_viewmodel.dart"
+      }
+    }
+  }
+}
