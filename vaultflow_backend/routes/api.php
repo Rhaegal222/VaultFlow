@@ -20,4 +20,5 @@ Route::prefix('v1')->group(function () {
     require __DIR__ . '/api/v1/expenses.php'; // Legacy/Specific
     require __DIR__ . '/api/v1/assets.php';
     require __DIR__ . '/api/v1/transactions.php'; // Unified generic
+    require __DIR__ . '/api/v1/ai.php'; // SmartCapture AI
 });

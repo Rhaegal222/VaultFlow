@@ -46,14 +46,19 @@ vaultflow_frontend/src/features/{Feature}/
 
 ## Phase 4: Backend (If Required)
 
-## Phase 4: Backend (If Required)
+1. **Request & DTO**: Create in `app/Http/Requests/` and `app/Data/`
+2. **Repository**: Create in `app/Repositories/` for data access
+3. **Service**: Create in `app/Services/` (injects Repository)
+4. **Controller**: Create in `app/Http/Controllers/Api/V1/` (injects Service)
+5. **Provider Interface** (if external integrations): 
+   - Create interface in `app/Contracts/`
+   - Create implementations in `app/Services/{Domain}/Providers/`
+   - Register binding in `app/Providers/AppServiceProvider.php`
+6. Add translations in `lang/it/` and `lang/en/`
+7. Register routes in `routes/api/v1/`
 
-1. Create Request & DTO (`app/Data/...`)
-2. Create Repository (`app/Repositories/...`)
-3. Create Service (`app/Services/...`)
-4. Create Controller (injects Service)
-5. Add translations in `lang/it/` and `lang/en/`
-6. Register routes
+> [!IMPORTANT]
+> Always use Repository for data access and Provider interfaces for external services (AI, Payment, Notifications).
 
 ---
 

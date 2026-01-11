@@ -41,7 +41,8 @@ const HomePage = () => {
     const [isAITypingDone, setIsAITypingDone] = useState(false);
 
     const userText = t('home.demo_input');
-    const aiTextRaw = t('home.demo_result'); // Assuming we handle Trans later or use raw for typing
+    const aiTextRaw = t('home.demo_result');
+    const cleanAIText = aiTextRaw.replace(/<[^>]*>/g, '');
 
     useEffect(() => {
         if (step === 'USER_TYPING') {
@@ -64,16 +65,16 @@ const HomePage = () => {
         }
 
         if (step === 'AI_TYPING') {
-            if (typedAIText.length < aiTextRaw.length) {
+            if (typedAIText.length < cleanAIText.length) {
                 const timeout = setTimeout(() => {
-                    setTypedAIText(aiTextRaw.slice(0, typedAIText.length + 1));
+                    setTypedAIText(cleanAIText.slice(0, typedAIText.length + 1));
                 }, 30);
                 return () => clearTimeout(timeout);
             } else {
                 setTimeout(() => setStep('COMPLETED'), 1000);
             }
         }
-    }, [step, typedUserText, typedAIText, userText, aiTextRaw]);
+    }, [step, typedUserText, typedAIText, userText, cleanAIText]);
 
     return (
         <div className="overflow-hidden">
