@@ -226,7 +226,7 @@ const LandingGate = () => {
         </div>
       )}
 
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4 transition-colors duration-300">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-4 py-20 md:py-32 transition-colors duration-300">
         <div className="absolute top-4 left-4">
           <button
             onClick={() => navigate('/')}

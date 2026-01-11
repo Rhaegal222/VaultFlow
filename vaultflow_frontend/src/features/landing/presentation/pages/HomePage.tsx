@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import {
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Button from "@/core/ui/Button";
 import Card from "@/core/ui/Card";
+import { VaultFlowIcon } from "@/components/icons/BrandIcons";
 
 const HomePage = () => {
     const { t } = useTranslation();
@@ -33,10 +34,51 @@ const HomePage = () => {
         { icon: Shield, titleKey: 'home.ben_privacy_title', descKey: 'home.ben_privacy_desc' },
     ];
 
+    // Animation Sequencer State
+    const [step, setStep] = useState<'USER_TYPING' | 'USER_SENT' | 'AI_THINKING' | 'AI_TYPING' | 'COMPLETED'>('USER_TYPING');
+    const [typedUserText, setTypedUserText] = useState("");
+    const [typedAIText, setTypedAIText] = useState("");
+    const [isAITypingDone, setIsAITypingDone] = useState(false);
+
+    const userText = t('home.demo_input');
+    const aiTextRaw = t('home.demo_result'); // Assuming we handle Trans later or use raw for typing
+
+    useEffect(() => {
+        if (step === 'USER_TYPING') {
+            if (typedUserText.length < userText.length) {
+                const timeout = setTimeout(() => {
+                    setTypedUserText(userText.slice(0, typedUserText.length + 1));
+                }, 50);
+                return () => clearTimeout(timeout);
+            } else {
+                setTimeout(() => setStep('USER_SENT'), 500);
+            }
+        }
+
+        if (step === 'USER_SENT') {
+            setTimeout(() => setStep('AI_THINKING'), 800);
+        }
+
+        if (step === 'AI_THINKING') {
+            setTimeout(() => setStep('AI_TYPING'), 2000);
+        }
+
+        if (step === 'AI_TYPING') {
+            if (typedAIText.length < aiTextRaw.length) {
+                const timeout = setTimeout(() => {
+                    setTypedAIText(aiTextRaw.slice(0, typedAIText.length + 1));
+                }, 30);
+                return () => clearTimeout(timeout);
+            } else {
+                setTimeout(() => setStep('COMPLETED'), 1000);
+            }
+        }
+    }, [step, typedUserText, typedAIText, userText, aiTextRaw]);
+
     return (
         <div className="overflow-hidden">
             {/* Hero Section */}
-            <section className="container mx-auto px-4 pt-20 pb-32 relative">
+            <section className="container mx-auto px-4 pt-32 pb-20 md:pb-32 relative">
                 <div className="absolute -inset-x-[100vw] inset-y-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-cyan-500/10 pointer-events-none" />
 
                 <div className="max-w-5xl mx-auto text-center relative">
@@ -76,22 +118,79 @@ const HomePage = () => {
                         </Button>
                     </div>
 
-                    {/* Demo Preview */}
-                    <Card className="mt-16 max-w-2xl mx-auto p-6 bg-slate-900 border-slate-800">
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="bg-emerald-500/20 p-2 rounded-lg">
-                                <MessageSquare className="w-5 h-5 text-emerald-400" />
+                    {/* Demo Preview - Chat UI */}
+                    <div className="mt-20 max-w-2xl mx-auto space-y-8 text-left h-[320px]">
+                        {/* Status / Input Bar (only visible at start) */}
+                        {step === 'USER_TYPING' && (
+                            <div className="flex justify-center mb-8">
+                                <div className="bg-white/5 dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-700/50 rounded-2xl p-4 w-full animate-in fade-in zoom-in-95 duration-500">
+                                    <p className="text-slate-500 dark:text-slate-400 font-mono text-sm flex items-center gap-2">
+                                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                                        {typedUserText}
+                                        <span className="w-1.5 h-5 bg-emerald-500 animate-[pulse_0.8s_infinite] ml-1" />
+                                    </p>
+                                </div>
                             </div>
-                            <span className="text-slate-400 text-sm">{t('home.demo_label')}</span>
-                        </div>
-                        <p className="text-white text-lg mb-4 text-left">
-                            "{t('home.demo_input')}"
-                        </p>
-                        <div className="flex items-center gap-2 text-emerald-400">
-                            <CheckCircle2 className="w-5 h-5" />
-                            <span className="text-sm">{t('home.demo_result')}</span>
-                        </div>
-                    </Card>
+                        )}
+
+                        {/* User Message */}
+                        {(step === 'USER_SENT' || step === 'AI_THINKING' || step === 'AI_TYPING' || step === 'COMPLETED') && (
+                            <div className="flex justify-end gap-3 animate-in fade-in slide-in-from-right-4 duration-500">
+                                <div className="bg-white dark:bg-slate-800 p-4 px-6 rounded-3xl rounded-tr-none shadow-lg shadow-slate-200/50 dark:shadow-none border border-slate-200 dark:border-slate-700 max-w-[80%]">
+                                    <p className="text-slate-800 dark:text-slate-200 font-medium">
+                                        "{userText}"
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* AI Response Bubble */}
+                        {(step === 'AI_THINKING' || step === 'AI_TYPING' || step === 'COMPLETED') && (
+                            <div className="flex justify-start gap-4 animate-in fade-in slide-in-from-left-4 duration-700">
+                                <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0 border border-emerald-500/30 shadow-inner">
+                                    <VaultFlowIcon className="w-7 h-7" />
+                                </div>
+                                <div className="space-y-3 max-w-[85%]">
+                                    {step === 'AI_THINKING' ? (
+                                        <div className="bg-emerald-500/[0.03] dark:bg-emerald-500/10 p-4 px-6 rounded-3xl rounded-tl-none border border-emerald-500/20 backdrop-blur-md">
+                                            <div className="flex gap-1.5 py-2">
+                                                <div className="w-2 h-2 rounded-full bg-emerald-500/40 animate-bounce [animation-delay:-0.3s]" />
+                                                <div className="w-2 h-2 rounded-full bg-emerald-500/40 animate-bounce [animation-delay:-0.15s]" />
+                                                <div className="w-2 h-2 rounded-full bg-emerald-500/40 animate-bounce" />
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="bg-emerald-500/[0.03] dark:bg-emerald-500/10 p-6 rounded-3xl rounded-tl-none border border-emerald-500/20 backdrop-blur-md shadow-xl shadow-emerald-500/5 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                                                <p className="text-slate-800 dark:text-slate-200 leading-relaxed text-lg">
+                                                    {step === 'AI_TYPING' ? (
+                                                        <span>{typedAIText}</span>
+                                                    ) : (
+                                                        <Trans
+                                                            i18nKey="home.demo_result"
+                                                            components={{
+                                                                bold: (
+                                                                    <span className="font-bold bg-gradient-to-r from-emerald-600 to-cyan-600 dark:from-emerald-400 dark:to-cyan-400 bg-clip-text text-transparent drop-shadow-[0_0_8px_rgba(16,185,129,0.3)] animate-in fade-in duration-1000" />
+                                                                )
+                                                            }}
+                                                        />
+                                                    )}
+                                                </p>
+                                            </div>
+                                            {step === 'COMPLETED' && (
+                                                <div className="flex items-center gap-2 pl-2 animate-in fade-in zoom-in-95 duration-300">
+                                                    <span className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                                        {t('home.demo_status')}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </section>
 
