@@ -44,7 +44,8 @@ src/features/[module]/
 │   └── en.ts             # Traduzioni EN (required)
 ├── presentation/
 │   ├── components/       # Componenti UI del modulo
-│   └── pages/            # Pagine dedicate
+│   ├── pages/            # Pagine dedicate
+│   └── routes.tsx        # Rotte del modulo (required)
 └── index.ts              # Barrel export (required)
 ```
 
@@ -65,7 +66,10 @@ export const SUBSCRIPTION_ENDPOINTS = {
 export interface SubscriptionInfo {
   tier: "free" | "premium";
   status: "active" | "cancelled";
+  status: "active" | "cancelled";
 }
+// Importa primitivi condivisi da base se necessario
+// import { Frequency } from "@core/domain/base";
 ```
 
 ### ❌ Errato
@@ -127,6 +131,8 @@ Una feature si considera **COMPLETA** quando:
 - [ ] TypeScript senza errori (`npx tsc --noEmit`)
 - [ ] Endpoints/DTOs nella feature (non in services/api/)
 - [ ] Barrel export in index.ts
+- [ ] Rotte definite in routes.tsx
+- [ ] Tipi primitivi importati da @core/domain/base
 
 ---
 

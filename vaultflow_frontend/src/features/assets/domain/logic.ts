@@ -1,4 +1,5 @@
 import { AssetAccount } from "./types";
+import { AssetType } from "../../../core/domain/base";
 
 /**
  * Calculates monthly yield based on annual interest rate

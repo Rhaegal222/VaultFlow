@@ -12,7 +12,8 @@ import {
   ModalFooter,
   ModalLayout,
 } from "@/core/ui";
-import { Strategy, StrategyStep, StepType } from "../../domain/types";
+import { Strategy, StrategyStep } from "../../domain/types";
+import { StepType, AmountSource } from "../../../../core/domain/base";
 import { useFinance } from "@context/FinanceContext";
 
 interface StrategyEditorProps {
@@ -179,10 +180,10 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
       steps.map((s) =>
         s.id === stepId
           ? {
-              ...s,
-              flow: { ...s.flow, ...flowUpdates },
-              ...(scheduledDate && { scheduledDate }),
-            }
+            ...s,
+            flow: { ...s.flow, ...flowUpdates },
+            ...(scheduledDate && { scheduledDate }),
+          }
           : s
       )
     );
@@ -205,18 +206,18 @@ const StrategyEditor: React.FC<StrategyEditorProps> = ({
           onDelete={
             initialStrategy && onDelete
               ? () => {
-                  if (
-                    window.confirm(
-                      t(
-                        "strategy.editor.confirm_delete",
-                        "Sei sicuro di voler eliminare questa strategia?"
-                      )
+                if (
+                  window.confirm(
+                    t(
+                      "strategy.editor.confirm_delete",
+                      "Sei sicuro di voler eliminare questa strategia?"
                     )
-                  ) {
-                    onDelete(initialStrategy.id);
-                    onClose();
-                  }
+                  )
+                ) {
+                  onDelete(initialStrategy.id);
+                  onClose();
                 }
+              }
               : undefined
           }
           isEditing={!!initialStrategy}

@@ -17,6 +17,7 @@ services:
       - /app/node_modules
     environment:
       - VITE_API_URL=${APP_PROTOCOL}://api.vaultflow.${DOMAIN}
+      - VITE_ALLOWED_HOST=vaultflow.${DOMAIN}
     networks:
       - proxy
       - vaultflow-internal

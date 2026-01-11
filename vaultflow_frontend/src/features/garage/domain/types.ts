@@ -1,6 +1,4 @@
-export type { Frequency } from "../../../shared/types";
-
-import { Frequency } from "../../../shared/types";
+import { Frequency } from "../../../core/domain/base";
 
 export interface VehicleCost {
   tax: number; // Bollo

@@ -1,6 +1,7 @@
 import { useFinance } from "@context/FinanceContext";
 import { useTranslation } from "react-i18next";
-import { AssetAccount, AssetType, AssetInterestConfig } from "../domain/types";
+import { AssetAccount, AssetInterestConfig } from "../domain/types";
+import { AssetType } from "../../../core/domain/base";
 import {
   calculateMonthlyYield,
   calculateProjectedYearly,

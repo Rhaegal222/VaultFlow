@@ -21,7 +21,7 @@ abstract class AuthRemoteDataSource {
   Future<Map<String, dynamic>> verify2FA(
       String code, String deviceName, String token);
   Future<void> resend2FA(String token);
-  Future<String> forgotPassword(String email);
+  Future<void> forgotPassword(String email);
   Future<String> verifyResetCode(String code, String token);
   Future<void> resetPassword(String token, String password);
 }
@@ -307,7 +307,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<String> forgotPassword(String email) async {
+  Future<void> forgotPassword(String email) async {
     try {
       final response = await dio.post(
         AuthEndpoints.forgotPassword,
@@ -319,8 +319,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
             'Failed to send reset code: ${response.statusCode}');
       }
 
-      final data = response.data['data'];
-      return data['token'];
+      // No token returned, just success
+      return;
     } on DioException catch (e) {
       if (e.type == DioExceptionType.connectionTimeout ||
           e.type == DioExceptionType.sendTimeout ||

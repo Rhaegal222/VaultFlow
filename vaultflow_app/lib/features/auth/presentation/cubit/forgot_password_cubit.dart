@@ -39,7 +39,7 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
 
     result.fold(
       (failure) => emit(ForgotPasswordFailure(failure.message)),
-      (token) => emit(ForgotPasswordOtpSent(email: email, token: token)),
+      (_) => emit(const ForgotPasswordSuccess()),
     );
   }
 
@@ -73,4 +73,3 @@ class ForgotPasswordCubit extends Cubit<ForgotPasswordState> {
     emit(ForgotPasswordInitial());
   }
 }
-

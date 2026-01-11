@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Requests\Transactions;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreTransactionRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'date' => ['required', 'date'],
+            'value_date' => ['nullable', 'date'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'type' => ['required', 'string', Rule::in(['INCOME', 'EXPENSE', 'TRANSFER', 'SET'])],
+            'description' => ['required', 'string', 'max:255'],
+            'category_id' => ['nullable', 'string', 'max:100'],
+
+            'from_asset_id' => ['nullable', 'uuid', 'exists:assets,id'],
+            'to_asset_id' => ['nullable', 'uuid', 'exists:assets,id'],
+
+            'is_reconciled' => ['boolean'],
+            'import_source' => ['nullable', 'string'],
+            'import_ref' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string'],
+        ];
+    }
+}

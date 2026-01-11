@@ -20,6 +20,7 @@ import 'package:vaultflow_app/features/support/di/support_module.dart';
 import 'package:vaultflow_app/features/system_health/di/system_health_module.dart';
 // import 'package:vaultflow_app/features/timestamp/di/timestamp_module.dart';
 import 'package:vaultflow_app/features/version_control/di/version_control_module.dart';
+import 'package:vaultflow_app/features/transactions/di/transaction_module.dart';
 
 /// Registry of all active feature modules in the application.
 /// This is the single point of truth for enabling/disabling features (e.g. Lite version).
@@ -48,5 +49,6 @@ class AppModules {
     ErrorModule(),
     DebugModule(),
     SupportModule(),
+    TransactionModule(),
   ];
 }

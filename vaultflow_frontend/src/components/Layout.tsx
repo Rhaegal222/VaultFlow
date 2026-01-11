@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   PiggyBank,
@@ -32,6 +32,7 @@ import {
   Receipt,
   Eye,
   EyeOff,
+  Home,
 } from "lucide-react";
 import { useFinance } from "../context/FinanceContext";
 import {
@@ -275,7 +276,7 @@ const Layout = () => {
         <SidebarContent
           onOpenConfig={handleOpenConfig}
           onOpenStrategy={handleOpenStrategy}
-          onItemClick={() => {}}
+          onItemClick={() => { }}
         />
       </aside>
 
@@ -425,7 +426,7 @@ const SidebarContent = ({
   ];
   const localizedMonthName =
     (t("common.month_names", { returnObjects: true }) as string[])?.[
-      viewMonth
+    viewMonth
     ] || monthNames[viewMonth];
 
   const [monthSelectorOpen, setMonthSelectorOpen] = useState(false);
@@ -527,11 +528,10 @@ const SidebarContent = ({
                         setViewMonth(idx);
                         setMonthSelectorOpen(false);
                       }}
-                      className={`text-[10px] font-bold py-2 rounded-lg transition-all ${
-                        idx === viewMonth
+                      className={`text-[10px] font-bold py-2 rounded-lg transition-all ${idx === viewMonth
                           ? "bg-emerald-500 text-white"
                           : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      }`}
+                        }`}
                     >
                       {name}
                     </button>
@@ -676,22 +676,20 @@ const SidebarContent = ({
           <div className="flex justify-center gap-2">
             <button
               onClick={() => switchLanguage("it")}
-              className={`text-xs px-2 py-1 rounded-lg transition-colors font-bold ${
-                i18n.language === "it"
+              className={`text-xs px-2 py-1 rounded-lg transition-colors font-bold ${i18n.language === "it"
                   ? "bg-slate-200 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400"
                   : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-              }`}
+                }`}
             >
               IT
             </button>
             <span className="text-slate-300 dark:text-slate-700">|</span>
             <button
               onClick={() => switchLanguage("en")}
-              className={`text-xs px-2 py-1 rounded-lg transition-colors font-bold ${
-                i18n.language === "en"
+              className={`text-xs px-2 py-1 rounded-lg transition-colors font-bold ${i18n.language === "en"
                   ? "bg-slate-200 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400"
                   : "text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-              }`}
+                }`}
             >
               EN
             </button>
@@ -708,10 +706,9 @@ const SidebarLink = ({ to, icon, label, onClick }: any) => (
     to={to}
     onClick={onClick}
     className={({ isActive }) =>
-      `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium ${
-        isActive
-          ? "bg-slate-200 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/50"
-          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/50"
+      `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors text-sm font-medium ${isActive
+        ? "bg-slate-200 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 border border-slate-300 dark:border-slate-700/50"
+        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800/50"
       }`
     }
   >
@@ -724,10 +721,9 @@ const NavItem = ({ to, icon, label }: any) => (
   <NavLink
     to={to}
     className={({ isActive }) =>
-      `flex flex-col items-center gap-1 p-2 rounded-xl transition-all ${
-        isActive
-          ? "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20"
-          : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+      `flex flex-col items-center gap-1 p-2 rounded-xl transition-all ${isActive
+        ? "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20"
+        : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
       }`
     }
   >
@@ -764,6 +760,7 @@ const Header = ({
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const { t } = useTranslation();
   const { isPrivacyMode, togglePrivacy } = usePrivacy();
+  const navigate = useNavigate();
 
   const getSyncIcon = () => {
     switch (syncStatus.state) {
@@ -814,13 +811,12 @@ const Header = ({
             {t("sidebar.active_statement")}
           </h2>
           <div
-            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
-              status === StatementStatus.FINALIZED
+            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${status === StatementStatus.FINALIZED
                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                 : status === StatementStatus.CONFIGURED
-                ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
-                : "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-700"
-            }`}
+                  ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
+                  : "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-700"
+              }`}
           >
             {status}
           </div>
@@ -853,11 +849,10 @@ const Header = ({
                 <button
                   key={y}
                   onClick={() => handleYearChange(y)}
-                  className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors flex items-center justify-between ${
-                    activeYear === y
+                  className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors flex items-center justify-between ${activeYear === y
                       ? "bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-bold"
                       : "text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-                  }`}
+                    }`}
                 >
                   {y}
                   {activeYear === y && (
@@ -898,6 +893,15 @@ const Header = ({
           <ThemeToggle />
 
           <PrivacyToggle />
+
+          {/* Home Button */}
+          <button
+            onClick={() => navigate('/')}
+            className="bg-white dark:bg-slate-900 p-2 rounded-full border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white text-slate-500 dark:text-slate-400 transition-colors duration-300"
+            title={t('nav.home', 'Home')}
+          >
+            <Home size={18} />
+          </button>
 
           <div className="relative">
             <button

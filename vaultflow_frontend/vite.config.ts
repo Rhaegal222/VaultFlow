@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 3000,
       host: "0.0.0.0",
-      allowedHosts: [env.VITE_ALLOWED_HOST],
+      allowedHosts: env.VITE_ALLOWED_HOST ? [env.VITE_ALLOWED_HOST] : true,
     },
     plugins: [react()],
     define: {
@@ -22,7 +22,6 @@ export default defineConfig(({ mode }) => {
         "@context": "/src/context",
         "@hooks": "/src/hooks",
         "@services": "/src/services",
-        "@pages": "/src/pages",
         "@types": "/src/types",
         "@constants": "/src/constants",
       },

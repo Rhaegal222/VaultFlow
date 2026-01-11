@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\TwoFactorRequest;
+use App\Http\Requests\Auth\ForgotPasswordRequest;
+use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Responses\ResultResponse;
 use App\Responses\ErrorResponse;
 use App\Services\AuthService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
 use Throwable;
 
 /**
@@ -184,5 +187,62 @@ class AuthController extends Controller
             $request->user()->toArray(),
             __('auth.user_data_retrieved')
         );
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/v1/web/forgot-password",
+     *     tags={"Authentication"},
+     *     summary="Send password reset link",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email"},
+     *             @OA\Property(property="email", type="string", format="email")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="Reset link sent"),
+     *     @OA\Response(response=400, description="Unable to send reset link")
+     * )
+     */
+    public function forgotPassword(ForgotPasswordRequest $request)
+    {
+        $status = $this->authService->forgotPassword($request->validated());
+
+        if ($status === Password::RESET_LINK_SENT) {
+            return new ResultResponse([], __($status));
+        }
+
+        return new ErrorResponse(new \Exception(__($status)), 400);
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/v1/web/reset-password",
+     *     tags={"Authentication"},
+     *     summary="Reset user password",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"token","email","password","password_confirmation"},
+     *             @OA\Property(property="token", type="string"),
+     *             @OA\Property(property="email", type="string", format="email"),
+     *             @OA\Property(property="password", type="string", format="password"),
+     *             @OA\Property(property="password_confirmation", type="string", format="password")
+     *         )
+     *     ),
+     *     @OA\Response(response=200, description="Password reset successful"),
+     *     @OA\Response(response=400, description="Password reset failed")
+     * )
+     */
+    public function resetPassword(ResetPasswordRequest $request)
+    {
+        $status = $this->authService->resetPassword($request->validated());
+
+        if ($status === Password::PASSWORD_RESET) {
+            return new ResultResponse([], __($status));
+        }
+
+        return new ErrorResponse(new \Exception(__($status)), 400);
     }
 }

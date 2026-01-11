@@ -24,7 +24,7 @@ abstract class AuthRepository {
   // 2FA & Password Recovery
   Future<Either<Failure, UserEntity>> verify2FA(String code, String token);
   Future<Either<Failure, void>> resend2FA(String token);
-  Future<Either<Failure, String>> forgotPassword(String email);
+  Future<Either<Failure, void>> forgotPassword(String email);
   Future<Either<Failure, String>> verifyResetCode(String code, String token);
   Future<Either<Failure, void>> resetPassword(String token, String password);
 
@@ -32,4 +32,3 @@ abstract class AuthRepository {
   Future<Either<Failure, String?>> getLastEmail();
   Future<Either<Failure, void>> saveLastEmail(String email);
 }
-

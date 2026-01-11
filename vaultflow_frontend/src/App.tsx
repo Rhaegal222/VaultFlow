@@ -1,29 +1,82 @@
-import React from "react";
-import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
+import React, { Suspense } from "react";
+import { HashRouter, useRoutes, Navigate } from "react-router-dom";
 import Layout from "@components/Layout";
-import Dashboard from "@pages/Dashboard";
-import Garage from "@pages/Garage";
-import Assets from "@pages/Assets";
-import Funds from "@pages/Funds";
-import Strategy from "@pages/Strategy";
-import Budget from "@pages/Budget";
-import DebtPage from "./features/debt/presentation/pages/DebtPage";
-import AnalyticsPage from "./features/analytics/presentation/pages/AnalyticsPage";
-import TaxPage from "./features/tax/presentation/pages/TaxPage";
+import { Loader2 } from "lucide-react";
 
-import IncomePage from "./features/income/presentation/pages/Income";
-import TransactionsPage from "./features/transactions/presentation/pages/Transactions";
-import LandingGate from "@pages/LandingGate";
+// Feature Routes
+import { landingRoutes, LandingLayout, LandingGatePage } from "./features/landing";
+import { authRoutes } from "./features/auth";
+import { dashboardRoutes } from "./features/dashboard";
+import { garageRoutes } from "./features/garage";
+import { assetsRoutes } from "./features/assets";
+import { fundsRoutes } from "./features/funds";
+import { strategyRoutes } from "./features/strategy";
+import { budgetRoutes } from "./features/budget";
+import { analyticsRoutes } from "./features/analytics";
+import { debtRoutes } from "./features/debt";
+import { taxRoutes } from "./features/tax";
+import { incomeRoutes } from "./features/income";
+import { transactionsRoutes } from "./features/transactions";
+
+// Contexts
 import { FinanceProvider, useFinance } from "@context/FinanceContext";
 import { PrivacyProvider } from "./context/PrivacyContext";
 import { SyncProvider } from "./context/SyncContext";
 
+// Components
 const SessionGuard = ({ children }: { children: React.ReactNode }) => {
   const { sessionActive } = useFinance();
   if (!sessionActive) {
-    return <LandingGate />;
+    return <LandingGatePage />;
   }
   return children;
+};
+
+const LoadingFallback = () => (
+  <div className="h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+    <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
+  </div>
+);
+
+const AppRoutes = () => {
+  const element = useRoutes([
+    // Public (Landing)
+    {
+      element: <LandingLayout />,
+      children: landingRoutes
+    },
+    // Auth
+    ...authRoutes,
+    // Protected (App)
+    {
+      path: "/app",
+      element: (
+        <SessionGuard>
+          <Layout />
+        </SessionGuard>
+      ),
+      children: [
+        ...dashboardRoutes,
+        ...garageRoutes,
+        ...assetsRoutes,
+        ...fundsRoutes,
+        ...strategyRoutes,
+        ...budgetRoutes,
+        ...debtRoutes,
+        ...analyticsRoutes,
+        ...taxRoutes,
+        ...incomeRoutes,
+        ...transactionsRoutes
+      ]
+    },
+    // 404
+    {
+      path: "*",
+      element: <Navigate to="/not-found" replace />
+    }
+  ]);
+
+  return element;
 };
 
 function App() {
@@ -32,29 +85,9 @@ function App() {
       <FinanceProvider>
         <SyncProvider>
           <HashRouter>
-            <Routes>
-              <Route
-                path="/"
-                element={
-                  <SessionGuard>
-                    <Layout />
-                  </SessionGuard>
-                }
-              >
-                <Route index element={<Dashboard />} />
-                <Route path="garage" element={<Garage />} />
-                <Route path="assets" element={<Assets />} />
-                <Route path="funds" element={<Funds />} />
-                <Route path="strategy" element={<Strategy />} />
-                <Route path="budget" element={<Budget />} />
-                <Route path="debt" element={<DebtPage />} />
-                <Route path="analytics" element={<AnalyticsPage />} />
-                <Route path="tax" element={<TaxPage />} />
-                <Route path="income" element={<IncomePage />} />
-                <Route path="transactions" element={<TransactionsPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Route>
-            </Routes>
+            <Suspense fallback={<LoadingFallback />}>
+              <AppRoutes />
+            </Suspense>
           </HashRouter>
         </SyncProvider>
       </FinanceProvider>

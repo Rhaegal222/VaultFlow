@@ -1,9 +1,5 @@
-import {
-  AppConfiguration,
-  FinancialState,
-  Frequency,
-} from "../../../shared/types";
-export type { Frequency };
+import { Frequency } from "../../../core/domain/base";
+// Removed AppConfiguration unused or import from core
 
 export type FundSubItem = {
   id: string;

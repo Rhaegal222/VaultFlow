@@ -411,10 +411,10 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Either<Failure, String>> forgotPassword(String email) async {
+  Future<Either<Failure, void>> forgotPassword(String email) async {
     try {
-      final token = await remoteDataSource.forgotPassword(email);
-      return Right(token);
+      await remoteDataSource.forgotPassword(email);
+      return const Right(null);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e, s) {
@@ -480,4 +480,3 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 }
-

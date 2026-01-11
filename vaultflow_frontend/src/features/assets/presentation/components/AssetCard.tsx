@@ -11,7 +11,8 @@ import {
   Settings,
 } from "lucide-react";
 import Card from "../../../../core/ui/Card";
-import { AssetAccount, AssetType, AssetTypeLabels } from "../../domain/types";
+import { AssetType, Frequency } from "../../../../core/domain/base";
+import { AssetAccount, AssetTypeLabels } from "../../domain/types";
 import { useAssets } from "../../application/useAssets";
 import { formatCurrency } from "../../../../shared/utils";
 import i18n from "../../../../core/i18n";

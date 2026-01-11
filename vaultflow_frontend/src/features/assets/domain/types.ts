@@ -1,13 +1,6 @@
-import { Frequency } from "../../../shared/types";
+import { Frequency, AssetType } from "../../../core/domain/base";
 
-export enum AssetType {
-  LIQUIDITY = "LIQUIDITY",
-  INVESTMENT = "INVESTMENT",
-  PHYSICAL = "PHYSICAL",
-  CRYPTO = "CRYPTO",
-  PIGGY_BANK = "PIGGY_BANK",
-  ALLOCATION = "ALLOCATION",
-}
+// AssetType imported from base
 
 export interface AssetInterestConfig {
   enabled: boolean;
@@ -25,7 +18,8 @@ export interface AssetAccount {
   balance: number; // Current balance snapshot
 }
 
-export interface Transaction {
+// Renamed to avoid overlap with global Transaction
+export interface AssetHistoryItem {
   id: string;
   date: string;
   amount: number;

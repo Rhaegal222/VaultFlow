@@ -4,14 +4,12 @@
   "version": "7.0.0",
   "description": "Protocollo definitivo per lo sviluppo frontend VaultFlow con supporto Cloud",
   "lastUpdated": "2025-12-28",
-
   "meta": {
     "role": "Senior Frontend Architect",
     "strategy": "HYBRID CLIENT-SIDE WITH CLOUD SUBSCRIPTION FEATURES",
     "objective": "Applicazione client-side (Electron/Web) con funzionalità Cloud opzionali in abbonamento",
     "primary_directive": "Core business logic SEMPRE client-side. Il backend è SOLO per sync, backup e features premium."
   },
-
   "cloudArchitecture": {
     "description": "Struttura per feature Cloud in abbonamento",
     "principles": [
@@ -31,7 +29,6 @@
       "database": "PostgreSQL (backend only)"
     }
   },
-
   "environment": {
     "DEVELOPMENT": {
       "tool": "Docker Compose unificato (VaultFlow/docker-compose.yml)",
@@ -53,7 +50,6 @@
       "bundler": "Vite"
     }
   },
-
   "architecture": {
     "pattern": "Feature-Based Clean Architecture",
     "directories": {
@@ -64,13 +60,16 @@
       "src/services": "Servizi globali (API, storage, cloud)",
       "src/hooks": "Custom hooks globali"
     },
-    "deprecated": ["src/pages/", "src/components/", "src/types/"]
+    "deprecated": [
+      "src/pages/",
+      "src/components/",
+      "src/types/(non-aggregator)"
+    ]
   },
-
   "featureModule": {
     "description": "Ogni feature deve essere COMPLETAMENTE AUTONOMA. Endpoints, costanti e tipi vivono nella feature.",
     "structure": {
-      "domain/types.ts": "Interfacce e DTO TypeScript (required)",
+      "domain/types.ts": "Interfacce feature-specific (NO primitives)",
       "domain/constants.ts": "Costanti della feature (optional)",
       "infrastructure/api.ts": "Endpoints e chiamate API della feature (se cloud-enabled)",
       "application/use[Module].ts": "Hook principale",
@@ -79,6 +78,7 @@
       "locales/en.ts": "Traduzioni EN (required)",
       "presentation/pages/": "Pagine del modulo",
       "presentation/components/": "Componenti UI del modulo",
+      "routes.tsx": "Definizione rotte del modulo (required)",
       "index.ts": "Barrel export (required)"
     },
     "rules": [
@@ -86,10 +86,12 @@
       "Endpoints API vanno in infrastructure/api.ts, NON in services/api/",
       "Costanti specifiche vanno in domain/constants.ts, NON in shared/",
       "Tipi/DTO vanno in domain/types.ts, NON in services/api/types.ts",
-      "Solo apiClient (il wrapper HTTP) è condiviso in src/services/api/"
+      "Solo apiClient (il wrapper HTTP) è condiviso in src/services/api/",
+      "MAI importare da src/types o src/index per prevenire circular deps",
+      "Tipi primitivi condivisi (AssetType, Frequency...) importati da @core/domain/base",
+      "Routing definito in routes.tsx ed esposto via index.ts"
     ]
   },
-
   "coreUI": {
     "mandatory": true,
     "components": [
@@ -114,7 +116,6 @@
       "Componenti nuovi atomici → core/ui"
     ]
   },
-
   "styling": {
     "framework": "TailwindCSS",
     "themeSupport": {
@@ -126,14 +127,18 @@
       }
     }
   },
-
   "localization": {
     "required": true,
-    "languages": ["it", "en"],
+    "languages": [
+      "it",
+      "en"
+    ],
     "library": "react-i18next",
-    "rules": ["OGNI stringa visibile localizzata", "Un namespace per modulo"]
+    "rules": [
+      "OGNI stringa visibile localizzata",
+      "Un namespace per modulo"
+    ]
   },
-
   "typeScript": {
     "strictMode": true,
     "rules": [
@@ -142,7 +147,6 @@
       "DTO condivisi con backend in src/services/api/types.ts"
     ]
   },
-
   "stateManagement": {
     "global": "React Context API",
     "contexts": [
@@ -156,7 +160,6 @@
       "complex": "useReducer"
     }
   },
-
   "privacyMode": {
     "required": true,
     "constant": "PRIVACY_MASK = '******'",
@@ -167,7 +170,6 @@
       "MAI hardcodare mascheramenti"
     ]
   },
-
   "offlineFirst": {
     "description": "L'app deve funzionare 100% offline",
     "storage": {
@@ -180,7 +182,6 @@
       "queue": "Operazioni offline salvate e inviate al ripristino connessione"
     }
   },
-
   "subscriptionTiers": {
     "free": {
       "features": [
@@ -199,7 +200,6 @@
       "backendRequired": true
     }
   },
-
   "prohibited": [
     "Creare componenti UI duplicati",
     "Hardcodare colori senza dark:",
@@ -209,7 +209,6 @@
     "Logica business dipendente dal backend",
     "Chiamate API senza gestire offline mode"
   ],
-
   "completenessChecklist": [
     "Funzionalità testata",
     "Struttura cartelle corretta",

@@ -11,9 +11,9 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { formatCurrency, normalizeToMonthly } from "@services/financeService";
+import { AssetType, Frequency } from "../../../../core/domain/base";
 import {
   AssetAccount,
-  AssetType,
   AssetInterestConfig,
   AssetTypeLabels,
 } from "../../domain/types";
@@ -145,11 +145,10 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
                   key={tType}
                   onClick={() => setType(tType)}
                   variant="ghost"
-                  className={`p-2 rounded-lg border flex flex-col items-center gap-1 text-[10px] font-bold transition-all h-auto ${
-                    type === tType
-                      ? "bg-blue-600 border-blue-500 text-white hover:bg-blue-500 hover:text-white"
-                      : "bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700 hover:text-slate-300"
-                  }`}
+                  className={`p-2 rounded-lg border flex flex-col items-center gap-1 text-[10px] font-bold transition-all h-auto ${type === tType
+                    ? "bg-blue-600 border-blue-500 text-white hover:bg-blue-500 hover:text-white"
+                    : "bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700 hover:text-slate-300"
+                    }`}
                 >
                   {getIcon(tType)}
                   {AssetTypeLabels[tType] || tType}

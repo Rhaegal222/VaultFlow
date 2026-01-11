@@ -5,7 +5,8 @@ import { useAssets } from "../../application/useAssets";
 import { useFinance } from "@context/FinanceContext";
 import { usePrivacy } from "@context/PrivacyContext";
 import { formatCurrency } from "../../../../shared/utils";
-import { AssetType } from "../../../../types";
+import { AssetAccount } from "../../domain/types";
+import { AssetType } from "../../../../core/domain/base";
 
 // Mini Sparkline Component with gradient fill
 interface SparklineProps {

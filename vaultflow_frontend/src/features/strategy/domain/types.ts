@@ -6,16 +6,8 @@
  */
 
 import { StepAlertConfig } from "./alertTypes";
-
-export type AmountSource =
-  | "TOTAL_INCOME"
-  | "SINKING_FUNDS"
-  | "LIFESTYLE"
-  | "SURPLUS"
-  | "CUSTOM"
-  | "INCOME_SOURCE";
-
-export type StepType = "INCOME" | "EXPENSE" | "TRANSFER" | "CHECK";
+import { AmountSource, StepType } from "../../../core/domain/base";
+export type { AmountSource, StepType };
 
 /**
  * A single step in a financial strategy

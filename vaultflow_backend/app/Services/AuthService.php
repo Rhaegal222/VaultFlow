@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Repositories\UserRepository;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AuthService
 {
@@ -140,6 +141,38 @@ class AuthService
         $this->twoFactorService->sendCode($user, $code);
 
         return $code;
+    }
+
+    /**
+     * Send password reset link.
+     */
+    public function forgotPassword(array $credentials): string
+    {
+        // We'll use the standard Laravel Password Broker
+        $status = \Illuminate\Support\Facades\Password::sendResetLink($credentials);
+
+        return $status;
+    }
+
+    /**
+     * Reset the user's password.
+     */
+    public function resetPassword(array $credentials): string
+    {
+        $status = \Illuminate\Support\Facades\Password::reset(
+            $credentials,
+            function ($user, $password) {
+                $user->forceFill([
+                    'password' => Hash::make($password)
+                ])->setRememberToken(Str::random(60));
+
+                $user->save();
+
+                event(new \Illuminate\Auth\Events\PasswordReset($user));
+            }
+        );
+
+        return $status;
     }
 
     /**

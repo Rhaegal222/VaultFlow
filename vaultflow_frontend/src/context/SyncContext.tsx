@@ -48,6 +48,18 @@ interface SyncConfiguration {
 // But FinanceContext.tsx didn't export useFinance. I should fix that or use useContext(FinanceContext).
 import { FinanceContext } from "./FinanceContext"; // I will fix export in next step if needed
 
+const generateUUID = (): string => {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  // Fallback for non-secure contexts
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+};
+
 const SyncContext = createContext<SyncContextType | undefined>(undefined);
 
 export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -91,7 +103,7 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({
       provider: "GOOGLE_DRIVE",
       clientId: envClientId,
       autoSync: false,
-      deviceId: crypto.randomUUID(), // Unique ID for this device
+      deviceId: generateUUID(), // Unique ID for this device
     };
   });
 

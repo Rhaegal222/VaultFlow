@@ -7,7 +7,8 @@ import AssetCreateModal from "./AssetCreateModal";
 import AssetEditModal from "./AssetEditModal";
 import AssetTransactionModal from "./AssetTransactionModal";
 import { useAssets } from "../../application/useAssets";
-import { AssetAccount, AssetType, Transaction } from "../../domain/types";
+import { AssetAccount } from "../../domain/types";
+import { AssetType } from "../../../../core/domain/base";
 import { useFinance } from "@context/FinanceContext";
 import { usePrivacy } from "@context/PrivacyContext";
 import {

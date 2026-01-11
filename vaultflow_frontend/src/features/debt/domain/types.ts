@@ -1,4 +1,4 @@
-import { Frequency } from "../../../types";
+import { Frequency } from "../../../core/domain/base";
 
 export type DebtType = "LOAN" | "BNPL" | "MORTGAGE" | "CREDIT_CARD" | "PRIVATE";
 

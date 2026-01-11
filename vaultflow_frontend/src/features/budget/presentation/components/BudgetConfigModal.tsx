@@ -4,7 +4,7 @@ import { Settings, X, AlertTriangle } from "lucide-react";
 import { ModalFooter, Select, InputCurrency, InfoBox, Button } from "@/core/ui";
 import { useAssets } from "@/features/assets/application/useAssets";
 import { useFinance } from "@context/FinanceContext";
-import { AssetType } from "@/features/assets/domain/types";
+import { AssetType } from "@/core/domain/base";
 import { BudgetAllocationType } from "../../domain/types";
 import { formatCurrency } from "@/shared/utils";
 import i18n from "@/core/i18n";
@@ -61,8 +61,8 @@ const BudgetConfigModal: React.FC<BudgetConfigModalProps> = ({
     allocationType === BudgetAllocationType.PERCENTAGE_20
       ? percentage20Amount
       : allocationType === BudgetAllocationType.PERCENTAGE_10
-      ? percentage10Amount
-      : fixedAmount;
+        ? percentage10Amount
+        : fixedAmount;
 
   // Check if budget exceeds income
   const budgetExceedsIncome =
@@ -183,11 +183,10 @@ const BudgetConfigModal: React.FC<BudgetConfigModalProps> = ({
             <div className="space-y-2">
               {/* 20% option */}
               <label
-                className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
-                  allocationType === BudgetAllocationType.PERCENTAGE_20
+                className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${allocationType === BudgetAllocationType.PERCENTAGE_20
                     ? "bg-blue-50 dark:bg-blue-900/20 border-blue-500"
                     : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-blue-300"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   <input
@@ -215,11 +214,10 @@ const BudgetConfigModal: React.FC<BudgetConfigModalProps> = ({
 
               {/* 10% option */}
               <label
-                className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
-                  allocationType === BudgetAllocationType.PERCENTAGE_10
+                className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${allocationType === BudgetAllocationType.PERCENTAGE_10
                     ? "bg-blue-50 dark:bg-blue-900/20 border-blue-500"
                     : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-blue-300"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   <input
@@ -247,11 +245,10 @@ const BudgetConfigModal: React.FC<BudgetConfigModalProps> = ({
 
               {/* Fixed amount option */}
               <label
-                className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${
-                  allocationType === BudgetAllocationType.FIXED
+                className={`flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all ${allocationType === BudgetAllocationType.FIXED
                     ? "bg-blue-50 dark:bg-blue-900/20 border-blue-500"
                     : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-blue-300"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-3">
                   <input

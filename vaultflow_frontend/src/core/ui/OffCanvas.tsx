@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 interface OffCanvasProps {
@@ -75,12 +76,13 @@ const OffCanvas: React.FC<OffCanvasProps> = ({
       ? "right-0 animate-in slide-in-from-right"
       : "left-0 animate-in slide-in-from-left";
 
-  return (
-    <div className="fixed inset-0 z-50">
+  return createPortal(
+    <div className="fixed inset-0 z-[100]">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200"
         aria-hidden="true"
+        onClick={onClose}
       />
 
       {/* Panel */}
@@ -107,7 +109,8 @@ const OffCanvas: React.FC<OffCanvasProps> = ({
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

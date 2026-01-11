@@ -1,4 +1,4 @@
-import { Frequency } from "../../../shared/types";
+import { Frequency } from "../../../core/domain/base";
 
 export interface BudgetCategory {
   id: string;

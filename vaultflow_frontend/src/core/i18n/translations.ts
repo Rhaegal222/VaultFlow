@@ -1,29 +1,13 @@
+import { it as landingIt } from "../../features/landing/locales/it";
+import { en as landingEn } from "../../features/landing/locales/en";
+import { it as authIt } from "../../features/auth/locales/it";
+import { en as authEn } from "../../features/auth/locales/en";
+
 export const resources = {
   it: {
     translation: {
-      landing: {
-        title: "VaultFlow",
-        subtitle:
-          "La cassaforte digitale che progetta il tuo futuro.\nPiattaforma stateless. Nessun database. I tuoi dati, il tuo file.",
-        upload_title: "Carica Vault",
-        upload_desc:
-          "Riprendi da dove hai lasciato caricando il tuo file personale o trascinalo qui.",
-        upload_btn: "Seleziona File",
-        new_title: "Inizia da Zero",
-        new_desc:
-          "Configura una nuova struttura per l'anno corrente. Include wizard di profilazione.",
-        new_btn: "Crea Nuovo",
-        error_json:
-          "Impossibile leggere il file. Assicurati che sia un JSON valido di VaultFlow.",
-        error_meta: "Formato file non valido. Manca metadati o yearsData.",
-        drive_login: "Accedi con Drive",
-        error_no_drive_file: "Nessun backup VaultFlow trovato su Google Drive.",
-        error_drive_login: "Errore durante il login a Google Drive.",
-        client_id_title: "Inserisci Google Client ID",
-        client_id_desc:
-          "Per sincronizzare con Drive è necessario un Client ID valido.",
-        client_id_placeholder: "es. 123...apps.googleusercontent.com",
-      },
+      ...landingIt,
+      ...authIt,
       sidebar: {
         annual_progress: "Completamento Annuale",
         monthly_progress: "Completamento Mensile",
@@ -463,27 +447,8 @@ export const resources = {
   },
   en: {
     translation: {
-      landing: {
-        title: "VaultFlow",
-        subtitle:
-          "The digital vault designing your future.\nStateless platform. No database. Your data, your file.",
-        upload_title: "Load Vault",
-        upload_desc:
-          "Pick up where you left off by loading your personal file or drag it here.",
-        upload_btn: "Select File",
-        new_title: "Start Fresh",
-        new_desc:
-          "Configure a new structure for the current year. Includes profiling wizard.",
-        new_btn: "Create New",
-        error_json: "Unable to read file. Ensure it is a valid VaultFlow JSON.",
-        error_meta: "Invalid file format. Missing metadata or yearsData.",
-        drive_login: "Login with Drive",
-        error_no_drive_file: "No VaultFlow backup found on Google Drive.",
-        error_drive_login: "Error logging in to Google Drive.",
-        client_id_title: "Enter Google Client ID",
-        client_id_desc: "A valid Client ID is required to sync with Drive.",
-        client_id_placeholder: "e.g. 123...apps.googleusercontent.com",
-      },
+      ...landingEn,
+      ...authEn,
       sidebar: {
         annual_progress: "Annual Completion",
         monthly_progress: "Monthly Completion",

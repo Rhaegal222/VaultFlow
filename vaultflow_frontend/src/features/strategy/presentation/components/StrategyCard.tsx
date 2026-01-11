@@ -12,9 +12,9 @@ import {
 import {
   Strategy,
   StrategyStep,
-  StepType,
   AmountSource,
 } from "../../domain/types";
+import { StepType } from "../../../../core/domain/base";
 import { useStrategy } from "../../application/useStrategy";
 import { useFinance } from "@context/FinanceContext";
 import { usePrivacy } from "@context/PrivacyContext";
@@ -196,34 +196,31 @@ const StrategyCard: React.FC = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5 mb-1">
                       <h4
-                        className={`font-bold text-base truncate max-w-full ${
-                          completed
+                        className={`font-bold text-base truncate max-w-full ${completed
                             ? "text-slate-400 dark:text-slate-500 line-through"
                             : isBlocked
-                            ? "text-slate-400 dark:text-slate-500"
-                            : "text-slate-900 dark:text-white"
-                        }`}
+                              ? "text-slate-400 dark:text-slate-500"
+                              : "text-slate-900 dark:text-white"
+                          }`}
                       >
                         {step.label}
                       </h4>
                       {getStepBadge(step.type)}
                     </div>
                     <p
-                      className={`text-sm ${
-                        completed
+                      className={`text-sm ${completed
                           ? "text-slate-300 dark:text-slate-600"
                           : "text-slate-500 dark:text-slate-400"
-                      }`}
+                        }`}
                     >
                       {step.description}
                     </p>
                   </div>
                   <span
-                    className={`font-mono font-bold text-right shrink-0 text-sm sm:text-base ${
-                      completed
+                    className={`font-mono font-bold text-right shrink-0 text-sm sm:text-base ${completed
                         ? "text-slate-300 dark:text-slate-600"
                         : "text-slate-900 dark:text-white"
-                    }`}
+                      }`}
                   >
                     {formatCurrency(
                       amount,

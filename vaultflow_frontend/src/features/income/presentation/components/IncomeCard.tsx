@@ -11,7 +11,8 @@ import {
   Check,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { IncomeSource, AssetType } from "../../../../types";
+import { IncomeSource } from "../../domain/types";
+import { AssetType } from "../../../../core/domain/base";
 import Card from "../../../../core/ui/Card";
 import { formatCurrency, PRIVACY_MASK } from "../../../../shared/utils";
 import { useIncome } from "../../application/useIncome";
@@ -128,20 +129,18 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
   return (
     <Card
       onClick={onEdit}
-      className={`flex flex-col md:flex-row items-center gap-6 relative cursor-pointer hover:border-emerald-500/50 hover:shadow-lg transition-all ${
-        isReceivedThisMonth
+      className={`flex flex-col md:flex-row items-center gap-6 relative cursor-pointer hover:border-emerald-500/50 hover:shadow-lg transition-all ${isReceivedThisMonth
           ? "border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-900/10"
           : ""
-      }`}
+        }`}
     >
       {/* Received Checkbox */}
       <button
         onClick={handleToggleReceived}
-        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all ${
-          isReceivedThisMonth
+        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all ${isReceivedThisMonth
             ? "bg-emerald-500 text-white"
             : "bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 hover:text-emerald-500"
-        }`}
+          }`}
         title={
           isReceivedThisMonth
             ? t("income.mark_not_received", "Segna come non ricevuto")
@@ -220,8 +219,8 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
               <div className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center justify-end gap-1.5">
                 <Calendar size={14} className="text-slate-400" />
                 {income.arrivalConfig.type === "fixed_date" ||
-                !income.arrivalConfig.dayEnd ||
-                income.arrivalConfig.dayEnd === income.arrivalConfig.dayStart
+                  !income.arrivalConfig.dayEnd ||
+                  income.arrivalConfig.dayEnd === income.arrivalConfig.dayStart
                   ? `${income.arrivalConfig.dayStart}`
                   : `${income.arrivalConfig.dayStart}-${income.arrivalConfig.dayEnd}`}
               </div>
@@ -271,11 +270,10 @@ const IncomeCard: React.FC<IncomeCardProps> = ({ income, onEdit }) => {
                 {isBonusMonth ? "Stima (Bonus)" : t("income.expected")}
               </p>
               <p
-                className={`text-2xl font-mono font-bold tracking-tight leading-none ${
-                  isBonusMonth
+                className={`text-2xl font-mono font-bold tracking-tight leading-none ${isBonusMonth
                     ? "text-amber-600 dark:text-amber-500"
                     : "text-slate-900 dark:text-white"
-                }`}
+                  }`}
               >
                 {isPrivacyMode
                   ? PRIVACY_MASK
