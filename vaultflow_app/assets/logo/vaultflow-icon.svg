@@ -1,0 +1,44 @@
+<svg width="1024" height="1024" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="32" height="32" rx="7" fill="#0f172a"/>
+  
+  <!-- Archetto Simmetrico - Curva pulita -->
+  <path
+    d="M8 16V10.5C8 6.91015 11.3579 4 15.5 4C19.6421 4 23 6.91015 23 10.5"
+    stroke="#10B981"
+    stroke-width="2.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Corpo del Lucchetto -->
+  <path
+    d="M5 16H26C26.5523 16 27 16.4477 27 17V26.5C27 29.2614 24.7614 31.5 22 31.5H10C7.23858 31.5 5 29.2614 5 26.5V16Z"
+    fill="white"
+  />
+
+  <!-- Doppia Onda Spigolosa -->
+  <path
+    d="M9 24L13 21L17 23L22 20"
+    stroke="#0f172a"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M9 27L13 24L17 26L22 23"
+    stroke="#0f172a"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Freccia -->
+  <path
+    d="M20 14H30M30 14L27 11M30 14L27 17"
+    stroke="#10B981"
+    stroke-width="2.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
