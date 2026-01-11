@@ -1,65 +1,136 @@
 import 'dart:async';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:vaultflow_app/app/config/background_tasks_config.dart';
 import 'package:vaultflow_app/app/data/worker/app_task_bootstrap.dart';
 import 'package:vaultflow_app/core/tasks/domain/ports/task_logger_port.dart';
 
+// ============================================================================
+// FOREGROUND TASK HANDLER - Multi-Task Coordinator
+// ============================================================================
+//
+// This handler runs in a SEPARATE ISOLATE from the main app.
+// It coordinates multiple background tasks based on BackgroundTasksConfig.
+//
+// ARCHITECTURE:
+// - Single foreground service (Android best practice)
+// - Multiple logical tasks dispatched based on config flags
+// - Each task has its own interval tracked independently
+// - Tasks share the same Isolate to save memory
+//
+// ============================================================================
+
 /// Entry point for the foreground service.
-///
-/// ## Architecture Note
-///
-/// This runs in a **separate isolate** from the main app. The GetIt
-/// container from the main isolate is NOT accessible here.
-///
-/// For this reason, [_ForegroundLoggerAdapter] uses `print()` directly
-/// instead of [LogMessageUseCase]. This is intentional, NOT a bug.
-///
-/// When executing tasks via [AppTaskBootstrap.execute], the bootstrap
-/// initializes its own DI and uses [AppTaskLogger] for proper logging.
-///
-/// See: `protocols/WORKER_PROTOCOL_V1.json` - "important_clarification"
-// The callback function should be a top-level function.
+/// The callback function should be a top-level function.
 @pragma('vm:entry-point')
 void appForegroundEntryPoint() {
   FlutterForegroundTask.setTaskHandler(AppForegroundTaskHandler());
 }
 
 class AppForegroundTaskHandler extends TaskHandler {
-  // Timer for backup mechanism (runs if main isolate fails/crashes)
+  // Track last execution time for each task
+  final Map<String, DateTime> _lastExecutionTimes = {};
+
+  // Timer for backup mechanism
   Timer? _backupTimer;
 
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
-    // ForegroundService started - only for keep-alive, no business logic
+    final logger = _ForegroundLoggerAdapter();
+    logger.info('Foreground service started');
+    logger.debug('Enabled tasks: ${BackgroundTasksConfig.enabledTaskNames}');
   }
 
   @override
   void onRepeatEvent(DateTime timestamp) {
-    // GPS tracking: executes in foreground service context
-    // This has high priority and won't be killed by Samsung/OEM optimizations
-    _trackLocation();
+    _dispatchTasks(timestamp);
   }
 
-  Future<void> _trackLocation() async {
+  /// Dispatches all enabled tasks that are due for execution.
+  Future<void> _dispatchTasks(DateTime timestamp) async {
     final logger = _ForegroundLoggerAdapter();
-    logger.debug('GPS tracking triggered by ForegroundTask repeat event');
+
+    // Location Tracking
+    if (BackgroundTasksConfig.locationTrackingEnabled) {
+      if (_shouldExecute('location_tracking',
+          BackgroundTasksConfig.locationTrackingIntervalMs, timestamp)) {
+        await _executeTask('location_tracking', logger);
+      }
+    }
+
+    // Data Sync
+    if (BackgroundTasksConfig.dataSyncEnabled) {
+      if (_shouldExecute(
+          'data_sync', BackgroundTasksConfig.dataSyncIntervalMs, timestamp)) {
+        await _executeTask('data_sync', logger);
+      }
+    }
+
+    // Health Check
+    if (BackgroundTasksConfig.healthCheckEnabled) {
+      if (_shouldExecute('health_check',
+          BackgroundTasksConfig.healthCheckIntervalMs, timestamp)) {
+        await _executeTask('health_check', logger);
+      }
+    }
+
+    // Cache Cleanup
+    if (BackgroundTasksConfig.cacheCleanupEnabled) {
+      if (_shouldExecute('cache_cleanup',
+          BackgroundTasksConfig.cacheCleanupIntervalMs, timestamp)) {
+        await _executeTask('cache_cleanup', logger);
+      }
+    }
+
+    // Upload Queue
+    if (BackgroundTasksConfig.uploadQueueEnabled) {
+      if (_shouldExecute('upload_queue',
+          BackgroundTasksConfig.uploadQueueIntervalMs, timestamp)) {
+        await _executeTask('upload_queue', logger);
+      }
+    }
+
+    // Notification Polling
+    if (BackgroundTasksConfig.notificationPollingEnabled) {
+      if (_shouldExecute('notification_polling',
+          BackgroundTasksConfig.notificationPollingIntervalMs, timestamp)) {
+        await _executeTask('notification_polling', logger);
+      }
+    }
+  }
+
+  /// Checks if a task should execute based on its interval.
+  bool _shouldExecute(String taskName, int intervalMs, DateTime now) {
+    final lastExecution = _lastExecutionTimes[taskName];
+    if (lastExecution == null) {
+      return true; // First execution
+    }
+    return now.difference(lastExecution).inMilliseconds >= intervalMs;
+  }
+
+  /// Executes a task and updates the last execution time.
+  Future<void> _executeTask(String taskName, TaskLoggerPort logger) async {
+    logger.debug('Executing task: $taskName');
     try {
       await AppTaskBootstrap.execute(
-        task: 'location_tracking',
-        inputData: {'source': 'foreground_repeat'},
+        task: taskName,
+        inputData: {'source': 'foreground_scheduler'},
         logger: logger,
       );
+      _lastExecutionTimes[taskName] = DateTime.now();
+      logger.debug('Task $taskName completed successfully');
     } catch (e, st) {
-      logger.error('GPS tracking failed', error: e, stackTrace: st);
+      logger.error('Task $taskName failed', error: e, stackTrace: st);
     }
   }
 
   @override
   Future<void> onDestroy(DateTime timestamp) async {
-    // Cleanup
+    _backupTimer?.cancel();
+    final logger = _ForegroundLoggerAdapter();
+    logger.info('Foreground service destroyed');
   }
 
-  /// Handle data sent from the main isolate via FlutterForegroundTask.sendDataToTask()
-  /// This enables the cubit to delegate timestamp operations to the foreground service
+  /// Handle data sent from the main isolate.
   @override
   void onReceiveData(Object data) {
     print('[Foreground] onReceiveData: $data');
@@ -79,92 +150,36 @@ class AppForegroundTaskHandler extends TaskHandler {
     _handleAction(id);
   }
 
-  Future<void> _handleAction(String id) async {
+  Future<void> _handleAction(String action) async {
     final logger = _ForegroundLoggerAdapter();
-    print('[Foreground] _handleAction started for: $id');
 
-    if (id == 'Termina') {
-      logger.info('Stopping timestamp via notification button...');
-      try {
-        await AppTaskBootstrap.execute(
-          task: 'stop_timestamp',
-          inputData: {'source': 'notification_button'},
-          logger: logger,
-        );
-      } catch (e) {
-        logger.error('Error stopping timestamp', error: e);
-      }
-      logger.info('Stopping service via notification button');
-      FlutterForegroundTask.stopService();
-    } else if (id == 'Inizia') {
-      logger.info('Starting timestamp via notification button...');
-      try {
-        final result = await AppTaskBootstrap.execute(
-          task: 'start_timestamp',
-          inputData: {'source': 'notification_button'},
-          logger: logger,
-        );
-        print('[Foreground] start_timestamp completed with result: $result');
-        logger.info('Start timestamp task completed, result: $result');
-      } catch (e) {
-        logger.error('Error starting timestamp', error: e);
-      }
-    } else if (id == 'Invia Pos') {
-      logger.info('Forcing location_tracking execution...');
-      print('[Foreground] Starting AppTaskBootstrap.execute...');
-      try {
-        // Execute task directly in foreground isolate using AppTaskBootstrap
-        final result = await AppTaskBootstrap.execute(
-          task: 'location_tracking',
-          inputData: {'source': 'debug_button'},
-          logger: logger,
-        );
-        print(
-            '[Foreground] AppTaskBootstrap.execute completed with result: $result');
-        logger.info('Task executed successfully, result: $result');
-      } catch (e, st) {
-        print('[Foreground] AppTaskBootstrap.execute FAILED: $e');
-        print('[Foreground] Stack trace: $st');
-        logger.error('Error executing task', error: e, stackTrace: st);
-      }
-    } else if (id == 'schedule_backup_start') {
-      logger.info('Scheduling backup START in 1 minute...');
-      _backupTimer?.cancel();
-      _backupTimer = Timer(const Duration(minutes: 1), () async {
-        logger.warning('Backup timer triggered! Executing START timestamp...');
-        try {
-          await AppTaskBootstrap.execute(
-            task: 'start_timestamp',
-            inputData: {'source': 'backup_timer'},
-            logger: logger,
-          );
-        } catch (e) {
-          logger.error('Backup start failed', error: e);
-        }
-      });
-    } else if (id == 'schedule_backup_stop') {
-      logger.info('Scheduling backup STOP in 1 minute...');
-      _backupTimer?.cancel();
-      _backupTimer = Timer(const Duration(minutes: 1), () async {
-        logger.warning('Backup timer triggered! Executing STOP timestamp...');
-        try {
-          await AppTaskBootstrap.execute(
-            task: 'stop_timestamp',
-            inputData: {'source': 'backup_timer'},
-            logger: logger,
-          );
-        } catch (e) {
-          logger.error('Backup stop failed', error: e);
-        }
-        // Whether success or failure, we stop the service after backup attempt for Stop
+    switch (action) {
+      case 'Stop':
+      case 'Termina':
+        logger.info('Stopping service via action: $action');
         FlutterForegroundTask.stopService();
-      });
-    } else if (id == 'cancel_backup') {
-      logger.info('Cancelling backup timer (Main isolate succeeded)');
-      _backupTimer?.cancel();
-      _backupTimer = null;
+        break;
+
+      case 'force_location':
+        if (BackgroundTasksConfig.locationTrackingEnabled) {
+          await _executeTask('location_tracking', logger);
+        }
+        break;
+
+      case 'force_sync':
+        if (BackgroundTasksConfig.dataSyncEnabled) {
+          await _executeTask('data_sync', logger);
+        }
+        break;
+
+      case 'force_all':
+        logger.info('Force executing all enabled tasks');
+        await _dispatchTasks(DateTime.now());
+        break;
+
+      default:
+        logger.warning('Unknown action: $action');
     }
-    print('[Foreground] _handleAction finished for: $id');
   }
 }
 
@@ -199,4 +214,3 @@ class _ForegroundLoggerAdapter implements TaskLoggerPort {
     print('[Foreground] FATAL: $message');
   }
 }
-

@@ -1,6 +1,6 @@
-# Guida all'Implementazione di Firebase e Reverb in KMS App
+# Guida all'Implementazione di Firebase e Reverb in VaultFlow App
 
-Questa guida documenta i passaggi necessari per configurare e implementare le notifiche push (tramite Firebase Cloud Messaging - FCM) e la comunicazione WebSocket in tempo reale (tramite Laravel Reverb) nell'applicazione mobile KMS.
+Questa guida documenta i passaggi necessari per configurare e implementare le notifiche push (tramite Firebase Cloud Messaging - FCM) e la comunicazione WebSocket in tempo reale (tramite Laravel Reverb) nell'applicazione mobile VaultFlow.
 
 ## 1. Firebase Cloud Messaging (FCM)
 
@@ -87,7 +87,7 @@ Questa guida documenta i passaggi necessari per configurare e implementare le no
 
 1.  **Configurazione**:
     Definire i parametri in `assets/config/app_config.yaml` e `lib/app/app_config.dart`.
-    - **Prod**: `REVERB_HOST: "kms.kernelweb.it"`, `REVERB_USE_TLS: "true"`.
+    - **Prod**: `REVERB_HOST: "api.vaultflow.app"`, `REVERB_USE_TLS: "true"`.
     - **Debug**: `REVERB_HOST` fallback a IP locale (es. `10.0.2.2`), TLS `false`.
 2.  **Client WebSocket**:
     Utilizzare un'implementazione custom o compatibile con Pusher (es. `dart_pusher_channels` o gestione raw websocket) per connettersi a:
@@ -145,7 +145,7 @@ Per garantire che le notifiche raggiungano il dispositivo corretto, abbiamo impl
 Questi file contengono chiavi segrete o configurazioni specifiche per l'ambiente e **NON sono inclusi nel repository Git**.
 Se cambi computer o configuri l'ambiente su una nuova macchina, devi copiare manualmente questi file:
 
-### App (KMS Mobile)
+### App (VaultFlow)
 
 - **Firebase Config**:
   - `android/app/google-services.json`
@@ -156,10 +156,10 @@ Se cambi computer o configuri l'ambiente su una nuova macchina, devi copiare man
   - `android/app/keystore/keystore.txt` (o path configurato per keystore)
   - `*.jks` o `*.keystore` (es. `android/upload-keystore.jks`)
 - **File Specifici Ignorati** (verifica se necessari o rigenerabili):
-  - `kms_mobile.dart`
+  - `vaultflow_app.dart`
   - `app_bundle.dart`
 
-### Backend (KMS Backend)
+### Backend (VaultFlow Backend)
 
 - **Environment**:
   - `.env`

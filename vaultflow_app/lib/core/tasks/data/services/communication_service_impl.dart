@@ -5,7 +5,7 @@ import 'package:vaultflow_app/core/tasks/domain/services/communication_service.d
 
 /// Implementation of [CommunicationService] using [IsolateNameServer].
 class CommunicationServiceImpl implements CommunicationService {
-  static const String _kMainAppPortName = 'kms.communication.main_port';
+  static const String _kMainAppPortName = 'app.communication.main_port';
 
   // Singleton pattern is still useful internally for static access from workers if needed,
   // but we expose it via DI for the main app.
@@ -74,4 +74,3 @@ class CommunicationServiceImpl implements CommunicationService {
     _broadcastStream = null;
   }
 }
-

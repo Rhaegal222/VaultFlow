@@ -11,6 +11,8 @@ class AppConfig {
   static late final String env;
   static late final String flavor;
   static late final String appName;
+  static late final String bundleId;
+  static late final String deepLinkScheme;
   static late final String appVersion;
   static late final String deviceName;
   static late final Map<String, dynamic> detailedDeviceInfo;
@@ -30,6 +32,14 @@ class AppConfig {
   static late final List<Locale> supportedLocales;
   static late final Locale fallbackLocale;
 
+  // Computed service identifiers (derived from bundleId/deepLinkScheme)
+  static String get notificationMetaDataName =>
+      '$bundleId.service.NOTIFICATION_ICON';
+  static String get foregroundServiceChannelId =>
+      '${deepLinkScheme}_foreground_service';
+  static String get foregroundServiceChannelName =>
+      '$appName Background Service';
+
   static Future<void> initialize() async {
     if (_ready) return;
 
@@ -47,6 +57,8 @@ class AppConfig {
     env = _str('APP_ENV', fallback: kReleaseMode ? 'prod' : 'dev');
     flavor = _str('APP_FLAVOR', fallback: 'default');
     appName = _str('APP_NAME', fallback: 'VaultFlow');
+    bundleId = _str('BUNDLE_ID', fallback: 'com.vaultflow.app');
+    deepLinkScheme = _str('DEEP_LINK_SCHEME', fallback: 'vaultflow');
     appVersion = _str('APP_VERSION', fallback: 'N/A');
     buildNumber = _str('APP_BUILD', fallback: 'N/A');
 
@@ -77,7 +89,7 @@ class AppConfig {
 
     // Use debugHost for Reverb in debug mode if REVERB_HOST is not set
     reverbHost = _str('REVERB_HOST',
-        fallback: kDebugMode ? debugHost : 'kms.kernelweb.it');
+        fallback: kDebugMode ? debugHost : 'api.vaultflow.app');
     // Disable TLS in debug mode by default (assuming local Reverb without SSL)
     reverbUseTls = _bool('REVERB_USE_TLS', fallback: !kDebugMode);
     reverbWsPort = _intNullable('REVERB_WS_PORT');

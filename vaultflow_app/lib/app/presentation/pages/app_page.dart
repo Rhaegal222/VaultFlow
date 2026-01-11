@@ -5,7 +5,7 @@ import 'package:vaultflow_app/common/widgets/app_bars/modern_app_bar.dart';
 import 'package:vaultflow_app/common/widgets/controls/actions/arrow_up_control.dart';
 import 'package:vaultflow_app/common/widgets/layouts/tiled_body.dart';
 
-/// A modern, composition-based scaffold for KMS pages.
+/// A modern, composition-based scaffold for app pages.
 ///
 /// Replaces the legacy inheritance-based `AppPageScaffold`.
 class PageScaffold extends StatefulWidget {
@@ -301,4 +301,3 @@ class TiledPageScaffold extends StatelessWidget {
     );
   }
 }
-

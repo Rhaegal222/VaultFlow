@@ -1,10 +1,38 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:vaultflow_app/app/config/app_config.dart';
 import 'package:vaultflow_app/core/tasks/domain/services/foreground_service.dart';
 
-/// GPS tracking interval: 2 minutes in debug, 1 hour in production
-const int _gpsIntervalMs = kDebugMode ? 120000 : 3600000;
+// ============================================================================
+// FOREGROUND SERVICE - GENERIC MULTI-TASK COORDINATOR
+// ============================================================================
+//
+// This service implements a SINGLE foreground service that can coordinate
+// multiple background tasks (location tracking, sync, uploads, etc.)
+//
+// ANDROID BEST PRACTICES (API 34+):
+// - Single foreground service with persistent notification
+// - Multiple logical tasks run within the same Isolate
+// - Saves RAM (~30-50MB per Isolate avoided)
+// - Better UX (single notification instead of multiple)
+//
+// TASK INTERVAL CONFIGURATION:
+// Configure the interval based on your primary use case:
+// - Location tracking: 1-60 minutes
+// - Data sync: 15-60 minutes
+// - Health monitoring: 30 seconds - 5 minutes
+// ============================================================================
 
+/// Default task interval in milliseconds
+/// Debug: 2 minutes (120000ms) for testing
+/// Release: 15 minutes (900000ms) for battery efficiency
+const int _defaultTaskIntervalMs = kDebugMode ? 120000 : 900000;
+
+/// Foreground service implementation using flutter_foreground_task.
+///
+/// Designed as a generic multi-task coordinator that runs a single Android
+/// foreground service. The entry point callback can dispatch to multiple
+/// logical tasks based on application needs.
 class ForegroundServiceImpl implements ForegroundService {
   ForegroundServiceImpl();
 
@@ -23,9 +51,13 @@ class ForegroundServiceImpl implements ForegroundService {
     String? channelDescription,
     String? iconName,
     List<String>? buttons,
+    int? taskIntervalMs,
+    bool autoRunOnBoot = false,
   }) async {
     _buttons = buttons;
-    // Note: iconName is currently unused - Android uses app launcher icon by default
+
+    final interval = taskIntervalMs ?? _defaultTaskIntervalMs;
+
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
         channelId: channelId,
@@ -39,10 +71,9 @@ class ForegroundServiceImpl implements ForegroundService {
         playSound: false,
       ),
       foregroundTaskOptions: ForegroundTaskOptions(
-        // GPS tracking: 2 min (debug) / 1 hour (prod)
-        // Runs in foreground service - won't be killed by Samsung/OEM optimizations
-        eventAction: ForegroundTaskEventAction.repeat(_gpsIntervalMs),
-        autoRunOnBoot: false,
+        // Repeating task - interval configurable based on use case
+        eventAction: ForegroundTaskEventAction.repeat(interval),
+        autoRunOnBoot: autoRunOnBoot,
         allowWakeLock: true,
         allowWifiLock: true,
       ),
@@ -69,8 +100,8 @@ class ForegroundServiceImpl implements ForegroundService {
     await FlutterForegroundTask.startService(
       notificationTitle: notificationTitle,
       notificationText: notificationBody,
-      notificationIcon: const NotificationIcon(
-        metaDataName: 'com.vaultflow.app.service.NOTIFICATION_ICON',
+      notificationIcon: NotificationIcon(
+        metaDataName: AppConfig.notificationMetaDataName,
       ),
       callback: _entryPoint!,
       notificationButtons: _buttons

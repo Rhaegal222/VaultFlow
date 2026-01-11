@@ -1,6 +1,6 @@
 # Protocols Directory Structure
 
-This directory contains architectural and implementation protocols for the KMS Mobile application.
+This directory contains architectural and implementation protocols for the VaultFlow application.
 
 ## Directory Organization
 

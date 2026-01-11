@@ -5,7 +5,7 @@
       "release_date": "2025-12-30",
       "role": "Real-time Subscription & Highlighting Pattern",
       "strategy": "MIXIN-BASED CENTRALIZATION",
-      "objective": "Standardizzare la gestione delle sottoscrizioni Reverb e il feedback visivo (highlighting) nelle pagine della KMS Mobile.",
+      "objective": "Standardizzare la gestione delle sottoscrizioni Reverb e il feedback visivo (highlighting) nelle pagine della VaultFlow.",
       "primary_directive": "Ogni pagina che richiede aggiornamenti real-time deve utilizzare il `ReverbSubscriptionMixin` per garantire cleanup, de-duplicazione e coerenza visiva."
     },
     "configuration_layer": {

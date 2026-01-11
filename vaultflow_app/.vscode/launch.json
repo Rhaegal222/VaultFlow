@@ -20,20 +20,20 @@
     },
     {
       // Configurazione per eseguire l'app Flutter in modalitá debug su iOS
-      "name": "kmsmobile (ios)",
+      "name": "vaultflow (ios)",
       "request": "launch",
       "type": "dart",
       // "deviceId": "03D03E99-F174-4A61-A777-EA844BA60B78" // iPhone 11 Pro
       "deviceId": "33661DC3-79A9-404B-B842-3C9E19F968C6"
     },
     {
-      "name": "kmsmobile (profile mode)",
+      "name": "vaultflow (profile mode)",
       "request": "launch",
       "type": "dart",
       "flutterMode": "profile"
     },
     {
-      "name": "kmsmobile (release mode)",
+      "name": "vaultflow (release mode)",
       "request": "launch",
       "type": "dart",
       "flutterMode": "release"

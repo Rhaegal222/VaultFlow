@@ -1,16 +1,35 @@
-// File generated manually from google-services.json and GoogleService-Info.plist
+// ============================================================================
+// FIREBASE CONFIGURATION - TEMPLATE PLACEHOLDER
+// ============================================================================
+//
+// This file will be OVERWRITTEN when you run `flutterfire configure`.
+//
+// SETUP INSTRUCTIONS:
+// 1. Create a new Firebase project at https://console.firebase.google.com
+// 2. Install FlutterFire CLI: dart pub global activate flutterfire_cli
+// 3. Run: flutterfire configure
+// 4. Select your Firebase project and platforms (Android, iOS)
+// 5. This file will be regenerated with your project's configuration
+//
+// IMPORTANT: Do NOT commit sensitive API keys to version control.
+// Consider using .gitignore or environment-specific config files.
+// ============================================================================
+
 // ignore_for_file: type=lint
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
 /// Default [FirebaseOptions] for use with your Firebase apps.
+///
+/// This is a PLACEHOLDER configuration. Run `flutterfire configure`
+/// to generate actual Firebase credentials for your project.
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
       throw UnsupportedError(
         'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
+        'run `flutterfire configure` to set up Firebase.',
       );
     }
     switch (defaultTargetPlatform) {
@@ -19,19 +38,11 @@ class DefaultFirebaseOptions {
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
       case TargetPlatform.linux:
         throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for linux - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
+          'DefaultFirebaseOptions have not been configured for ${defaultTargetPlatform.name} - '
+          'run `flutterfire configure` to set up Firebase.',
         );
       default:
         throw UnsupportedError(
@@ -40,20 +51,24 @@ class DefaultFirebaseOptions {
     }
   }
 
+  // ┌─────────────────────────────────────────────────────────────────────────┐
+  // │ PLACEHOLDER VALUES - Will be replaced by `flutterfire configure`       │
+  // └─────────────────────────────────────────────────────────────────────────┘
+
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCNIzxnfXRNeVa3AzXZRbHLJk7T9Nzx_zo',
-    appId: '1:239949078704:android:1aaeff73906327761c5b75',
-    messagingSenderId: '239949078704',
-    projectId: 'kms-mobile-8c7c5',
-    storageBucket: 'kms-mobile-8c7c5.firebasestorage.app',
+    apiKey: 'YOUR_ANDROID_API_KEY',
+    appId: 'YOUR_ANDROID_APP_ID',
+    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
+    projectId: 'YOUR_PROJECT_ID',
+    storageBucket: 'YOUR_PROJECT_ID.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBij8Atl2nfmbR7tG9R5_EqNRUzLQOmEFM',
-    appId: '1:239949078704:ios:a3b40cb9b06c86e01c5b75',
-    messagingSenderId: '239949078704',
-    projectId: 'kms-mobile-8c7c5',
-    storageBucket: 'kms-mobile-8c7c5.firebasestorage.app',
-    iosBundleId: 'com.vaultflow.app',
+    apiKey: 'YOUR_IOS_API_KEY',
+    appId: 'YOUR_IOS_APP_ID',
+    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
+    projectId: 'YOUR_PROJECT_ID',
+    storageBucket: 'YOUR_PROJECT_ID.firebasestorage.app',
+    iosBundleId: 'com.example.app', // Will match your BUNDLE_ID
   );
 }

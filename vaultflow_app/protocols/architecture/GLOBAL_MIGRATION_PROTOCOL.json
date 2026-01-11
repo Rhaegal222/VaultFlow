@@ -3,7 +3,7 @@
     "meta": {
       "role": "Senior Flutter Architect & Refactoring Specialist",
       "context": {
-        "project_root": "/Users/macmini/Desktop/git/kms_app",
+        "project_root": "/Users/macmini/Desktop/git/vaultflow_app",
         "target_feature": "{{FEATURE_NAME_PASCAL_CASE}}",
         "objective": "Migrazione da Legacy Monolitico a Clean Architecture pura con Feature-First organization e normalizzazione dei dati per la feature specificata."
       },

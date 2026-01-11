@@ -1,6 +1,6 @@
 # Deep Linking Configuration
 
-This document describes how to configure deep linking for the KMS Mobile application.
+This document describes how to configure deep linking for the VaultFlow application.
 
 ## Overview
 
@@ -8,8 +8,8 @@ Deep linking allows the app to be opened from external sources (emails, SMS, web
 
 We support two types of deep links:
 
-1. **Custom URL Scheme**: `kmsmobile://...`
-2. **Universal Links** (future): `https://app.kms.com/...`
+1. **Custom URL Scheme**: `vaultflow://...`
+2. **Universal Links** (future): `https://app.vaultflow.app/...`
 
 ## Android Configuration
 
@@ -36,7 +36,7 @@ Add the following intent filter to `android/app/src/main/AndroidManifest.xml` in
 
         <!-- Custom URL Scheme -->
         <data
-            android:scheme="kmsmobile" />
+            android:scheme="vaultflow" />
     </intent-filter>
 
     <!-- Universal Links (Future) -->
@@ -48,7 +48,7 @@ Add the following intent filter to `android/app/src/main/AndroidManifest.xml` in
 
         <data
             android:scheme="https"
-            android:host="app.kms.com" />
+            android:host="app.vaultflow.app" />
     </intent-filter>
     -->
 </activity>
@@ -58,13 +58,13 @@ Add the following intent filter to `android/app/src/main/AndroidManifest.xml` in
 
 ```bash
 # Test custom scheme
-adb shell am start -W -a android.intent.action.VIEW -d "kmsmobile://login"
-adb shell am start -W -a android.intent.action.VIEW -d "kmsmobile://dashboard"
-adb shell am start -W -a android.intent.action.VIEW -d "kmsmobile://profile"
+adb shell am start -W -a android.intent.action.VIEW -d "vaultflow://login"
+adb shell am start -W -a android.intent.action.VIEW -d "vaultflow://dashboard"
+adb shell am start -W -a android.intent.action.VIEW -d "vaultflow://profile"
 
 # Test with parameters
-adb shell am start -W -a android.intent.action.VIEW -d "kmsmobile://products/123"
-adb shell am start -W -a android.intent.action.VIEW -d "kmsmobile://error/TIME_SYNC"
+adb shell am start -W -a android.intent.action.VIEW -d "vaultflow://products/123"
+adb shell am start -W -a android.intent.action.VIEW -d "vaultflow://error/TIME_SYNC"
 ```
 
 ## iOS Configuration
@@ -80,10 +80,10 @@ Add the following to `ios/Runner/Info.plist`:
         <key>CFBundleTypeRole</key>
         <string>Editor</string>
         <key>CFBundleURLName</key>
-        <string>com.kms.mobile</string>
+        <string>com.vaultflow.app</string>
         <key>CFBundleURLSchemes</key>
         <array>
-            <string>kmsmobile</string>
+            <string>vaultflow</string>
         </array>
     </dict>
 </array>
@@ -98,11 +98,11 @@ For Universal Links, you'll also need to:
 ```xml
 <key>com.apple.developer.associated-domains</key>
 <array>
-    <string>applinks:app.kms.com</string>
+    <string>applinks:app.vaultflow.app</string>
 </array>
 ```
 
-2. Host an `apple-app-site-association` file at `https://app.kms.com/.well-known/apple-app-site-association`:
+2. Host an `apple-app-site-association` file at `https://app.vaultflow.app/.well-known/apple-app-site-association`:
 
 ```json
 {
@@ -110,7 +110,7 @@ For Universal Links, you'll also need to:
     "apps": [],
     "details": [
       {
-        "appID": "TEAM_ID.com.kms.mobile",
+        "appID": "TEAM_ID.com.vaultflow.app",
         "paths": ["*"]
       }
     ]
@@ -122,9 +122,9 @@ For Universal Links, you'll also need to:
 
 ```bash
 # Using xcrun simctl (simulator)
-xcrun simctl openurl booted "kmsmobile://login"
-xcrun simctl openurl booted "kmsmobile://dashboard"
-xcrun simctl openurl booted "kmsmobile://products/123"
+xcrun simctl openurl booted "vaultflow://login"
+xcrun simctl openurl booted "vaultflow://dashboard"
+xcrun simctl openurl booted "vaultflow://products/123"
 
 # On physical device, test via Safari or Notes app
 ```
@@ -137,14 +137,14 @@ All routes defined in `lib/core/routing/routes.dart` (AppRoutes class) can be us
 
 | Deep Link                     | Description     | Destination        |
 | ----------------------------- | --------------- | ------------------ |
-| `kmsmobile://`                | Open app        | Splash/dashboard   |
-| `kmsmobile://login`           | Login page      | Login screen       |
-| `kmsmobile://dashboard`       | Dashboard       | Main home screen   |
-| `kmsmobile://profile`         | Profile         | User profile       |
-| `kmsmobile://products/123`    | Product details | Product #123       |
-| `kmsmobile://error/TIME_SYNC` | Error page      | Time sync error    |
-| `kmsmobile://timestamp`       | Timestamp       | Timestamp feature  |
-| `kmsmobile://activities`      | Activities      | Activities/History |
+| `vaultflow://`                | Open app        | Splash/dashboard   |
+| `vaultflow://login`           | Login page      | Login screen       |
+| `vaultflow://dashboard`       | Dashboard       | Main home screen   |
+| `vaultflow://profile`         | Profile         | User profile       |
+| `vaultflow://products/123`    | Product details | Product #123       |
+| `vaultflow://error/TIME_SYNC` | Error page      | Time sync error    |
+| `vaultflow://timestamp`       | Timestamp       | Timestamp feature  |
+| `vaultflow://activities`      | Activities      | Activities/History |
 
 ## How It Works
 
@@ -182,7 +182,7 @@ Future: Add integration tests that simulate deep link opening
 - **Issue**: Deep link doesn't open app
 
   - Check `AndroidManifest.xml` has correct intent filter
-  - Verify app is installed: `adb shell pm list packages | grep kms`
+  - Verify app is installed: `adb shell pm list packages | grep vaultflow`
   - Check logcat: `adb logcat | grep -i "intent"`
 
 - **Issue**: Wrong screen opens

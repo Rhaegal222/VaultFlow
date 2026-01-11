@@ -1,6 +1,6 @@
 # Background Worker System
 
-This document explains how background tasks work in the KMS Mobile app.
+This document explains how background tasks work in the VaultFlow app.
 
 ## Overview
 

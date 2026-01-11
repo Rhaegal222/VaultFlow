@@ -139,12 +139,12 @@
           {
             "step_id": "7.1_ANDROID_CONFIG",
             "file": "android/app/src/main/AndroidManifest.xml",
-            "instruction": "Aggiungere intent filter:\n\n\u003cintent-filter\u003e\n  \u003caction android:name=\"android.intent.action.VIEW\" /\u003e\n  \u003ccategory android:name=\"android.intent.category.DEFAULT\" /\u003e\n  \u003ccategory android:name=\"android.intent.category.BROWSABLE\" /\u003e\n  \u003cdata android:scheme=\"kmsmobile\" /\u003e\n\u003c/intent-filter\u003e\n\nTest: adb shell am start -W -a android.intent.action.VIEW -d \"kmsmobile://dashboard\""
+            "instruction": "Aggiungere intent filter:\n\n\u003cintent-filter\u003e\n  \u003caction android:name=\"android.intent.action.VIEW\" /\u003e\n  \u003ccategory android:name=\"android.intent.category.DEFAULT\" /\u003e\n  \u003ccategory android:name=\"android.intent.category.BROWSABLE\" /\u003e\n  \u003cdata android:scheme=\"vaultflow\" /\u003e\n\u003c/intent-filter\u003e\n\nTest: adb shell am start -W -a android.intent.action.VIEW -d \"vaultflow://dashboard\""
           },
           {
             "step_id": "7.2_IOS_CONFIG",
             "file": "ios/Runner/Info.plist",
-            "instruction": "Aggiungere URL types:\n\n\u003ckey\u003eCFBundleURLTypes\u003c/key\u003e\n\u003carray\u003e\n  \u003cdict\u003e\n    \u003ckey\u003eCFBundleURLSchemes\u003c/key\u003e\n    \u003carray\u003e\n      \u003cstring\u003ekmsmobile\u003c/string\u003e\n    \u003c/array\u003e\n  \u003c/dict\u003e\n\u003c/array\u003e\n\nTest: xcrun simctl openurl booted \"kmsmobile://dashboard\""
+            "instruction": "Aggiungere URL types:\n\n\u003ckey\u003eCFBundleURLTypes\u003c/key\u003e\n\u003carray\u003e\n  \u003cdict\u003e\n    \u003ckey\u003eCFBundleURLSchemes\u003c/key\u003e\n    \u003carray\u003e\n      \u003cstring\u003evaultflow\u003c/string\u003e\n    \u003c/array\u003e\n  \u003c/dict\u003e\n\u003c/array\u003e\n\nTest: xcrun simctl openurl booted \"vaultflow://dashboard\""
           }
         ]
       },
@@ -190,7 +190,7 @@
       "4. CONSTANTS_WORK: Routes.dashboard compiles and navigates correctly",
       "5. GUARDS_ENFORCED: Private routes redirect to login when not authenticated",
       "6. ERRORS_MAPPED: System issues trigger correct error page",
-      "7. DEEP_LINKS_WORK: kmsmobile://dashboard opens app to dashboard",
+      "7. DEEP_LINKS_WORK: vaultflow://dashboard opens app to dashboard",
       "8. ANALYTICS_LOGS: Route changes are logged",
       "9. SHELL_PRESERVES_STATE: Tab state maintained when switching",
       "10. NO_MANUAL_ROUTES: Zero hardcoded route strings outside generated files"

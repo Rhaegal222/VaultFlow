@@ -198,11 +198,11 @@ class AppInitializer {
       final service = sl<ForegroundService>();
       service.setEntryPoint(appForegroundEntryPoint);
       await service.initialize(
-        channelId: 'vaultflow_foreground_service',
-        channelName: 'VaultFlow Location Tracking',
-        channelDescription: 'Running in background for location tracking',
-        iconName: 'ic_notification', // maps to @mipmap/ic_launcher
-        buttons: kDebugMode ? ['Invia Pos', 'Termina'] : ['Termina'],
+        channelId: AppConfig.foregroundServiceChannelId,
+        channelName: AppConfig.foregroundServiceChannelName,
+        channelDescription: 'Running background tasks',
+        iconName: 'ic_notification',
+        buttons: kDebugMode ? ['Stop'] : ['Stop'],
       );
     }
 

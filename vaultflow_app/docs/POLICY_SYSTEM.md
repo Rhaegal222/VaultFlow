@@ -14,7 +14,7 @@ Il sistema **Policy** permette di mostrare o nascondere widget in base ai permes
 
 ### 1. Policy (Domain Layer)
 
-**File**: [policy.dart](file:///Users/macmini/Desktop/git/kms_app/lib/features/auth/domain/entities/policy.dart)
+**File**: [policy.dart](file:///Users/macmini/Desktop/git/vaultflow_app/lib/features/auth/domain/entities/policy.dart)
 
 #### Policy Base
 
@@ -35,7 +35,7 @@ abstract class Policy extends Equatable {
 
 ### 2. PolicyGate Widget
 
-**File**: [policy_gate.dart](file:///Users/macmini/Desktop/git/kms_app/lib/common/widgets/access/policy_gate.dart)
+**File**: [policy_gate.dart](file:///Users/macmini/Desktop/git/vaultflow_app/lib/common/widgets/access/policy_gate.dart)
 
 Widget che renderizza condizionalmente il `child` in base alla policy:
 
@@ -49,7 +49,7 @@ PolicyGate(
 
 ### 3. Widget Extensions
 
-**File**: [widget_policy_extension.dart](file:///Users/macmini/Desktop/git/kms_app/lib/common/extensions/widget_policy_extension.dart)
+**File**: [widget_policy_extension.dart](file:///Users/macmini/Desktop/git/vaultflow_app/lib/common/extensions/widget_policy_extension.dart)
 
 Estensioni su `Widget` per sintassi decorator:
 
@@ -65,7 +65,7 @@ extension WidgetPolicyExtension on Widget {
 
 ### 4. Integrazione in ModernAppBar
 
-**File**: [modern_app_bar.dart](file:///Users/macmini/Desktop/git/kms_app/lib/common/widgets/app_bars/modern_app_bar.dart)
+**File**: [modern_app_bar.dart](file:///Users/macmini/Desktop/git/vaultflow_app/lib/common/widgets/app_bars/modern_app_bar.dart)
 
 Aggiunto il campo `policy` a `IconButtonSpec`:
 

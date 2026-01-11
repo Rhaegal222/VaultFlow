@@ -1,7 +1,9 @@
 # assets/config/app_config.yaml
-APP_VERSION: "0.1.0"
+APP_VERSION: "1.0.0"
 APP_BUILD: "1"
 APP_NAME: "VaultFlow"
+BUNDLE_ID: "com.vaultflow.app"
+DEEP_LINK_SCHEME: "vaultflow"
 API_DEBUG_PORT: "8088"
 API_RELEASE_URL: "https://api.vaultflow.app"
 PRIVACY_URL: "https://vaultflow.app/privacy"
