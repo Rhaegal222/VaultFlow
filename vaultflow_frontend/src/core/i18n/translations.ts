@@ -2,12 +2,15 @@ import { it as landingIt } from "../../features/landing/locales/it";
 import { en as landingEn } from "../../features/landing/locales/en";
 import { it as authIt } from "../../features/auth/locales/it";
 import { en as authEn } from "../../features/auth/locales/en";
+import { payslipsIT } from "../../features/payslips/locales/it";
+import { payslipsEN } from "../../features/payslips/locales/en";
 
 export const resources = {
   it: {
     translation: {
       ...landingIt,
       ...authIt,
+      ...payslipsIT,
       sidebar: {
         annual_progress: "Completamento Annuale",
         monthly_progress: "Completamento Mensile",
@@ -449,6 +452,7 @@ export const resources = {
     translation: {
       ...landingEn,
       ...authEn,
+      ...payslipsEN,
       sidebar: {
         annual_progress: "Annual Completion",
         monthly_progress: "Monthly Completion",
