@@ -9,6 +9,15 @@ export interface AssetInterestConfig {
   frequency?: Frequency;
 }
 
+// Type-specific config for AssetType.CRYPTO holdings, mirroring the backend's
+// Asset.crypto_config JSON blob (coin_id/symbol/quantity/cost_basis).
+export interface AssetCryptoConfig {
+  coinId: string; // CoinGecko coin id, e.g. "bitcoin"
+  symbol: string; // e.g. "BTC"
+  quantity: number;
+  costBasis: number; // Total amount originally paid, in EUR
+}
+
 export interface AssetAccount {
   id: string;
   name: string;
@@ -16,6 +25,7 @@ export interface AssetAccount {
   trackingEnabled: boolean;
   interestConfig: AssetInterestConfig;
   balance: number; // Current balance snapshot
+  cryptoConfig?: AssetCryptoConfig; // Only set when type === AssetType.CRYPTO
 }
 
 // Renamed to avoid overlap with global Transaction

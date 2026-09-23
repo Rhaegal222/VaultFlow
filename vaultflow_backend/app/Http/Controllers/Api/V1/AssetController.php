@@ -89,6 +89,22 @@ class AssetController extends Controller
     }
 
     /**
+     * @OA\Get(
+     *     path="/api/v1/assets/crypto/holdings",
+     *     tags={"Assets"},
+     *     summary="List crypto holdings with live EUR prices and gain/loss",
+     *     security={{"sanctum":{}}},
+     *     @OA\Response(response=200, description="Crypto holdings with current value")
+     * )
+     */
+    public function cryptoHoldings(Request $request)
+    {
+        $holdings = $this->assetService->getCryptoHoldings($request->user());
+
+        return new ResultResponse($holdings, 'Crypto holdings retrieved successfully');
+    }
+
+    /**
      * @OA\Delete(
      *     path="/api/v1/assets/{id}",
      *     tags={"Assets"},

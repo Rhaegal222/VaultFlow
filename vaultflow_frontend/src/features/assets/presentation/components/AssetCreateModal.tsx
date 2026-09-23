@@ -44,6 +44,12 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
   const [interestEnabled, setInterestEnabled] = useState(false);
   const [annualRate, setAnnualRate] = useState(0);
 
+  // Crypto-only fields (only used when type === AssetType.CRYPTO)
+  const [coinId, setCoinId] = useState("");
+  const [symbol, setSymbol] = useState("");
+  const [quantity, setQuantity] = useState(0);
+  const [costBasis, setCostBasis] = useState(0);
+
   if (!isOpen) return null;
 
   const handleSave = () => {
@@ -60,6 +66,16 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
         isCompound: false,
       },
       balance: 0, // Balance logic is separate usually but for new asset we might want init
+      ...(type === AssetType.CRYPTO && coinId
+        ? {
+            cryptoConfig: {
+              coinId: coinId.trim().toLowerCase(),
+              symbol: symbol.trim().toUpperCase(),
+              quantity,
+              costBasis,
+            },
+          }
+        : {}),
     };
 
     // Update Configuration
@@ -88,6 +104,10 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
     onClose();
     setName("");
     setBalance(0);
+    setCoinId("");
+    setSymbol("");
+    setQuantity(0);
+    setCostBasis(0);
   };
 
   // Helper for icons
@@ -181,6 +201,40 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
           )}
 
           {/* Note: Initial Balance not handled here to allow logic consistency. User will set it via "Set Balance" transaction or we add it later. For now, create empty asset is safer. */}
+
+          {/* Crypto holding fields: quantity + cost basis + CoinGecko coin id
+              are what let the app fetch a live price and compute gain/loss. */}
+          {type === AssetType.CRYPTO && (
+            <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-800">
+              <Input
+                label="Coin ID (CoinGecko)"
+                value={coinId}
+                onChange={(e) => setCoinId(e.target.value)}
+                placeholder="es. bitcoin, ethereum, solana"
+              />
+              <Input
+                label="Simbolo"
+                value={symbol}
+                onChange={(e) => setSymbol(e.target.value)}
+                placeholder="es. BTC"
+              />
+              <Input
+                label="Quantità"
+                type="number"
+                value={quantity}
+                onChange={(e) => setQuantity(parseFloat(e.target.value) || 0)}
+                placeholder="0.00"
+              />
+              <Input
+                label="Costo di acquisto totale (EUR)"
+                type="number"
+                value={costBasis}
+                onChange={(e) => setCostBasis(parseFloat(e.target.value) || 0)}
+                placeholder="0.00"
+                iconRight="€"
+              />
+            </div>
+          )}
         </div>
 
         <ModalFooter
