@@ -16,8 +16,11 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(NotificationProviderInterface::class, FcmHttpProvider::class);
 
-        // AI Provider: Use OpenAI in production, Ollama locally
+        // AI Provider: Anthropic when configured, else OpenAI in production, Ollama locally
         $this->app->bind(AIProviderInterface::class, function ($app) {
+            if (config('services.anthropic.api_key')) {
+                return new AnthropicProvider();
+            }
             if (config('services.openai.api_key')) {
                 return new OpenAIProvider();
             }
