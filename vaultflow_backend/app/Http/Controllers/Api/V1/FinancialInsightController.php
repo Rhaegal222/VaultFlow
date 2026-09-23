@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\FinancialInsight;
 use App\Responses\ResultResponse;
+use App\Services\Insight\InsightService;
 use Illuminate\Http\Request;
 
 /**
@@ -17,6 +19,10 @@ use Illuminate\Http\Request;
  */
 class FinancialInsightController extends Controller
 {
+    public function __construct(
+        protected InsightService $service
+    ) {}
+
     /**
      * @OA\Get(
      *     path="/api/v1/insights",
@@ -29,19 +35,11 @@ class FinancialInsightController extends Controller
      */
     public function index(Request $request)
     {
-        $query = FinancialInsight::query()->orderByDesc('published_at');
-
-        if ($category = $request->query('category')) {
-            $query->where('category', strtoupper($category));
-        }
-
-        $limit = min((int) $request->query('limit', 20), 50);
-
-        return new ResultResponse(
-            $query->limit($limit)->get([
-                'id', 'source_name', 'source_url', 'title',
-                'summary', 'category', 'published_at',
-            ])
+        $insights = $this->service->list(
+            $request->query('category'),
+            $request->query('limit') !== null ? (int) $request->query('limit') : null
         );
+
+        return new ResultResponse($insights);
     }
 }

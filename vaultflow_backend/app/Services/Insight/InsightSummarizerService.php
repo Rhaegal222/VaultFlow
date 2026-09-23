@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Services\Insights;
+declare(strict_types=1);
+
+namespace App\Services\Insight;
 
 use App\Contracts\AIProviderInterface;
 use Illuminate\Support\Facades\Log;

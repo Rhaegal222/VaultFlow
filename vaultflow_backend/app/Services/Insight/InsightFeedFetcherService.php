@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Services\Insights;
+declare(strict_types=1);
+
+namespace App\Services\Insight;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -10,7 +12,7 @@ use Illuminate\Support\Facades\Log;
  * Never throws on a bad/unreachable feed — logs and returns an empty list
  * so one broken government feed doesn't stop the others from being fetched.
  */
-class FeedFetcherService
+class InsightFeedFetcherService
 {
     /**
      * @return array<int, array{source_name: string, source_url: string, title: string, raw_content: string, published_at: ?string, default_category: string}>

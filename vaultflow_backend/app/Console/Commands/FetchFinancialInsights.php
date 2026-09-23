@@ -1,10 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
-use App\Models\FinancialInsight;
-use App\Services\Insights\FeedFetcherService;
-use App\Services\Insights\InsightSummarizerService;
+use App\Services\Insight\InsightService;
 use Illuminate\Console\Command;
 
 /**
@@ -19,41 +19,12 @@ class FetchFinancialInsights extends Command
 
     protected $description = 'Fetch and summarize financial/tax news from official feeds';
 
-    public function handle(FeedFetcherService $fetcher, InsightSummarizerService $summarizer): int
+    public function handle(InsightService $service): int
     {
-        $items = $fetcher->fetchAll();
-        $this->info(sprintf('Fetched %d feed items.', count($items)));
+        $result = $service->ingestFeeds();
 
-        $created = 0;
-
-        foreach ($items as $item) {
-            $hash = hash('sha256', $item['source_url']);
-
-            if (FinancialInsight::where('source_url_hash', $hash)->exists()) {
-                continue;
-            }
-
-            $result = $summarizer->summarize(
-                $item['title'],
-                $item['raw_content'],
-                $item['default_category']
-            );
-
-            FinancialInsight::create([
-                'source_name' => $item['source_name'],
-                'source_url' => $item['source_url'],
-                'source_url_hash' => $hash,
-                'title' => $item['title'],
-                'summary' => $result['summary'],
-                'category' => $result['category'],
-                'published_at' => $item['published_at'],
-                'fetched_at' => now(),
-            ]);
-
-            $created++;
-        }
-
-        $this->info(sprintf('Stored %d new insight(s).', $created));
+        $this->info(sprintf('Fetched %d feed items.', $result['fetched']));
+        $this->info(sprintf('Stored %d new insight(s).', $result['stored']));
 
         return self::SUCCESS;
     }
