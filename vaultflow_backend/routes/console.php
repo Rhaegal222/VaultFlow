@@ -13,3 +13,7 @@ Schedule::command('insights:fetch')->daily();
 
 // Email opted-in users a weekly digest of what was collected.
 Schedule::command('insights:digest')->weekly();
+
+// Keep the crypto price cache warm so holdings pages don't pay the
+// CoinGecko round-trip on the first request after the cache expires.
+Schedule::command('crypto:refresh-prices')->everyFiveMinutes();

@@ -22,4 +22,6 @@ export const it = {
   deposit: "Deposita",
   withdraw: "Preleva",
   set: "Imposta",
+  crypto_price_unavailable: "Prezzo non disponibile",
+  crypto_prices_updated: "aggiornato {{minutes}}m fa",
 };

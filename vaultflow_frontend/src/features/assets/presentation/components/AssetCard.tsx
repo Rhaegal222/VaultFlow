@@ -9,11 +9,15 @@ import {
   ClipboardList,
   Percent,
   Settings,
+  ArrowUpRight,
+  ArrowDownRight,
+  Clock,
 } from "lucide-react";
 import Card from "../../../../core/ui/Card";
 import { AssetType, Frequency } from "../../../../core/domain/base";
 import { AssetAccount, AssetTypeLabels } from "../../domain/types";
 import { useAssets } from "../../application/useAssets";
+import { calculateCryptoValuation } from "../../domain/logic";
 import { formatCurrency } from "../../../../shared/utils";
 import i18n from "../../../../core/i18n";
 import { usePrivacy } from "../../../../context/PrivacyContext";
@@ -30,14 +34,33 @@ interface AssetCardProps {
   asset: AssetAccount;
   onClick: (asset: AssetAccount) => void;
   onEdit: (e: React.MouseEvent, asset: AssetAccount) => void;
+  // Live EUR unit price for asset.cryptoConfig.coinId, when asset is CRYPTO.
+  cryptoLivePrice?: number;
+  // Minutes since the crypto price snapshot was fetched (staleness indicator).
+  cryptoPriceMinutesAgo?: number | null;
 }
 
-const AssetCard: React.FC<AssetCardProps> = ({ asset, onClick, onEdit }) => {
+const AssetCard: React.FC<AssetCardProps> = ({
+  asset,
+  onClick,
+  onEdit,
+  cryptoLivePrice,
+  cryptoPriceMinutesAgo,
+}) => {
   const { t } = useTranslation();
   const { calculateSmartStats } = useAssets();
   const { isPrivacyMode } = usePrivacy();
 
   const { balance, monthlyYield, projectedYear } = calculateSmartStats(asset);
+
+  const cryptoConfig = asset.cryptoConfig;
+  const cryptoValuation = cryptoConfig
+    ? calculateCryptoValuation(
+        cryptoConfig.quantity,
+        cryptoConfig.costBasis,
+        cryptoLivePrice ?? null
+      )
+    : null;
 
   // Icon & Type Styles based on asset type
   let TypeIcon = Landmark;
@@ -121,6 +144,53 @@ const AssetCard: React.FC<AssetCardProps> = ({ asset, onClick, onEdit }) => {
               )}
             </p>
           </div>
+        </div>
+      )}
+
+      {/* Crypto: live value + unrealized gain/loss + staleness indicator */}
+      {cryptoConfig && cryptoValuation && (
+        <div className="flex flex-col items-center md:items-end gap-1 border-l border-slate-200 dark:border-slate-800 pl-6">
+          {cryptoValuation.gainLoss !== null ? (
+            <div
+              className={`flex items-center gap-1 font-mono font-bold text-sm ${
+                cryptoValuation.gainLoss >= 0
+                  ? "text-emerald-500"
+                  : "text-rose-500"
+              }`}
+            >
+              {cryptoValuation.gainLoss >= 0 ? (
+                <ArrowUpRight size={14} />
+              ) : (
+                <ArrowDownRight size={14} />
+              )}
+              {formatCurrency(
+                Math.abs(cryptoValuation.gainLoss),
+                i18n.language,
+                "EUR",
+                isPrivacyMode
+              )}
+              {cryptoValuation.gainLossPct !== null && (
+                <span>
+                  ({cryptoValuation.gainLossPct >= 0 ? "+" : ""}
+                  {cryptoValuation.gainLossPct.toFixed(2)}%)
+                </span>
+              )}
+            </div>
+          ) : (
+            <span className="text-xs text-slate-400">
+              {t("assets.crypto_price_unavailable", "Prezzo non disponibile")}
+            </span>
+          )}
+          {cryptoPriceMinutesAgo !== null &&
+            cryptoPriceMinutesAgo !== undefined && (
+              <span className="flex items-center gap-1 text-[10px] text-slate-400">
+                <Clock size={10} />
+                {t("assets.crypto_prices_updated", {
+                  defaultValue: "aggiornato {{minutes}}m fa",
+                  minutes: cryptoPriceMinutesAgo,
+                })}
+              </span>
+            )}
         </div>
       )}
 

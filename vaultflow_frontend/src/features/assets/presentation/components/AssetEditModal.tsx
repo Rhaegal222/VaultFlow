@@ -43,6 +43,12 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
   const [interestEnabled, setInterestEnabled] = useState(false);
   const [annualRate, setAnnualRate] = useState(0);
 
+  // Crypto-only fields (only used when type === AssetType.CRYPTO)
+  const [coinId, setCoinId] = useState("");
+  const [symbol, setSymbol] = useState("");
+  const [quantity, setQuantity] = useState(0);
+  const [costBasis, setCostBasis] = useState(0);
+
   useEffect(() => {
     if (asset) {
       setName(asset.name);
@@ -50,6 +56,10 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
       setInterestEnabled(asset.interestConfig?.enabled || false);
       setAnnualRate(asset.interestConfig?.annualRate || 0);
       setBalance(getAssetBalance(asset.id));
+      setCoinId(asset.cryptoConfig?.coinId || "");
+      setSymbol(asset.cryptoConfig?.symbol || "");
+      setQuantity(asset.cryptoConfig?.quantity || 0);
+      setCostBasis(asset.cryptoConfig?.costBasis || 0);
     }
   }, [asset, isOpen]);
 
@@ -68,6 +78,15 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
         annualRate: annualRate,
         isCompound: asset.interestConfig?.isCompound || false,
       },
+      cryptoConfig:
+        type === AssetType.CRYPTO && coinId
+          ? {
+              coinId: coinId.trim().toLowerCase(),
+              symbol: symbol.trim().toUpperCase(),
+              quantity,
+              costBasis,
+            }
+          : undefined,
     };
 
     saveAsset(updatedAsset);
@@ -178,6 +197,40 @@ const AssetEditModal: React.FC<AssetEditModalProps> = ({
                 value={annualRate}
                 onChange={(e) => setAnnualRate(parseFloat(e.target.value))}
                 iconRight="%"
+              />
+            </div>
+          )}
+
+          {/* Crypto holding fields: quantity + cost basis + CoinGecko coin id
+              are what let the app fetch a live price and compute gain/loss. */}
+          {type === AssetType.CRYPTO && (
+            <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-800">
+              <Input
+                label="Coin ID (CoinGecko)"
+                value={coinId}
+                onChange={(e) => setCoinId(e.target.value)}
+                placeholder="es. bitcoin, ethereum, solana"
+              />
+              <Input
+                label="Simbolo"
+                value={symbol}
+                onChange={(e) => setSymbol(e.target.value)}
+                placeholder="es. BTC"
+              />
+              <Input
+                label="Quantità"
+                type="number"
+                value={quantity}
+                onChange={(e) => setQuantity(parseFloat(e.target.value) || 0)}
+                placeholder="0.00"
+              />
+              <Input
+                label="Costo di acquisto totale (EUR)"
+                type="number"
+                value={costBasis}
+                onChange={(e) => setCostBasis(parseFloat(e.target.value) || 0)}
+                placeholder="0.00"
+                iconRight="€"
               />
             </div>
           )}

@@ -12,5 +12,6 @@ class AssetData extends Data
         public bool $tracking_enabled = true,
         public float $balance = 0.0,
         public ?array $interest_config = null,
+        public ?array $crypto_config = null,
     ) {}
 }

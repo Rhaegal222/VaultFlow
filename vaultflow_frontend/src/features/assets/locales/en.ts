@@ -22,4 +22,6 @@ export const en = {
   deposit: "Deposit",
   withdraw: "Withdraw",
   set: "Set",
+  crypto_price_unavailable: "Price unavailable",
+  crypto_prices_updated: "updated {{minutes}}m ago",
 };
