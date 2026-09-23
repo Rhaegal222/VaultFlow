@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\TaxBracket;
 use App\Responses\ResultResponse;
+use App\Services\ReferenceData\ReferenceDataService;
 use Illuminate\Http\Request;
 
 /**
@@ -19,6 +21,10 @@ use Illuminate\Http\Request;
  */
 class ReferenceDataController extends Controller
 {
+    public function __construct(
+        protected ReferenceDataService $service
+    ) {}
+
     /**
      * @OA\Get(
      *     path="/api/v1/reference/tax-brackets",
@@ -31,28 +37,12 @@ class ReferenceDataController extends Controller
      */
     public function taxBrackets(Request $request)
     {
-        $country = strtoupper($request->query('country', 'IT'));
-        $year = $request->query('year');
-
-        $query = TaxBracket::where('country', $country);
-
-        if ($year) {
-            $query->where('year', (int) $year);
-        } else {
-            $latestYear = (clone $query)->max('year');
-            $query->where('year', $latestYear);
-        }
-
-        $brackets = $query->orderBy('bracket_order')->get();
-
-        return new ResultResponse(
-            $brackets->map(fn (TaxBracket $b) => [
-                'minIncome' => $b->min_income,
-                'maxIncome' => $b->max_income,
-                'rate' => $b->rate,
-                'baseTax' => $b->base_tax,
-            ])
+        $brackets = $this->service->taxBrackets(
+            $request->query('country'),
+            $request->query('year') !== null ? (int) $request->query('year') : null
         );
+
+        return new ResultResponse($brackets);
     }
 
     /**
@@ -65,6 +55,6 @@ class ReferenceDataController extends Controller
      */
     public function bankProfiles()
     {
-        return new ResultResponse(config('bank_profiles'));
+        return new ResultResponse($this->service->bankProfiles());
     }
 }
