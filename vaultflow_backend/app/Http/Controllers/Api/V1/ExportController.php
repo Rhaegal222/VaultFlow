@@ -1,9 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Services\Export\DossierExportService;
+use App\Services\Export\ExportDossierService;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -19,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 class ExportController extends Controller
 {
     public function __construct(
-        protected DossierExportService $dossierExportService
+        protected ExportDossierService $exportDossierService
     ) {}
 
     /**
@@ -42,7 +44,7 @@ class ExportController extends Controller
         $months = (int) $request->query('months', 6);
         $months = $months > 0 ? min($months, 60) : 6;
 
-        $pdf = $this->dossierExportService->netWorthSummaryPdf($request->user(), $months);
+        $pdf = $this->exportDossierService->netWorthSummaryPdf($request->user(), $months);
 
         $filename = sprintf('vaultflow-riepilogo-%s.pdf', now()->format('Y-m-d'));
 
