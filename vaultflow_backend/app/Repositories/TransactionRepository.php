@@ -76,4 +76,30 @@ class TransactionRepository
     {
         $transaction->delete();
     }
+
+    /**
+     * Find the user's unmatched transaction legs that are eligible to be
+     * paired as an internal transfer by TransactionTransferMatchingService:
+     * rows with is_internal_transfer = false and no matched_transfer_id
+     * assigned yet (manually entered TRANSFER rows and already-matched
+     * pairs are excluded by these same conditions).
+     *
+     * Ordered by date then created_at so the matcher can resolve ties
+     * deterministically (earliest imported / most stable candidate wins);
+     * amount, asset and date-window comparisons are done in-memory by the
+     * matcher itself since they require pairwise comparison, not a single
+     * filter predicate.
+     *
+     * @return Collection<int, Transaction>
+     */
+    public function findUnmatchedTransferCandidates(User $user): Collection
+    {
+        return Transaction::query()
+            ->where('user_id', $user->id)
+            ->where('is_internal_transfer', false)
+            ->whereNull('matched_transfer_id')
+            ->orderBy('date')
+            ->orderBy('created_at')
+            ->get();
+    }
 }

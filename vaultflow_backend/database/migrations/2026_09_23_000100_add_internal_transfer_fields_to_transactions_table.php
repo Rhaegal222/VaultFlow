@@ -10,7 +10,7 @@ return new class extends Migration
      * Run the migrations.
      *
      * Adds internal-transfer reconciliation fields used by
-     * App\Services\Transactions\TransferMatchingService: when a bank-to-bank
+     * App\Services\Transactions\TransactionTransferMatchingService: when a bank-to-bank
      * transfer between two of the user's own accounts is imported, it shows
      * up as two separate legs (an EXPENSE-like outflow on the source account
      * and an INCOME-like inflow on the destination account). Once matched,

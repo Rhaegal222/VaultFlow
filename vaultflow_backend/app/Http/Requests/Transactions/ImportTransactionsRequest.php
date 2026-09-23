@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Transactions;
 
+use App\Data\Transactions\TransactionData;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,7 +20,7 @@ class ImportTransactionsRequest extends FormRequest
      * `transactions` array (e.g. rows parsed client-side from a CSV bank
      * export). is_internal_transfer / matched_transfer_id are intentionally
      * not accepted here - they are system-managed and set exclusively by
-     * TransferMatchingService after import.
+     * TransactionTransferMatchingService after import.
      */
     public function rules(): array
     {
@@ -39,5 +42,21 @@ class ImportTransactionsRequest extends FormRequest
             'transactions.*.import_ref' => ['nullable', 'string'],
             'transactions.*.notes' => ['nullable', 'string'],
         ];
+    }
+
+    /**
+     * Batch equivalent of the single-item toDto() pattern (see
+     * StoreCarExpenseRequest): converts every validated row into a
+     * TransactionData DTO here, so the controller only ever hands the
+     * service layer DTOs, never a raw validated array.
+     *
+     * @return TransactionData[]
+     */
+    public function toDtos(): array
+    {
+        return array_map(
+            fn (array $row) => TransactionData::from($row),
+            $this->validated('transactions')
+        );
     }
 }

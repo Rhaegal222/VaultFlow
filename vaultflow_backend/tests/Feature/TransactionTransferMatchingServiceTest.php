@@ -1,15 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\Asset;
 use App\Models\Transaction;
 use App\Models\User;
-use App\Services\Transactions\TransferMatchingService;
+use App\Services\Transactions\TransactionTransferMatchingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class TransferMatchingServiceTest extends TestCase
+class TransactionTransferMatchingServiceTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -46,7 +48,7 @@ class TransferMatchingServiceTest extends TestCase
             'to_asset_id' => $broker->id,
         ]);
 
-        $flagged = (new TransferMatchingService())->matchForUser($user);
+        $flagged = (new TransactionTransferMatchingService())->matchForUser($user);
 
         $this->assertSame(2, $flagged);
 
@@ -103,7 +105,7 @@ class TransferMatchingServiceTest extends TestCase
             'to_asset_id' => $broker->id,
         ]);
 
-        $flagged = (new TransferMatchingService())->matchForUser($user);
+        $flagged = (new TransactionTransferMatchingService())->matchForUser($user);
 
         $this->assertSame(0, $flagged);
 
@@ -149,7 +151,7 @@ class TransferMatchingServiceTest extends TestCase
             'to_asset_id' => $broker->id,
         ]);
 
-        (new TransferMatchingService())->matchForUser($user);
+        (new TransactionTransferMatchingService())->matchForUser($user);
 
         $outflow->refresh();
         $closeInflow->refresh();
