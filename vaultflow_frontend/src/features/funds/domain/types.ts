@@ -32,3 +32,48 @@ export interface CreateFundInput {
   icon?: string;
   items: Omit<FundSubItem, "id">[];
 }
+
+// --- Financial Goals & Scenario Comparison ---
+// Reusable "goal with scenario comparison" feature: model month-by-month how
+// a balance evolves under several scenarios (e.g. "optimistic income + option A"
+// vs "conservative income + option B"), each with its own income/expenses and
+// one-off costs, to see which month each scenario crosses a target amount.
+
+/**
+ * A one-off cost or inflow applied at a specific month offset, e.g. a car
+ * down payment at month_offset 0 (immediately).
+ */
+export interface OneTimeCost {
+  id: string;
+  monthOffset: number;
+  /** Negative for a cost/expense, positive for an inflow. */
+  amount: number;
+  label?: string;
+}
+
+/**
+ * One "what if" branch of a goal, e.g. "Reddito base + opzione A".
+ */
+export interface GoalScenario {
+  id: string;
+  name: string;
+  monthlyIncome: number;
+  monthlyFixedExpenses: number;
+  oneTimeCosts: OneTimeCost[];
+  notes?: string;
+}
+
+/**
+ * A financial goal with a target amount and 2-4 comparison scenarios,
+ * e.g. "rebuild emergency fund above €10,000 after buying a car".
+ */
+export interface FinancialGoal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  targetDate?: string; // YYYY-MM-DD
+  startingBalance: number;
+  scenarios: GoalScenario[];
+  createdAt?: string;
+  updatedAt?: string;
+}

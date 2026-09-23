@@ -54,10 +54,30 @@ class User extends Authenticatable
 
     /**
      * Net-worth assets owned by this user (bank accounts, investments,
-     * crypto holdings, etc). Used by AssetRepository/AssetService.
+     * crypto holdings, etc). Used by AssetRepository/AssetService and by
+     * the dossier export service.
      */
     public function assets(): HasMany
     {
         return $this->hasMany(Asset::class);
+    }
+
+    /**
+     * Transactions recorded by this user (income, expenses, transfers).
+     * Used by TransactionRepository/SmartCaptureRepository and by the
+     * dossier export service.
+     */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    /**
+     * Financial goals (with their scenarios) defined by this user, e.g.
+     * "rebuild emergency fund after buying a car".
+     */
+    public function goals(): HasMany
+    {
+        return $this->hasMany(FinancialGoal::class);
     }
 }
