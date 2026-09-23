@@ -1,14 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Payslips\StorePayslipRequest;
 use App\Http\Requests\Payslips\UpdatePayslipSettingsRequest;
-use App\Repositories\PayslipRepository;
 use App\Responses\ResultResponse;
-use App\Services\Payslips\PayslipAnomalyService;
-use App\Services\Payslips\PayslipExtractionService;
+use App\Services\Payslips\PayslipService;
 use Illuminate\Http\Request;
 
 /**
@@ -18,13 +18,15 @@ use Illuminate\Http\Request;
  * flag anomalies" forensic pass into a recurring feature: upload a
  * payslip's extracted text, list payslip history, and read back detected
  * anomalies (flat net, deviation from average, target-net shortfall).
+ *
+ * Lean by design (STD-008 §4.3): validates via Form Requests, delegates
+ * every operation to PayslipService, and returns a response. It never
+ * touches PayslipRepository or Eloquent directly.
  */
 class PayslipController extends Controller
 {
     public function __construct(
-        protected PayslipExtractionService $extractionService,
-        protected PayslipAnomalyService $anomalyService,
-        protected PayslipRepository $repository
+        protected PayslipService $service
     ) {}
 
     /**
@@ -38,7 +40,7 @@ class PayslipController extends Controller
      */
     public function index(Request $request)
     {
-        $payslips = $this->repository->getAllForUser($request->user());
+        $payslips = $this->service->index($request->user());
 
         return new ResultResponse($payslips, 'Buste paga recuperate con successo');
     }
@@ -55,14 +57,8 @@ class PayslipController extends Controller
      */
     public function store(StorePayslipRequest $request)
     {
-        $data = $request->validated();
-
         try {
-            $payslip = $this->extractionService->extractAndStore(
-                $request->user(),
-                $data['text'],
-                $data['source_file_name'] ?? null
-            );
+            $payslip = $this->service->store($request->user(), $request->toDto());
         } catch (\RuntimeException $e) {
             return new ResultResponse(['error' => $e->getMessage()], 'Estrazione non riuscita', 422);
         }
@@ -81,7 +77,7 @@ class PayslipController extends Controller
      */
     public function anomalies(Request $request)
     {
-        $anomalies = $this->anomalyService->detect($request->user());
+        $anomalies = $this->service->anomalies($request->user());
 
         return new ResultResponse($anomalies, 'Anomalie calcolate con successo');
     }
@@ -97,7 +93,7 @@ class PayslipController extends Controller
      */
     public function showSettings(Request $request)
     {
-        $settings = $this->repository->getSettingsForUser($request->user());
+        $settings = $this->service->showSettings($request->user());
 
         return new ResultResponse($settings, 'Impostazioni recuperate con successo');
     }
@@ -113,7 +109,7 @@ class PayslipController extends Controller
      */
     public function updateSettings(UpdatePayslipSettingsRequest $request)
     {
-        $settings = $this->repository->upsertSettingsForUser($request->user(), $request->validated());
+        $settings = $this->service->updateSettings($request->user(), $request->toDto());
 
         return new ResultResponse($settings, 'Impostazioni aggiornate con successo');
     }
