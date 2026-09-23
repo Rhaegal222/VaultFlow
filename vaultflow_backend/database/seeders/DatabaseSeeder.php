@@ -26,5 +26,6 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call(AppConfigSeeder::class);
+        $this->call(TaxBracketSeeder::class);
     }
 }

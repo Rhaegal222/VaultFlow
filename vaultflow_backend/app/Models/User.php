@@ -23,6 +23,7 @@ class User extends Authenticatable
         'email',
         'password',
         'two_factor_enabled',
+        'insights_digest_enabled',
     ];
 
     /**
@@ -46,6 +47,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_enabled' => 'boolean',
+            'insights_digest_enabled' => 'boolean',
         ];
     }
 }
