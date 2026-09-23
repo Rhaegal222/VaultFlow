@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { SinkingFund } from "../../domain/types";
 import FundEditModal from "../components/FundEditModal";
 import FundBentoCard from "../components/FundBentoCard";
+import GoalsSection from "../components/goals/GoalsSection";
 import Button from "@/core/ui/Button";
 import { FeatureHeader } from "@/core/ui";
 
@@ -91,6 +92,9 @@ const Funds = () => {
         onSave={saveFund}
         onDelete={deleteFund}
       />
+
+      {/* Financial Goals: reusable goal + scenario comparison */}
+      <GoalsSection />
     </div>
   );
 };
