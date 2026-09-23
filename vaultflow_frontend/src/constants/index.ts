@@ -164,6 +164,7 @@ export const DEFAULT_CONFIG: AppConfiguration = {
   incomeSources: [],
   assets: [],
   sinkingFunds: [],
+  financialGoals: [],
   debts: [],
   profile: {
     lifestyle: DEFAULT_LIFESTYLE,
