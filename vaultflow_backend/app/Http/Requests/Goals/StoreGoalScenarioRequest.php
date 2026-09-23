@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Goals;
 
+use App\Data\Goals\GoalScenarioData;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreGoalScenarioRequest extends FormRequest
@@ -23,5 +26,10 @@ class StoreGoalScenarioRequest extends FormRequest
             'one_time_costs.*.label' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
         ];
+    }
+
+    public function toDto(): GoalScenarioData
+    {
+        return GoalScenarioData::from($this->validated());
     }
 }

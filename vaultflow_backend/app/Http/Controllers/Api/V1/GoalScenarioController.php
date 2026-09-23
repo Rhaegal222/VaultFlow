@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
-use App\Data\Goals\GoalScenarioData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Goals\StoreGoalScenarioRequest;
 use App\Http\Requests\Goals\UpdateGoalScenarioRequest;
@@ -39,9 +40,7 @@ class GoalScenarioController extends Controller
     {
         $this->authorizeGoalOwner($request, $goal);
 
-        $data = GoalScenarioData::from($request->validated());
-
-        $scenario = $this->scenarioService->create($goal, $data);
+        $scenario = $this->scenarioService->create($goal, $request->toDto());
 
         return new ResultResponse($scenario, 'Scenario created successfully', 201);
     }
@@ -60,9 +59,7 @@ class GoalScenarioController extends Controller
         $this->authorizeGoalOwner($request, $goal);
         $this->authorizeScenarioBelongsToGoal($goal, $scenario);
 
-        $data = GoalScenarioData::from($request->validated());
-
-        $updatedScenario = $this->scenarioService->update($scenario, $data);
+        $updatedScenario = $this->scenarioService->update($scenario, $request->toDto());
 
         return new ResultResponse($updatedScenario, 'Scenario updated successfully');
     }

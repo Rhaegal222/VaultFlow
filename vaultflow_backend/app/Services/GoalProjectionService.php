@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Models\FinancialGoal;
@@ -15,7 +17,7 @@ use App\Models\GoalScenario;
  * scenario's monthly income/expenses plus any one-off costs, and see which
  * month the safety net is rebuilt above the target.
  */
-class GoalProjectionService
+readonly class GoalProjectionService
 {
     public const DEFAULT_HORIZON_MONTHS = 12;
 
