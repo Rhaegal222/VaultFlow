@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Data\Transactions\TransactionData;
@@ -51,12 +53,7 @@ class TransactionController extends Controller
      */
     public function import(ImportTransactionsRequest $request)
     {
-        $items = array_map(
-            fn (array $row) => TransactionData::from($row),
-            $request->validated('transactions')
-        );
-
-        $result = $this->service->importBatch($request->user(), $items);
+        $result = $this->service->importBatch($request->user(), $request->toDtos());
 
         return new ResultResponse($result, 'Transactions imported successfully', 201);
     }

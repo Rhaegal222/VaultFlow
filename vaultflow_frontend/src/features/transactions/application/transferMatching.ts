@@ -1,8 +1,8 @@
 /**
  * Client-side internal-transfer detection.
  *
- * Mirrors the backend's TransferMatchingService (see
- * vaultflow_backend/app/Services/Transactions/TransferMatchingService.php):
+ * Mirrors the backend's TransactionTransferMatchingService (see
+ * vaultflow_backend/app/Services/Transactions/TransactionTransferMatchingService.php):
  * given a batch of newly-imported transactions and the transactions already
  * present across the user's other accounts, find pairs where one account
  * shows an outflow and another shows an inflow of the same amount within a

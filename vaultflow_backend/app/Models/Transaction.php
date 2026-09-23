@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -54,7 +56,7 @@ class Transaction extends Model
 
     /**
      * The other leg of this internal transfer, once matched by
-     * TransferMatchingService (e.g. the inflow on Account B paired with
+     * TransactionTransferMatchingService (e.g. the inflow on Account B paired with
      * this outflow on Account A).
      */
     public function matchedTransfer(): BelongsTo

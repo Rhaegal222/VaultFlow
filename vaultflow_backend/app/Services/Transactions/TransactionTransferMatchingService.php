@@ -1,11 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Transactions;
 
 use App\Models\Transaction;
 use App\Models\User;
+use App\Repositories\TransactionRepository;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Detects internal transfers between two of the same user's accounts and
@@ -33,10 +37,11 @@ use Illuminate\Support\Collection;
  *    created inflow (first imported / most stable choice), then by id for
  *    full determinism.
  */
-class TransferMatchingService
+readonly class TransactionTransferMatchingService
 {
     public function __construct(
-        private readonly int $windowDays = 3
+        private TransactionRepository $repository = new TransactionRepository(),
+        private int $windowDays = 3,
     ) {}
 
     /**
@@ -49,13 +54,7 @@ class TransferMatchingService
      */
     public function matchForUser(User $user): int
     {
-        $candidates = Transaction::query()
-            ->where('user_id', $user->id)
-            ->where('is_internal_transfer', false)
-            ->whereNull('matched_transfer_id')
-            ->orderBy('date')
-            ->orderBy('created_at')
-            ->get();
+        $candidates = $this->repository->findUnmatchedTransferCandidates($user);
 
         return $this->match($candidates);
     }
@@ -94,15 +93,17 @@ class TransferMatchingService
                 continue;
             }
 
-            $outflow->forceFill([
-                'is_internal_transfer' => true,
-                'matched_transfer_id' => $best->id,
-            ])->save();
+            DB::transaction(function () use ($outflow, $best): void {
+                $outflow->forceFill([
+                    'is_internal_transfer' => true,
+                    'matched_transfer_id' => $best->id,
+                ])->save();
 
-            $best->forceFill([
-                'is_internal_transfer' => true,
-                'matched_transfer_id' => $outflow->id,
-            ])->save();
+                $best->forceFill([
+                    'is_internal_transfer' => true,
+                    'matched_transfer_id' => $outflow->id,
+                ])->save();
+            });
 
             $matchedIds[] = $outflow->id;
             $matchedIds[] = $best->id;

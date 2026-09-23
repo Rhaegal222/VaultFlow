@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Data\Transactions\TransactionData;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Repositories\TransactionRepository;
-use App\Services\Transactions\TransferMatchingService;
+use App\Services\Transactions\TransactionTransferMatchingService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -14,7 +16,7 @@ class TransactionService
 {
     public function __construct(
         protected TransactionRepository $repository,
-        protected TransferMatchingService $transferMatcher
+        protected TransactionTransferMatchingService $transferMatcher
     ) {}
 
     public function getPaginated(
