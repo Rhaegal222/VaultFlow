@@ -22,6 +22,8 @@ class Transaction extends Model
         'from_asset_id',
         'to_asset_id',
         'is_reconciled',
+        'is_internal_transfer',
+        'matched_transfer_id',
         'import_source',
         'import_ref',
         'notes',
@@ -32,6 +34,7 @@ class Transaction extends Model
         'value_date' => 'date',
         'amount' => 'decimal:2',
         'is_reconciled' => 'boolean',
+        'is_internal_transfer' => 'boolean',
     ];
 
     public function user(): BelongsTo
@@ -47,5 +50,15 @@ class Transaction extends Model
     public function toAsset(): BelongsTo
     {
         return $this->belongsTo(Asset::class, 'to_asset_id');
+    }
+
+    /**
+     * The other leg of this internal transfer, once matched by
+     * TransferMatchingService (e.g. the inflow on Account B paired with
+     * this outflow on Account A).
+     */
+    public function matchedTransfer(): BelongsTo
+    {
+        return $this->belongsTo(Transaction::class, 'matched_transfer_id');
     }
 }
