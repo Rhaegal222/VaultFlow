@@ -9,6 +9,7 @@ import {
   Building2,
   ChevronRight,
   Loader2,
+  ArrowLeftRight,
 } from "lucide-react";
 import { Button, Select } from "@/core/ui";
 import { ITALIAN_BANKS, getBankProfile } from "../../application/bankProfiles";
@@ -17,6 +18,11 @@ import {
   detectBankProfile,
   validateCSV,
 } from "../../application/importService";
+import {
+  detectTransferMatches,
+  applyTransferMatches,
+  TransferMatch,
+} from "../../application/transferMatching";
 import { Transaction, BankProfile } from "../../domain/types";
 
 interface ImportWizardProps {
@@ -47,6 +53,7 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
   const [parseErrors, setParseErrors] = useState<string[]>([]);
   const [importedCount, setImportedCount] = useState(0);
   const [duplicatesSkipped, setDuplicatesSkipped] = useState(0);
+  const [transferMatches, setTransferMatches] = useState<TransferMatch[]>([]);
 
   // Reset state when closed
   const handleClose = () => {
@@ -56,6 +63,7 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
     setParsedTransactions([]);
     setParseErrors([]);
     setDuplicatesSkipped(0);
+    setTransferMatches([]);
     onClose();
   };
 
@@ -111,6 +119,9 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
           (result.transactions.length === 0 && result.duplicatesSkipped > 0)
         ) {
           setParsedTransactions(result.transactions);
+          setTransferMatches(
+            detectTransferMatches(result.transactions, existingTransactions)
+          );
           setStep("preview");
         } else {
           setParseErrors(result.errors);
@@ -133,8 +144,12 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
 
   // Handle import
   const handleImport = () => {
-    onImport(parsedTransactions);
-    setImportedCount(parsedTransactions.length);
+    const finalTransactions =
+      transferMatches.length > 0
+        ? applyTransferMatches(parsedTransactions, transferMatches)
+        : parsedTransactions;
+    onImport(finalTransactions);
+    setImportedCount(finalTransactions.length);
     setStep("complete");
   };
 
@@ -285,30 +300,63 @@ const ImportWizard: React.FC<ImportWizardProps> = ({
                 </div>
               </div>
 
+              {transferMatches.length > 0 && (
+                <div className="bg-sky-50 dark:bg-sky-900/20 border border-sky-200 dark:border-sky-800 rounded-xl p-4 flex items-center gap-3">
+                  <ArrowLeftRight size={20} className="text-sky-500" />
+                  <p className="text-sm text-sky-700 dark:text-sky-400">
+                    <strong>
+                      {transferMatches.length} trasferimenti interni
+                      rilevati.
+                    </strong>{" "}
+                    Abbinati a movimenti già presenti su un altro conto:
+                    verranno esclusi da entrate/uscite.
+                  </p>
+                </div>
+              )}
+
               {/* Transaction Preview List */}
               <div className="max-h-[300px] overflow-y-auto space-y-2">
-                {parsedTransactions.slice(0, 10).map((tx) => (
-                  <div
-                    key={tx.id}
-                    className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg"
-                  >
-                    <div>
-                      <p className="font-medium text-slate-800 dark:text-white text-sm truncate max-w-[300px]">
-                        {tx.description}
-                      </p>
-                      <p className="text-xs text-slate-500">{tx.date}</p>
-                    </div>
-                    <span
-                      className={`font-mono font-bold ${
-                        tx.type === "INCOME"
-                          ? "text-emerald-500"
-                          : "text-rose-500"
-                      }`}
+                {parsedTransactions.slice(0, 10).map((tx) => {
+                  const isTransfer = transferMatches.some(
+                    (m) => m.transactionId === tx.id
+                  );
+                  return (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg"
                     >
-                      {tx.type === "INCOME" ? "+" : "-"}€{tx.amount.toFixed(2)}
-                    </span>
-                  </div>
-                ))}
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-slate-800 dark:text-white text-sm truncate max-w-[260px]">
+                            {tx.description}
+                          </p>
+                          {isTransfer && (
+                            <span
+                              title="Trasferimento interno rilevato — escluso da entrate/uscite"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/40 text-sky-600 dark:text-sky-400 text-[10px] font-bold uppercase shrink-0"
+                            >
+                              <ArrowLeftRight size={10} />
+                              Giroconto
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500">{tx.date}</p>
+                      </div>
+                      <span
+                        className={`font-mono font-bold ${
+                          isTransfer
+                            ? "text-sky-500"
+                            : tx.type === "INCOME"
+                            ? "text-emerald-500"
+                            : "text-rose-500"
+                        }`}
+                      >
+                        {isTransfer ? "" : tx.type === "INCOME" ? "+" : "-"}€
+                        {tx.amount.toFixed(2)}
+                      </span>
+                    </div>
+                  );
+                })}
                 {parsedTransactions.length > 10 && (
                   <p className="text-center text-slate-500 text-sm py-2">
                     ...e altre {parsedTransactions.length - 10} transazioni
