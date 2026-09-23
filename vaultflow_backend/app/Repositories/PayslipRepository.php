@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
+use App\Contracts\Payslip\PayslipInterface;
 use App\Models\Payslip;
 use App\Models\PayslipSetting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
-class PayslipRepository
+class PayslipRepository implements PayslipInterface
 {
     /**
      * All payslips for a user, oldest first (chronological order is what

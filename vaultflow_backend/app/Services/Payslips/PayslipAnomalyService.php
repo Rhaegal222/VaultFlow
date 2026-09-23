@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Payslips;
 
+use App\Contracts\Payslip\PayslipInterface;
 use App\Models\Payslip;
 use App\Models\User;
-use App\Repositories\PayslipRepository;
 
 /**
  * Flags anomalies across a user's payslip history:
@@ -33,7 +35,7 @@ class PayslipAnomalyService
     protected float $defaultShortfallThresholdPercent = 5.0;
 
     public function __construct(
-        protected PayslipRepository $repository
+        protected PayslipInterface $repository
     ) {}
 
     /**

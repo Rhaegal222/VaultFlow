@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Payslips;
 
+use App\Data\Payslips\PayslipSettingsData;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePayslipSettingsRequest extends FormRequest
@@ -18,5 +21,10 @@ class UpdatePayslipSettingsRequest extends FormRequest
             'deviation_threshold_percent' => ['nullable', 'numeric', 'min:1', 'max:100'],
             'shortfall_threshold_percent' => ['nullable', 'numeric', 'min:1', 'max:100'],
         ];
+    }
+
+    public function toDto(): PayslipSettingsData
+    {
+        return PayslipSettingsData::from($this->validated());
     }
 }
