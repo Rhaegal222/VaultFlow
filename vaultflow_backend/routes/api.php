@@ -24,4 +24,5 @@ Route::prefix('v1')->group(function () {
     require __DIR__ . '/api/v1/reference.php'; // Reference data & financial insights
     require __DIR__ . '/api/v1/payslips.php'; // Payslip tracker & anomaly detection
     require __DIR__ . '/api/v1/goals.php'; // Financial goals & scenario comparison
+    require __DIR__ . '/api/v1/exports.php'; // Professional-facing document exports (PDF dossiers)
 });
