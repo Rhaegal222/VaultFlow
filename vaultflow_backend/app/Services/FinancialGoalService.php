@@ -1,17 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
+use App\Contracts\Goal\FinancialGoalInterface;
 use App\Data\Goals\FinancialGoalData;
 use App\Models\FinancialGoal;
 use App\Models\User;
-use App\Repositories\FinancialGoalRepository;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
-class FinancialGoalService
+readonly class FinancialGoalService
 {
     public function __construct(
-        protected FinancialGoalRepository $repository,
+        protected FinancialGoalInterface $repository,
         protected AssetService $assetService
     ) {}
 
@@ -28,7 +31,7 @@ class FinancialGoalService
             $attributes['starting_balance'] = $this->currentTrackedBalance($user);
         }
 
-        return $this->repository->create($attributes);
+        return DB::transaction(fn () => $this->repository->create($attributes));
     }
 
     public function update(FinancialGoal $goal, FinancialGoalData $data): FinancialGoal
@@ -39,12 +42,12 @@ class FinancialGoalService
             unset($attributes['starting_balance']);
         }
 
-        return $this->repository->update($goal, $attributes);
+        return DB::transaction(fn () => $this->repository->update($goal, $attributes));
     }
 
     public function delete(FinancialGoal $goal): void
     {
-        $this->repository->delete($goal);
+        DB::transaction(fn () => $this->repository->delete($goal));
     }
 
     /**

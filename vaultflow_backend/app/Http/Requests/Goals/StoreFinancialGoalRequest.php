@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Goals;
 
+use App\Data\Goals\FinancialGoalData;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreFinancialGoalRequest extends FormRequest
@@ -19,5 +22,10 @@ class StoreFinancialGoalRequest extends FormRequest
             'target_date' => ['nullable', 'date'],
             'starting_balance' => ['nullable', 'numeric'],
         ];
+    }
+
+    public function toDto(): FinancialGoalData
+    {
+        return FinancialGoalData::from($this->validated());
     }
 }

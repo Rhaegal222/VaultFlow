@@ -1,12 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
+use App\Contracts\Goal\FinancialGoalInterface;
 use App\Models\FinancialGoal;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 
-class FinancialGoalRepository
+class FinancialGoalRepository implements FinancialGoalInterface
 {
     public function getAll(User $user): Collection
     {

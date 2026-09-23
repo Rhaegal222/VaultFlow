@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
-use App\Data\Goals\FinancialGoalData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Goals\StoreFinancialGoalRequest;
 use App\Http\Requests\Goals\UpdateFinancialGoalRequest;
@@ -70,9 +71,7 @@ class FinancialGoalController extends Controller
      */
     public function store(StoreFinancialGoalRequest $request)
     {
-        $data = FinancialGoalData::from($request->validated());
-
-        $goal = $this->goalService->create($request->user(), $data);
+        $goal = $this->goalService->create($request->user(), $request->toDto());
 
         return new ResultResponse($goal, 'Financial goal created successfully', 201);
     }
@@ -106,9 +105,7 @@ class FinancialGoalController extends Controller
     {
         $this->authorizeOwner($request, $goal);
 
-        $data = FinancialGoalData::from($request->validated());
-
-        $updatedGoal = $this->goalService->update($goal, $data);
+        $updatedGoal = $this->goalService->update($goal, $request->toDto());
 
         return new ResultResponse($updatedGoal, 'Financial goal updated successfully');
     }

@@ -1,30 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
+use App\Contracts\Goal\GoalScenarioInterface;
 use App\Data\Goals\GoalScenarioData;
 use App\Models\FinancialGoal;
 use App\Models\GoalScenario;
-use App\Repositories\GoalScenarioRepository;
+use Illuminate\Support\Facades\DB;
 
-class GoalScenarioService
+readonly class GoalScenarioService
 {
     public function __construct(
-        protected GoalScenarioRepository $repository
+        protected GoalScenarioInterface $repository
     ) {}
 
     public function create(FinancialGoal $goal, GoalScenarioData $data): GoalScenario
     {
-        return $this->repository->create($goal, $data->toArray());
+        return DB::transaction(fn () => $this->repository->create($goal, $data->toArray()));
     }
 
     public function update(GoalScenario $scenario, GoalScenarioData $data): GoalScenario
     {
-        return $this->repository->update($scenario, $data->toArray());
+        return DB::transaction(fn () => $this->repository->update($scenario, $data->toArray()));
     }
 
     public function delete(GoalScenario $scenario): void
     {
-        $this->repository->delete($scenario);
+        DB::transaction(fn () => $this->repository->delete($scenario));
     }
 }
