@@ -33,6 +33,7 @@ import {
   Eye,
   EyeOff,
   Home,
+  FileText,
 } from "lucide-react";
 import { useFinance } from "../context/FinanceContext";
 import {
@@ -601,6 +602,12 @@ const SidebarContent = ({
                 to="/income"
                 icon={<Banknote size={18} />}
                 label={t("income.title", "Entrate")}
+                onClick={onItemClick}
+              />
+              <SidebarLink
+                to="/payslips"
+                icon={<FileText size={18} />}
+                label={t("payslips.title", "Buste Paga")}
                 onClick={onItemClick}
               />
               <SidebarLink

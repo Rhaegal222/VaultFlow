@@ -18,6 +18,7 @@ import { debtRoutes } from "./features/debt";
 import { taxRoutes } from "./features/tax";
 import { incomeRoutes } from "./features/income";
 import { transactionsRoutes } from "./features/transactions";
+import { payslipsRoutes } from "./features/payslips";
 
 // Contexts
 import { FinanceProvider, useFinance } from "@context/FinanceContext";
@@ -67,7 +68,8 @@ const AppRoutes = () => {
         ...analyticsRoutes,
         ...taxRoutes,
         ...incomeRoutes,
-        ...transactionsRoutes
+        ...transactionsRoutes,
+        ...payslipsRoutes
       ]
     },
     // 404
