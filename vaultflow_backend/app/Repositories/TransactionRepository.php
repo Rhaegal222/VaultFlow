@@ -1,10 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 class TransactionRepository
 {
@@ -25,6 +29,27 @@ class TransactionRepository
         }
 
         return $query->paginate($perPage);
+    }
+
+    /**
+     * Get all of a user's transactions dated on or after $since, optionally
+     * restricted to a set of transaction types, newest first. Unpaginated —
+     * intended for report/export use cases that need the full period.
+     *
+     * @param  string[]  $types
+     * @return Collection<int, Transaction>
+     */
+    public function getSince(User $user, Carbon $since, array $types = []): Collection
+    {
+        $query = $user->transactions()
+            ->where('date', '>=', $since)
+            ->latest('date');
+
+        if (! empty($types)) {
+            $query->whereIn('type', $types);
+        }
+
+        return $query->get();
     }
 
     public function create(array $data): Transaction

@@ -1,14 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Export;
 
 use App\Models\Asset;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Repositories\AssetRepository;
+use App\Repositories\TransactionRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as PdfDocument;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -36,12 +40,17 @@ use Illuminate\Support\Str;
  * so a single Blade view (resources/views/exports/dossier.blade.php) and a
  * single renderPdf() entry point can serve all of them.
  */
-class DossierExportService
+readonly class ExportDossierService
 {
     /**
      * How many months of transaction history feed the summary by default.
      */
     protected const DEFAULT_MONTHS = 6;
+
+    public function __construct(
+        protected AssetRepository $assetRepository,
+        protected TransactionRepository $transactionRepository,
+    ) {}
 
     /**
      * Build the payload for the "Net worth & transaction summary" export:
@@ -52,15 +61,11 @@ class DossierExportService
      */
     public function buildNetWorthSummary(User $user, int $months = self::DEFAULT_MONTHS): array
     {
-        $assets = $user->assets()->orderByDesc('balance')->get();
+        $assets = $this->assetRepository->getAll($user)->sortByDesc('balance')->values();
         $totalAssets = (float) $assets->sum('balance');
 
         $since = Carbon::now()->subMonths($months)->startOfDay();
-        $transactions = $user->transactions()
-            ->whereIn('type', ['INCOME', 'EXPENSE'])
-            ->where('date', '>=', $since)
-            ->orderByDesc('date')
-            ->get();
+        $transactions = $this->transactionRepository->getSince($user, $since, ['INCOME', 'EXPENSE']);
 
         $totalIncome = (float) $transactions->where('type', 'INCOME')->sum('amount');
         $totalExpense = (float) $transactions->where('type', 'EXPENSE')->sum('amount');
