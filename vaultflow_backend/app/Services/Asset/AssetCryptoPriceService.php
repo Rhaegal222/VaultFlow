@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Services\Crypto;
+declare(strict_types=1);
+
+namespace App\Services\Asset;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -10,6 +12,11 @@ use Illuminate\Support\Facades\Log;
  * Fetches live EUR spot prices for crypto coins from CoinGecko's free public
  * API (https://api.coingecko.com/api/v3/simple/price, no API key required).
  *
+ * Specialized capability of the Asset module (STD-008 §3.1): crypto pricing
+ * is asset-type-specific data rather than a standalone module, so it lives
+ * alongside AssetService as `[Modulo][Capacita]Service` — mirroring the
+ * existing Payslip[Capacita]Service precedent in app/Services/Payslips.
+ *
  * Prices are cached per coin id for a few minutes so a holdings page (or the
  * scheduled refresh command) doesn't hammer the API on every request. A
  * failed request or an unknown coin id is deliberately never cached (we use
@@ -17,7 +24,7 @@ use Illuminate\Support\Facades\Log;
  * retries immediately instead of serving a cached null/failure for the
  * whole TTL window.
  */
-class CryptoPriceService
+readonly class AssetCryptoPriceService
 {
     private const CACHE_PREFIX = 'crypto:price:eur:';
 

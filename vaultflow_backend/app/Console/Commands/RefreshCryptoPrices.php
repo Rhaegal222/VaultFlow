@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\Asset;
-use App\Services\Crypto\CryptoPriceService;
+use App\Repositories\AssetRepository;
+use App\Services\Asset\AssetCryptoPriceService;
 use Illuminate\Console\Command;
 
 /**
@@ -18,12 +21,14 @@ class RefreshCryptoPrices extends Command
 
     protected $description = 'Refresh cached live EUR prices for all held crypto coins';
 
-    public function handle(CryptoPriceService $priceService): int
+    public function __construct(private readonly AssetRepository $assetRepository)
     {
-        $coinIds = Asset::query()
-            ->where('type', 'CRYPTO')
-            ->whereNotNull('crypto_config')
-            ->get()
+        parent::__construct();
+    }
+
+    public function handle(AssetCryptoPriceService $priceService): int
+    {
+        $coinIds = $this->assetRepository->findAllCryptoAssets()
             ->map(fn (Asset $asset) => $asset->crypto_config['coin_id'] ?? null)
             ->filter()
             ->unique()

@@ -1,19 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Data\Assets\AssetData;
 use App\Models\Asset;
 use App\Models\User;
 use App\Repositories\AssetRepository;
-use App\Services\Crypto\CryptoPriceService;
+use App\Services\Asset\AssetCryptoPriceService;
 use Illuminate\Database\Eloquent\Collection;
 
 class AssetService
 {
     public function __construct(
         protected AssetRepository $repository,
-        protected CryptoPriceService $cryptoPriceService
+        protected AssetCryptoPriceService $cryptoPriceService
     ) {}
 
     /**
@@ -58,10 +60,7 @@ class AssetService
      */
     public function getCryptoHoldings(User $user): array
     {
-        $cryptoAssets = $user->assets()
-            ->where('type', 'CRYPTO')
-            ->whereNotNull('crypto_config')
-            ->get();
+        $cryptoAssets = $this->repository->findCryptoAssetsForUser($user);
 
         $coinIds = $cryptoAssets
             ->map(fn (Asset $asset) => $asset->crypto_config['coin_id'] ?? null)
