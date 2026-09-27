@@ -25,6 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
                     return new \App\Responses\ErrorResponse($e->getMessage(), 401);
                 }
 
+                if ($e instanceof \Illuminate\Validation\ValidationException) {
+                    return new \App\Responses\ErrorResponse($e->getMessage(), $e->status, $e->errors());
+                }
+
                 $status = $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
                     ? $e->getStatusCode()
                     : 500;

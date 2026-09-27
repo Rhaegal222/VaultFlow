@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Transactions;
 
+use App\Contracts\Transaction\TransactionInterface;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Repositories\TransactionRepository;
@@ -40,7 +41,7 @@ use Illuminate\Support\Facades\DB;
 readonly class TransactionTransferMatchingService
 {
     public function __construct(
-        private TransactionRepository $repository = new TransactionRepository(),
+        private TransactionInterface $repository = new TransactionRepository(),
         private int $windowDays = 3,
     ) {}
 

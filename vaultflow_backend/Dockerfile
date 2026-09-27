@@ -18,7 +18,7 @@ RUN apk add --no-cache \
     supervisor \
     libpq-dev \
     libzip-dev \
-    && docker-php-ext-install pdo pdo_pgsql zip opcache
+    && docker-php-ext-install pdo pdo_pgsql zip opcache bcmath
 
 # Copy PHP configuration
 COPY docker/php.ini /usr/local/etc/php/conf.d/app.ini

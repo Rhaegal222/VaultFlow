@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\Route;
 | Payslip Tracker Routes
 |--------------------------------------------------------------------------
 |
-| Upload payslips (as already-extracted PDF text), list payslip history,
-| and read back detected anomalies / manage anomaly-detection settings.
+| Upload payslips (as a PDF file or already-extracted text), list payslip
+| history, and read back detected anomalies / manage anomaly-detection
+| settings.
 */
 
 Route::prefix('payslips')->middleware(['auth:sanctum'])->group(function () {
