@@ -103,4 +103,15 @@ class AssetService
             ];
         })->all();
     }
+
+    /**
+     * Search CoinGecko for coin ids/symbols/names matching a free-text
+     * query, for the asset form's coin-id autocomplete.
+     *
+     * @return array<int, array{id: string, symbol: string, name: string}>
+     */
+    public function searchCryptoCoins(string $query): array
+    {
+        return $this->cryptoPriceService->searchCoins($query);
+    }
 }

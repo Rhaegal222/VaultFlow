@@ -19,6 +19,7 @@ import {
 } from "../../domain/types";
 import { useFinance } from "@context/FinanceContext";
 import { ModalFooter, Button, Input, Toggle } from "@/core/ui";
+import CoinIdAutocomplete from "./CoinIdAutocomplete";
 
 interface AssetCreateModalProps {
   isOpen: boolean;
@@ -206,11 +207,10 @@ const AssetCreateModal: React.FC<AssetCreateModalProps> = ({
               are what let the app fetch a live price and compute gain/loss. */}
           {type === AssetType.CRYPTO && (
             <div className="space-y-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-800">
-              <Input
-                label="Coin ID (CoinGecko)"
+              <CoinIdAutocomplete
                 value={coinId}
-                onChange={(e) => setCoinId(e.target.value)}
-                placeholder="es. bitcoin, ethereum, solana"
+                onChange={setCoinId}
+                onSelectSymbol={setSymbol}
               />
               <Input
                 label="Simbolo"

@@ -1,6 +1,10 @@
-// Crypto Price Service for live crypto holding valuation
-// Uses CoinGecko's free public API (no API key required for basic lookups),
-// following the same fetch-with-cache/fallback pattern as currencyService.ts.
+// Crypto Price Service for live crypto holding valuation.
+// Backed by the backend's GET /assets/crypto/holdings endpoint (see
+// AssetCryptoPriceService/AssetService::getCryptoHoldings), which fetches
+// and server-side-caches CoinGecko EUR spot prices. The frontend no longer
+// calls CoinGecko directly, so there's a single rate-limited caller and a
+// single cache to reason about.
+import { apiClient } from "./api/apiClient";
 
 export interface CryptoPrices {
   // Map of CoinGecko coin id -> current EUR price
@@ -8,16 +12,28 @@ export interface CryptoPrices {
   lastUpdated: string; // ISO timestamp of when this snapshot was fetched
 }
 
+interface CryptoHoldingDto {
+  coin_id: string | null;
+  current_unit_price: number | null;
+  price_updated_at: string | null;
+  price_stale: boolean;
+}
+
+interface CryptoHoldingsResponse {
+  data: CryptoHoldingDto[];
+}
+
 let cachedPrices: CryptoPrices | null = null;
 let cachedCoinIdsKey: string = "";
 let cacheTimestamp: number = 0;
 const CACHE_DURATION = 1000 * 60 * 5; // 5 minutes
 
-const COINGECKO_SIMPLE_PRICE_URL =
-  "https://api.coingecko.com/api/v3/simple/price";
-
 /**
- * Fetch live EUR prices for the given CoinGecko coin ids.
+ * Fetch live EUR prices for the given CoinGecko coin ids, via the backend's
+ * crypto holdings endpoint (which already knows the user's coin ids from
+ * their assets, but we still key/cache by the requested id set client-side
+ * so callers with a partial asset list don't force a wider fetch).
+ *
  * Returns the last successfully cached snapshot (if any, and still within
  * CACHE_DURATION) rather than re-fetching on every call.
  *
@@ -45,35 +61,32 @@ export const fetchCryptoPrices = async (
   }
 
   try {
-    const params = new URLSearchParams({
-      ids: uniqueIds.join(","),
-      vs_currencies: "eur",
-    });
-
-    const response = await fetch(`${COINGECKO_SIMPLE_PRICE_URL}?${params}`);
-
-    if (!response.ok) throw new Error("CoinGecko request failed");
-
-    const data = await response.json();
+    const response = await apiClient.get<CryptoHoldingsResponse>(
+      "/assets/crypto/holdings"
+    );
 
     const prices: Record<string, number> = {};
-    for (const id of uniqueIds) {
-      const price = data?.[id]?.eur;
-      if (typeof price === "number") {
-        prices[id] = price;
+    let lastUpdated = new Date().toISOString();
+
+    for (const holding of response.data ?? []) {
+      if (
+        holding.coin_id &&
+        typeof holding.current_unit_price === "number"
+      ) {
+        prices[holding.coin_id] = holding.current_unit_price;
+      }
+      if (holding.price_updated_at) {
+        lastUpdated = holding.price_updated_at;
       }
     }
 
-    cachedPrices = {
-      prices,
-      lastUpdated: new Date().toISOString(),
-    };
+    cachedPrices = { prices, lastUpdated };
     cachedCoinIdsKey = key;
     cacheTimestamp = Date.now();
 
     return cachedPrices;
   } catch (error) {
-    console.warn("Crypto price API failed:", error);
+    console.warn("Crypto holdings API failed:", error);
 
     // Return whatever we had cached before (stale but better than nothing),
     // or an empty snapshot if we never fetched successfully.

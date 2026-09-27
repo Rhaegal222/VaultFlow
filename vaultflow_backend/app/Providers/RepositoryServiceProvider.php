@@ -10,12 +10,14 @@ use App\Contracts\Goal\GoalScenarioInterface;
 use App\Contracts\Insight\InsightInterface;
 use App\Contracts\Payslip\PayslipInterface;
 use App\Contracts\ReferenceData\ReferenceDataInterface;
+use App\Contracts\Transaction\TransactionInterface;
 use App\Repositories\AssetRepository;
 use App\Repositories\FinancialGoalRepository;
 use App\Repositories\GoalScenarioRepository;
 use App\Repositories\Insight\InsightRepository;
 use App\Repositories\PayslipRepository;
 use App\Repositories\ReferenceData\ReferenceDataRepository;
+use App\Repositories\TransactionRepository;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -36,5 +38,6 @@ class RepositoryServiceProvider extends ServiceProvider
         InsightInterface::class => InsightRepository::class,
         PayslipInterface::class => PayslipRepository::class,
         ReferenceDataInterface::class => ReferenceDataRepository::class,
+        TransactionInterface::class => TransactionRepository::class,
     ];
 }

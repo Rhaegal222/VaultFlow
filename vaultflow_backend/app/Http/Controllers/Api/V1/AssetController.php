@@ -107,6 +107,23 @@ class AssetController extends Controller
     }
 
     /**
+     * @OA\Get(
+     *     path="/api/v1/assets/crypto/search",
+     *     tags={"Assets"},
+     *     summary="Search CoinGecko coin ids/symbols/names for the crypto asset form's autocomplete",
+     *     security={{"sanctum":{}}},
+     *     @OA\Parameter(name="q", in="query", required=true, @OA\Schema(type="string")),
+     *     @OA\Response(response=200, description="Matching coins")
+     * )
+     */
+    public function searchCryptoCoins(Request $request)
+    {
+        $results = $this->assetService->searchCryptoCoins((string) $request->query('q', ''));
+
+        return new ResultResponse($results, 'Coins retrieved successfully');
+    }
+
+    /**
      * @OA\Delete(
      *     path="/api/v1/assets/{id}",
      *     tags={"Assets"},
