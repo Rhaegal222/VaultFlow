@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Payslips\StorePayslipRequest;
+use App\Http\Requests\Payslips\UpdatePayslipSettingsRequest;
+use App\Responses\ResultResponse;
+use App\Services\Payslips\PayslipService;
+use Illuminate\Http\Request;
+
+/**
+ * Payslip Tracker Controller.
+ *
+ * Turns the one-off manual "upload payslip PDFs, extract gross/net/hours,
+ * flag anomalies" forensic pass into a recurring feature: upload a
+ * payslip's extracted text, list payslip history, and read back detected
+ * anomalies (flat net, deviation from average, target-net shortfall).
+ *
+ * Lean by design (STD-008 §4.3): validates via Form Requests, delegates
+ * every operation to PayslipService, and returns a response. It never
+ * touches PayslipRepository or Eloquent directly.
+ */
+class PayslipController extends Controller
+{
+    public function __construct(
+        protected PayslipService $service
+    ) {}
+
+    /**
+     * @OA\Get(
+     *     path="/api/v1/payslips",
+     *     tags={"Payslips"},
+     *     summary="List the authenticated user's payslip history",
+     *     security={{"sanctum":{}}},
+     *     @OA\Response(response=200, description="List of payslips")
+     * )
+     */
+    public function index(Request $request)
+    {
+        $payslips = $this->service->index($request->user());
+
+        return new ResultResponse($payslips, 'Buste paga recuperate con successo');
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/v1/payslips",
+     *     tags={"Payslips"},
+     *     summary="Upload a payslip (as already-extracted PDF text) and extract structured data via AI",
+     *     security={{"sanctum":{}}},
+     *     @OA\Response(response=201, description="Payslip extracted and stored"),
+     *     @OA\Response(response=422, description="Extraction failed")
+     * )
+     */
+    public function store(StorePayslipRequest $request)
+    {
+        try {
+            $payslip = $this->service->store($request->user(), $request->toDto());
+        } catch (\RuntimeException $e) {
+            return new ResultResponse(['error' => $e->getMessage()], 'Estrazione non riuscita', 422);
+        }
+
+        return new ResultResponse($payslip, 'Busta paga elaborata con successo', 201);
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/v1/payslips/anomalies",
+     *     tags={"Payslips"},
+     *     summary="Detect anomalies across the authenticated user's payslip history",
+     *     security={{"sanctum":{}}},
+     *     @OA\Response(response=200, description="List of detected anomalies")
+     * )
+     */
+    public function anomalies(Request $request)
+    {
+        $anomalies = $this->service->anomalies($request->user());
+
+        return new ResultResponse($anomalies, 'Anomalie calcolate con successo');
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/v1/payslips/settings",
+     *     tags={"Payslips"},
+     *     summary="Get the authenticated user's payslip anomaly-detection settings (target net, thresholds)",
+     *     security={{"sanctum":{}}},
+     *     @OA\Response(response=200, description="Payslip settings")
+     * )
+     */
+    public function showSettings(Request $request)
+    {
+        $settings = $this->service->showSettings($request->user());
+
+        return new ResultResponse($settings, 'Impostazioni recuperate con successo');
+    }
+
+    /**
+     * @OA\Put(
+     *     path="/api/v1/payslips/settings",
+     *     tags={"Payslips"},
+     *     summary="Set the target net salary and/or anomaly thresholds used by the detector",
+     *     security={{"sanctum":{}}},
+     *     @OA\Response(response=200, description="Payslip settings updated")
+     * )
+     */
+    public function updateSettings(UpdatePayslipSettingsRequest $request)
+    {
+        $settings = $this->service->updateSettings($request->user(), $request->toDto());
+
+        return new ResultResponse($settings, 'Impostazioni aggiornate con successo');
+    }
+}

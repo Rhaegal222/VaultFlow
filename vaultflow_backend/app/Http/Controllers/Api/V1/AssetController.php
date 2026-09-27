@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Data\Assets\AssetData;
@@ -86,6 +88,22 @@ class AssetController extends Controller
         $updatedAsset = $this->assetService->update($asset, $data);
 
         return new ResultResponse($updatedAsset, 'Asset updated successfully');
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/v1/assets/crypto/holdings",
+     *     tags={"Assets"},
+     *     summary="List crypto holdings with live EUR prices and gain/loss",
+     *     security={{"sanctum":{}}},
+     *     @OA\Response(response=200, description="Crypto holdings with current value")
+     * )
+     */
+    public function cryptoHoldings(Request $request)
+    {
+        $holdings = $this->assetService->getCryptoHoldings($request->user());
+
+        return new ResultResponse($holdings, 'Crypto holdings retrieved successfully');
     }
 
     /**

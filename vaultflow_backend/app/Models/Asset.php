@@ -18,12 +18,14 @@ class Asset extends Model
         'tracking_enabled',
         'balance',
         'interest_config',
+        'crypto_config',
     ];
 
     protected $casts = [
         'tracking_enabled' => 'boolean',
         'balance' => 'decimal:2',
         'interest_config' => 'array',
+        'crypto_config' => 'array',
     ];
 
     public function user(): BelongsTo

@@ -13,4 +13,59 @@ export const it = {
   filter_to_allocate: "Da Allocare",
   total_allocated: "Totale Allocato",
   remaining: "Rimanente",
+
+  goals: {
+    section_title: "Obiettivi Finanziari",
+    add_goal: "Aggiungi Obiettivo",
+    no_goals:
+      "Nessun obiettivo ancora. Modella una grande decisione (es. comprare un'auto) e confronta gli scenari.",
+    scenarios_label: "scenari",
+    starting_balance: "Saldo Iniziale",
+    target_date: "Data obiettivo",
+    back_to_funds: "Torna ai Fondi",
+
+    new_title: "Nuovo Obiettivo Finanziario",
+    edit_title: "Modifica Obiettivo Finanziario",
+    description:
+      "Modella una grande decisione con diversi scenari di entrate/uscite e scopri quale ti riporta sopra l'obiettivo per primo.",
+    name_label: "Nome obiettivo",
+    name_placeholder:
+      "es. Ricostruire il fondo emergenza dopo l'acquisto dell'auto",
+    target_amount_label: "Importo obiettivo",
+    target_date_label: "Data obiettivo (opzionale)",
+    use_current_balance: "Usa saldo attuale",
+    starting_balance_hint:
+      "Suggerito dai tuoi asset attualmente tracciati: {{amount}}. Puoi modificarlo.",
+    save: "Crea Obiettivo",
+    save_edit: "Salva Modifiche",
+    confirm_delete: "Eliminare questo obiettivo e tutti i suoi scenari?",
+
+    edit_goal: "Modifica Obiettivo",
+    add_scenario: "Aggiungi Scenario",
+    detail_subtitle: "Partendo da {{starting}}, obiettivo {{target}}",
+    not_found: "Obiettivo non trovato.",
+    not_found_hint: "Potrebbe essere stato eliminato.",
+
+    no_scenarios:
+      "Aggiungi 2-4 scenari (es. entrate ottimistiche vs. prudenti) da confrontare.",
+    scenario_default_name: "Scenario",
+    scenario_name_placeholder: "es. Reddito base + Opzione A",
+    monthly_income_label: "Entrate mensili",
+    monthly_expenses_label: "Uscite fisse mensili",
+    net_monthly: "Netto mensile",
+    one_time_costs_label: "Costi una tantum",
+    add_one_time_cost: "Aggiungi",
+    no_one_time_costs: "Nessun costo una tantum (es. un anticipo) ancora.",
+    month_offset_hint: "Mese di riferimento (0 = ora)",
+    cost_label_placeholder: "es. Anticipo auto",
+    amount_hint: "Importo (negativo = costo, positivo = entrata)",
+    notes_placeholder: "Note su questo scenario...",
+
+    comparison_title: "Confronto Scenari",
+    horizon_label: "Orizzonte",
+    month_axis: "Mese",
+    month_zero: "Ora",
+    crosses_target_at: "raggiunge l'obiettivo al mese {{month}}",
+    never_crosses_target: "non raggiunge l'obiettivo in questo orizzonte",
+  },
 };

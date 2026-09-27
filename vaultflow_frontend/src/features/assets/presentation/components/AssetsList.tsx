@@ -7,6 +7,7 @@ import AssetCreateModal from "./AssetCreateModal";
 import AssetEditModal from "./AssetEditModal";
 import AssetTransactionModal from "./AssetTransactionModal";
 import { useAssets } from "../../application/useAssets";
+import { useCryptoPrices } from "../../application/useCryptoPrices";
 import { AssetAccount } from "../../domain/types";
 import { AssetType } from "../../../../core/domain/base";
 import { useFinance } from "@context/FinanceContext";
@@ -35,6 +36,8 @@ const AssetsList = () => {
   } = useAssets();
   const { t } = useTranslation();
   const { isPrivacyMode } = usePrivacy();
+  const { prices: cryptoPrices, minutesAgo: cryptoPriceMinutesAgo } =
+    useCryptoPrices(assets);
 
   const [selectedAsset, setSelectedAsset] = useState<AssetAccount | null>(null);
   const [editingAsset, setEditingAsset] = useState<AssetAccount | null>(null);
@@ -203,6 +206,14 @@ const AssetsList = () => {
                       asset={asset}
                       onClick={handleAssetClick}
                       onEdit={handleEditClick}
+                      cryptoLivePrice={
+                        asset.cryptoConfig
+                          ? cryptoPrices[asset.cryptoConfig.coinId]
+                          : undefined
+                      }
+                      cryptoPriceMinutesAgo={
+                        asset.cryptoConfig ? cryptoPriceMinutesAgo : undefined
+                      }
                     />
                   ))}
                 </div>

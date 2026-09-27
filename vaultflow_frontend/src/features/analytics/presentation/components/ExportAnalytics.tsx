@@ -5,12 +5,13 @@
  */
 
 import React, { useState } from "react";
-import { Download, FileJson, FileSpreadsheet } from "lucide-react";
+import { FileJson, FileSpreadsheet, FileText } from "lucide-react";
 import { useAnalytics } from "../../application/useAnalytics";
 import { useProjections } from "../../application/useProjections";
 import { useTranslation } from "react-i18next";
 import { useFinance } from "../../../../context/FinanceContext";
 import Button from "../../../../core/ui/Button";
+import apiClient from "../../../../services/api/apiClient";
 
 const ExportAnalytics: React.FC = () => {
   const { t } = useTranslation();
@@ -28,6 +29,7 @@ const ExportAnalytics: React.FC = () => {
   } = useProjections();
 
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   const generateExportData = () => {
     return {
@@ -124,8 +126,41 @@ const ExportAnalytics: React.FC = () => {
     }
   };
 
+  /**
+   * Downloads the backend-generated "net worth & transaction summary" PDF
+   * dossier — a professional-facing document meant for an accountant or
+   * consultant, as opposed to the raw CSV/JSON dumps above.
+   */
+  const exportAsPdf = async () => {
+    setIsExportingPdf(true);
+    try {
+      const blob = await apiClient.getBlob("/exports/dossier");
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `vaultflow-riepilogo-commercialista-${activeYear}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Failed to export PDF dossier", error);
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
   return (
     <div className="flex items-center gap-2">
+      <Button
+        variant="secondary"
+        size="sm"
+        icon={<FileText size={14} />}
+        onClick={exportAsPdf}
+        disabled={isExportingPdf}
+      >
+        {t("analytics.export_for_accountant", "Esporta per il commercialista")}
+      </Button>
       <Button
         variant="secondary"
         size="sm"

@@ -1,7 +1,8 @@
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect } from "react";
 import { HashRouter, useRoutes, Navigate } from "react-router-dom";
 import Layout from "@components/Layout";
 import { Loader2 } from "lucide-react";
+import { syncReferenceData } from "./services/referenceDataService";
 
 // Feature Routes
 import { landingRoutes, LandingLayout, LandingGatePage } from "./features/landing";
@@ -17,6 +18,7 @@ import { debtRoutes } from "./features/debt";
 import { taxRoutes } from "./features/tax";
 import { incomeRoutes } from "./features/income";
 import { transactionsRoutes } from "./features/transactions";
+import { payslipsRoutes } from "./features/payslips";
 
 // Contexts
 import { FinanceProvider, useFinance } from "@context/FinanceContext";
@@ -66,7 +68,8 @@ const AppRoutes = () => {
         ...analyticsRoutes,
         ...taxRoutes,
         ...incomeRoutes,
-        ...transactionsRoutes
+        ...transactionsRoutes,
+        ...payslipsRoutes
       ]
     },
     // 404
@@ -80,6 +83,12 @@ const AppRoutes = () => {
 };
 
 function App() {
+  useEffect(() => {
+    // Best-effort, offline-first refresh of bundled reference data
+    // (bank CSV import profiles, tax brackets) from the backend.
+    syncReferenceData();
+  }, []);
+
   return (
     <PrivacyProvider>
       <FinanceProvider>

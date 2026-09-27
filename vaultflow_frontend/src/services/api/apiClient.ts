@@ -94,6 +94,40 @@ class ApiClient {
   async delete<T>(endpoint: string, options?: RequestOptions): Promise<T> {
     return this.request<T>(endpoint, { ...options, method: "DELETE" });
   }
+
+  /**
+   * Fetch a binary response (e.g. a generated PDF) as a Blob, carrying the
+   * same auth header as the JSON methods. Used for file-download endpoints
+   * that don't return the standard JSON envelope.
+   */
+  async getBlob(endpoint: string, options?: RequestOptions): Promise<Blob> {
+    const { skipAuth = false, ...fetchOptions } = options || {};
+
+    const headers: HeadersInit = {
+      ...(fetchOptions.headers || {}),
+    };
+
+    if (!skipAuth && this.token) {
+      (headers as Record<string, string>)[
+        "Authorization"
+      ] = `Bearer ${this.token}`;
+    }
+
+    const response = await fetch(`${this.baseUrl}${endpoint}`, {
+      ...fetchOptions,
+      method: "GET",
+      headers,
+    });
+
+    if (!response.ok) {
+      const error = await response
+        .json()
+        .catch(() => ({ message: "Network error" }));
+      throw new Error(error.message || `HTTP ${response.status}`);
+    }
+
+    return response.blob();
+  }
 }
 
 export const apiClient = new ApiClient(API_BASE_URL);

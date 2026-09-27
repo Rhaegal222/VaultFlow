@@ -1,6 +1,6 @@
 import { IncomeSource } from "../../features/income/domain/types";
 import { AssetAccount } from "../../features/assets/domain/types";
-import { SinkingFund } from "../../features/funds/domain/types";
+import { SinkingFund, FinancialGoal } from "../../features/funds/domain/types";
 import { Strategy, StrategyStepProgress } from "../../features/strategy/domain/types";
 import { Transaction } from "../../features/transactions/domain/types";
 import { DebtItem } from "../../features/debt/domain/types";
@@ -30,6 +30,7 @@ export interface AppConfiguration {
     incomeSources: IncomeSource[];
     assets: AssetAccount[];
     sinkingFunds: SinkingFund[];
+    financialGoals: FinancialGoal[];
     debts: DebtItem[];
     profile: UserProfile;
     strategies: Strategy[];

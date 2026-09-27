@@ -4,6 +4,7 @@ import { Calculator, Calendar, Receipt, Plus } from "lucide-react";
 import { useTax } from "../../application/useTax";
 import { formatCurrency } from "../../../../shared/utils";
 import TaxCalendar from "../components/TaxCalendar";
+import InsightsFeed from "../components/InsightsFeed";
 import {
   Button,
   ModalLayout,
@@ -135,6 +136,9 @@ const TaxPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Financial/Tax News Insights */}
+      <InsightsFeed />
 
       {/* Add Deadline Modal */}
       <ModalLayout
