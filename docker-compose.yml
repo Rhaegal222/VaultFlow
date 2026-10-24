@@ -33,7 +33,7 @@ services:
   # BACKEND (Laravel with PHP built-in server)
   # ============================================
   backend:
-    image: php:8.3-cli
+    image: php:8.4.27-cli
     container_name: vaultflow-backend
     working_dir: /var/www/html
     volumes:
@@ -64,6 +64,7 @@ services:
       sh -c "
         apt-get update && apt-get install -y libpq-dev libzip-dev unzip git &&
         docker-php-ext-install pdo pdo_pgsql zip &&
+        php -r 'if (PHP_VERSION_ID < 80427 || PHP_VERSION_ID >= 80500) { fwrite(STDERR, "Unsafe PHP runtime\n"); exit(1); }' &&
         curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer &&
         composer install --no-interaction &&
         php artisan serve --host=0.0.0.0 --port=8000
@@ -117,7 +118,7 @@ services:
   # REVERB (WebSockets)
   # ============================================
   reverb:
-    image: php:8.3-cli
+    image: php:8.4.27-cli
     container_name: vaultflow-reverb
     working_dir: /var/www/html
     volumes:
