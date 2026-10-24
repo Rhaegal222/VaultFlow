@@ -2,15 +2,19 @@
 # Multi-stage build
 
 # Stage 1: Composer dependencies
-FROM composer:2 AS vendor
+FROM php:8.4.27-cli-alpine AS vendor
+
+RUN apk add --no-cache libpq-dev libzip-dev \
+    && docker-php-ext-install pdo pdo_pgsql zip
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 WORKDIR /app
 
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --ignore-platform-reqs
+RUN composer install --no-dev --no-scripts --no-interaction --prefer-dist --optimize-autoloader
 
 # Stage 2: Production image
-FROM php:8.3-fpm-alpine AS production
+FROM php:8.4.27-fpm-alpine AS production
 
 # Install system dependencies
 RUN apk add --no-cache \
