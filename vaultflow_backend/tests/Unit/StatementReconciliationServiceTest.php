@@ -26,12 +26,12 @@ final class StatementReconciliationServiceTest extends TestCase
     public function test_internal_transfer_is_excluded_from_income_and_expenses(): void
     {
         $result = $this->service->reconcile([
-            $this->row('salary', 'bank', '2026-10-01', 185000),
+            $this->row('salary', 'bank', '2026-10-01', 143500),
             $this->row('transfer-out', 'bank', '2026-10-02', -100000),
             $this->row('transfer-in', 'broker', '2026-10-03', 100000),
             $this->row('food', 'broker', '2026-10-04', -2500),
         ], ['bank', 'broker']);
-        self::assertSame(185000, $result['summary']['external_income_cents']);
+        self::assertSame(143500, $result['summary']['external_income_cents']);
         self::assertSame(2500, $result['summary']['external_expenses_cents']);
         self::assertSame(2, $result['summary']['matched_transfer_entries']);
         self::assertSame('internal_transfer', $result['transactions'][1]['classification']);
