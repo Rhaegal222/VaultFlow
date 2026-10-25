@@ -18,21 +18,21 @@ final class FinancialScenarioServiceTest extends TestCase
     public function test_snapshot_excludes_receivables_and_locked_positions_from_liquidity(): void
     {
         $result = $this->service->snapshot([
-            ['balance_cents' => 930000, 'available' => true],
-            ['balance_cents' => 1350000, 'available' => true],
+            ['balance_cents' => 410000, 'available' => true],
+            ['balance_cents' => 720000, 'available' => true],
             ['balance_cents' => 2000000, 'available' => false],
-        ], [['balance_cents' => 55000]]);
-        self::assertSame(2280000, $result['liquidity_cents']);
-        self::assertSame(55000, $result['receivables_cents']);
-        self::assertSame(4335000, $result['financial_assets_cents']);
+        ], [['balance_cents' => 37000]]);
+        self::assertSame(1130000, $result['liquidity_cents']);
+        self::assertSame(37000, $result['receivables_cents']);
+        self::assertSame(3167000, $result['financial_assets_cents']);
     }
 
     public function test_rule_is_checked_immediately_and_at_each_month(): void
     {
-        $result = $this->service->assess(2280000, 1000000, 1300000, 185000, 65000, 0, 2);
+        $result = $this->service->assess(1130000, 1000000, 900000, 140000, 40000, 0, 2);
         self::assertFalse($result['admissible_under_liquidity_rule']);
         self::assertSame(0, $result['first_breach_month']);
-        self::assertSame(980000, $result['minimum_liquidity_observed_cents']);
+        self::assertSame(230000, $result['minimum_liquidity_observed_cents']);
     }
 
     public function test_future_expense_causes_later_breach(): void
