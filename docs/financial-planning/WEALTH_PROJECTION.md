@@ -4,7 +4,7 @@ The `WealthProjectionService` models savings contributed at the **end** of every
 
 All monetary inputs/outputs are integer EUR cents; rate inputs use basis points. A savings goal returns the first month in which the balance reaches the target. Minimum reserve is tested at opening and after every month.
 
-Reference scenario, from zero: €1,200 saved/month, 2% nominal gross/year, no tax, no annual charges, 120 months yields approximately €159,263.60 and first reaches €100,000 in month 79. At 26% withholding charged monthly, the same model yields approximately €155,098.86 (before stamp tax). Adding €100 monthly verified cost reductions adds €12,000 in nominal deposits over ten years plus any interest.
+Synthetic verification scenario: from zero, €780/month, 2% nominal gross/year, no tax, no annual charges, 120 months. The month-79 target is €65,000. Numerical fixtures in tests are synthetic and have no association with any individual's financial balances.
 
 Independent sources for method and taxation:
 - Bank of Italy compound-interest guide: https://economiapertutti.bancaditalia.it/strumenti/calcolatori/interest-calculator/
