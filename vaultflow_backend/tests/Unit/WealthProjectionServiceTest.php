@@ -11,11 +11,11 @@ final class WealthProjectionServiceTest extends TestCase
     private function input(): array
     {
         return [
-            'opening_liquidity_cents' => 0, 'monthly_savings_cents' => 120000,
+            'opening_liquidity_cents' => 0, 'monthly_savings_cents' => 78000,
             'monthly_cost_reduction_cents' => 0, 'minimum_liquidity_cents' => 0,
             'months' => 120, 'annual_gross_rate_bps' => 200,
             'interest_tax_bps' => 0, 'annual_fees_cents' => 0,
-            'goal_cents' => 10000000,
+            'goal_cents' => 6500000,
         ];
     }
 
@@ -23,7 +23,7 @@ final class WealthProjectionServiceTest extends TestCase
     {
         $result = (new WealthProjectionService())->project($this->input());
         $factor = 1 + 0.02 / 12;
-        $reference = 1200 * (pow($factor, 120) - 1) / ($factor - 1);
+        $reference = 780 * (pow($factor, 120) - 1) / ($factor - 1);
         self::assertEqualsWithDelta($reference, $result['ending_liquidity_cents'] / 100, 1);
         self::assertSame(79, $result['goal_reached_month']);
     }
@@ -52,7 +52,7 @@ final class WealthProjectionServiceTest extends TestCase
         $result = (new WealthProjectionService())->project([
             ...$this->input(), 'annual_gross_rate_bps' => 0, 'months' => 12
         ]);
-        self::assertSame(1440000, $result['ending_liquidity_cents']);
+        self::assertSame(936000, $result['ending_liquidity_cents']);
     }
 
     public function test_tax_rate_over_100_percent_fails(): void
