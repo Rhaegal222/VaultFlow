@@ -27,6 +27,13 @@ Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResp
         Route::post('/salary/{id}/link-payroll', [\App\Http\Controllers\Api\V1\SalaryReconciliationController::class, 'linkPayroll'])->whereUuid('id')->middleware('throttle:10,1,p2-salary:');
         Route::post('/salary/{id}/allocate', [\App\Http\Controllers\Api\V1\SalaryReconciliationController::class, 'allocate'])->whereUuid('id')->middleware('throttle:10,1,p2-salary:');
         Route::post('/salary/allocations/{id}/reverse', [\App\Http\Controllers\Api\V1\SalaryReconciliationController::class, 'reverse'])->whereUuid('id')->middleware('throttle:10,1,p2-salary:');
+        Route::post('/observations', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'record'])->middleware('throttle:10,1,p2-observation-write:');
+        Route::post('/observation-policies', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'policy'])->middleware('throttle:10,1,p2-observation-write:');
+        Route::post('/observations/select', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'select']);
+        Route::post('/observations/pin', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'pin'])->middleware('throttle:10,1,p2-observation-write:');
+        Route::post('/observations/acknowledge', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'acknowledge'])->middleware('throttle:10,1,p2-observation-write:');
+        Route::post('/fx', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'recordFx'])->middleware('throttle:10,1,p2-observation-write:');
+        Route::post('/valuation-preview', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'preview'])->middleware('throttle:10,1,p2-preview:');
         Route::get('/salary/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'salary'])->whereUuid('id');
     });
     Route::post('/{id}/import-statement', [\App\Http\Controllers\Api\V1\StatementImportController::class, 'store'])->whereUuid('id')->middleware('throttle:10,1,statement-import:');
