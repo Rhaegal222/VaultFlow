@@ -13,3 +13,16 @@ Security-only changes: six security workflows, privacy ignore rules, security ev
 Acceptance: coordinated non-destructive integration on a dedicated candidate after rechecking current refs; preserve all source and document security controls; run PostgreSQL 17 suite including Reverb HTTP and document privacy/sandbox tests. Validate workflow ownership, no duplicate routes and no loss of backend contracts. No merge or branch creation performed. No historical remediation or deployment approval.
 
 Dependency resolver workflow on backend branch still publishes the lock before runtime tests; coordinate a separate fix with backend owner, do not overwrite concurrent CI changes from security branch.
+
+## Follow-up — workflow hardening and integration delta
+Latest observed comparison against the same common ancestor: security +73 commits / 45 changed paths; backend +121 commits / 138 changed paths. Four shared paths now include .github/workflows/backend-ci.yml in addition to the three listed above. Preserve backend PostgreSQL-only CI and OCR/sandbox setup; retain verified immutable Action revisions from security branch. Recheck at final pinned heads.
+
+INT-03: backend commit 0797032 moves lock artifact upload and regular push after isolated PostgreSQL 17 tests, adds document tooling setup from backend CI, and removes self-trigger on resolver YAML edits (composer.json changes and manual dispatch remain). Confirmed file order by rereading committed workflow; runtime execution not yet verified. No forced updates.
+
+INT-06: security commit e8231f2 extends path gate to changed blobs with high-signal heuristic content checks and oversize review. This compares endpoint trees; intermediate commits, already-present data and other formats need separate history review. No raw extracted values logged.
+
+INT-07: e3f73a2 and 1ead11b add shared classifier trigger and broader feature branch coverage where workflow exists. This does not install workflows on other branch trees or establish branch protection.
+
+INT-08: verified Action tag-to-commit resolutions via GitHub: checkout 11d5960a326750d5838078e36cf38b85af677262, upload-artifact ea165f8d65b6e75b540449e92b4886f43607fa02, setup-php eb7c497e18156a6bbabfef1d3a82760b9eda3962. Seven security workflows now pinned; backend resolver pinned. Deferred selective rehearsal workflow unchanged to avoid retriggering blocked task; stale resolver copy on security branch must be reconciled with backend version, not merged over it. Pinning does not establish upstream code trust or runtime success.
+
+No new runtime certification, no merge, no remote history rewrite. Deployment remains blocked.
