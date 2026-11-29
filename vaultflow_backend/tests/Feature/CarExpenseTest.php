@@ -13,7 +13,7 @@ class CarExpenseTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_stores_car_expense_via_web_v1()
+    public function test_it_stores_car_expense_via_api_v1()
     {
         Sanctum::actingAs(User::factory()->create());
 
@@ -24,7 +24,7 @@ class CarExpenseTest extends TestCase
             'date' => '2025-01-15',
         ];
 
-        $response = $this->postJson('/api/v1/web/car-expenses', $payload);
+        $response = $this->postJson('/api/v1/expenses/car-expenses', $payload);
 
         $response->assertStatus(200)
             ->assertJson([
@@ -61,7 +61,7 @@ class CarExpenseTest extends TestCase
             'date' => '2025-01-15',
         ];
 
-        $response = $this->postJson('/api/v1/web/car-expenses', $payload);
+        $response = $this->postJson('/api/v1/expenses/car-expenses', $payload);
 
         $response->assertStatus(400) // ErrorResponse defaults to 400 or exception code
             ->assertJson([

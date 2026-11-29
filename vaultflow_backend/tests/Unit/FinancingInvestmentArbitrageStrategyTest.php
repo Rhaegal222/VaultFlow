@@ -22,7 +22,7 @@ final class FinancingInvestmentArbitrageStrategyTest extends TestCase
             'monthly_income_cents' => 150000,
             'monthly_expenses_cents' => 50000,
             'months' => 12,
-            'loan_payments_cents' => array_fill_keys(range(1, 12), 35000),
+            'loan_payments_cents' => array_fill_keys(range(1, 12), 350000),
             'investment_proceeds_cents' => [12 => 4500000],
             'discount_rate_bps' => 0,
             'offer_confirmed' => true,
@@ -41,8 +41,8 @@ final class FinancingInvestmentArbitrageStrategyTest extends TestCase
     public function test_comparison_accounts_for_amortization_and_cashflows(): void
     {
         $result = (new FinancingInvestmentArbitrageStrategy())->evaluate($this->scenario());
-        self::assertSame(80000, $result['incremental_npv_cents']);
-        self::assertSame(80000, $result['nominal_end_difference_cents']);
+        self::assertSame(300000, $result['incremental_npv_cents']);
+        self::assertSame(300000, $result['nominal_end_difference_cents']);
     }
 
     public function test_reserve_failure_blocks_clean_pass_even_with_positive_npv(): void
