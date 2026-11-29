@@ -25,5 +25,11 @@ jobs:
           git config --local --unset-all http.https://github.com/.extraheader || true
       - name: Install pinned rewrite tool
         run: python3 -m pip install --quiet git-filter-repo==2.47.0
-      - name: Rehearse selective blob removal in disposable mirror
+      - name: Install pinned independent scanner
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP/security-bin" go install github.com/zricethezav/gitleaks/v8@v8.24.3 >/dev/null 2>&1
+      - name: Rehearse selective cleanup and independently rescan
+        env:
+          GITLEAKS_BIN: ${{ runner.temp }}/security-bin/gitleaks
         run: python3 scripts/security/selective_rehearsal.py

@@ -2,6 +2,8 @@
 """Disposable selective rewrite rehearsal. Never modifies the source or a remote."""
 import collections
 import os
+import re
+import json
 import pathlib
 import subprocess
 import sys
@@ -10,6 +12,23 @@ import tempfile
 from git_content_audit import classify
 
 PRIORITY={"private_key","provider_token","iban_candidate","tax_id_candidate"}
+def obsolete(path,mode):
+    low=path.lower()
+    return mode==b"160000" and low==b"personal" or low.rsplit(b"/",1)[-1]==b".env" or low.endswith((b".vaultflow",b".p12",b".pfx"))
+def history_inventory(root):
+    paths=set()
+    counts=collections.Counter()
+    for commit in git("rev-list","--all",cwd=root).splitlines():
+        for row in git("ls-tree","-r","-z",commit.decode(),cwd=root).split(b"\0"):
+            if not row:continue
+            meta,path=row.split(b"\t",1)
+            mode=meta.split()[0]
+            if obsolete(path,mode):paths.add(path)
+    for path in paths:
+        kind="export" if path.lower().endswith(b".vaultflow") else "certificate" if path.lower().endswith((b".p12",b".pfx")) else "env" if path.rsplit(b"/",1)[-1]==b".env" else "gitlink"
+        counts[kind]+=1
+    return paths,counts
+
 def git(*args,cwd=None,data=None):
     return subprocess.check_output(["git",*args],cwd=cwd,input=data,stderr=subprocess.DEVNULL)
 def scan(root):
@@ -60,8 +79,19 @@ def main():
         # conservative and measures potential loss; it is NOT an approved final policy.
         path=pathlib.Path(temp)/"blob-ids"
         path.write_bytes(b"\n".join(sorted(selected))+b"\n")
-        if not selected:raise RuntimeError("no candidates")
-        subprocess.check_call(["git","filter-repo","--force","--strip-blobs-with-ids",str(path)],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        obsolete_paths,inventory=history_inventory(root)
+        for k,v in sorted(inventory.items()):print("obsolete_history_paths_"+k+"="+str(v))
+        args=["git","filter-repo","--force"]
+        if selected:args+=["--strip-blobs-with-ids",str(path)]
+        if obsolete_paths:
+            args+=["--invert-paths"]
+            for name in sorted(obsolete_paths):
+                args+=["--path",os.fsdecode(name)]
+        if not selected and not obsolete_paths:raise RuntimeError("no candidates")
+        subprocess.check_call(args,cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        residual_paths,_=history_inventory(root)
+        print("obsolete_history_paths_remaining="+str(len(residual_paths)))
+        if residual_paths:raise RuntimeError("obsolete paths remain")
         after=trees(root)
         if set(before)!=set(after):raise RuntimeError("ref loss")
         diff=collections.Counter()
@@ -70,7 +100,7 @@ def main():
             for p,entry in old.items():
                 if p not in new:
                     diff["removed_paths"]+=1
-                    if entry[2] not in selected:diff["unexpected_removed_paths"]+=1
+                    if entry[2] not in selected and p not in obsolete_paths:diff["unexpected_removed_paths"]+=1
                     if entry[0]==b"160000":diff["gitlinks_removed"]+=1
                     if p.lower().endswith((b".php",b".ts",b".tsx",b".js",b".dart",b".py")):diff["source_paths_removed"]+=1
                     if ref==b"refs/heads/features/backend-development":diff["backend_paths_removed"]+=1
@@ -81,8 +111,19 @@ def main():
         residual,remaining=scan(root)
         for k in sorted(PRIORITY|{"metadata_review_required"}):print("after_"+k+"="+str(remaining[k]))
         print("residual_candidate_blobs="+str(len(residual)))
+        # Run independent scanner against rewritten refs; retain only rule counts.
+        binary=os.environ.get("GITLEAKS_BIN")
+        if not binary:raise RuntimeError("independent scanner missing")
+        report=pathlib.Path(temp)/"redacted.json"
+        r=subprocess.run([binary,"git","--log-opts=--all","--redact=100","--report-format=json","--report-path="+str(report),"--no-banner","."],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        if r.returncode not in (0,1):raise RuntimeError("independent scan failed")
+        findings=json.loads(report.read_text()) or []
+        print("rewritten_gitleaks_findings="+str(len(findings)))
+        for k,v in sorted(collections.Counter(f.get("RuleID","") for f in findings).items()):
+            if re.fullmatch(r"[a-z0-9-]{1,80}",k):print("rewritten_rule_"+k+"="+str(v))
+        report.unlink()
         print("rehearsal_only=1")
-        if diff["unexpected_removed_paths"] or diff["modified_paths"] or diff["added_paths"]:raise RuntimeError("unexpected tree changes")
+        if diff["unexpected_removed_paths"] or diff["modified_paths"] or diff["added_paths"] or diff["source_paths_removed"]:raise RuntimeError("unexpected tree changes")
         if residual or remaining["metadata_review_required"]:raise RuntimeError("residual candidates")
         # No claim of business parity: every removed source path requires review.
 if __name__=="__main__":
