@@ -8,9 +8,21 @@ import subprocess
 import sys
 
 
+GIT_REDIRECT_ENV = frozenset({
+    'GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_OBJECT_DIRECTORY',
+    'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE', 'GIT_INDEX_FILE',
+    'GIT_REPLACE_REF_BASE', 'GIT_SHALLOW_FILE', 'GIT_GRAFT_FILE',
+    'GIT_QUARANTINE_PATH', 'GIT_CONFIG', 'GIT_CONFIG_PARAMETERS',
+    'GIT_CONFIG_COUNT', 'GIT_CONFIG_SYSTEM', 'GIT_CONFIG_GLOBAL',
+})
+
+
 def verify(repo, manifest):
+    if GIT_REDIRECT_ENV.intersection(os.environ):
+        raise ValueError('Git environment override forbidden')
+
     def git(*args):
-        env = dict(os.environ, GIT_NO_REPLACE_OBJECTS='1')
+        env = dict(os.environ, GIT_NO_REPLACE_OBJECTS='1', GIT_NO_LAZY_FETCH='1')
         return subprocess.check_output(['git', '-C', str(repo), *args], env=env, stderr=subprocess.DEVNULL)
 
     if git('rev-parse', '--is-bare-repository').strip() != b'true':
