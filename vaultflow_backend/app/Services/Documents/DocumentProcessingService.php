@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Services\Documents;
 
 use App\Data\Documents\PdfExtraction;
+use App\Enums\FinancialDocumentType;
 use App\Models\DocumentExtraction;
 use App\Models\FinancialDocument;
 use App\Models\User;
@@ -65,6 +66,10 @@ final class DocumentProcessingService
             $registry = new DocumentParserRegistry();
             foreach ([new BancoPostaStatementParser(), new TradeRepublicStatementParser(), new PayslipDocumentParser(), new MedicalCertificateParser()] as $parser) {
                 $registry->register($parser);
+            }
+            foreach ([FinancialDocumentType::EmploymentContract, FinancialDocumentType::TaxCertificate,
+                FinancialDocumentType::TaxDocument, FinancialDocumentType::LoanDocument] as $type) {
+                $registry->register(new LabelledFinancialDocumentParser($type));
             }
             $parser = $registry->select($classification->type, $extraction);
             $result = $parser?->parse($extraction);
