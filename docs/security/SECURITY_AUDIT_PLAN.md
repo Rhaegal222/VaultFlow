@@ -1,0 +1,3 @@
+# Security audit plan
+
+2026-11-29. P0.06 remains a deployment blocker. Base 89a7a324fcb2aef1498f11239fc48464a58eb7d0. Use only generic repository; never initialize submodules. SEC-01 inventory; SEC-02/03 confidential content scans; SEC-04 classification; SEC-05 containment; SEC-06 coordinated rotation; SEC-07 synthetic fixtures and business-rule preservation; SEC-08/09 rewrite design and isolated dry run; SEC-10 explicit approval before destructive operations; SEC-11 independent verification; SEC-12 prevention; SEC-13 runtime audit; SEC-14 acceptance. No raw matches in logs, artifacts or Git. Maintain evidence and gaps in the verification report.

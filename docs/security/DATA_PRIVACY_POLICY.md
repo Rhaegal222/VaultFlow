@@ -1,0 +1,5 @@
+# Technical data privacy policy
+
+Generic repository contains only independently fabricated fixtures, never personal financial documents or derived profiles. Runtime uploads require user-scoped access, minimization, encryption and retention controls. External AI processing requires explicit informed authorization, provider destination disclosure, minimized payload and no raw sensitive logging. Review provider retention and deletion, backups, exports, caches and notifications. No personal submodule checkout. No real identifiers in CI or artifacts. This is a technical policy, not a GDPR compliance certification.
+
+Prevention increment: root ignore rules and read-only CI reject newly added or changed known risky paths, including legacy exports, certificates, personal gitlink, environment files and generated verification data. Existing tracked paths are not removed by ignore rules. Gate checks net tree changes, not intermediate commits or arbitrary sensitive content; keep independent content audit and require this check through branch rules after integration. No remote history rewrite.

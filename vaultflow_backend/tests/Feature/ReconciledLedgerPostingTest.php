@@ -1,0 +1,352 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Contracts\Reconciliation\FinancialPostingPort;
+use App\Data\Accounting\ManualLedgerCommand;
+use App\Data\Reconciliation\MinorAmount;
+use App\Data\Reconciliation\PostingRequest;
+use App\Enums\LedgerOperation;
+use App\Models\Asset;
+use App\Models\User;
+use App\Services\Accounting\LedgerJournal;
+use App\Services\Documents\DocumentIngestionService;
+use App\Services\Documents\DocumentProcessingService;
+use App\Services\Documents\DocumentReviewService;
+use App\Services\Reconciliation\StatementImportApplication;
+use App\Services\Reconciliation\StatementOverlapReview;
+use App\Services\Reconciliation\StagedTransferReconciliation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+final class ReconciledLedgerPostingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function stage(User $owner, Asset $asset, bool $credit, string $end = '31/03/2024', string $date = '12/02/2024'): array
+    {
+        $closing = $credit ? '8,19' : '6,01';
+        $income = $credit ? '1,09' : '0,00';
+        $expense = $credit ? '0,00' : '1,09';
+        $row = $credit ? '|1,09' : '1,09|';
+        $text = "BancoPosta\nEstratto conto\nPeriodo: 01/01/2024 - $end\nValuta: EUR\nSaldo iniziale: 7,10\nSaldo finale: $closing\nTotale entrate: $income\nTotale uscite: $expense\n$date|$date|Synthetic transfer|$row";
+        $doc = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('transfer.txt', $text));
+        app(DocumentProcessingService::class)->process($owner, $doc->id);
+        app(DocumentReviewService::class)->decide($owner, $doc->id, 1, 'confirm');
+        $receipt = app(StatementImportApplication::class)->import($owner, $doc->id, 1, $asset->id);
+        return [DB::table('statement_import_rows')->where('statement_import_id', $receipt->id)->value('id'), $doc->id, $receipt->id];
+    }
+
+    private function setupPair(string $creditDate = '12/02/2024', string $debitDate = '12/02/2024'): array
+    {
+        $owner = User::factory()->create();
+        $a = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic source', 'type' => 'LIQUIDITY']);
+        $b = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic destination', 'type' => 'LIQUIDITY']);
+        $journal = app(LedgerJournal::class);
+        $journal->post($owner, new ManualLedgerCommand('open-a', LedgerOperation::Opening, $a->id, new MinorAmount(710, 'EUR', 2), '2024-01-01'));
+        $journal->post($owner, new ManualLedgerCommand('open-b', LedgerOperation::Opening, $b->id, new MinorAmount(710, 'EUR', 2), '2024-01-01'));
+        [$out, $doc] = $this->stage($owner, $a, false, date: $debitDate);
+        [$in] = $this->stage($owner, $b, true, date: $creditDate);
+        $pair = (new StagedTransferReconciliation())->confirmExact($owner, $out, $in);
+
+        return [$owner, $a, $b, $out, $in, $doc, $pair['id']];
+    }
+
+    public function test_confirmed_document_pair_posts_once_with_all_source_aliases(): void
+    {
+        [$owner, $a, $b, $out, $in, , $pair] = $this->setupPair();
+        [$alias, , $import] = $this->stage($owner, $a, false, '30/04/2024');
+        (new StatementOverlapReview())->review($owner, $import, [$alias => $out], 'Synthetic reviewed duplicate');
+        $journal = app(LedgerJournal::class);
+        $port = app(FinancialPostingPort::class);
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-pair');
+        $receipt = $port->post($request);
+        self::assertFalse($receipt->replayed);
+        self::assertSame(601, $journal->balance($owner, $a->id)->minor);
+        self::assertSame(819, $journal->balance($owner, $b->id)->minor);
+        $this->assertDatabaseHas('ledger_postings', ['id' => $receipt->postingId, 'reconciliation_id' => $pair, 'provenance' => 'p2_reconciled']);
+        $this->assertDatabaseCount('ledger_posting_sources', 3);
+        $this->assertDatabaseHas('ledger_posting_sources', ['source_row_id' => $alias, 'canonical_row_id' => $out, 'posting_id' => $receipt->postingId]);
+        self::assertTrue($port->post($request)->replayed);
+        self::assertSame($receipt->postingId, $port->post($request)->postingId);
+        foreach ([
+            fn () => $port->post($journal->prepareReconciledTransfer($owner, $in, 'other-key')),
+            fn () => $journal->prepareReconciledTransfer($owner, $alias, 'alias-key'),
+            fn () => $journal->reverse($owner, $receipt->postingId, 'reverse', '2024-02-13', 'Synthetic correction'),
+        ] as $invalid) {
+            try {
+                $invalid();
+                self::fail('Expected restricted command.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 3);
+            }
+        }
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_digest_revision_and_foreign_owner_cannot_post(): void
+    {
+        [$owner, , , $out] = $this->setupPair();
+        $journal = app(LedgerJournal::class);
+        $port = app(FinancialPostingPort::class);
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-pair');
+        $foreign = User::factory()->create();
+        foreach ([
+            new PostingRequest($owner->id, $out, $request->expectedRevisionId, 'post-pair', str_repeat('0', 64)),
+            new PostingRequest($owner->id, $out, (string) \Illuminate\Support\Str::uuid(), 'post-pair', $request->payloadDigest),
+            new PostingRequest($foreign->id, $out, $request->expectedRevisionId, 'post-pair', $request->payloadDigest),
+        ] as $invalid) {
+            try {
+                $port->post($invalid);
+                self::fail('Expected stale or foreign command rejection.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 2);
+                $this->assertDatabaseCount('ledger_posting_sources', 0);
+            }
+        }
+    }
+
+    public function test_replay_revalidates_current_document_and_pair(): void
+    {
+        [$owner, , , $out, , $doc] = $this->setupPair();
+        $journal = app(LedgerJournal::class);
+        $port = app(FinancialPostingPort::class);
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-pair');
+        $port->post($request);
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        $this->expectException(ValidationException::class);
+        $port->post($request);
+    }
+
+    public function test_different_booking_dates_conserve_cash_in_transit(): void
+    {
+        [$owner, $a, $b, $out, , , $pair] = $this->setupPair('13/02/2024');
+        $journal = app(LedgerJournal::class);
+        $port = app(FinancialPostingPort::class);
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-pair');
+        $receipt = $port->post($request);
+        self::assertTrue($port->post($request)->replayed);
+        $this->assertDatabaseHas('ledger_postings', ['id' => $receipt->postingId, 'reconciliation_id' => $pair,
+            'booked_on' => '2024-02-12', 'counter_booked_on' => '2024-02-13']);
+        foreach ([
+            ['2024-02-11', 710, 710, 0],
+            ['2024-02-12', 601, 710, 109],
+            ['2024-02-13', 601, 819, 0],
+        ] as [$date, $left, $right, $transit]) {
+            self::assertSame($left, $journal->balance($owner, $a->id, $date)->minor);
+            self::assertSame($right, $journal->balance($owner, $b->id, $date)->minor);
+            self::assertSame($transit, $journal->cashInTransit($owner, $date, 'EUR', 2)->minor);
+            self::assertSame(1420, $left + $right + $transit);
+        }
+        self::assertSame(0, $journal->cashInTransit($owner, '2024-02-12', 'USD', 2)->minor);
+        self::assertSame(0, $journal->cashInTransit(User::factory()->create(), '2024-02-12', 'EUR', 2)->minor);
+        self::assertSame(0, $journal->cashInTransit($owner, '2024-02-12', 'EUR', 2, new \DateTimeImmutable('2000-01-01'))->minor);
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+    }
+
+    public function test_cross_month_pair_respects_individual_account_closure_dates(): void
+    {
+        [$owner, $a, $b, $out] = $this->setupPair('01/02/2024', '31/01/2024');
+        $journal = app(LedgerJournal::class);
+        $period = app(\App\Services\Accounting\AccountingPeriodService::class);
+        $destinationJanuary = $period->closeJournalMonth($owner, $b->id, '2024-01', 'close-b', 'Synthetic closure');
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-pair');
+        app(FinancialPostingPort::class)->post($request);
+        self::assertSame($destinationJanuary, $period->snapshot($owner, $b->id, '2024-01'));
+        $sourceJanuary = $period->closeJournalMonth($owner, $a->id, '2024-01', 'close-a', 'Synthetic closure');
+        self::assertSame(601, $sourceJanuary['closing_minor']);
+        self::assertSame(710, $destinationJanuary['closing_minor']);
+        self::assertSame(109, $journal->cashInTransit($owner, '2024-01-31', 'EUR', 2)->minor);
+        $destinationFebruary = $period->closeJournalMonth($owner, $b->id, '2024-02', 'close-b-feb', 'Synthetic closure');
+        self::assertSame(710, $destinationFebruary['opening_minor']);
+        self::assertSame(819, $destinationFebruary['closing_minor']);
+    }
+
+    public function test_closed_debit_month_rejects_both_legs_and_source_links(): void
+    {
+        [$owner, $a, $b, $out] = $this->setupPair('01/02/2024', '31/01/2024');
+        $journal = app(LedgerJournal::class);
+        app(\App\Services\Accounting\AccountingPeriodService::class)
+            ->closeJournalMonth($owner, $a->id, '2024-01', 'close-a', 'Synthetic closure');
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-pair');
+        try {
+            app(FinancialPostingPort::class)->post($request);
+            self::fail('Closed debit month accepted.');
+        } catch (ValidationException) {
+            self::assertSame(710, $journal->balance($owner, $a->id)->minor);
+            self::assertSame(710, $journal->balance($owner, $b->id)->minor);
+            $this->assertDatabaseCount('ledger_postings', 2);
+            $this->assertDatabaseCount('ledger_posting_sources', 0);
+        }
+    }
+
+    public function test_credit_before_debit_requires_review(): void
+    {
+        [$owner, , , $out] = $this->setupPair('11/02/2024');
+        $this->expectException(ValidationException::class);
+        app(LedgerJournal::class)->prepareReconciledTransfer($owner, $out, 'post-pair');
+    }
+
+    public function test_invalidated_distinct_date_pair_requires_explicit_correction_in_open_month(): void
+    {
+        [$owner, $a, $b, $out, , $doc] = $this->setupPair('13/02/2024');
+        $journal = app(LedgerJournal::class);
+        $period = app(\App\Services\Accounting\AccountingPeriodService::class);
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post');
+        $receipt = app(FinancialPostingPort::class)->post($request);
+        self::assertSame('not_proven_invalidated', $journal->correctionStatus($owner, $receipt->postingId)['status']);
+        try {
+            $journal->reverseInvalidated($owner, $receipt->postingId, 'invalid', '2024-02-14', 'Synthetic correction');
+            self::fail('Valid source correction accepted.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('ledger_postings', 3);
+        }
+        foreach ([$a, $b] as $asset) {
+            $period->closeJournalMonth($owner, $asset->id, '2024-01', 'jan-'.$asset->id, 'Synthetic close');
+            $period->closeJournalMonth($owner, $asset->id, '2024-02', 'feb-'.$asset->id, 'Synthetic close');
+        }
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        self::assertSame('requires_correction', $journal->correctionStatus($owner, $receipt->postingId)['status']);
+        try {
+            $journal->reverseInvalidated($owner, $receipt->postingId, 'closed', '2024-02-14', 'Synthetic correction');
+            self::fail('Closed month correction accepted.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('ledger_postings', 3);
+        }
+        $correction = $journal->reverseInvalidated($owner, $receipt->postingId, 'correct', '2024-03-01', 'Synthetic correction');
+        self::assertSame(710, $journal->balance($owner, $a->id)->minor);
+        self::assertSame(710, $journal->balance($owner, $b->id)->minor);
+        self::assertSame(601, $period->snapshot($owner, $a->id, '2024-02')['closing_minor']);
+        self::assertSame(819, $period->snapshot($owner, $b->id, '2024-02')['closing_minor']);
+        $this->assertDatabaseHas('ledger_postings', ['id' => $correction->postingId, 'reversal_of' => $receipt->postingId,
+            'provenance' => 'p2_correction', 'correction_basis' => 'source_invalidated', 'booked_on' => '2024-03-01',
+            'effective_on' => '2024-02-12', 'counter_effective_on' => '2024-02-13']);
+        self::assertSame('corrected', $journal->correctionStatus($owner, $receipt->postingId)['status']);
+        self::assertTrue($journal->reverseInvalidated($owner, $receipt->postingId, 'correct', '2024-03-01', 'Synthetic correction')->replayed);
+        $this->assertDatabaseCount('ledger_posting_sources', 2);
+        foreach ([
+            fn () => $journal->reverseInvalidated($owner, $receipt->postingId, 'another', '2024-03-01', 'Synthetic correction'),
+            fn () => app(FinancialPostingPort::class)->post($request),
+        ] as $invalid) {
+            try {
+                $invalid();
+                self::fail('Duplicate correction or stale posting accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 4);
+            }
+        }
+    }
+
+    public function test_explicit_p2_reversal_is_retained_as_correction_basis(): void
+    {
+        [$owner, $a, $b, $out, , , $pair] = $this->setupPair();
+        $journal = app(LedgerJournal::class);
+        $posted = app(FinancialPostingPort::class)->post($journal->prepareReconciledTransfer($owner, $out, 'post'));
+        $reversed = (new StagedTransferReconciliation())->reverse($owner, $pair, 'Synthetic decision reversal');
+        $corrected = $journal->reverseInvalidated($owner, $posted->postingId, 'correct', '2024-02-14', 'Synthetic correction');
+        $this->assertDatabaseHas('ledger_postings', ['id' => $corrected->postingId,
+            'correction_basis' => 'transfer_reversed', 'correction_reversal_id' => $reversed['id']]);
+        self::assertSame(710, $journal->balance($owner, $a->id)->minor);
+        self::assertSame(710, $journal->balance($owner, $b->id)->minor);
+        $this->assertDatabaseCount('ledger_posting_sources', 2);
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $journal->reverseInvalidated(User::factory()->create(), $posted->postingId, 'foreign', '2024-02-14', 'Synthetic correction');
+    }
+
+    public function test_cash_flow_requires_current_evidence_for_both_transfer_legs(): void
+    {
+        [$owner, $a, $b, $out, $in] = $this->setupPair('13/02/2024');
+        $journal = app(LedgerJournal::class);
+        app(FinancialPostingPort::class)->post($journal->prepareReconciledTransfer($owner, $out, 'post-flow'));
+        $service = app(\App\Services\Accounting\CashFlowClassificationService::class);
+        $range = new \App\Data\Reconciliation\DateRange('2024-02-01', '2024-02-29');
+        foreach ([[$a, '-109'], [$b, '109']] as [$asset, $amount]) {
+            $flow = $service->forAccount($owner, $asset->id, $range);
+            self::assertSame(['confirmed_internal_transfer'], array_keys($flow['denominations'][0]['buckets']));
+            self::assertSame($amount, $flow['denominations'][0]['buckets']['confirmed_internal_transfer']['net_minor']);
+            self::assertNull($flow['complete_external_totals']);
+        }
+        // A newly reviewed duplicate on the destination is absent from the immutable posting's source set.
+        [$alias, , $import] = $this->stage($owner, $b, true, '30/04/2024', '13/02/2024');
+        (new StatementOverlapReview())->review($owner, $import, [$alias => $in], 'Synthetic later duplicate');
+        foreach ([$a, $b] as $asset) {
+            $flow = $service->forAccount($owner, $asset->id, $range);
+            self::assertSame(['review_required_posted'], array_keys($flow['denominations'][0]['buckets']));
+            self::assertNull($flow['complete_external_totals']);
+        }
+        $this->assertDatabaseCount('ledger_posting_sources', 2);
+        $this->assertDatabaseCount('ledger_postings', 3);
+    }
+
+    public function test_transitive_overlap_sources_post_once_and_invalidated_ancestors_never_promote_aliases(): void
+    {
+        [$owner, $a, $b, $out, $in, $rootDocument] = $this->setupPair('13/02/2024');
+        $review = new StatementOverlapReview();
+        [$middle, $middleDocument, $middleImport] = $this->stage($owner, $a, false, '30/04/2024');
+        $review->review($owner, $middleImport, [$middle => $out], 'Synthetic middle lineage');
+        [$last, , $lastImport] = $this->stage($owner, $a, false, '31/05/2024');
+        $review->review($owner, $lastImport, [$last => $middle], 'Synthetic transitive lineage');
+        $projection = new \App\Services\Reconciliation\CanonicalStatementMovements();
+        $current = $projection->forOwner($owner);
+        self::assertSame([], $current['unresolved_import_ids']);
+        self::assertCount(2, $current['movements']);
+        self::assertEqualsCanonicalizing([$out, $middle, $last], $current['movements'][$out]['source_ids']);
+        $journal = app(LedgerJournal::class);
+        $port = app(FinancialPostingPort::class);
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-chain');
+        $posted = $port->post($request);
+        self::assertTrue($port->post($request)->replayed);
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+        foreach ([$out, $middle, $last] as $source) {
+            $this->assertDatabaseHas('ledger_posting_sources', ['posting_id' => $posted->postingId,
+                'source_row_id' => $source, 'canonical_row_id' => $out]);
+        }
+        $this->assertDatabaseHas('ledger_posting_sources', ['posting_id' => $posted->postingId,
+            'source_row_id' => $in, 'canonical_row_id' => $in]);
+        $service = app(\App\Services\Accounting\CashFlowClassificationService::class);
+        $range = new \App\Data\Reconciliation\DateRange('2024-02-01', '2024-02-29');
+        $flow = $service->forAccount($owner, $a->id, $range);
+        self::assertSame(['confirmed_internal_transfer'], array_keys($flow['denominations'][0]['buckets']));
+        self::assertSame('-109', $flow['denominations'][0]['buckets']['confirmed_internal_transfer']['net_minor']);
+        self::assertSame('complete', $flow['coverage']['resolved_evidence']['status']);
+        self::assertNull($flow['coverage']['posted']);
+        // Additional alias on the debit account must also invalidate the original posting basis.
+        [$later, , $laterImport] = $this->stage($owner, $a, false, '30/06/2024');
+        $review->review($owner, $laterImport, [$later => $last], 'Synthetic additional alias');
+        foreach ([$a, $b] as $asset) {
+            $observed = $service->forAccount($owner, $asset->id, $range);
+            self::assertSame(['review_required_posted'], array_keys($observed['denominations'][0]['buckets']));
+            self::assertNull($observed['complete_external_totals']);
+        }
+        DB::table('financial_documents')->where('id', $middleDocument)->update(['status' => 'pending']);
+        $current = $projection->forOwner($owner);
+        self::assertEqualsCanonicalizing([$lastImport, $laterImport], $current['unresolved_import_ids']);
+        self::assertSame([$out], $current['movements'][$out]['source_ids']);
+        self::assertCount(2, $current['movements']);
+        DB::table('financial_documents')->where('id', $rootDocument)->update(['status' => 'pending']);
+        $current = $projection->forOwner($owner);
+        self::assertArrayNotHasKey($out, $current['movements']);
+        self::assertArrayNotHasKey($last, $current['movements']);
+        self::assertArrayNotHasKey($later, $current['movements']);
+        $flow = $service->forAccount($owner, $a->id, $range);
+        self::assertSame('complete', $flow['coverage']['source']['status']);
+        self::assertSame('unobserved', $flow['coverage']['resolved_evidence']['status']);
+        self::assertSame('complete', $flow['coverage']['review_required']['status']);
+        self::assertNull($flow['coverage']['posted']);
+        self::assertSame(['review_required_posted'], array_keys($flow['denominations'][0]['buckets']));
+        self::assertSame('-109', $flow['denominations'][0]['buckets']['review_required_posted']['net_minor']);
+        self::assertSame(601, $journal->balance($owner, $a->id)->minor);
+        self::assertSame(819, $journal->balance($owner, $b->id)->minor);
+        self::assertSame(109, $journal->cashInTransit($owner, '2024-02-12', 'EUR', 2)->minor);
+        $this->assertDatabaseCount('ledger_postings', 3);
+        $this->assertDatabaseCount('ledger_posting_sources', 4);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->expectException(ValidationException::class);
+        $port->post($request);
+    }
+}
