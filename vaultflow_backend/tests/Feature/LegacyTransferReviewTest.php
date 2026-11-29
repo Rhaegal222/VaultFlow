@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Services\Transactions\TransactionTransferMatchingService;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -129,5 +130,67 @@ final class LegacyTransferReviewTest extends TestCase
         $this->postJson($review, ['operation_id' => $other, 'reason' => 'Synthetic anomaly'])->assertCreated();
         $this->postJson($path, ['review_operation_id' => $other])->assertUnprocessable();
         $this->assertDatabaseCount('legacy_transfer_quarantine', 0);
+    }
+
+    private function rejectsSql(callable $write): void
+    {
+        try {
+            DB::transaction($write);
+            $this->fail('Invalid direct write was accepted.');
+        } catch (QueryException $e) {
+            $this->assertSame('23514', $e->errorInfo[0]);
+        }
+    }
+
+    public function test_sql_guards_preserve_review_and_hold_and_prevent_new_inbound_links(): void
+    {
+        $owner = User::factory()->create();
+        $row = $this->movement($owner, ['is_internal_transfer' => true]);
+        $service = new \App\Services\Transactions\LegacyTransferReview();
+        $operation = (string) Str::uuid();
+        $service->request($owner, $row->id, $operation, 'Synthetic protected review');
+        $service->quarantine($owner, $row->id, $operation);
+        DB::statement('SET CONSTRAINTS p2_legacy_quarantine_group IMMEDIATE');
+        $review = fn () => DB::table('legacy_transfer_review_requests')->where('operation_id', $operation);
+        $hold = fn () => DB::table('legacy_transfer_quarantine')->where('movement_id', $row->id);
+        $this->rejectsSql(fn () => $review()->update(['encrypted_evidence' => 'Synthetic invalid replacement']));
+        $this->rejectsSql(fn () => $review()->delete());
+        $this->rejectsSql(fn () => $hold()->update(['created_at' => now()->addDay()]));
+        $this->rejectsSql(fn () => $hold()->delete());
+        $this->rejectsSql(fn () => $this->movement($owner, ['matched_transfer_id' => $row->id]));
+        $plain = $this->movement($owner);
+        $this->rejectsSql(fn () => DB::table('legacy_transfer_quarantine')->insert([
+            'user_id' => $owner->id, 'movement_id' => $plain->id,
+            'review_operation_id' => $operation, 'created_at' => now(),
+        ]));
+        $this->assertDatabaseCount('legacy_transfer_quarantine', 1);
+        $this->assertDatabaseCount('legacy_transfer_review_requests', 1);
+        $owner->delete();
+        $this->assertDatabaseCount('legacy_transfer_quarantine', 0);
+        $this->assertDatabaseCount('legacy_transfer_review_requests', 0);
+    }
+
+    public function test_deferred_group_constraint_rejects_partial_pair(): void
+    {
+        $owner = User::factory()->create();
+        $a = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic debit', 'type' => 'LIQUIDITY']);
+        $b = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic credit', 'type' => 'LIQUIDITY']);
+        $out = $this->movement($owner, ['type' => 'EXPENSE', 'from_asset_id' => $a->id]);
+        $in = $this->movement($owner, ['to_asset_id' => $b->id]);
+        $this->assertSame(2, (new TransactionTransferMatchingService())->matchForUser($owner));
+        $service = new \App\Services\Transactions\LegacyTransferReview();
+        $operation = (string) Str::uuid();
+        $service->request($owner, $out->id, $operation, 'Synthetic pair review');
+        $this->rejectsSql(function () use ($owner, $out, $operation): void {
+            DB::table('legacy_transfer_quarantine')->insert([
+                'user_id' => $owner->id, 'movement_id' => $out->id,
+                'review_operation_id' => $operation, 'created_at' => now(),
+            ]);
+            DB::statement('SET CONSTRAINTS p2_legacy_quarantine_group IMMEDIATE');
+        });
+        $this->assertDatabaseCount('legacy_transfer_quarantine', 0);
+        $service->quarantine($owner, $out->id, $operation);
+        DB::statement('SET CONSTRAINTS p2_legacy_quarantine_group IMMEDIATE');
+        $this->assertDatabaseCount('legacy_transfer_quarantine', 2);
     }
 }
