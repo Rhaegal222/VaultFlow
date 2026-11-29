@@ -24,7 +24,7 @@ class AssetCryptoSearchTest extends TestCase
             ]),
         ]);
 
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->create(), ['*']);
 
         $response = $this->getJson('/api/v1/assets/crypto/search?q=sol');
 

@@ -15,7 +15,7 @@ class CarExpenseTest extends TestCase
 
     public function test_it_stores_car_expense_via_api_v1()
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->create(), ['*']);
 
         $payload = [
             'type' => 'fixed',
@@ -45,7 +45,7 @@ class CarExpenseTest extends TestCase
     {
         $user = User::factory()->create();
         $user->forceFill(['car_expense_budget_cents' => 100000])->save();
-        Sanctum::actingAs($user);
+        Sanctum::actingAs($user, ['*']);
         Config::set('app.locale', 'it');
         
         // Seed initial expense to limit
@@ -88,7 +88,7 @@ class CarExpenseTest extends TestCase
             $expense->save();
         }
 
-        Sanctum::actingAs($user);
+        Sanctum::actingAs($user, ['*']);
         $this->postJson('/api/v1/expenses/car-expenses', [
             'type' => 'fixed', 'amount' => 50, 'description' => 'Synthetic new',
             'date' => '2025-04-02', 'user_id' => $other->id,

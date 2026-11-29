@@ -52,7 +52,7 @@ JSON;
     public function test_it_extracts_and_stores_a_payslip_uploaded_as_a_pdf_file(): void
     {
         $this->fakeAiProvider($this->aiResponse());
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->create(), ['*']);
 
         $pdfPath = sys_get_temp_dir().'/payslip_upload_test.pdf';
         file_put_contents(
@@ -81,7 +81,7 @@ JSON;
     public function test_it_extracts_and_stores_a_payslip_uploaded_as_plain_text(): void
     {
         $this->fakeAiProvider($this->aiResponse());
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->create(), ['*']);
 
         $response = $this->postJson('/api/v1/payslips', [
             'text' => 'Busta paga di marzo 2026, netto 2103.45 euro, lordo 2800 euro.',
@@ -93,7 +93,7 @@ JSON;
 
     public function test_it_rejects_an_upload_with_neither_file_nor_text(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->create(), ['*']);
 
         $response = $this->postJson('/api/v1/payslips', []);
 
@@ -102,7 +102,7 @@ JSON;
 
     public function test_it_returns_422_when_the_uploaded_pdf_has_no_extractable_text(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs(User::factory()->create(), ['*']);
 
         $pdfPath = sys_get_temp_dir().'/payslip_upload_empty_test.pdf';
         file_put_contents($pdfPath, Pdf::loadHTML('<html><body></body></html>')->output());
