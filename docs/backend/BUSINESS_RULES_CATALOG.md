@@ -13,6 +13,10 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P3):**
+
+Proposed LedgerPostingService; reuse TransactionService CRUD only behind a single posting boundary. Input: authenticated owner, owned accounts, operation DEPOSIT/WITHDRAW/SET/TRANSFER, effective booking date, currency, exact minor-unit amount or target balance, expected revision, idempotency key and source evidence. Output: immutable posting/reversal IDs, affected balances and revision. DEPOSIT adds amount, WITHDRAW subtracts amount, SET posts target minus pre-operation balance, TRANSFER posts equal opposite legs in same currency; cross-currency exchange is a distinct explicit FX operation. Reject nonpositive transfer, identical accounts, unknown currency, closed-period mutation and stale version. Opening balance plus signed postings equals closing balance; transfers conserve same-currency sum. Correction reverses original posting and creates replacement, recomputes affected open-period projections, never rewrites closed history; distinguish statement-import movement links from new postings to prevent duplicate ledger effects. Atomic account locks in stable order, unique owner/request key+payload digest, rollback, 409 conflict/422 invalid. Proposed ledger_entries, posting_groups and account balance projection. Dependencies BR-02, BR-04/05, LMF-06; agree posting contract with P2 before integration. Tests: deposit/withdraw/set, transfer conservation, correction propagation, closed period, replay, same-account/currency/owner rejection, concurrent balances and rollback.
+
 ## BR-02 — P3 — PARTIAL
 
 **Source:** docs/BUSINESS_RULES.md; context/FinanceContext.tsx; services/financeService.ts.
@@ -24,6 +28,10 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-011 migrate (L1186).
 
+**Proposed implementation contract (P3):**
+
+Proposed AccountingPeriodService. Input owner/account scope, calendar month, opening observation or prior finalized closing, closing request and expected version. Output OPEN/CLOSED period snapshot, opening/closing exact balances, posting cutoff, coverage and source revision IDs. January carries previous December; any month carries previous period closing if available, otherwise explicit opening evidence or UNKNOWN, not zero. Closing requires reconciled postings and declared completeness policy; unresolved differences block verified closure or require explicitly labelled provisional snapshot (proposed separate state). Closed periods immutable; late correction uses dated adjustment/reversal with original reference, and versioned restatement only through authorized explicit workflow; no silent reopening. Interest posting unique by account/accrual period/rule version; migration dry-run validates historical schema, records source revision and avoids duplicate initialization. Proposed accounting_periods and period_snapshots, unique owner/account/month, transactional lock. Dependencies BR-01, LMF-05/06, LMF-12. Tests: December-January, missing opening, leap month, closed mutation, concurrent close/post, late correction, repeated interest, migration replay.
+
 ## BR-03 — P3 — ABSENT
 
 **Source:** docs/BUSINESS_RULES.md; shared/utils/index.ts.
@@ -34,6 +42,10 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 - Historical normalizeToMonthly (Next blob 2604370806c8cd23d79a0a9460d8d23499e9f4de) supports seven frequencies, defaults unknown to unchanged. Backend inspected service/contract inventory has monthly-only projection/PAC and yearly vehicle sums, no shared recurrence contract. P3 exact rational monthly equivalents, reject unknown, define rounding; test all seven frequencies and year rollover.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P3):**
+
+Proposed pure RecurrenceNormalizer plus separate CalendarSchedule contract. Input amount in exact minor units, frequency enum and currency; output rational monthly equivalent and optional annual equivalent, not actual dated payments. Multipliers: weekly 52/12, biweekly 26/12, monthly 1, quarterly 1/3, semiannual 1/6, annual 1/12, biennial 1/24. Multiply before division, aggregate rational values before rounding at currency boundary; proposed half-even rounding subject to common policy. Unknown frequency rejected rather than legacy pass-through; negative values permitted only in explicitly signed adjustment context. Actual recurrence schedule uses anchor date, interval, timezone and explicit month-end policy, not equivalent amount; leap years/53-week calendar do not alter historical planning factors. No persistence for pure calculation; version schedule policy in owning aggregate. Tests synthetic 12000 cents at each frequency (52000,26000,12000,4000,2000,1000,500 monthly respectively), fractional precision, unknown enum, month-end and year rollover, distinction actual cash dates from normalized forecast.
 
 ## BR-04 — P2 — PARTIAL
 
@@ -76,6 +88,10 @@ Contract: shared TransferMatchingPolicy and atomic TransferReconciliation comman
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P3):**
+
+Proposed BudgetService. Input owner, versioned plan, period, category IDs, recurring items/subscriptions, amount/currency/frequency, actual classified postings and coverage. Output planned monthly equivalent, observed actual, variance, coverage, category totals; variance = actual expense minus planned expense (positive overrun), ratio null if budget zero. Separate actual dated charges from accrual-style monthly equivalence; deduplicate same subscription/category obligation with stable item identity; refunds reduce expense, transfers/fund allocations not ordinary spending. Missing coverage produces partial actual/unknown final variance. Persist budget_versions, budget_items and period read model, unique stable item ID per version; edits prospective or explicit revision, no historical overwrite. Dependencies BR-03, BR-11, LMF-07/11, LMF-05. Tests annual subscription monthly equivalent, duplicated item, category override, refund, zero plan, incomplete month, mixed currency, effective-date version and owner isolation. CarExpenseService cap reusable for vehicle-specific constraints, not generic budget parity.
+
 ## BR-07 — P3 — ABSENT
 
 **Source:** docs/BUSINESS_RULES.md; features/funds/domain/logic.ts.
@@ -87,6 +103,10 @@ Contract: shared TransferMatchingPolicy and atomic TransferReconciliation comman
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P3):**
+
+Proposed FundScheduleService shared with BR-17 FundAllocationService. Input owner, fund, recurring funding items, start month, effective configuration and allocation ledger. Output required monthly amount, already allocated, next eligible period, due/arrears. Planned amount=sum exact normalized items (BR-03); next eligible period is earliest due unfulfilled month at/after start, subject to explicit catch-up policy; proposed no automatic historical catch-up without approval. Zero target is not an allocation. Enforce unique active allocation per owner/fund/period, repeated command returns existing receipt; corrections version/reverse, not duplicate. No implicit funding account. Persistence fund schedules/version and period allocation unique constraint; concurrency handled by BR-17 transaction. Dependencies BR-03, BR-17, BR-02. Tests start/future month, skipped month, schedule change, replay/concurrent allocation, partial funding review and zero target.
+
 ## BR-08 — P3 — PARTIAL
 
 **Source:** docs/BUSINESS_RULES.md; features/garage/domain/logic.ts.
@@ -97,6 +117,10 @@ Contract: shared TransferMatchingPolicy and atomic TransferReconciliation comman
 - CarExpenseService::createExpense locks owner, computes yearly budget in decimal/cents and rejects exceedance. Not evidence of recurring tax/insurance/maintenance allocation. P3: verify recurrence and annualized costs, essential flags, no double count; test concurrency and year boundary. CarExpenseTest candidate, not executed.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P3):**
+
+Proposed VehicleCostPlanService extends existing CarExpenseService without removing yearly cap protection. Input owned vehicle, cost kind tax/insurance/inspection/maintenance/custom, frequency, amount, due date, essential flag, linked fund/item and actual expense evidence. Output dated commitments, monthly/annual equivalent, actual paid, remaining budget. Normalize using BR-03; planned cost and funded reservation are not expense; actual charge counted once by posting/source ID; annual cap uses configured year and currency with explicit rounding, no hardcoded tax/legal due rules. Persist vehicle cost schedule versions and unique vehicle/item/occurrence source link. Owner lock for concurrent cap changes, no double count across vehicle/budget/fund. Dependencies BR-03/06/07/17, BR-11. Tests annual insurance, biennial inspection, essential flag, year transition, duplicate charge, refund/reversal, cap boundary and concurrency; existing car expense tests to inspect, not executed.
 
 ## BR-09 — P4 — PARTIAL
 
@@ -120,6 +144,10 @@ Contract: shared TransferMatchingPolicy and atomic TransferReconciliation comman
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P3):**
+
+Proposed DebtLedgerService; reuse FinancialScenarioService and LoanCashFlowBuilder for forecasts, not observed balances. Input owner, debt contract, original principal, explicit opening outstanding, currency, rate convention, installment schedule, payment evidence and allocation to principal/interest/fees. Output remaining principal, paid installments, active commitments and status. Remaining principal=opening principal+drawdowns-principal repayments+explicit capitalized adjustments; interest/fees do not reduce principal unless contract says so. No inferred payment from due date; forecast separate from observed. Reject negative principal, over-allocation, unknown contract/rate or unsupported overpayment; proposed overpayment routed to explicit review/prepayment command. Atomic immutable payment entries, unique external payment reference/idempotency and expected debt version; reverse instead of delete. Proposed debt_contracts, schedule_versions, debt_payment_allocations. Dependencies BR-01/02, P2 source links, LMF-06; P4 amortization engines consume contract. Tests zero-rate, interest-only, partial/prepayment, overpayment, missed installment, replay, reversal, concurrency and owner isolation.
+
 ## BR-11 — P3 — PARTIAL
 
 **Source:** docs/BUSINESS_RULES.md; features/analytics/application/useAnalytics.ts.
@@ -130,6 +158,10 @@ Contract: shared TransferMatchingPolicy and atomic TransferReconciliation comman
 - ExportDossierService::buildNetWorthSummary aggregates owner assets, income and expenses, excludes flagged internal transfers, returns null ratio without income; float amounts, rolling window without observed coverage or dated net worth, no debt subtraction. P3 canonical exact analytics with coverage and historical snapshots.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-016 snap (L1305); LMF-SRC-020 prevSnap (L1334); LMF-SRC-189 histData (L3489); LMF-SRC-190 histChart (L3493); LMF-SRC-223 sumLine (L4144); LMF-SRC-243 parseCSV (L4321); LMF-SRC-248 writeHist (L4370).
+
+**Proposed implementation contract (P3):**
+
+Proposed FinancialAnalyticsService with immutable dated AnalyticsSnapshot. Input owner, account/asset scope, currency, period/asOf, ledger, reconciliation classifications, fund reservations and debt observations. Output income, net expense, savings, ratio, net worth, category totals, coverage and evidence. Savings=actual external income-net ordinary expenses; ratio=100*savings/income when positive verified denominator, otherwise null. Net worth=sum included asset valuations minus liabilities, with receivables only once and virtual fund reservations excluded from additive assets; report available vs reserved liquidity separately. Internal transfers, trades and principal movements distinct from ordinary flows; refunds linked to original category. Missing values and partial coverage explicit; no mixed currency sum without dated FX. Persist versioned snapshot or reproducible evidence cutoff; report consumers reuse same calculation. Dependencies BR-01, LMF-05/06/07/08, DOC-08, BR-10/17. Tests refund, transfer, virtual fund, debt, unknown asset, zero income, FX and historical revision; ExportDossierService must consume canonical results.
 
 ## BR-12 — P4 — PARTIAL
 
@@ -186,6 +218,10 @@ Contract: shared TransferMatchingPolicy and atomic TransferReconciliation comman
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P3):**
+
+Proposed IncomeScheduleService. Input owner, employment/income contract with validity dates, employer/source, competence month, payment lag, explicit extra-salary schedule, amount/currency and P2 reconciliation status. Output forecast obligations by competence and expected payment month, actual receipts separately, annual 12-period view. Actual zero only from explicit evidence; absence unknown; no global paid flag. Extra salary appears only in forecast until observed; overlapping employments remain separate obligations; annual sums distinguish completeness and basis (competence vs cash). Persist versioned income contracts and unique owner/source/competence/payment-kind obligation; revisions prospective or audited. Dependencies LMF-04/DOC-09, LMF-05/06, LMF-09. Tests December competence paid January, employment boundary, multiple employers, extra pay, partial receipt, unknown vs explicit zero and annual totals.
+
 ## BR-17 — P3 — ABSENT
 
 **Source:** docs/backend/SOURCE_REVIEW_INCREMENT.md; features/funds/application/useFunds.ts.
@@ -196,6 +232,10 @@ Contract: shared TransferMatchingPolicy and atomic TransferReconciliation comman
 - Next useFunds blob 4a7b23900605b36868232b4c396eb7c5d608a39f separately writes transfer, virtual balance and metadata, falls back to first asset, deletes balance on fund removal. Backend generic asset/transaction CRUD does not expose fund allocation transaction. P3 explicit owned accounts, atomic ledger/metadata, preserve history, retry and concurrent allocation tests; do not port fallback.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P3):**
+
+Proposed FundAllocationService command shared with BR-07. Input owner, fund, period, explicit owned source account and destination/reservation account, exact amount, currency, expected version and idempotency key. Output allocation receipt, posting/reservation IDs, remaining available and funded balance. Proposed distinct modes: actual account transfer posts equal opposite legs; virtual reservation changes available/reserved split without creating extra wealth or fictitious cash movement. Reject absent source, same account for real transfer, insufficient eligible available balance, protected reserve breach according to explicit policy, currency mismatch and duplicate period. Atomic fund metadata+ledger/reservation update; stable lock order, unique owner/fund/period active record and request key; reversal retains history, archive fund without deleting accounting. Dependencies BR-01/02/07, DOC-08. Tests both modes, no first-account fallback, race, rollback, reserve, reversal, replay and cross-owner.
 
 ## BR-18 — P4 — PARTIAL
 
@@ -306,6 +346,10 @@ Contract: shared TransferMatchingPolicy and atomic TransferReconciliation comman
 - Transaction model and requests accept category ID; transfer matcher exists. No verified category precedence or installment grouping; P3 extend transaction categorization with stable recurring plan and unknown balances.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-040 categorize (L1569); LMF-SRC-041 plans (L1576).
+
+**Proposed implementation contract (P3):**
+
+Proposed ClassificationPolicy and InstallmentDetectionService shared with LMF-07/11. Input normalized movement, bank reference, normalized merchant/provider, explicit owned-account evidence, category rules/version, amount/date tolerances and observation coverage. Output classification with source/rule/confidence, candidate installment group and review status. Deterministic rules configurable and versioned; transfer classification requires BR-05 ownership evidence; recurring installment grouping by provider, amount and interval with unique supporting occurrences; multiple plausible groups remain review, never fabricate remaining balance or count. Human decisions preserved, AI only accepted suggestion. Persist classifications/revisions and installment source links with unique movement membership where applicable. Dependencies P1 normalized data, BR-05, LMF-07/11. Tests repeated legitimate payments, ambiguous installments, refund, unknown provider, cross-account transfer candidate and changed rule version.
 
 ## DOC-07 — P1 — DEFECTIVE
 
@@ -437,6 +481,10 @@ Contract: ObservationRegistry with immutable revisions and deterministic selecti
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-049 cleanImp (L1755); LMF-SRC-055 movs (L1815); LMF-SRC-057 monthStats (L1841); LMF-SRC-102 aiCategorize (L2304); LMF-SRC-106 c1Box (L2383); LMF-SRC-107 merchant (L2410); LMF-SRC-111 mvBox (L2449); LMF-SRC-112 mvListHtml (L2462); LMF-SRC-212 bindEvents (L3868).
 
+**Proposed implementation contract (P3):**
+
+Proposed CashFlowClassificationService. Input owner movement ID, signed exact amount, type/category, source links, human overrides, AI draft and policy version. Output accepted category, provenance, ordinary income/expense vs transfer/trade/principal/refund/unclassified type. Precedence explicit manual decision > accepted AI > deterministic rule; pending AI never overrides accepted state, bulk accept requires version check. Refund reduces linked expense (or review if unlinked); confirmed internal transfer excluded; ambiguous transfer surfaced separately rather than silently treated as known ordinary flow. Actual and forecast stored/read separately. Atomic immutable classification revision with actor, reason and expected version; recalculate affected open-period read models. Dependencies BR-05, DOC-06, BR-01, LMF-06. Tests manual vs AI, stale bulk accept, partial refund, trade, loan principal, unmatched candidate, replay, correction and owner isolation.
+
 ## LMF-08 — P3 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; measuredSaving, monthStats.
@@ -447,6 +495,10 @@ Contract: ObservationRegistry with immutable revisions and deterministic selecti
 - WealthProjectionService::project accepts supplied monthly savings; does not measure observed complete months. P3: coverage-aware observed average, explicit estimate fallback, undefined ratio without income; test partial month and missing income. Other analytics paths not exhausted.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-057 monthStats (L1841); LMF-SRC-081 measuredSaving (L2084); LMF-SRC-103 vCash (L2329); LMF-SRC-110 c6Box (L2441); LMF-SRC-114 rateChart (L2480).
+
+**Proposed implementation contract (P3):**
+
+Proposed SavingsMeasurementService. Input owner, required accounts, explicit sample window/max complete months, accepted monthly actual analytics and coverage. Output measured monthly saving, weighted ratio, sample month IDs/count, coverage, optional separately labelled estimate. Use only fully covered eligible months: sum monthly savings / count; weighted ratio=100*sum savings/sum positive-period aggregate income when aggregate income positive, otherwise null. No complete months => measured unknown, not zero; optional user-provided estimate separately identified. Preserve negative savings; no silent clamping to zero or hardcoded fallback. Round once at output, retain sample and evidence revisions. Dependencies BR-11, LMF-05/07. Tests partial month exclusion, no sample, explicit zero, negative savings, unequal incomes (weighted not mean ratios), zero denominator, changed evidence and sample cutoff.
 
 ## LMF-09 — P3 — PARTIAL
 
@@ -459,6 +511,10 @@ Contract: ObservationRegistry with immutable revisions and deterministic selecti
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-075 stipList (L2025); LMF-SRC-076 salary (L2037); LMF-SRC-077 salaryLate (L2057); LMF-SRC-079 incomeCal (L2064); LMF-SRC-088 invciv (L2168); LMF-SRC-113 salChart (L2473); LMF-SRC-126 payday (L2662).
 
+**Proposed implementation contract (P3):**
+
+Proposed IncomeCalendarService consumes BR-16 obligations and P2 SalaryReconciliationService, not a second matcher. Input owner, period, due dates/configured calendar, expected amounts, actual allocated receipts, coverage, asOf and checklist definitions. Output expected/received/residual, payment dates, status, cumulative gap and observed payment-day statistic. Gap=expected minus confirmed allocated amount only when both known; preserve partial receipt and exceptional payment kind. Late only after due date and confirmed coverage; otherwise unknown/not due; average payment day from observed sample with explicit definition (proposed day-of-month within comparable payment periods), sample count and no fallback. Checklist per owner/period/step, applicable vs done, never implies transfer executed; idempotent change. Dependencies BR-16, LMF-04/05, DOC-09, LMF-10. Tests due boundary, multiple/split receipts, missed covered vs uncovered, exceptional payment, checklist reset/version, no sample and year rollover.
+
 ## LMF-10 — P3 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; protocol, payday.
@@ -469,6 +525,10 @@ Contract: ObservationRegistry with immutable revisions and deterministic selecti
 - CarExpenseService enforces one yearly cap; financial scenario inputs support planned expenses, but no verified configurable allocation/checklist/residual transfer protocol. P3 explicit plan vs actual, tolerance, owned accounts and no personal defaults.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-080 protocol (L2077); LMF-SRC-108 c2Box (L2419); LMF-SRC-126 payday (L2662); LMF-SRC-146 payBox (L2944); LMF-SRC-149 cashBox (L2983); LMF-SRC-212 bindEvents (L3868).
+
+**Proposed implementation contract (P3):**
+
+Proposed FinancialProtocolService. Input owner, versioned allocations and priority/order, ordinary expenses, debt commitments, protected reserve, transfer destination, tolerance and period coverage. Output plan/actual by step, residual transfer target, status and applicable checklist. Proposed residual target=max(0, eligible actual income - explicit planned priority outflows - required reserve top-up); missing input yields unknown target, not zero; distinguish forecast from executable funds, cap suggestion by available unreserved liquidity. Tolerance configurable absolute/percentage, exact boundary documented; no automatic transfer or personal default. Persist protocol version, step identity and period checklist revision, owned account IDs. Dependencies BR-06/11/17, LMF-08/09, DOC-08. Tests budget equality/tolerance edge, negative residual, insufficient liquidity, unknown income, protected reserve, skipped step, replay and manual confirmation.
 
 ## LMF-11 — P3 — ABSENT
 
@@ -481,6 +541,10 @@ Contract: ObservationRegistry with immutable revisions and deterministic selecti
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-041 plans (L1576); LMF-SRC-109 c3Box (L2431); LMF-SRC-118 merchKey (L2584); LMF-SRC-119 subs (L2589); LMF-SRC-120 cashWeeks (L2611); LMF-SRC-125 newPlans (L2659); LMF-SRC-148 subsBox (L2969).
 
+**Proposed implementation contract (P3):**
+
+Proposed RecurringExpenseDetector shared with DOC-06. Input owner, observed movements, merchant normalization, amount and interval tolerance, minimum occurrence count, coverage and evaluation date. Output candidate subscription/installment group, evidence IDs, estimated frequency/annual equivalent, status ACTIVE/POSSIBLY_CEASED/UNKNOWN/REVIEW, weekly cash totals. Normalize merchant with configurable rules, preserve original provenance; require sufficient distinct observations, do not collapse equal legitimate charges. Annual equivalent via BR-03; missing expected occurrence indicates possible cessation only with confirmed coverage. Cash withdrawals grouped by explicit week boundary/timezone (proposed ISO Monday), not assumed ordinary purchases. Persist detector policy version and reviewed groups; avoid duplicate group membership and re-detection alerts. Dependencies LMF-05/07, DOC-06, BR-03. Tests irregular intervals, amount change, sparse coverage, overlapping plans, partial week, canceled subscription, duplicate import and correction.
+
 ## LMF-12 — P3 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; credStats, interest.
@@ -492,6 +556,10 @@ Contract: ObservationRegistry with immutable revisions and deterministic selecti
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-013 toV10 (L1243); LMF-SRC-122 credStats (L2633); LMF-SRC-123 interest (L2636); LMF-SRC-151 d4Box (L3011); LMF-SRC-152 credBox (L3023); LMF-SRC-166 credEdit (L3178).
 
+**Proposed implementation contract (P3):**
+
+Proposed ReceivableLedgerService and AccruedInterestService (one shared rule, two responsibilities). Input owned receivable/account, principal/repayment evidence, dated balance intervals, annual rate schedule, day-count convention, tax rule and actual interest credits. Output outstanding principal, realized receipts, estimated gross/net accrued interest and discrepancies. Outstanding=principal advanced minus allocated principal repayments plus explicit adjustments; overpayment review, no destructive history. Proposed simple accrual=sum daily eligible balance * annual decimal rate / configured day-count denominator; split on balance/rate change, define inclusive/exclusive boundaries (proposed [start,end)), round at settlement, tax applied according to dated configured rule, not assumed universal. Actual credited interest separate from estimated, never count both as realized. Immutable repayment entries, unique receipt allocations, source links and versioned estimates. Dependencies BR-01/02/10, LMF-06, DOC-08, PL-03 fiscal interface. Tests partial/full/overpayment, rate change, leap-year convention, negative/zero balance policy, tax unknown, actual-vs-estimate, replay and cross-owner.
+
 ## LMF-13 — P3 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; leave, validateBusta.
@@ -502,6 +570,10 @@ Contract: ObservationRegistry with immutable revisions and deterministic selecti
 - PayslipExtractionService stores only allowlisted gross/net/hours/contributions/withholding; leave/TFR requested in prompt but extra excluded from persisted JSON. P3 typed employment balances with units and provenance; P1 extraction prerequisite.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-124 leave (L2649); LMF-SRC-147 leaveBox (L2953).
+
+**Proposed implementation contract (P3):**
+
+Proposed EmploymentBalanceService. Input owner/employer, confirmed payroll revision, competence, metric (leave, permission, illness absence, TFR where supported), exact quantity/unit, contractual conversion schedule and manual observation. Output latest selected verified balance, annual usage when supported, provenance and unknown values. Separate HOURS/DAYS/MONEY metrics; conversion only with explicit contractual hours/day, no fixed personal factor. Distinguish period usage, cumulative usage and closing balance; do not sum cumulative values as monthly usage. Corrections immutable, manual override with reason and version; new evidence may reopen discrepancy. Medical certificate contributes only approved minimal administrative absence dates through P1 contract, no clinical data or automatic payroll adjustment. Proposed typed employment observations using LMF-06 registry; no duplicate employer/period/metric revision. Dependencies P1 reviewed payroll, LMF-06, BR-16. Tests unknown vs zero, hours/day conversion, multiple employers, cumulative vs periodic, year transition, corrected payroll, restricted medical data and owner isolation.
 
 ## LMF-14 — P4 — PARTIAL
 
@@ -753,3 +825,6 @@ LMF_SYMBOL_COVERAGE.md contains 315 classified declaration occurrences (275 part
 
 ## P2 integration order (proposed)
 BR-04 validated import/source links -> LMF-05 coverage and LMF-06 observation registry (parallel after source identity) -> BR-05 transfer matching and LMF-04/DOC-09 salary reconciliation -> DOC-08 evidence valuation and read models. P3 ledger contract and P4 provider interfaces are dependencies to agree, not prerequisites to implement full later phases. All seven contracts drafted; no application or test changes. Policy choices requiring confirmation: one-cent transfer residual, selection precedence and pin expiry, rounding, employer/payment windows, coverage account scope. Existing P1 numbering unchanged.
+
+## P3 integration order (proposed)
+Agree BR-01 posting and BR-02 period contracts with P2 before building import integration. BR-03 normalization and BR-01/02 ledger foundation -> DOC-06/LMF-07 classification and BR-10/LMF-12 debt/receivable contracts -> BR-07/17 funds, BR-06/08 budgets/vehicle schedules -> BR-16/LMF-09 income and LMF-13 employment -> BR-11/LMF-08 analytics and LMF-11 recurrence detection -> LMF-10 protocol. Dependency cycles are interface-level, not a requirement to implement later phases first. Proposed policy choices: rounding, restatement, cash vs virtual reservation, catch-up, week boundary, overpayment, day-count, tolerance and reserve eligibility. All 18 contracts drafted; no application or test changes.
