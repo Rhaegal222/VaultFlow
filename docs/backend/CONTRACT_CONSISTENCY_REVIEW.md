@@ -128,3 +128,15 @@ No additional policy decision is implied for other milestones.
 ## Cycle 53 — approval reconciliation and qualification gates
 
 CON-08 owner approval recorded in current source; supersedes C48 OWNER_INPUT disposition. Current classification 7 APPROVED, 3 DERIVED, 6 TECHNICAL, 5 OWNER_INPUT, 1 EVIDENCE; technical acceptance remains pending. CON-10/11/15/21 and G-03: C53-01–06 in traceability distinguish display/simulation/screening helpers from qualified evidence. No new owner approvals, no new policy thresholds chosen. Source ranking and metric freshness limits must be versioned and explicitly configured before qualification. No code change or parity promotion.
+
+## Cycle 65 — C64 integration and protected reconciliation API evidence
+
+Evidence pin defb010212acef78d0f22d8c20b8a572449b8a1f. C64 report: [C64_P3_AUTHORITY_REVIEW.md](C64_P3_AUTHORITY_REVIEW.md), commit 722d82c457757b5a08420b152024ae89e3ac159a. Backend CI [46315408810](https://github.com/Rhaegal222/VaultFlow/actions/runs/46315408810), job 141511052509, success: 295 tests, 1482 assertions, one notice; PHP 8.4.28, PostgreSQL 17.12, composer audit no advisories. Privacy prevention 46315408843 success, not historical erasure. Named assertions below observed PASS at exact evidence pin; no tests newly run by QA.
+
+- C65-01 (P2-C01/C03, P2.18): run migration enforces owned doc/asset, operation uniqueness and lease/result state; test executes handle directly using Queue::fake, not asynchronous delivery. After-commit dispatch failure, exhausted worker retries and recovery sweep require actual queue integration/fault tests; operation replay is not a general recovery mechanism. Composite owner FKs lack revision FK; service checks current evidence at execution. Retention and deletion interaction require review. No reproduced defect.
+- C65-02 (P2-C05/C06, CON-10/11/21): declared-only API preserves unqualified previews; select omits candidate list but returns discrepancy list and selected record. No explicit response bound on discrepancy count at controller boundary; assess size/load limits, pin/revocation and historical source scope. Currency scale and FX freshness provided by caller; no authoritative scale/provider qualification implied. Cash API exercised; position path still requires API assertions.
+- C65-03 (P2-C04, CON-08): explicit whole-movement reviewed allocation and null semantics observed; multi-obligation split/partial verified-link requirements, identity verification and late evidence lifecycle remain obligations. No automatic monetary adjustment or posting.
+- C60-01 source fallback fix revalidated (already recorded C62); C60-02 owner-lock implementation confirmed; no independent concurrency test added. Preserve remaining C60-03/04, C63-01/02.
+- C64-01/02/03 assigned to existing P3-C01/C02/C07/C09/C11 and P5-C08; CRUD, float summaries and vehicle cap are not canonical ledger, analytics or planning authority. C64-04/05 assigned to P2, superseded only for exact reviewed API assertions above. No new policy or conflict ID, no official milestone change.
+
+Approved decisions remain unchanged. No promotion of contractual acceptance based on a green CI.
