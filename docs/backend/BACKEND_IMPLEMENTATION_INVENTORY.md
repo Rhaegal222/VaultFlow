@@ -225,17 +225,17 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | routes/api/v1/ai.php | cd1dc851c81eb3fc0adb1e73121d59952714a884 | SYMBOL_INDEXED | post smart-capture |
 | routes/api/v1/assets.php | 10138711aee002b4822dca583f9d2971e57d9524 | SYMBOL_INDEXED | get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
 | routes/api/v1/auth.php | cd97324037e6279d9238b11b323b6aff0289156f | SYMBOL_INDEXED | prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |
-| routes/api/v1/documents.php | 2ffbfe1d343e91e80cdfebb349851119e6623fc3 | TREE_INDEXED | Pending symbol/body review |
-| routes/api/v1/expenses.php | 33b7c3896421d11e32a609083a68448c55bdbe37 | TREE_INDEXED | Pending symbol/body review |
-| routes/api/v1/exports.php | 6d94a8774148361300225215bf6db9ad2b90e8fb | TREE_INDEXED | Pending symbol/body review |
-| routes/api/v1/goals.php | 0c56f36e701d9e663e8ce16b78d91f6fba5ae5eb | TREE_INDEXED | Pending symbol/body review |
-| routes/api/v1/payslips.php | 77b6d43b802cd8ea276cdbd86315ed74cfb43c11 | TREE_INDEXED | Pending symbol/body review |
-| routes/api/v1/reference.php | 84e273704168421449171d8eba8cdcca74b0c8ff | TREE_INDEXED | Pending symbol/body review |
-| routes/api/v1/system.php | b4a5334b51ba815e3ec923ae8cf0473f6beac265 | TREE_INDEXED | Pending symbol/body review |
-| routes/api/v1/transactions.php | 7d09bfce7f5d82033db71f42d97930c35c08e97f | TREE_INDEXED | Pending symbol/body review |
-| routes/channels.php | dd06eeeb041a1a5125e333bef1b2753d7696dc15 | TREE_INDEXED | Pending symbol/body review |
-| routes/console.php | 6647981095de9270f38bec195837c4531ca38500 | TREE_INDEXED | Pending symbol/body review |
-| routes/web.php | 64b2b1a53daa5883de35c7bbc579d3368d48ec14 | TREE_INDEXED | Pending symbol/body review |
+| routes/api/v1/documents.php | 2ffbfe1d343e91e80cdfebb349851119e6623fc3 | SYMBOL_INDEXED | prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+| routes/api/v1/expenses.php | 33b7c3896421d11e32a609083a68448c55bdbe37 | SYMBOL_INDEXED | prefix expenses; post /car-expenses |
+| routes/api/v1/exports.php | 6d94a8774148361300225215bf6db9ad2b90e8fb | SYMBOL_INDEXED | get dossier |
+| routes/api/v1/goals.php | 0c56f36e701d9e663e8ce16b78d91f6fba5ae5eb | SYMBOL_INDEXED | get goals/suggested-starting-balance; get goals/{goal}/projection; apiResource goals; post goals/{goal}/scenarios; put goals/{goal}/scenarios/{scenario}; delete goals/{goal}/scenarios/{scenario} |
+| routes/api/v1/payslips.php | 77b6d43b802cd8ea276cdbd86315ed74cfb43c11 | SYMBOL_INDEXED | prefix payslips; get /; post /; get /anomalies; get /settings; put /settings |
+| routes/api/v1/reference.php | 84e273704168421449171d8eba8cdcca74b0c8ff | SYMBOL_INDEXED | prefix reference; get /tax-brackets; get /bank-profiles; get /insights |
+| routes/api/v1/system.php | b4a5334b51ba815e3ec923ae8cf0473f6beac265 | SYMBOL_INDEXED | prefix system; get /version/check |
+| routes/api/v1/transactions.php | 7d09bfce7f5d82033db71f42d97930c35c08e97f | SYMBOL_INDEXED | post transactions/import; apiResource transactions |
+| routes/channels.php | dd06eeeb041a1a5125e333bef1b2753d7696dc15 | SYMBOL_INDEXED | channel App.Models.User.{id} |
+| routes/console.php | 6647981095de9270f38bec195837c4531ca38500 | SYMBOL_INDEXED | command inspire; command insights:fetch; command insights:digest; command crypto:refresh-prices; command documents:recover-expired |
+| routes/web.php | 64b2b1a53daa5883de35c7bbc579d3368d48ec14 | SYMBOL_INDEXED | get / |
 | tests/Feature/AIPrivacyTest.php | 41e1482a8ccc64e28bad359ceef4b52750312183 | TREE_INDEXED | Pending symbol/body review |
 | tests/Feature/AssetCryptoSearchTest.php | 750b82958cc5ce45f27e4adb7fb2ad19bf22e1b5 | TREE_INDEXED | Pending symbol/body review |
 | tests/Feature/AuthTest.php | 572ebc9648042e2526c682f942d4c68535ab6273 | TREE_INDEXED | Pending symbol/body review |
@@ -308,3 +308,5 @@ Cycle 31 final repository increment: 4 files; all 58 contract/data/model/reposit
 Cycle 32 HTTP symbol increment 1: 18 files; declaration names only.
 
 Cycle 32 HTTP symbol increment 2: 18 files; declaration names and literal route fragments only.
+
+Cycle 32 HTTP symbol increment 3: 11 files; declaration names and literal route fragments only. Current inventory counts: {"TREE_INDEXED":109,"SYMBOL_INDEXED":173}. Route groups, dynamic registration, authorization behavior and validation constraints require separate review.
