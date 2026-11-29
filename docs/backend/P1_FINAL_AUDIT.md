@@ -16,18 +16,18 @@ Audit snapshot: c9b8e3c3842b6316d14a7ae4edc483253e73fae5. Scope: backend documen
 | P1.08 | BancoPostaPositionedTest | Verified supported synthetic positioned layout |
 | P1.09 | TradeRepublicPositionedTest, TradeRepublicCustodyLayoutTest, CustodyReviewTest | Verified supported synthetic cash and custody layouts |
 | P1.10 | PayslipDocumentParserTest, PayslipUploadTest, ReviewedPayslipImportTest, AIPrivacyTest | Verified supported labelled layouts |
-| P1.11 | LocalOcrTest, DocumentOcrIntegrationTest, DocumentRetryLimitTest, DocumentProcessResourceTest, container smoke | Linux CI verified; container certification pending |
+| P1.11 | LocalOcrTest, DocumentOcrIntegrationTest, DocumentRetryLimitTest, DocumentProcessResourceTest, container smoke | Verified on Linux CI and unprivileged production-image smoke |
 | P1.12 | DocumentTypedReviewTest, StatementCorrectionReviewTest, LabelledDocumentReviewTest, DocumentReviewHistoryTest, DocumentReviewWorkflowTest | Verified |
 | P1.13 | LabelledFinancialDocumentParserTest, DocumentPdfIntegrationTest, LabelledDocumentReviewTest | Verified supported labelled layouts |
 | P1.14 | DocumentApiTest, DocumentReviewHistoryTest | Verified |
-| P1.15 | Full backend regression and production-image smoke | Open until both pipelines pass |
+| P1.15 | Full backend regression and production-image smoke | Acceptance gates satisfied for supported scope |
 
 ## CI evidence
 
 - Backend run 46302152590: success; 209 passed, 819 assertions, 1 notice.
 - Container run 46302010942: image build, isolation and native PDF extraction passed; OCR rasterization failed.
 - Backend run 46302358916 on font fix: success.
-- Container run 46302358879 on font fix: in_progress.
+- Container run 46302358879 on font fix: success; image built and smoke passed native process isolation, original file unchanged, native PDF extraction and local OCR.
 
 ## Boundaries
 
@@ -39,4 +39,4 @@ Audit snapshot: c9b8e3c3842b6316d14a7ae4edc483253e73fae5. Scope: backend documen
 
 ## Closure
 
-This is a pre-closure audit, not a completion certificate. Keep P1.11 and P1.15 open until positive container and backend evidence is available.
+P1 closure certified for supported backend scope: 15/15 COMPLETED. Both backend and container checks succeeded on commit 2ab6c94f175f8ee80b538c2420de9eff48d9e0a4. Backend: 209 passed, 819 assertions, 1 notice. Container: all four smoke checks passed. No production deployment certification; boundaries above remain in force.

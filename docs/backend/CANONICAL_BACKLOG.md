@@ -166,3 +166,7 @@ No additional canonical IDs assigned. Require approved P0 security/semantic/pari
 
 ### Structural validation
 65/65 IDs assigned once (9 existing P1; 56 across 38 proposed packages). Phase alignment validated; no unknown package prerequisites or cycles in explicit package graph; cross-phase interface gates as described. Package counts {"P2":6,"P3":14,"P4":5,"P5":13}; priorities {"critical":6,"high":28,"medium":4}. Detailed catalog acceptance and evidence take precedence over abbreviated minimum cases. No new code/test execution. Historical semantic census remains incomplete; append newly discovered rules and reconcile package scope rather than declaring exhaustive backlog.
+
+### P1 closure (2026-11-29)
+
+P1.01–P1.15 are COMPLETED for supported backend document-processing scope, as recorded in `P1_PROGRESS.md` and `P1_FINAL_AUDIT.md`. Backend CI 46302358916 and container CI 46302358879 succeeded on 2ab6c94. This update does not alter any P0 or other milestone status.
