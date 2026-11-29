@@ -96,4 +96,12 @@ final class DocumentApiTest extends TestCase
             $response->assertHeader('Pragma', 'no-cache');
         }
     }
+    public function test_sensitive_error_responses_are_not_cacheable(): void
+    {
+        $this->getJson('/api/v1/documents')->assertUnauthorized()->assertHeader('Pragma', 'no-cache');
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->postJson('/api/v1/documents', [])->assertUnprocessable()->assertHeader('Pragma', 'no-cache');
+        $response = $this->getJson('/api/v1/documents/00000000-0000-4000-8000-000000000001')->assertNotFound();
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+    }
 }

@@ -13,12 +13,12 @@ use Illuminate\Validation\ValidationException;
 final class DocumentLifecycleService
 {
     /**
-     * Internal processing transitions only. Review decisions must go through
-     * the future review service, with validated evidence and a revision lock.
+     * Generic transition is restricted to initial queueing. Processing, classification,
+     * recovery and review own their transactional state changes.
      */
     public function transition(User $owner, string $id, DocumentStatus $expected, DocumentStatus $next): FinancialDocument
     {
-        if (! $expected->permits($next) || $next === DocumentStatus::Validated) {
+        if ($expected !== DocumentStatus::Received || $next !== DocumentStatus::Pending) {
             throw ValidationException::withMessages(['status' => 'Invalid processing transition.']);
         }
 

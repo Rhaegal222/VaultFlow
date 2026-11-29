@@ -47,4 +47,19 @@ class DocumentLifecycleTest extends TestCase
         $this->expectException(ValidationException::class);
         app(DocumentLifecycleService::class)->transition($owner, $doc->id, DocumentStatus::RequiresReview, DocumentStatus::Validated);
     }
+    public function test_generic_transition_cannot_bypass_processing_or_review(): void
+    {
+        $owner = User::factory()->create();
+        $doc = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('test.txt', 'Synthetic lifecycle guard'));
+        $service = app(DocumentLifecycleService::class);
+        foreach ([DocumentStatus::Processing, DocumentStatus::Rejected] as $target) {
+            try {
+                $service->transition($owner, $doc->id, DocumentStatus::Received, $target);
+                $this->fail('Generic state bypass.');
+            } catch (ValidationException) {
+                $this->assertSame('received', $doc->refresh()->status);
+            }
+        }
+        $this->assertDatabaseCount('document_state_events', 0);
+    }
 }
