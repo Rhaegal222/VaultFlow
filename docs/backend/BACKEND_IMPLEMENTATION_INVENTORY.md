@@ -33,9 +33,9 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Data/Documents/DocumentClassification.php | 30ba92f5c192ae06aecd1bb7bd447bcada94fa02 | SYMBOL_INDEXED | DocumentClassification; __construct |
 | app/Data/Documents/DocumentParseResult.php | 418aa55c4cfa24d5de301979795892ea5e491976 | SYMBOL_INDEXED | DocumentParseResult; __construct |
 | app/Data/Documents/NormalizedStatement.php | cfeef86bd0cc837fee76c382c56cdf74b95da83b | SYMBOL_INDEXED | NormalizedStatement; __construct |
-| app/Data/Documents/OcrPage.php | 34287e166601db34281f85a4a1d3fe6cc60275c8 | SYMBOL_INDEXED | OcrPage; __construct |
-| app/Data/Documents/PdfExtraction.php | 795fb9fedf3c6ec768027bde17b00772d8e0a4c3 | SYMBOL_INDEXED | PdfExtraction; __construct; text; pagesWithoutText |
-| app/Data/Documents/StatementMovement.php | 6124eab19299df5908da0daca4adca4900b35396 | SYMBOL_INDEXED | StatementMovement; __construct |
+| app/Data/Documents/OcrPage.php | 76b074ef50c64df1bfabc1800570a9ef722fd45c | SYMBOL_INDEXED | OcrPage; __construct |
+| app/Data/Documents/PdfExtraction.php | 4ba0f8a96e8a8de3fff8129071e6a1d42c11ae88 | SYMBOL_INDEXED | PdfExtraction; __construct; text; pagesWithoutText |
+| app/Data/Documents/StatementMovement.php | 4332a4583f65b60115c58d98fdbe8526d8656755 | SYMBOL_INDEXED | StatementMovement; __construct |
 | app/Data/Documents/StatementValidation.php | 7b062ff7bc9679bc087b89c169e35da29d3b641a | SYMBOL_INDEXED | StatementValidation; __construct; balances |
 | app/Data/Goals/FinancialGoalData.php | 9cc711c906befde561cbb03b17c9978f54c6738c | SYMBOL_INDEXED | FinancialGoalData; __construct |
 | app/Data/Goals/GoalScenarioData.php | 2daa176a441fa06f3fcb4abbda6a7e7782d9933e | SYMBOL_INDEXED | GoalScenarioData; __construct |
@@ -50,12 +50,12 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Http/Controllers/Api/V1/AssetController.php | 256bdd31271809ea7eef4e4042186d3994231eb1 | SYMBOL_INDEXED | AssetController; __construct; index; store; show; update; cryptoHoldings; searchCryptoCoins; destroy |
 | app/Http/Controllers/Api/V1/AuthController.php | 0a3af3896722917176665bdc964857ba6c72df18 | SYMBOL_INDEXED | AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
 | app/Http/Controllers/Api/V1/CarExpenseController.php | 0b67eef114332ce4cee24f1c41598e6b16e22d2b | SYMBOL_INDEXED | CarExpenseController; store |
-| app/Http/Controllers/Api/V1/DocumentController.php | fe8d81269946d93fddaf663c8ab88591cbacf66f | SYMBOL_INDEXED | DocumentController; owned; metadata; index; store; show; process; extraction; review; classify; destroy |
+| app/Http/Controllers/Api/V1/DocumentController.php | 4caf3e9f1bbc325d6033b31fcd13441e024e6b31 | SYMBOL_INDEXED | DocumentController; owned; metadata; index; store; show; process; extraction; history; reviewDetail; review; importPayslip; classify; destroy |
 | app/Http/Controllers/Api/V1/ExportController.php | dd0ccb1af456a924ab5dd45563fed7c7847cd5bd | SYMBOL_INDEXED | ExportController; __construct; dossier |
 | app/Http/Controllers/Api/V1/FinancialGoalController.php | 522e465f0c9f1b62c021c2bfb5d276e5ec256c21 | SYMBOL_INDEXED | FinancialGoalController; __construct; suggestedStartingBalance; index; store; show; update; destroy; projection; authorizeOwner |
 | app/Http/Controllers/Api/V1/FinancialInsightController.php | 1b0961f797e8e1e20cdda0f7210ccd3b35b333e0 | SYMBOL_INDEXED | FinancialInsightController; __construct; index |
 | app/Http/Controllers/Api/V1/GoalScenarioController.php | ff7fd2d5e49a25f51eaeee39e320451939799ae2 | SYMBOL_INDEXED | GoalScenarioController; __construct; store; update; destroy; authorizeGoalOwner; authorizeScenarioBelongsToGoal |
-| app/Http/Controllers/Api/V1/PayslipController.php | 3da18fc9fb48e9cfbcac3bc389e6e20c6491e2e0 | SYMBOL_INDEXED | PayslipController; __construct; index; store; anomalies; showSettings; updateSettings |
+| app/Http/Controllers/Api/V1/PayslipController.php | 2dda105793be9f439fb400527213ac1cda3aefd9 | SYMBOL_INDEXED | PayslipController; __construct; index; store; anomalies; showSettings; updateSettings |
 | app/Http/Controllers/Api/V1/ReferenceDataController.php | 1bd3fd6875d463c32387bff98d16c9b104aa0247 | SYMBOL_INDEXED | ReferenceDataController; __construct; taxBrackets; bankProfiles |
 | app/Http/Controllers/Api/V1/SmartCaptureController.php | 16cf38a9904cdc101cfe4832972b1c9a8a8f5b0d | SYMBOL_INDEXED | SmartCaptureController; __construct; process |
 | app/Http/Controllers/Api/V1/TransactionController.php | b2e5a400951932178691e18c5635312139226015 | SYMBOL_INDEXED | TransactionController; __construct; index; import; store; show; update; destroy |
@@ -73,7 +73,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Http/Requests/Goals/StoreGoalScenarioRequest.php | a31d54808f59e6807423406d906677eb9d1d6c3a | SYMBOL_INDEXED | StoreGoalScenarioRequest; authorize; rules; toDto |
 | app/Http/Requests/Goals/UpdateFinancialGoalRequest.php | 696fe1008017fa6695b41276441953fd9fb37ecb | SYMBOL_INDEXED | UpdateFinancialGoalRequest; authorize; rules; toDto |
 | app/Http/Requests/Goals/UpdateGoalScenarioRequest.php | 8708e5e46258b099df0c3a2636bff02f282ca3c0 | SYMBOL_INDEXED | UpdateGoalScenarioRequest; authorize; rules; toDto |
-| app/Http/Requests/Payslips/StorePayslipRequest.php | 6bf2ae2016c72efd9841f04f17b8bebb77f7f9cb | SYMBOL_INDEXED | StorePayslipRequest; authorize; rules; toDto |
+| app/Http/Requests/Payslips/StorePayslipRequest.php | ccb50a0c41867c169f2e001bd83073f981898390 | SYMBOL_INDEXED | StorePayslipRequest; authorize; rules |
 | app/Http/Requests/Payslips/UpdatePayslipSettingsRequest.php | 0f6cca617a098ae85255a26bd1e73a4c2963c720 | SYMBOL_INDEXED | UpdatePayslipSettingsRequest; authorize; rules; toDto |
 | app/Http/Requests/StoreCarExpenseRequest.php | f7f8d07a7a52aa3a3ba2bb05f848f285dd31a9fd | SYMBOL_INDEXED | StoreCarExpenseRequest; authorize; rules; toDto |
 | app/Http/Requests/Transactions/ImportTransactionsRequest.php | e53be6d9653b830ee17bdd0e33d941f8897025bf | SYMBOL_INDEXED | ImportTransactionsRequest; authorize; rules; toDtos |
@@ -90,7 +90,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Models/FinancialGoal.php | 8ddb5fd5259269709db347834b56b2b6474be6f0 | SYMBOL_INDEXED | FinancialGoal; user; scenarios |
 | app/Models/FinancialInsight.php | 8145229c877e181f3b3e1cab6855a434e57f2443 | SYMBOL_INDEXED | FinancialInsight; casts |
 | app/Models/GoalScenario.php | d7894799971ad7f73daf6f17b34b8249737ac093 | SYMBOL_INDEXED | GoalScenario; goal |
-| app/Models/Payslip.php | bab74fb7e8ceb94e1c6e66667bbcda0cb8173163 | SYMBOL_INDEXED | Payslip; user |
+| app/Models/Payslip.php | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED | Payslip; user |
 | app/Models/PayslipSetting.php | 3effe6e6f5d97b639f658c387ef264027f474261 | SYMBOL_INDEXED | PayslipSetting; user |
 | app/Models/TaxBracket.php | b61c8a5d0e775633714684b049edbd9b0d70a30a | SYMBOL_INDEXED | TaxBracket; casts |
 | app/Models/Transaction.php | 333814ab8952890fb0ef84ef217b4fe85088f6a9 | SYMBOL_INDEXED | Transaction; user; fromAsset; toAsset; matchedTransfer |
@@ -120,15 +120,15 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/AssetService.php | dc3e4c31447f076c6859a2c8250e8e4d163a5365 | SYMBOL_INDEXED | AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
 | app/Services/AuthService.php | 4092232c101f739eb9df94d1525ea992015a2e9e | SYMBOL_INDEXED | AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
 | app/Services/CarExpenseService.php | c95bfb67f8669770cfb2c7554de05bfa9b7c574c | SYMBOL_INDEXED | CarExpenseService; __construct; createExpense |
-| app/Services/Documents/BancoPostaPositionedLayout.php | 9f95da1f2b1b8bf06369dbdbe7ac12910c5e2ec7 | SYMBOL_INDEXED | BancoPostaPositionedLayout; normalize; header |
+| app/Services/Documents/BancoPostaPositionedLayout.php | a1cada476885d4897cba30051a73a26cd7df0ef9 | SYMBOL_INDEXED | BancoPostaPositionedLayout; normalize; header |
 | app/Services/Documents/BancoPostaStatementParser.php | c1194934f4f45a3cf11d3b6b11ca76ac3a09bb9b | SYMBOL_INDEXED | BancoPostaStatementParser; version; parseStatement; id; type; institution; separator; movement |
-| app/Services/Documents/BoundedDocumentProcess.php | c658920acfc123430ed4754573f26a729ee27157 | SYMBOL_INDEXED | BoundedDocumentProcess; run |
-| app/Services/Documents/DelimitedStatementParser.php | f6c5d5b675e4d7bbfe7c2c1418256797df1baec1 | SYMBOL_INDEXED | DelimitedStatementParser; institution; separator; movement; version; supports; date; money; parseStatement; parse |
+| app/Services/Documents/BoundedDocumentProcess.php | 3dff88e0b9c7dea7c5a6408d2f4232c040be29b7 | SYMBOL_INDEXED | BoundedDocumentProcess; run |
+| app/Services/Documents/DelimitedStatementParser.php | df2f548e318e6fc7217e3155f7a5c754d1739641 | SYMBOL_INDEXED | DelimitedStatementParser; institution; separator; movement; version; supports; date; money; parseStatement; parse |
 | app/Services/Documents/DocumentClassificationService.php | 901782ad7096e4e59914b675493a709ba58ff983 | SYMBOL_INDEXED | DocumentClassificationService; classify |
 | app/Services/Documents/DocumentIngestionService.php | 447b68d7c16fe1705b42d21574d318c3c4e34fa1 | SYMBOL_INDEXED | DocumentIngestionService; ingest |
-| app/Services/Documents/DocumentLifecycleService.php | 95e5ae43ac5b3e08ba8904d54b78cd35899d50b4 | SYMBOL_INDEXED | DocumentLifecycleService; transition; record |
+| app/Services/Documents/DocumentLifecycleService.php | 5fc6cdf7591759724571ccf5f0f5c2b91bec9373 | SYMBOL_INDEXED | DocumentLifecycleService; transition; record |
 | app/Services/Documents/DocumentParserRegistry.php | 15b32613145c50b62c335ee4e188a3214ad17e01 | SYMBOL_INDEXED | DocumentParserRegistry; __construct; catalog; register; select |
-| app/Services/Documents/DocumentProcessingService.php | 5c9d4dc8633b61fc8c0fa15a10174f2d126714e9 | SYMBOL_INDEXED | DocumentProcessingService; __construct; process; competence; event |
+| app/Services/Documents/DocumentProcessingService.php | 59aefb67f138587845d11f505c22834b2104d62d | SYMBOL_INDEXED | DocumentProcessingService; __construct; process; competence; event |
 | app/Services/Documents/DocumentRecoveryService.php | db48b5e502bc754aa823cab8709296f3b01754c0 | SYMBOL_INDEXED | DocumentRecoveryService; expire |
 | app/Services/Documents/DocumentReviewService.php | 4c01b62cdce03c1713d03f4a0e74e91fbb565adc | SYMBOL_INDEXED | DocumentReviewService; evidence; decide |
 | app/Services/Documents/DocumentTypeDetector.php | feccedbdedab76da52d2ffb0f05e149c4c6a594c | SYMBOL_INDEXED | DocumentTypeDetector; detect |
@@ -286,6 +286,10 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Unit/TradeRepublicPositionedTest.php | 0ea268b9db6ab7241014a40daef9fd56e54f8b0c | SYMBOL_INDEXED | TradeRepublicPositionedTest; layout; test_positioned_broker_cash_preserves_trade_action_and_fractional_quantity; test_running_balance_mismatch_requires_review; test_custody_is_not_silently_treated_as_cash |
 | tests/Unit/TradingFoundationTest.php | 804db5d5daf6cb22acdb791da7aa2bed18da2c1e | SYMBOL_INDEXED | TradingFoundationTest; test_live_orders_are_rejected_even_under_limits; test_reserve_floor_rejects_order; test_trend_signal_uses_only_closes_so_far; test_backtest_fills_at_next_bar_open |
 | tests/Unit/WealthProjectionServiceTest.php | 3b22407c1cf253e92f715a0ac0c8a9e41598ba4e | SYMBOL_INDEXED | WealthProjectionServiceTest; input; test_matches_independent_monthly_compounding_formula; test_tax_and_expense_reduction_are_separate; test_floor_is_checked_at_opening; test_zero_interest_is_just_deposits; test_tax_rate_over_100_percent_fails |
+| app/Http/Middleware/PrivateDocumentResponse.php | 0963df1224a291bce2bae754c02136edb85cf7f6 | SYMBOL_INDEXED | PrivateDocumentResponse; handle; protect |
+| app/Services/Documents/CustodyReviewValidator.php | 5d9478029198bffb349086e0ee1e882c5dd0120c | SYMBOL_INDEXED | CustodyReviewValidator; validate; money; fail |
+| app/Services/Documents/DocumentCorrectionValidator.php | eab382661de996522f28d74411901bca0fffa791 | SYMBOL_INDEXED | DocumentCorrectionValidator; validate; date; fail |
+| app/Services/Documents/DocumentRetentionService.php | 133b8ca85b988a71ab82666eddcf0a8c7c5d32d5 | SYMBOL_INDEXED | DocumentRetentionService; delete |
 
 Total: 282 files. Initial tree inventory only.
 
@@ -382,3 +386,5 @@ Names and prior domain audits support candidate associations only. A link does n
 | tests/Unit/WealthProjectionServiceTest.php | BR-12 LMF-16 | CANDIDATE_BY_DECLARATION |
 
 46 files linked to 35 distinct canonical IDs; 4 infrastructure/smoke files. Remaining 30 IDs have no direct candidate in this index. PostgreSQL 17 acceptance only; historical SQLite evidence retained separately.
+
+Cycle 44 delta increment 1 at 15021df003a3a9bbf2f941dd5825790ecab0d920: 16 paths updated; historical snapshot remains in Git; declaration names only, no new semantic acceptance.
