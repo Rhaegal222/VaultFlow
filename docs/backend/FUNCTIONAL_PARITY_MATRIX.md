@@ -18,35 +18,35 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | BR-12 | docs/BUSINESS_RULES.md | P4 | PARTIAL | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts |
 | BR-13 | docs/BUSINESS_RULES.md | P4 | UNREVIEWED | features/strategy/domain/logic.ts |
 | BR-14 | docs/BUSINESS_RULES.md | P5 | UNREVIEWED | features/strategy/domain/alertLogic.ts |
-| BR-15 | docs/BUSINESS_RULES.md | P5 | UNREVIEWED | features/tax/application/useTax.ts |
+| BR-15 | docs/BUSINESS_RULES.md | P5 | PARTIAL | features/tax/application/useTax.ts |
 | BR-16 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | UNREVIEWED | features/income/application/useIncome.ts |
 | BR-17 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | UNREVIEWED | features/funds/application/useFunds.ts |
 | BR-18 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | PARTIAL | features/funds/application/useGoals.ts |
 | BR-19 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | UNREVIEWED | features/strategy/domain/strategyImport.ts |
 | BR-20 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P5 | UNREVIEWED | features/sync/application/syncService.ts |
 | BR-21 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P5 | UNREVIEWED | features/subscription/application/subscriptionService.ts |
-| DOC-01 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | UNREVIEWED | BP.lines, BP.pages |
-| DOC-02 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | UNREVIEWED | BP.parse |
-| DOC-03 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | UNREVIEWED | TR.isTR, TR.parse |
+| DOC-01 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | BP.lines, BP.pages |
+| DOC-02 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | BP.parse |
+| DOC-03 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | TR.isTR, TR.parse |
 | DOC-04 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | UNREVIEWED | TR.trade, TR.cat |
-| DOC-05 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | UNREVIEWED | BP.clean, BP.hash, mergeStmts, importBP, importTR |
+| DOC-05 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | BP.clean, BP.hash, mergeStmts, importBP, importTR |
 | DOC-06 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P3 | UNREVIEWED | BP.categorize, BP.plans |
-| DOC-07 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | UNREVIEWED | importBusta, renderPdfImages, validateBusta, docPeriod |
+| DOC-07 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | DEFECTIVE | importBusta, renderPdfImages, validateBusta, docPeriod |
 | DOC-08 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | UNREVIEWED | reg, incObs, reliab |
 | DOC-09 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | UNREVIEWED | payMatch, reconRow, reconAll |
-| LMF-01 | docs/backend/FEATURE_MATRIX.md | P1 | UNREVIEWED | P1 |
-| LMF-02 | docs/backend/FEATURE_MATRIX.md | P1 | UNREVIEWED | P1 |
-| LMF-03 | docs/backend/FEATURE_MATRIX.md | P1 | UNREVIEWED | P1 |
+| LMF-01 | docs/backend/FEATURE_MATRIX.md | P1 | PARTIAL | P1 |
+| LMF-02 | docs/backend/FEATURE_MATRIX.md | P1 | PARTIAL | P1 |
+| LMF-03 | docs/backend/FEATURE_MATRIX.md | P1 | DEFECTIVE | P1 |
 | LMF-04 | docs/backend/FEATURE_MATRIX.md | P2 | UNREVIEWED | P2 |
 | LMF-05 | docs/backend/FEATURE_MATRIX.md | P2 | UNREVIEWED | P2 |
 | LMF-06 | docs/backend/FEATURE_MATRIX.md | P2 | UNREVIEWED | P2 |
 | LMF-07 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-08 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
-| LMF-09 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
+| LMF-09 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-10 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
 | LMF-11 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
 | LMF-12 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
-| LMF-13 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
+| LMF-13 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-14 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
 | LMF-15 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
 | LMF-16 | docs/backend/FEATURE_MATRIX.md | P4 | DIVERGENT | P4 |
@@ -68,7 +68,7 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | MOB-13 | docs/backend/CANONICAL_BACKLOG.md | P5 | UNREVIEWED | features/support/data/datasources/support_remote_datasource.dart |
 | PL-01 | docs/backend/FEATURE_MATRIX.md | P5 | UNREVIEWED | P5 |
 | PL-02 | docs/backend/FEATURE_MATRIX.md | P4 | UNREVIEWED | P4 |
-| PL-03 | docs/backend/FEATURE_MATRIX.md | P5 | UNREVIEWED | P5 |
+| PL-03 | docs/backend/FEATURE_MATRIX.md | P5 | PARTIAL | P5 |
 
 Coverage: 65 distinct historical identifiers. Next: attach actual methods, contracts, endpoints, tests, divergences and acceptance criteria per row. P1 medical certificate extension is tracked in P1_PROGRESS.md; no new ID assigned without reconciliation. P0.11 remains partial.
 
@@ -93,3 +93,19 @@ Pinned backend df23185acabb5055b13d843938e16ce470fb36da. Paths relative to vault
 - LMF-14 — PARTIAL. AssetCryptoPriceService::getPrices/fetchFromApi uses EUR spot, bounded HTTP timeout, cache and null/stale miss; receipt timestamp not provider quote time. No FX, 52-week high or drawdown in inspected adapter. P4: provider timestamp, source currency, stale policy, instrument registry and FX; test cache expiry and provider omission.
 - LMF-08 — PARTIAL. WealthProjectionService::project accepts supplied monthly savings; does not measure observed complete months. P3: coverage-aware observed average, explicit estimate fallback, undefined ratio without income; test partial month and missing income. Other analytics paths not exhausted.
 - LMF-15 — PARTIAL. PortfolioSnapshotService::summarize validates monthly EUR plans and aggregates contribution amounts, no schedule/drawdown/eligibility in this service. P4: scheduled due/overdue, budget and drawdown gates, no auto orders; remaining opportunity services need review.
+
+## Document and payroll review
+Pinned backend 7c3426c86337b354d12f25015fe45a7cae9acb28. Static inspection only; P1 owns implementation and its task numbering remains unchanged.
+
+- LMF-01 — PARTIAL. DocumentIngestionService::ingest verifies size and content MIME, owner+SHA256 createOrFirst; DocumentLifecycleService::transition uses owner CAS and atomic events; parser registry selects unique supported version. Changed-file lineage, review and API integration remain P1; see P1_PROGRESS.
+- LMF-02 — PARTIAL. StatementValidator::validate checks exact minor-unit totals, opening/closing and supplied running balances, strict dates and row provenance. SmalotPdfExtractor preserves page text only; institution adapters and overlapping import not verified. P1 acceptance: malformed columns, missing mandatory printed totals, legitimate duplicates.
+- LMF-03 — DEFECTIVE. PayslipExtractionService::extractAndStore instructs AI to substitute unknown required amounts with zero, defaults invalid/absent competence to current month via resolveMonth, casts to float and persists immediately. P1: nullable unknowns, strict competence, evidence review, no posting before confirmation.
+- DOC-01 — PARTIAL. SmalotPdfExtractor::extract returns page text with size/page/text caps, no coordinates; P1 positioned extraction and isolated bounded execution.
+- DOC-02 — PARTIAL. StatementValidator::validate supports exact closing, debit/credit totals if supplied, date and provenance; no verified BancoPosta extraction, mandatory printed total presence depends on parser contract. P1 adapter and review.
+- DOC-03 — PARTIAL. StatementValidator checks supplied running balances and aggregate totals; does not extract Trade Republic columns or require a running balance for each row. P1 adapter must establish institution-specific completeness and fail closed.
+- DOC-05 — PARTIAL. DocumentIngestionService owner+content digest and registry exist; TransactionService batch lacks explicit account-scoped movement replay protection. P1/P2 interface: statement lineage, overlap reconciliation and stable reference without collapsing legitimate repeated rows.
+- DOC-07 — DEFECTIVE. Same evidence as LMF-03; AI extraction invents missing zero/current month, extra fields allowlist does not preserve structured leave/TFR, no confirmation before persistence. P1 correction; test unknown versus zero, extra salary, strict calendar and multiple employers.
+- LMF-09 — PARTIAL. PayslipAnomalyService::detect analyzes historical net deviations and target shortfall; no verified contractual due date, actual receipt or coverage-aware late status here. P3 income calendar depends on P2 salary reconciliation.
+- LMF-13 — PARTIAL. PayslipExtractionService stores only allowlisted gross/net/hours/contributions/withholding; leave/TFR requested in prompt but extra excluded from persisted JSON. P3 typed employment balances with units and provenance; P1 extraction prerequisite.
+- BR-15 — PARTIAL. ReferenceDataService::taxBrackets selects country/year (latest when absent) and maps brackets; no progressive computation, credits or deadlines in inspected service. P5 dated jurisdiction calculation and boundary tests.
+- PL-03 — PARTIAL. ReferenceDataService::taxBrackets provides reference lookup, not statutory computation or annual aggregation. P5 shared implementation with BR-15; test historical year, unknown jurisdiction, bracket boundaries.
