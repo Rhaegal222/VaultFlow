@@ -13,11 +13,15 @@ use Tests\TestCase;
 
 final class DocumentOcrIntegrationTest extends TestCase
 {
+    use RefreshDatabase;
+
     public static function modes(): array { return ['scanned' => [false], 'mixed' => [true]]; }
 
     #[DataProvider('modes')]
     public function test_raster_pdf_preserves_minimal_ocr_evidence_and_requires_review(bool $mixed): void
     {
+        $this->assertDatabaseCount('financial_documents', 0);
+        $this->assertDatabaseCount('document_extractions', 0);
         $source = new \Dompdf\Dompdf();
         $source->loadHtml('<body style="font-size:30pt"><p>SYNTHETIC SCANNED DOCUMENT</p><p>TEST EVIDENCE</p></body>');
         $source->render();
@@ -44,6 +48,7 @@ final class DocumentOcrIntegrationTest extends TestCase
         $this->assertArrayNotHasKey('text', $summary['boxes'][0]);
         $this->assertArrayHasKey('confidence', $summary['boxes'][0]);
         $this->postJson($url.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertUnprocessable();
+        $this->assertDatabaseCount('document_extractions', 1);
         $this->assertDatabaseCount('transactions', 0);
         $this->assertDatabaseCount('payslips', 0);
     }
