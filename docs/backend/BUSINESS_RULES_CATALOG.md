@@ -1,0 +1,724 @@
+# Canonical business rules catalog
+
+Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing identifiers, no new IDs. Authoritative implementation sequence: CANONICAL_BACKLOG.md; P1 medical certificate extension remains independently tracked in P1_PROGRESS.md. Source pins and full audit context remain in referenced documents. The parity status is copied from the baseline matrix, not a fresh verification of concurrent backend changes. Requirements combine historical behavior and explicitly proposed corrections; do not treat proposed acceptance criteria as implemented. Historical declaration locators are partial evidence, not proof of exhaustive review. No personal data or raw source copied.
+
+## BR-01 — P3 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; services/finance/balanceEngine.ts.
+
+**Canonical requirement (existing source audit):** Deposit/withdraw/set/transfer deltas; propagate corrections to later open months; global balance from latest period; fixed precision; reject same-account transfer; conserve funds.
+
+**Backend inspection and acceptance evidence:**
+- TransactionService::create/update/delete; Asset model and AssetService. CRUD and decimal casts exist; create explicitly defers balance update. No balance observer in tree; other event wiring not fully reviewed. P3: atomic delta and reversal, same-account rejection, SET semantics, correction propagation. Test conservation and replay.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-02 — P3 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; context/FinanceContext.tsx; services/financeService.ts.
+
+**Canonical requirement (existing source audit):** Carry prior December into January; initialize periods; finalized periods immutable; interest idempotent; version legacy migration.
+
+**Backend inspection and acceptance evidence:**
+- Asset/Transaction models and migrations persist current balances and dates; no accounting period entity or period service found in reviewed backend inventory; FinanceContext historical requirement remains. P3 period closing, prior-year carry, corrections, idempotent interest.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-03 — P3 — ABSENT
+
+**Source:** docs/BUSINESS_RULES.md; shared/utils/index.ts.
+
+**Canonical requirement (existing source audit):** Normalize weekly 52/12, biweekly 26/12, monthly, quarterly /3, semiannual /6, annual /12, biennial /24; reject unknown frequencies.
+
+**Backend inspection and acceptance evidence:**
+- Historical normalizeToMonthly (Next blob 2604370806c8cd23d79a0a9460d8d23499e9f4de) supports seven frequencies, defaults unknown to unchanged. Backend inspected service/contract inventory has monthly-only projection/PAC and yearly vehicle sums, no shared recurrence contract. P3 exact rational monthly equivalents, reject unknown, define rounding; test all seven frequencies and year rollover.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-04 — P2 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; features/transactions/application/importService.ts.
+
+**Canonical requirement (existing source audit):** Bank profiles, date/value date, decimal separators, signed or debit/credit amounts, categories, duplicates; use proper CSV parser; reject invalid dates and ambiguous amounts; idempotency scoped to account.
+
+**Backend inspection and acceptance evidence:**
+- TransactionService::importBatch, TransactionRepository::createMany, ImportTransactionsRequest, TransactionController::import. Owner-scoped asset validation, booking/value date and import references exist; direct per-row create, no explicit batch transaction or dedup in inspected path; CSV profiles not handled here. P2: strict dates, signed normalization, bounded atomic batch, account-scoped replay keys, preserve legitimate identical rows.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-05 — P2 — DIVERGENT
+
+**Source:** docs/BUSINESS_RULES.md; features/transactions/application/transferMatching.ts.
+
+**Canonical requirement (existing source audit):** Opposite directions, distinct owned accounts, default three-day window and one-cent tolerance; unique match; atomically reconcile both legs; exclude from cash flow without double posting. Existing TransactionTransferMatchingService to compare.
+
+**Backend inspection and acceptance evidence:**
+- app/Services/Transactions/TransactionTransferMatchingService.php (blob 0ef42f270248860a8287f9fcdeeadf56b89a8cbb), matchForUser/match/findBestInflow: greedy nearest date, exact decimal amount, distinct asset IDs, atomic two-row save but no explicit row lock/recheck in this method. app/Services/FinancialPlanning/StatementReconciliationService.php (blob 20c05d69ffbc70e19a5bf59b89d7b81a1a411c48), reconcile: reciprocal unique candidate, exact signed cents, same currency, caller-supplied owned accounts. Canonical BR-05 requires unique match and one-cent tolerance; both use exact equality. P2: share matching policy, explicitly resolve tolerance/conservation, require owner/currency evidence and atomic persistence with race/replay checks; do not silently select ambiguous candidates. Feature/TransactionTransferMatchingServiceTest.php asserts nearest candidate wins; Unit/StatementReconciliationServiceTest.php asserts ambiguity stays unmatched. Acceptance: multiple candidates remain for review, cross-currency and cross-owner rejected, same-account rejected, exact and one-cent boundary cases explicitly specified, concurrent replay cannot reuse a leg. Tests inspected, not executed.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-06 — P3 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; features/budget/domain/logic.ts.
+
+**Canonical requirement (existing source audit):** Monthly recurring variable categories and subscriptions; reconcile planned versus actual costs.
+
+**Backend inspection and acceptance evidence:**
+- Next budget logic blob 7aa23074a19dac0797e75750e67fce845b46f331 sums normalized categories/subscriptions. CarExpenseRepository yearly sums and ExportDossierService actual categories cover narrow subsets; no generic planned/actual budget contract established. P3 shared recurrence and budget ledger.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-07 — P3 — ABSENT
+
+**Source:** docs/BUSINESS_RULES.md; features/funds/domain/logic.ts.
+
+**Canonical requirement (existing source audit):** Sum allocations; next eligible month; enforce unique fund-period allocation under concurrency.
+
+**Backend inspection and acceptance evidence:**
+- Next fund logic blob 78bb4f43b96097a60f2f06de0d3da7b9e2f29aae sums monthly items and computes next eligible period. AssetRepository and TransactionInterface inspected; no fund entity or fund-period allocation contract in backend app/migrations/routes. P3 unique owner/fund/period allocation, explicit calendar, catch-up and concurrency tests.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-08 — P3 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; features/garage/domain/logic.ts.
+
+**Canonical requirement (existing source audit):** Annual/monthly vehicle tax, insurance, inspection, maintenance; generate fund items with frequency and essential flag; avoid duplicate cost accounting.
+
+**Backend inspection and acceptance evidence:**
+- CarExpenseService::createExpense locks owner, computes yearly budget in decimal/cents and rejects exceedance. Not evidence of recurring tax/insurance/maintenance allocation. P3: verify recurrence and annualized costs, essential flags, no double count; test concurrency and year boundary. CarExpenseTest candidate, not executed.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-09 — P4 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; features/assets/domain/logic.ts.
+
+**Canonical requirement (existing source audit):** Simple monthly yield and yearly projection; crypto quantity times price, gain/loss, null percentage for zero basis, unknown price not zero.
+
+**Backend inspection and acceptance evidence:**
+- AssetService::getCryptoHoldings, AssetCryptoPriceService::getPrices and PortfolioSnapshotService::summarize. Null price and zero-basis percentage handled; float quantity/cost arithmetic, missing config defaults zero, provider receipt time labelled updated_at; simple yield scope incomplete. P4: explicit precision, unknown quantity/basis, source timestamp and yield convention; test zero and stale.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-10 — P3 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; features/debt/application/useDebt.ts.
+
+**Canonical requirement (existing source audit):** Initialize remaining debt, record payment and installment count, aggregate active commitments; validate amounts and amortization, idempotent payments.
+
+**Backend inspection and acceptance evidence:**
+- FinancialScenarioService::fixedRateMortgage builds amortization, LoanCashFlowBuilder::build consumes signed dated schedule; no verified persistent debt/repayment ledger or installment CRUD. P3 debt lifecycle, atomic idempotent repayments, active commitments; P4 reuse calculation engines.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-11 — P3 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; features/analytics/application/useAnalytics.ts.
+
+**Canonical requirement (existing source audit):** Actual income/expense, category spending, savings rate, net worth, historical snapshots; exclude internal transfers and virtual fund double count; preserve undefined ratios.
+
+**Backend inspection and acceptance evidence:**
+- ExportDossierService::buildNetWorthSummary aggregates owner assets, income and expenses, excludes flagged internal transfers, returns null ratio without income; float amounts, rolling window without observed coverage or dated net worth, no debt subtraction. P3 canonical exact analytics with coverage and historical snapshots.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-12 — P4 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts.
+
+**Canonical requirement (existing source audit):** Historical trends, scenario month-zero signed costs, monthly cash flow, first target crossing, fund completion and debt payoff. Compare GoalProjectionService; avoid claiming statistical confidence without validated assumptions.
+
+**Backend inspection and acceptance evidence:**
+- GoalProjectionService::projectGoal/projectScenario implements signed month-zero costs, monthly cash flow and crossing; direction inferred from starting value; no bounded maximum in inspected service/controller. P4: explicit target direction, upper horizon, historical trend, debt/fund scenarios and exact money; test starting at target with immediate cost and unreachable target.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-13 — P4 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; features/strategy/domain/logic.ts.
+
+**Canonical requirement (existing source audit):** Standard income, funds, lifestyle, surplus, custom amounts; ordered tasks; monthly and annual progress keyed by actual strategy steps and period.
+
+**Backend inspection and acceptance evidence:**
+- StrategyRegistry::evaluate dispatches typed registered financial strategies with duplicate-key rejection; no ordered budget steps or period progress in registry. P4 distinguish analysis strategy from allocation workflow; no automatic execution.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-14 — P5 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; features/strategy/domain/alertLogic.ts.
+
+**Canonical requirement (existing source audit):** Strict above/below thresholds, monthly allocation status, target reached, severity ordering; explicit evaluation year/month.
+
+**Backend inspection and acceptance evidence:**
+- PayslipAnomalyService produces threshold anomalies, OpportunityQualificationService blocks insufficient evidence and risk; no verified period-based budget alert producer or severity registry. P5 shared alert workflow.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-15 — P5 — PARTIAL
+
+**Source:** docs/BUSINESS_RULES.md; features/tax/application/useTax.ts.
+
+**Canonical requirement (existing source audit):** Progressive brackets, effective rate, tax deadlines, payment and deductible records; replace blanket credit assumptions with dated jurisdiction rules.
+
+**Backend inspection and acceptance evidence:**
+- ReferenceDataService::taxBrackets selects country/year (latest when absent) and maps brackets; no progressive computation, credits or deadlines in inspected service. P5 dated jurisdiction calculation and boundary tests.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-16 — P3 — PARTIAL
+
+**Source:** docs/backend/SOURCE_REVIEW_INCREMENT.md; features/income/application/useIncome.ts.
+
+**Canonical requirement (existing source audit):** Separate competence and payment month; configurable lag and employment validity; actual zero differs from unknown; extra salary schedule only in forecast; monthly receipt state not global. Annual total from 12 explicit periods.
+
+**Backend inspection and acceptance evidence:**
+- PayslipService and PayslipAnomalyService provide monthly records/anomalies; no verified separation of competence/payment calendar, multi-employer or forecast schedule. P3 explicit zero versus unknown; P2 reconciliation dependency.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-17 — P3 — ABSENT
+
+**Source:** docs/backend/SOURCE_REVIEW_INCREMENT.md; features/funds/application/useFunds.ts.
+
+**Canonical requirement (existing source audit):** Allocation uses explicitly owned source and destination; no implicit first account fallback; fund ledger and asset movement atomic; unique fund-period; deletion preserves accounting history.
+
+**Backend inspection and acceptance evidence:**
+- Next useFunds blob 4a7b23900605b36868232b4c396eb7c5d608a39f separately writes transfer, virtual balance and metadata, falls back to first asset, deletes balance on fund removal. Backend generic asset/transaction CRUD does not expose fund allocation transaction. P3 explicit owned accounts, atomic ledger/metadata, preserve history, retry and concurrent allocation tests; do not port fallback.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-18 — P4 — PARTIAL
+
+**Source:** docs/backend/SOURCE_REVIEW_INCREMENT.md; features/funds/application/useGoals.ts.
+
+**Canonical requirement (existing source audit):** Suggested starting balance from canonical net worth, explicit scope and as-of date; owner-scoped scenario CRUD and horizon validation.
+
+**Backend inspection and acceptance evidence:**
+- FinancialGoalService::currentTrackedBalance/create, GoalScenarioService CRUD, FinancialGoalController and GoalScenarioController owner and parent checks. Sum tracked assets as float, not explicit net worth scope/as-of; query horizon unbounded in inspected path. P4: dated scoped starting balance with evidence, horizon validation, owner tests.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-19 — P4 — PARTIAL
+
+**Source:** docs/backend/SOURCE_REVIEW_INCREMENT.md; features/strategy/domain/strategyImport.ts.
+
+**Canonical requirement (existing source audit):** Versioned strategy import/export, validate supported version, bounded JSON, step types and amount sources, fresh IDs, order, no completed state imported; remap owned account/fund identifiers; no automatic execution.
+
+**Backend inspection and acceptance evidence:**
+- StrategyRegistry provides keyed evaluation, not versioned import/export, ID remapping or ownership checks. P4 validate bounded import and inert state; test unsupported versions and unknown assets.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-20 — P5 — ABSENT
+
+**Source:** docs/backend/SOURCE_REVIEW_INCREMENT.md; features/sync/application/syncService.ts.
+
+**Canonical requirement (existing source audit):** Authenticated push/pull, durable idempotency, version preconditions, explicit conflicts and retry; truncated base64 is not integrity hash; use canonical SHA-256 if needed.
+
+**Backend inspection and acceptance evidence:**
+- Next syncService blob 2db64e090c2b5e795409ab515038ce4ba7f87f4d queues offline pushes, retries, uses truncated base64 checksum, lacks durable server conflict semantics. Backend v1 routes and TransactionCreatedEvent provide no versioned push/pull contract; broadcast is not durable sync. P5 idempotency, version preconditions, explicit conflicts and owner scope.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## BR-21 — P5 — ABSENT
+
+**Source:** docs/backend/SOURCE_REVIEW_INCREMENT.md; features/subscription/application/subscriptionService.ts.
+
+**Canonical requirement (existing source audit):** Server-side entitlement checks by owner, active state and expiry; revoke stale cache on logout/error; subscription/cancel via verified provider events; default deny premium.
+
+**Backend inspection and acceptance evidence:**
+- Next subscriptionService blob 81893e8a90b9c1a745376def8c2fb4183c627531 fetches status and caches tier; error/logout returns free without clearing cache and active check ignores expiry. Backend auth routes, policies, User and migration inventory lack subscription/entitlement contract. P5 authoritative owner-scoped expiry/revocation, verified provider events and fail-closed tests.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## DOC-01 — P1 — PARTIAL
+
+**Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; BP.lines, BP.pages.
+
+**Canonical requirement (existing source audit):** Extract positioned text, group by vertical tolerance, sort by horizontal position; preserve page boundaries.
+
+**Backend inspection and acceptance evidence:**
+- SmalotPdfExtractor::extract returns page text with size/page/text caps, no coordinates; P1 positioned extraction and isolated bounded execution.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## DOC-02 — P1 — PARTIAL
+
+**Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; BP.parse.
+
+**Canonical requirement (existing source audit):** Identify opening/closing balances and printed debit/credit totals; detect columns from totals, join wrapped descriptions, preserve booking/value dates; signed cents; validate exact totals and closing balance before accepting.
+
+**Backend inspection and acceptance evidence:**
+- StatementValidator::validate supports exact closing, debit/credit totals if supplied, date and provenance; no verified BancoPosta extraction, mandatory printed total presence depends on parser contract. P1 adapter and review.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## DOC-03 — P1 — PARTIAL
+
+**Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; TR.isTR, TR.parse.
+
+**Canonical requirement (existing source audit):** Detect institution and statement sections; extract period and cash summary, locate credit/debit/balance columns per page; parse split dates and descriptions, validate each running balance and aggregate totals; reject incomplete rows.
+
+**Backend inspection and acceptance evidence:**
+- StatementValidator checks supplied running balances and aggregate totals; does not extract Trade Republic columns or require a running balance for each row. P1 adapter must establish institution-specific completeness and fail closed.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## DOC-04 — P1 — PARTIAL
+
+**Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; TR.trade, TR.cat.
+
+**Canonical requirement (existing source audit):** Extract instrument identifier and signed decimal quantity, distinguish trades, savings plans, interest, dividends, refunds, taxes and card payments; cash/custody/MMF summaries separate.
+
+**Backend inspection and acceptance evidence:**
+- StatementMovement DTO exposes kind, instrumentId, quantity string and reference; StatementValidator checks currency/amount/dates, not trade quantity semantics. No institution trade parser verified. P1 distinguish cash/custody and trade categories.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## DOC-05 — P1 — PARTIAL
+
+**Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; BP.clean, BP.hash, mergeStmts, importBP, importTR.
+
+**Canonical requirement (existing source audit):** Owner/account scoped document digest, stable bank reference when available, preserve duplicate identical legitimate rows, reconcile overlapping statement periods; changed statements require review. Redact logs, not canonical evidence; no weak hash or personal name rules.
+
+**Backend inspection and acceptance evidence:**
+- DocumentIngestionService owner+content digest and registry exist; TransactionService batch lacks explicit account-scoped movement replay protection. P1/P2 interface: statement lineage, overlap reconciliation and stable reference without collapsing legitimate repeated rows.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## DOC-06 — P3 — PARTIAL
+
+**Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; BP.categorize, BP.plans.
+
+**Canonical requirement (existing source audit):** Rule-based categories with configurable precedence; transfer candidates need ownership evidence; recurring installment grouping by provider, amount and interval; ambiguous group review; unknown remaining balance not zero.
+
+**Backend inspection and acceptance evidence:**
+- Transaction model and requests accept category ID; transfer matcher exists. No verified category precedence or installment grouping; P3 extend transaction categorization with stable recurring plan and unknown balances.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## DOC-07 — P1 — DEFECTIVE
+
+**Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; importBusta, renderPdfImages, validateBusta, docPeriod.
+
+**Canonical requirement (existing source audit):** Text or bounded OCR, distinguish CU, regular and additional payroll, strict competence and employer, extract gross/net/deductions/rounding, contributions, withholding, leave and hours; unknown values nullable; review before confirmation.
+
+**Backend inspection and acceptance evidence:**
+- Same evidence as LMF-03; AI extraction invents missing zero/current month, extra fields allowlist does not preserve structured leave/TFR, no confirmation before persistence. P1 correction; test unknown versus zero, extra salary, strict calendar and multiple employers.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## DOC-08 — P2 — PARTIAL
+
+**Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; reg, incObs, reliab.
+
+**Canonical requirement (existing source audit):** Derive valuation from statement balances and linked observations; quantity x quote uses older effective date; select by explicit policy, track source, freshness, discrepancies, pins and supersession; distinguish absent from zero. Keep contractual due, payslip net and actual receipt separate.
+
+**Backend inspection and acceptance evidence:**
+- PortfolioSnapshotService::summarize and FinancialScenarioService::snapshot aggregate supplied values; no observation version selection, freshness or source pinning in these methods. P2 observation registry, explicit effective date and ingestion time, discrepancy review.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## DOC-09 — P2 — ABSENT
+
+**Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; payMatch, reconRow, reconAll.
+
+**Canonical requirement (existing source audit):** Unique explicit competence then unique amount/window; no cross-employer or reused payment; preserve manual decisions; distinguish ambiguity, mismatch, missing evidence and overdue with confirmed coverage.
+
+**Backend inspection and acceptance evidence:**
+- PayslipInterface and repository only provide create/list/settings, StatementReconciliationService matches opposite owned-account movements, not salary competence. No salary reconciliation contract/model/API in pinned inventory. P2 explicit competence first, reciprocal uniqueness, split payments, employer scope, no reused payment, manual decisions.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-01 — P1 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; docKind, docDetect, docImport, docStatus, regMark.
+
+**Canonical requirement (existing source audit):** Single ingestion entry; type from trusted content/metadata; content hash scoped to owner; version/reimport changed files; review unknown types; no path-only dedup.
+
+**Backend inspection and acceptance evidence:**
+- DocumentIngestionService::ingest verifies size and content MIME, owner+SHA256 createOrFirst; DocumentLifecycleService::transition uses owner CAS and atomic events; parser registry selects unique supported version. Changed-file lineage, review and API integration remain P1; see P1_PROGRESS.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-02 — P1 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; BP.parse, TR.parse, pages, lines, mergeStmts.
+
+**Canonical requirement (existing source audit):** Separate adapters; accounting/value dates, signed movements, opening/closing balances and printed debit/credit totals; exact reconciliation before posting; overlaps dedup without deleting legitimate repeats.
+
+**Backend inspection and acceptance evidence:**
+- StatementValidator::validate checks exact minor-unit totals, opening/closing and supplied running balances, strict dates and row provenance. SmalotPdfExtractor preserves page text only; institution adapters and overlapping import not verified. P1 acceptance: malformed columns, missing mandatory printed totals, legitimate duplicates.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-03 — P1 — DEFECTIVE
+
+**Source:** docs/backend/FEATURE_MATRIX.md; importBusta, renderPdfImages, validateBusta, docPeriod, confirmBusta.
+
+**Canonical requirement (existing source audit):** Text and bounded OCR/image fallback; employer + competence + payment kind incl extra salary; gross, deductions, adjustments, net, hours, leave, cumulative fields; review unconfirmed extraction; no real records in tests.
+
+**Backend inspection and acceptance evidence:**
+- PayslipExtractionService::extractAndStore instructs AI to substitute unknown required amounts with zero, defaults invalid/absent competence to current month via resolveMonth, casts to float and persists immediately. P1: nullable unknowns, strict competence, evidence review, no posting before confirmation.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-04 — P2 — ABSENT
+
+**Source:** docs/backend/FEATURE_MATRIX.md; explicitComp, compFromDesc, payMatch, reconRow, reconAll.
+
+**Canonical requirement (existing source audit):** Explicit competence first, then unique amount/date candidate in configurable window; ambiguous requires human review; no reuse across periods; support split payments and multiple employers; compare confirmed slip, bank credit and contractual expectation.
+
+**Backend inspection and acceptance evidence:**
+- Same gap as DOC-09; reuse one salary matching service. P2 test multiple employers, extra salary, ambiguous amount/window, missing coverage and corrections.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-05 — P2 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; fullMonths, bpGaps, docCoverage, periodBlock.
+
+**Canonical requirement (existing source audit):** Distinguish uncovered period from missing payment; union intervals without gaps; configurable statement cadence; no inference of zero from missing data.
+
+**Backend inspection and acceptance evidence:**
+- NormalizedStatement exposes period bounds and StatementValidator checks booking dates within bounds; no persisted coverage interval union or coverage-aware missing receipt status in inspected contracts. P2 union inclusive intervals, gaps and unknown vs zero.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-06 — P2 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; cleanObs, reg, reliab, addObservation, confirmValue, useVerified, linkSource.
+
+**Canonical requirement (existing source audit):** Version observations by entity, source, effective date and ingestion time; confidence, verification, freshness, discrepancy acknowledgement; preserve audit trail; derive current values reproducibly.
+
+**Backend inspection and acceptance evidence:**
+- Same evidence as DOC-08; no verified versioned observations in inspected valuation services. P2 shared registry and reproducible as-of queries.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-07 — P3 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; movs, monthStats, merchant, aiCategorize.
+
+**Canonical requirement (existing source audit):** Manual override > accepted AI > deterministic rules; exclude internal transfers and trades from ordinary cash flow, refunds reduce expenses; actual vs expected distinct.
+
+**Backend inspection and acceptance evidence:**
+- StatementReconciliationService::reconcile excludes matched internal transfers and declared special movements from external totals; ambiguous unmatched rows are classified by sign, refund/category precedence not implemented in this method. Existing unit tests cover transfers and third-party loan exclusion; inspect remaining transaction/category services before concluding full gap. P3: accepted categorization precedence, refund handling, explicit actual/expected and ambiguity evidence. Test nominal, refund, ambiguous, trade and missing evidence cases.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-08 — P3 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; measuredSaving, monthStats.
+
+**Canonical requirement (existing source audit):** Average complete observed months, configurable sample and horizon; fallback only explicitly labeled estimate; savings ratio null without income.
+
+**Backend inspection and acceptance evidence:**
+- WealthProjectionService::project accepts supplied monthly savings; does not measure observed complete months. P3: coverage-aware observed average, explicit estimate fallback, undefined ratio without income; test partial month and missing income. Other analytics paths not exhausted.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-09 — P3 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; salary, salaryLate, incomeCal, payday.
+
+**Canonical requirement (existing source audit):** Expected vs paid, cumulative differences, observed payment-day average; configurable deadlines, exceptional payments and recurring income; late only when due and evidence supports it.
+
+**Backend inspection and acceptance evidence:**
+- PayslipAnomalyService::detect analyzes historical net deviations and target shortfall; no verified contractual due date, actual receipt or coverage-aware late status here. P3 income calendar depends on P2 salary reconciliation.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-10 — P3 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; protocol, payday.
+
+**Canonical requirement (existing source audit):** Configurable allocations, residual transfer target, tolerance bands, checklist; no hardcoded personal limits; distinguish expected and actual.
+
+**Backend inspection and acceptance evidence:**
+- CarExpenseService enforces one yearly cap; financial scenario inputs support planned expenses, but no verified configurable allocation/checklist/residual transfer protocol. P3 explicit plan vs actual, tolerance, owned accounts and no personal defaults.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-11 — P3 — ABSENT
+
+**Source:** docs/backend/FEATURE_MATRIX.md; merchKey, subs, cashWeeks, newPlans, BP.plans.
+
+**Canonical requirement (existing source audit):** Normalize merchant; recurring amount/gap tolerances; annualize recurring costs; coverage-aware possible cancellation; weekly cash monitoring; new installment detection.
+
+**Backend inspection and acceptance evidence:**
+- TransactionInterface offers CRUD, date filters, unmatched transfer candidates only; no recurring merchant/instalment detector contract in app/routes/migrations. P3 normalize merchant, configurable gap/amount tolerance, coverage-aware cessation, annualization and ambiguous grouping review.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-12 — P3 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; credStats, interest.
+
+**Canonical requirement (existing source audit):** Outstanding receivable minus repayments; compare ledger valuation; daily balance weighted interest, realized vs estimated gross/net, configurable rates/tax; avoid double count.
+
+**Backend inspection and acceptance evidence:**
+- FinancialScenarioService::snapshot includes supplied receivable balances; CostAndTaxEngine handles configured coupon and custody taxes; no verified repayment history or daily weighted interest. P3 exact ledger and realized vs accrued return.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-13 — P3 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; leave, validateBusta.
+
+**Canonical requirement (existing source audit):** Latest verified leave/permission balance, separate units, yearly usage and illness, manual override provenance; extend for severance and annual certificates.
+
+**Backend inspection and acceptance evidence:**
+- PayslipExtractionService stores only allowlisted gross/net/hours/contributions/withholding; leave/TFR requested in prompt but extra excluded from persisted JSON. P3 typed employment balances with units and provenance; P1 extraction prerequisite.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-14 — P4 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; getQuote, fetchYahoo, fetchTradegate, fetchTwelve, fetchFx, cached, quoteEur.
+
+**Canonical requirement (existing source audit):** Provider adapters, instrument identifiers, quote time/currency, FX conversion, stale and error states; do not infer real-time from cache alone; 52-week high and drawdown.
+
+**Backend inspection and acceptance evidence:**
+- AssetCryptoPriceService::getPrices/fetchFromApi uses EUR spot, bounded HTTP timeout, cache and null/stale miss; receipt timestamp not provider quote time. No FX, 52-week high or drawdown in inspected adapter. P4: provider timestamp, source currency, stale policy, instrument registry and FX; test cache expiry and provider omission.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-15 — P4 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; pacStats, nextPac, next15, triggerState, effDD.
+
+**Canonical requirement (existing source audit):** Scheduled contributions, overdue status, allocation totals, extras; configurable drawdown threshold, budget cap, monthly frequency, eligibility, no automatic orders.
+
+**Backend inspection and acceptance evidence:**
+- PortfolioSnapshotService::summarize validates monthly EUR plans and aggregates contribution amounts, no schedule/drawdown/eligibility in this service. P4: scheduled due/overdue, budget and drawdown gates, no auto orders; remaining opportunity services need review.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-16 — P4 — DIVERGENT
+
+**Source:** docs/backend/FEATURE_MATRIX.md; simulate, projectAll, goalStatus, carFund, totals.
+
+**Canonical requirement (existing source audit):** Effective monthly return, signed dated costs, scenario thresholds, reserve exclusions, assets/credits inclusion explicit; projection not guarantee; no personal parameters.
+
+**Backend inspection and acceptance evidence:**
+- WealthProjectionService::project uses nominal annual rate /12, opening balance interest, end-month contributions, explicit reserve and bounded horizon; historical effective monthly rate differs. GoalProjectionService handles signed costs but uses floats; PortfolioSnapshotService separates cash/investments and monthly PAC. P4: distinguish effective vs nominal, explicit dated cash flows and inclusion scope, precise arithmetic; test zero rate, reserve breach, month-zero costs, rate conversions. WealthProjectionServiceTest and PortfolioSnapshotServiceTest paths exist; execution unverified.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-17 — P5 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; Alert.list, Alert.deliver, newPlans, salaryLate.
+
+**Canonical requirement (existing source audit):** Single producer registry, deterministic IDs, severity, delivery dedup, preference, resolution and audit.
+
+**Backend inspection and acceptance evidence:**
+- SendTransactionPushNotification::handle sends SmartCapture event only; InsightService::sendWeeklyDigest handles opted-in digest. No canonical alert registry, resolution or delivery dedup in inspected methods. P5 deterministic IDs and preferences, no sensitive default push.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-18 — P5 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; rpOpts, rpModel, rpMd, rpDoc, rpTables, rpJson.
+
+**Canonical requirement (existing source audit):** One typed report model, complete/month/status presets, period filtering, source labels, explicit inclusion of sensitive fields; default redaction; all formats same values.
+
+**Backend inspection and acceptance evidence:**
+- ExportDossierService builds shared payload and PDF renderer; includes identity by default, rolling period and unverified totals, no evidenced cross-format equality or field inclusion controls. P5 typed report with redaction, evidence status, bounded periods, equivalent outputs.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## LMF-19 — P5 — DIVERGENT
+
+**Source:** docs/backend/FEATURE_MATRIX.md; askTools, askSend.
+
+**Canonical requirement (existing source audit):** Read-only typed tools, owner scope, evidence labels, bounded queries, no hidden writes, no external processing without authorization.
+
+**Backend inspection and acceptance evidence:**
+- SmartCaptureService::process calls AI and creates transaction immediately, not a read-only evidence tool. InsightService::ingestFeeds stores public suggestions, not personalized evidence queries. P5 separate capture review from read-only assistant; no hidden writes; owner-scoped bounded evidence tools.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-01 — P5 — PARTIAL
+
+**Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
+
+**Canonical requirement (existing source audit):** Device-scoped session identity and expiry
+
+**Backend inspection and acceptance evidence:**
+- AuthService::createFullTokens names access and refresh by device label and sets expiry; verifyTwoFactor/refresh do not preserve explicit stable device identity. P5 device session entity and lifecycle; test multiple devices.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-02 — P5 — DEFECTIVE
+
+**Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
+
+**Canonical requirement (existing source audit):** Revoke access and associated refresh credentials; local logout cannot guarantee server revocation
+
+**Backend inspection and acceptance evidence:**
+- AuthService::logout deletes current token only; refresh creates new access token without rotation or paired revocation in inspected method. P5 and security coordination: revoke paired session tokens, replay and logout tests. No security code changes.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-03 — P5 — ABSENT
+
+**Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
+
+**Canonical requirement (existing source audit):** Desktop QR authorization currently mocked; one-use expiring server challenge, explicit authenticated approval, anti-replay; no simulated token acceptance
+
+**Backend inspection and acceptance evidence:**
+- Pinned full untruncated backend app/routes/migration path inventory and auth controller/service/routes inspected: login, password reset, OTP, refresh, logout and me only; no desktop QR challenge or approval contract. P5 implement one-use expiring authenticated challenge and replay tests.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-04 — P5 — PARTIAL
+
+**Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
+
+**Canonical requirement (existing source audit):** Password recovery contract, verify reset code if supported; never disclose OTP
+
+**Backend inspection and acceptance evidence:**
+- AuthService::forgotPassword/resetPassword delegates to Laravel password broker; reset code contract and session invalidation not established in inspected methods. P5 coordinate security verification; test reset expiry and revocation.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-05 — P5 — PARTIAL
+
+**Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
+
+**Canonical requirement (existing source audit):** Server-side authorization, permission response contract
+
+**Backend inspection and acceptance evidence:**
+- AssetPolicy and TransactionPolicy enforce owner equality; EnsureTwoFactorVerified requires full ability; goal controllers enforce parent ownership. Permission/entitlement response contract not demonstrated. P5 maintain server-side enforcement; P0.06 security review separate.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-06 — P5 — PARTIAL
+
+**Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
+
+**Canonical requirement (existing source audit):** Consistent response envelopes, versioned paths, bounded pagination and owner scope
+
+**Backend inspection and acceptance evidence:**
+- routes/api.php v1 grouping, ResultResponse/ErrorResponse envelopes and TransactionController pagination present; limit passed from request without explicit clamp in inspected method. P5 bounded pagination and consistent errors with owner-scoped contract tests.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-07 — P5 — DIVERGENT
+
+**Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
+
+**Canonical requirement (existing source audit):** Smart capture language option, structured validation and review
+
+**Backend inspection and acceptance evidence:**
+- SmartCaptureService::process immediately persists extracted fields and broadcasts; no explicit review step, language option not passed to prompt. P5 typed draft, validation, explicit confirmation and language contract; P1 remains document processing.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-08 — P5 — PARTIAL
+
+**Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
+
+**Canonical requirement (existing source audit):** Offline access is local only, never grants server privileges; sync conflict and replay controls
+
+**Backend inspection and acceptance evidence:**
+- EnsureTwoFactorVerified and Sanctum route groups require authenticated full token; no verified durable offline sync conflict/replay contract. P5 sync integration.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-09 — P5 — PARTIAL
+
+**Source:** docs/backend/CANONICAL_BACKLOG.md; core/notifications/data/datasources/push_remote_datasource.dart.
+
+**Canonical requirement (existing source audit):** Owner/device scoped push token registration and revocation
+
+**Backend inspection and acceptance evidence:**
+- SendTransactionPushNotification uses single user fcm_token; FcmHttpProvider sends to supplied token. Device-scoped registration and revocation not demonstrated. P5 per-device lifecycle and cross-owner tests.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-10 — P5 — PARTIAL
+
+**Source:** docs/backend/CANONICAL_BACKLOG.md; core/notifications/domain/models/notification_preferences.dart.
+
+**Canonical requirement (existing source audit):** Category preferences and delivery opt-out
+
+**Backend inspection and acceptance evidence:**
+- InsightService::sendWeeklyDigest has opt-in recipient contract; SmartCapture push listener checks token only. P5 category preferences and delivery opt-out enforcement.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-11 — P5 — DEFECTIVE
+
+**Source:** docs/backend/CANONICAL_BACKLOG.md; core/notifications/security/notification_scope_validator.dart; notification_payload_sanitizer.dart.
+
+**Canonical requirement (existing source audit):** Real ownership validation, minimal allowlisted payloads; do not port placeholder always-true validation
+
+**Backend inspection and acceptance evidence:**
+- SendTransactionPushNotification includes amount/category in notification body and FcmHttpProvider forwards arbitrary data; no minimal payload allowlist in inspected methods. P5 sanitized payload and ownership validation, coordinate security session.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-12 — P5 — PARTIAL
+
+**Source:** docs/backend/CANONICAL_BACKLOG.md; features/profile/data/datasources/profile_remote_datasource.dart.
+
+**Canonical requirement (existing source audit):** Profile and avatar operations currently unimplemented; private validated uploads
+
+**Backend inspection and acceptance evidence:**
+- AuthController::me returns current user; no profile/avatar update endpoint in inspected auth route/controller; P5 explicit owner update, private upload and validation.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## MOB-13 — P5 — ABSENT
+
+**Source:** docs/backend/CANONICAL_BACKLOG.md; features/support/data/datasources/support_remote_datasource.dart.
+
+**Canonical requirement (existing source audit):** Own issues, authorized staff management, filters, bounded cursor pagination and status transitions
+
+**Backend inspection and acceptance evidence:**
+- Pinned full untruncated app/routes/migration inventory and API route registration show no support ticket model/controller/API or staff workflow; P5 owner/staff access and bounded cursor, state transitions.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## PL-01 — P5 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; React/Next sync, subscription, auth; Flutter domain.
+
+**Canonical requirement (existing source audit):** Versioned sync conflicts, idempotency, entitlements, authorization, token lifecycle and notification preferences; verify client contract requirements, no UI work.
+
+**Backend inspection and acceptance evidence:**
+- AuthService limited token abilities and expiry, push/digest components present; stable device session, paired revocation, conflict sync and entitlement not certified. P5 shared platform workstream.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## PL-02 — P4 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; Laravel FinancialPlanning, Trading.
+
+**Canonical requirement (existing source audit):** Preserve dated bond/loan cashflows, taxes/costs, discounting, stress tests, eligibility, portfolio, risk gates, FOMO, strategy registry and backtest; verify API and paper execution gaps.
+
+**Backend inspection and acceptance evidence:**
+- DecisionDisciplineGate::assess enforces thesis/research, concentration and cooling-off; OpportunityMonitor::screen rejects stale/unverified/non-binding offers; DebtCarryCoverageService::evaluate distinguishes cash distribution and debt service. Other arbitrage engines and backtester not fully reviewed in this slice. P4 integration, paper execution, dated evidence and explicit approval; no live orders.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## PL-03 — P5 — PARTIAL
+
+**Source:** docs/backend/FEATURE_MATRIX.md; Next useTax; Laravel TaxBracket, ReferenceDataService.
+
+**Canonical requirement (existing source audit):** Version jurisdiction/year, bracket calculation, eligible credits, deadlines and annual document aggregation; never use hardcoded stale personal tax assumptions.
+
+**Backend inspection and acceptance evidence:**
+- ReferenceDataService::taxBrackets provides reference lookup, not statutory computation or annual aggregation. P5 shared implementation with BR-15; test historical year, unknown jurisdiction, bracket boundaries.
+
+**Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+## Shared acceptance gates (proposed)
+Exact money and explicit currency, date and coverage, owner scope, immutable evidence revisions, deterministic idempotency, concurrency and rollback, missing versus zero, privacy by default. Synthetic nominal, boundary, error, regression and cross-owner tests; SQLite and PostgreSQL CI evidence at tested commit. No rule is certified complete merely by this consolidation.
+
+## Remaining evidence
+LMF_SYMBOL_COVERAGE.md contains 315 classified declaration occurrences (275 partial, 40 excluded), plus grouped non-declaration locators. Syntax-aware count and complete body review remain outstanding. SOURCE_COVERAGE_MATRIX.md and FUNCTIONAL_PARITY_MATRIX.md remain the coverage and parity authorities. Full per-rule pre/postconditions, schema/API/policy and test links still need completion.
