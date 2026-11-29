@@ -6,6 +6,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 |---|---|---|---|
 | app/Console/Commands/FetchFinancialInsights.php | 22fd3d16cc5b1b6619945ecf6d58ecbf8faaf0fa | SYMBOL_INDEXED | FetchFinancialInsights; handle |
 | app/Console/Commands/RecoverExpiredDocuments.php | 5947a9e13ae7bf47b02e7cbd6a9e42cda377f22e | SYMBOL_INDEXED | RecoverExpiredDocuments; handle |
+| app/Console/Commands/RecoverStatementRuns.php | 80d588fa84ddb36d83d06219b8a7af682887387e | TREE_INDEXED | C65 concurrent delta; semantic/runtime review pending |
 | app/Console/Commands/RefreshCryptoPrices.php | e5f663647e3253badc05087510bfd0f537486b5b | BODY_REVIEWED | handle; cache warm, success even missing prices (C53 scoped evidence) |
 | app/Console/Commands/SendInsightsDigest.php | e0abcccb0cc6a5d8e4601b874945e9fce2fd7060 | SYMBOL_INDEXED | SendInsightsDigest; handle |
 | app/Contracts/AIProviderInterface.php | f535bc571ac222c58cc0974bc52c2ee4dbef4f7b | SYMBOL_INDEXED | AIProviderInterface; chat; isAvailable |
@@ -214,6 +215,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Reconciliation/ObservationSelection.php | 3ec35835bb01922792d00a39cf78d368007fe355 | BODY_REVIEWED | select/selectLocked; owner lock, latest withdrawn tombstone (C65) |
 | app/Services/Reconciliation/ObservationSelectionPolicyRegistry.php | 6cf76dbededf4867b7427f1e2e74120da40307bc | BODY_REVIEWED | C60 immutable scoped selection policy and known cutoff |
 | app/Services/Reconciliation/PortfolioEvidencePreview.php | 993e36b9de7cdc68ab0441235341708b3d75e6e6 | BODY_REVIEWED | C63 evaluate/percentage: explicit unique asset scope, exact signed and absolute exposure, quotient/remainder rounding |
+| app/Services/Reconciliation/RecoverStatementProcessingRuns.php | f26c098338d2a247dc7ea256048eff7abe4fe0b7 | TREE_INDEXED | C65 concurrent delta; semantic/runtime review pending |
 | app/Services/Reconciliation/ReviewedSalaryPayrollLink.php | 7a8f08f2681cfc3285d4bd0a9d66b5660822e343 | BODY_REVIEWED | C58 static current confirmed payroll link; migration/tests not independently reviewed |
 | app/Services/Reconciliation/ReviewedStatementBalances.php | e0b00758ea359036578f6bcad1c65ed552620c6b | BODY_REVIEWED | C62 currentCandidates; owner asset and current confirmed extraction/review lineage; not historical or qualified |
 | app/Services/Reconciliation/SalaryObligationRegistry.php | 83f36619fd557b190d7c0c0815ded54f5d8422d2 | BODY_REVIEWED | C58 owner-declared employment, immutable expectation revisions and replay |
@@ -289,6 +291,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | database/migrations/2026_11_29_201100_create_statement_balance_observations.php | cdef02bf09d90441abb0c2ab6e5c50879b838e92 | BODY_REVIEWED | C62 composite import/extraction and review/extraction FKs; unique import and closing minor bound |
 | database/migrations/2026_11_29_201200_create_fx_evidence_registry.php | c7532fb4878dd46cc13a6433599537aa3fa01a3a | BODY_REVIEWED | C63 FX stream unique owner/source/pair/date, revision uniqueness and positive rate constraints |
 | database/migrations/2026_11_29_201300_create_statement_processing_runs.php | 533990181cbb554a5cb97381c773b4c4131494dc | BODY_REVIEWED | up; composite owner FKs, operation uniqueness, lease/result state CHECK (C65) |
+| database/migrations/2026_11_29_201400_add_statement_run_recovery_cooldown.php | 2beddcc974f4888a27ba714b1c9dab5f416f5315 | TREE_INDEXED | C65 concurrent delta; semantic/runtime review pending |
 | routes/api.php | d87482ff1dc652332caf164e7d4593bf3eff43f0 | BODY_REVIEWED | v1 aggregator includes documents; child groups own middleware (C51 scoped static/assertion review, not complete acceptance) |
 | routes/api/v1/ai.php | cd1dc851c81eb3fc0adb1e73121d59952714a884 | SYMBOL_INDEXED | post smart-capture |
 | routes/api/v1/assets.php | 10138711aee002b4822dca583f9d2971e57d9524 | SYMBOL_INDEXED | get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
@@ -302,7 +305,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | routes/api/v1/system.php | b4a5334b51ba815e3ec923ae8cf0473f6beac265 | SYMBOL_INDEXED | prefix system; get /version/check |
 | routes/api/v1/transactions.php | 7d09bfce7f5d82033db71f42d97930c35c08e97f | BODY_REVIEWED | auth:sanctum/two-factor; direct legacy import (C51 scoped static/assertion review, not complete acceptance) |
 | routes/channels.php | dd06eeeb041a1a5125e333bef1b2753d7696dc15 | SYMBOL_INDEXED | channel App.Models.User.{id} |
-| routes/console.php | 6647981095de9270f38bec195837c4531ca38500 | SYMBOL_INDEXED | command inspire; command insights:fetch; command insights:digest; command crypto:refresh-prices; command documents:recover-expired |
+| routes/console.php | cd5289fd50123b8a977fa8962b629ef085c4797e | TREE_INDEXED | C65 concurrent delta; semantic/runtime review pending |
 | routes/web.php | 64b2b1a53daa5883de35c7bbc579d3368d48ec14 | SYMBOL_INDEXED | get / |
 | tests/Feature/AIPrivacyTest.php | 97bcc4595e83fa587796c4d559dabe1d7e3c3e77 | SYMBOL_INDEXED | AIPrivacyTest; test_financial_ai_requires_explicit_processing_authorization; Assertion calls: assertStatus, assertJsonPath, assertUnprocessable, assertDatabaseCount |
 | tests/Feature/AssetCryptoSearchTest.php | 750b82958cc5ce45f27e4adb7fb2ad19bf22e1b5 | SYMBOL_INDEXED | AssetCryptoSearchTest; test_it_returns_matching_coins_for_an_authenticated_user; test_it_requires_authentication |
@@ -335,6 +338,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Feature/ObservationSelectionTest.php | ac225b901a309c1a087de7c57ede65437f1097e8 | BODY_REVIEWED | test_latest_withdrawn_stream_does_not_resurrect_older_source_values; C65 named PASS |
 | tests/Feature/PayslipUploadTest.php | 6f3f54377d3f5a46c12524fda3a2bd165813f8f0 | SYMBOL_INDEXED | PayslipUploadTest; forbidAi; text; test_pdf_upload_enters_registry_without_ai_or_posting; test_text_upload_is_idempotent_and_does_not_require_ai_consent; test_missing_or_ambiguous_input_is_rejected; test_retired_direct_persistence_fails_closed; Assertion calls: assertStatus, assertJsonPath, assertSame, assertOk, assertDatabaseCount, assertUnprocessable, expectException |
 | tests/Feature/PortfolioEvidencePreviewTest.php | 537bd1b6452f1d16b952385bb2b278bb140ddc05 | BODY_REVIEWED | C63 three portfolio test bodies reviewed and PASS |
+| tests/Feature/ReconciliationConcurrencyTest.php | 773098794ee170e42f959835d3d139c115c5ed2e | TREE_INDEXED | C65 concurrent delta; semantic/runtime review pending |
 | tests/Feature/ReverbAuthorizationTest.php | e98b9e56b483f466fcbe3d92508a9a3cfe9dac41 | BODY_REVIEWED | C58 callback authorization test bodies reviewed and CI PASS |
 | tests/Feature/ReverbHttpAuthorizationTest.php | e24e717920ee2fd6ded648e9c5ded78ed3f40276 | BODY_REVIEWED | C58 HTTP bearer channel authorization tests PASS |
 | tests/Feature/ReviewedPayslipImportTest.php | f151ef8480cb165d91368f6186a82730b75d4553 | BODY_REVIEWED | explicit import current confirmed revision, idempotency, no ledger rows, stale/foreign rejected; CI 46306392288 (C52 scoped body/assertion evidence, not full acceptance) |
@@ -345,13 +349,14 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Feature/StatementCompletenessServiceTest.php | 815ab26bb58aa6bce0913199ac728c7ccb5f2fbc | BODY_REVIEWED | C57 three completeness tests PASS |
 | tests/Feature/StatementCorrectionReviewTest.php | 25204041bfd1552b281a599c14df438d59bcffd1 | SYMBOL_INDEXED | StatementCorrectionReviewTest; test_statement_corrections_require_full_reconciliation_and_preserve_original; Assertion calls: assertOk, assertUnprocessable, assertJsonPath, assertSame, assertDatabaseCount |
 | tests/Feature/StatementImportApiTest.php | ba84eea4cf6ff6aaff4249252a24372c1463e1af | BODY_REVIEWED | test_private_import_replay_and_current_revision_coverage; test_reconciliation_run_and_history_api_is_private_bounded_and_replayable; C65 named PASS |
-| tests/Feature/StatementImportApplicationTest.php | 9077c81920272b63b621585f8d1a446e9528933e | TREE_INDEXED | Concurrent C63 publication delta; body and runtime evidence pending. |
+| tests/Feature/StatementImportApplicationTest.php | c04080e7592fcd5381b7b5198db128f9a3b4ef04 | TREE_INDEXED | C65 concurrent delta; semantic/runtime review pending |
 | tests/Feature/StatementImportConcurrencyTest.php | 7a724f3182fc49fd773d62d0a0fb5f2f0d89e512 | BODY_REVIEWED | independent PostgreSQL workers replay and overlap, cleanup; PASS at f79b1a2 (C53 scoped evidence) |
 | tests/Feature/StatementOverlapReviewTest.php | d298db36036785eb2665a7cb171cad14dc4284bd | BODY_REVIEWED | C56 projection, invalidation, rebuild and coverage tests PASS |
 | tests/Feature/SystemSecurityTest.php | 5fec8bc5949028653d654a05a31ab391862505db | SYMBOL_INDEXED | SystemSecurityTest; test_database_configuration_is_not_public; test_clients_cannot_mutate_release_configuration |
 | tests/Feature/TransactionRepositoryTest.php | fbc130b40be48cde241b1ffae8e8e1b1fb1dceac | BODY_REVIEWED | reviewed binding/filter/candidate/CRUD assertions; no replay or rollback proof (C51 scoped static/assertion review, not complete acceptance) |
 | tests/Feature/TransactionTransferMatchingServiceTest.php | 99aa0d965fbdde59afe6ae9b3d70eb745e5e0552 | BODY_REVIEWED | C57 ambiguity, unknown currency, residual, partial collection tests PASS |
 | tests/Support/concurrent_document_upload.php | c8b792f3086016163d429b1f06757ace90a00428 | SYMBOL_INDEXED | No named declaration matched; support script |
+| tests/Support/concurrent_reconciliation.php | 33cef2865a63a480ab32e1d604e108a1f2ca7d96 | TREE_INDEXED | C65 concurrent delta; semantic/runtime review pending |
 | tests/Support/concurrent_statement_import.php | cea195056b741ecebf734540f7726dcac7dfa744 | BODY_REVIEWED | test-only worker checks isolated PostgreSQL DB and advisory barrier (C53 scoped evidence) |
 | tests/Support/document-resource-probe.c | 3c343da49d84b724c1a42fbd2df16da4e8e258c5 | SYMBOL_INDEXED | No named declaration matched; structural review required |
 | tests/TestCase.php | 8be765259832ef3629ff439b298c57d92b1bd66a | SYMBOL_INDEXED | TestCase; refreshApplication |
@@ -570,3 +575,8 @@ Prepared QA commit 3b9bbeb07332f89686dd8c62d2fd130ee3d54b66, evidence pin e05602
 ## Cycle 65 — exact inventory reconciliation
 
 Pinned defb010212acef78d0f22d8c20b8a572449b8a1f, untruncated tree. 385 unique scoped paths; 4 added, 4 changed, 0 removed relative to C63 381 paths. {"SYMBOL_INDEXED":210,"BODY_REVIEWED":170,"TREE_INDEXED":5}; 13 exact reviewed blobs refreshed with scoped C64/C65 evidence; prior historical assertions remain in their pinned registers. All row paths and hashes checked against the Git tree; concurrent unreviewed changes are TREE_INDEXED only. No test execution or parity promotion. CI evidence at defb010212acef78d0f22d8c20b8a572449b8a1f is distinct from this inventory pin.
+
+
+### C65 concurrent publication checkpoint
+
+Pinned 91248f531d0bcda7c338fc6dbeaefcef42adf5ce; 390 unique exact scoped paths, 5 added, 2 changed, 0 removed after initial C65 inventory. {"SYMBOL_INDEXED":209,"TREE_INDEXED":11,"BODY_REVIEWED":170}. Concurrent delta indexed only; no semantic/runtime acceptance. Earlier evidence pin defb010212acef78d0f22d8c20b8a572449b8a1f remains authoritative for six named methods. Changed files require new body review before reusing prior acceptance.
