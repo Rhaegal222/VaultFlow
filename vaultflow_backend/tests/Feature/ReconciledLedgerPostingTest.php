@@ -191,4 +191,70 @@ final class ReconciledLedgerPostingTest extends TestCase
         $this->expectException(ValidationException::class);
         app(LedgerJournal::class)->prepareReconciledTransfer($owner, $out, 'post-pair');
     }
+
+    public function test_invalidated_distinct_date_pair_requires_explicit_correction_in_open_month(): void
+    {
+        [$owner, $a, $b, $out, , $doc] = $this->setupPair('13/02/2024');
+        $journal = app(LedgerJournal::class);
+        $period = app(\App\Services\Accounting\AccountingPeriodService::class);
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post');
+        $receipt = app(FinancialPostingPort::class)->post($request);
+        self::assertSame('not_proven_invalidated', $journal->correctionStatus($owner, $receipt->postingId)['status']);
+        try {
+            $journal->reverseInvalidated($owner, $receipt->postingId, 'invalid', '2024-02-14', 'Synthetic correction');
+            self::fail('Valid source correction accepted.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('ledger_postings', 3);
+        }
+        foreach ([$a, $b] as $asset) {
+            $period->closeJournalMonth($owner, $asset->id, '2024-01', 'jan-'.$asset->id, 'Synthetic close');
+            $period->closeJournalMonth($owner, $asset->id, '2024-02', 'feb-'.$asset->id, 'Synthetic close');
+        }
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        self::assertSame('requires_correction', $journal->correctionStatus($owner, $receipt->postingId)['status']);
+        try {
+            $journal->reverseInvalidated($owner, $receipt->postingId, 'closed', '2024-02-14', 'Synthetic correction');
+            self::fail('Closed month correction accepted.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('ledger_postings', 3);
+        }
+        $correction = $journal->reverseInvalidated($owner, $receipt->postingId, 'correct', '2024-03-01', 'Synthetic correction');
+        self::assertSame(710, $journal->balance($owner, $a->id)->minor);
+        self::assertSame(710, $journal->balance($owner, $b->id)->minor);
+        self::assertSame(601, $period->snapshot($owner, $a->id, '2024-02')['closing_minor']);
+        self::assertSame(819, $period->snapshot($owner, $b->id, '2024-02')['closing_minor']);
+        $this->assertDatabaseHas('ledger_postings', ['id' => $correction->postingId, 'reversal_of' => $receipt->postingId,
+            'provenance' => 'p2_correction', 'correction_basis' => 'source_invalidated', 'booked_on' => '2024-03-01',
+            'effective_on' => '2024-02-12', 'counter_effective_on' => '2024-02-13']);
+        self::assertSame('corrected', $journal->correctionStatus($owner, $receipt->postingId)['status']);
+        self::assertTrue($journal->reverseInvalidated($owner, $receipt->postingId, 'correct', '2024-03-01', 'Synthetic correction')->replayed);
+        $this->assertDatabaseCount('ledger_posting_sources', 2);
+        foreach ([
+            fn () => $journal->reverseInvalidated($owner, $receipt->postingId, 'another', '2024-03-01', 'Synthetic correction'),
+            fn () => app(FinancialPostingPort::class)->post($request),
+        ] as $invalid) {
+            try {
+                $invalid();
+                self::fail('Duplicate correction or stale posting accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 4);
+            }
+        }
+    }
+
+    public function test_explicit_p2_reversal_is_retained_as_correction_basis(): void
+    {
+        [$owner, $a, $b, $out, , , $pair] = $this->setupPair();
+        $journal = app(LedgerJournal::class);
+        $posted = app(FinancialPostingPort::class)->post($journal->prepareReconciledTransfer($owner, $out, 'post'));
+        $reversed = (new StagedTransferReconciliation())->reverse($owner, $pair, 'Synthetic decision reversal');
+        $corrected = $journal->reverseInvalidated($owner, $posted->postingId, 'correct', '2024-02-14', 'Synthetic correction');
+        $this->assertDatabaseHas('ledger_postings', ['id' => $corrected->postingId,
+            'correction_basis' => 'transfer_reversed', 'correction_reversal_id' => $reversed['id']]);
+        self::assertSame(710, $journal->balance($owner, $a->id)->minor);
+        self::assertSame(710, $journal->balance($owner, $b->id)->minor);
+        $this->assertDatabaseCount('ledger_posting_sources', 2);
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $journal->reverseInvalidated(User::factory()->create(), $posted->postingId, 'foreign', '2024-02-14', 'Synthetic correction');
+    }
 }

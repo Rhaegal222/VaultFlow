@@ -183,18 +183,7 @@ final class LedgerJournal
             $this->fail('A canonical movement identity is required.');
         }
         $ownerId = (int) $owner->getKey();
-        $scope = DB::table('statement_imports')->where('user_id', $ownerId)->distinct()->orderBy('financial_document_id');
-        $docs = (clone $scope)->limit(10001)->pluck('financial_document_id')->all();
-        if (count($docs) > 10000) {
-            $this->fail('Evidence scope exceeds the supported bound.');
-        }
-        // Match P2's lock ordering; all locks remain held through the outer transaction.
-        $locked = FinancialDocument::query()->where('user_id', $ownerId)->whereIn('id', $docs)
-            ->orderBy('id')->lockForUpdate()->pluck('id')->all();
-        User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
-        if ($locked !== $docs || $docs !== (clone $scope)->limit(10001)->pluck('financial_document_id')->all()) {
-            $this->fail('Evidence scope changed.');
-        }
+        $this->lockEvidenceScope($ownerId);
         $pair = DB::table('staged_transfer_reconciliations as t')
             ->join('staged_transfer_active_legs as a', 'a.reconciliation_id', '=', 't.id')
             ->where('t.user_id', $ownerId)->where('a.statement_import_row_id', $movementId)->value('t.id');
@@ -235,8 +224,10 @@ final class LedgerJournal
 
         // Recheck every previously booked source for current identity. A corrected or
         // withdrawn revision must enter review rather than silently posting again.
-        $prior = DB::table('ledger_posting_sources')->where('user_id', $ownerId)
-            ->orderBy('source_row_id')->limit(10001)->get();
+        $prior = DB::table('ledger_posting_sources as s')->where('s.user_id', $ownerId)
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('ledger_postings as c')
+                ->whereColumn('c.reversal_of', 's.posting_id')->where('c.provenance', 'p2_correction'))
+            ->orderBy('s.source_row_id')->limit(10001)->get(['s.*']);
         if ($prior->count() > 10000) {
             $this->fail('Posted evidence review scope exceeds the supported bound.');
         }
@@ -247,7 +238,8 @@ final class LedgerJournal
             }
         }
         if (DB::table('ledger_postings as p')->join('staged_transfer_reversals as r', 'r.reconciliation_id', '=', 'p.reconciliation_id')
-            ->where('p.user_id', $ownerId)->exists()) {
+            ->where('p.user_id', $ownerId)->whereNotExists(fn ($q) => $q->selectRaw('1')->from('ledger_postings as c')
+                ->whereColumn('c.reversal_of', 'p.id')->where('c.provenance', 'p2_correction'))->exists()) {
             $this->fail('Previously posted reconciliation has been reversed and requires accounting review.');
         }
 
@@ -281,6 +273,22 @@ final class LedgerJournal
 
         return ['revision' => $revision, 'digest' => $digest, 'pair' => $pair, 'command' => $command,
             'sources' => $sources, 'source_kind' => $sourceKind, 'counter_booked_on' => $counterBookedOn];
+    }
+
+    private function lockEvidenceScope(int $ownerId): void
+    {
+        $scope = DB::table('statement_imports')->where('user_id', $ownerId)->distinct()->orderBy('financial_document_id');
+        $docs = (clone $scope)->limit(10001)->pluck('financial_document_id')->all();
+        if (count($docs) > 10000) {
+            $this->fail('Evidence scope exceeds the supported bound.');
+        }
+        // Match P2's lock ordering; all locks remain held through the outer transaction.
+        $locked = FinancialDocument::query()->where('user_id', $ownerId)->whereIn('id', $docs)
+            ->orderBy('id')->lockForUpdate()->pluck('id')->all();
+        User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+        if ($locked !== $docs || $docs !== (clone $scope)->limit(10001)->pluck('financial_document_id')->all()) {
+            $this->fail('Evidence scope changed.');
+        }
     }
 
     /** The source kind is explicit and must agree across all reviewed aliases. No inference from sign or description. */
@@ -318,6 +326,64 @@ final class LedgerJournal
     /** Append the exact inverse of a non-opening manual posting, never mutate history. */
     public function reverse(User $owner, string $postingId, string $operationKey, string $bookedOn, string $reason): PostingReceipt
     {
+        return $this->reversePosting($owner, $postingId, $operationKey, $bookedOn, $reason, false);
+    }
+
+    /** Explicit internal correction command; never an automatic response to document changes. */
+    public function reverseInvalidated(User $owner, string $postingId, string $operationKey, string $bookedOn, string $reason): PostingReceipt
+    {
+        return $this->reversePosting($owner, $postingId, $operationKey, $bookedOn, $reason, true);
+    }
+
+    /** Current hard invalidation status, not a general reconciliation or coverage certificate. */
+    public function correctionStatus(User $owner, string $postingId): array
+    {
+        if (! Str::isUuid($postingId)) {
+            $this->fail('Invalid posting identity.');
+        }
+
+        return DB::transaction(function () use ($owner, $postingId): array {
+            $ownerId = (int) $owner->getKey();
+            $this->lockEvidenceScope($ownerId);
+            $original = DB::table('ledger_postings')->where('user_id', $ownerId)->where('id', $postingId)->first();
+            if ($original === null) {
+                throw new ModelNotFoundException();
+            }
+            $correction = DB::table('ledger_postings')->where('user_id', $ownerId)->where('reversal_of', $postingId)
+                ->where('provenance', 'p2_correction')->first();
+            if ($correction !== null) {
+                return ['status' => 'corrected', 'correction_id' => $correction->id, 'basis' => $correction->correction_basis];
+            }
+            $basis = $this->invalidationBasis($original);
+
+            return ['status' => $basis === null ? 'not_proven_invalidated' : 'requires_correction',
+                'correction_id' => null, 'basis' => $basis['correction_basis'] ?? null];
+        }, 3);
+    }
+
+    private function invalidationBasis(object $original): ?array
+    {
+        if (! in_array($original->provenance, ['p2_reconciled', 'p2_standalone'], true)) {
+            return null;
+        }
+        if ($original->reconciliation_id !== null) {
+            $reversal = DB::table('staged_transfer_reversals')->where('reconciliation_id', $original->reconciliation_id)->value('id');
+            if ($reversal !== null) {
+                return ['correction_basis' => 'transfer_reversed', 'correction_reversal_id' => $reversal];
+            }
+        }
+        $source = DB::table('ledger_invalidated_sources')->where('user_id', $original->user_id)
+            ->where('posting_id', $original->id)->orderBy('source_row_id')->first();
+        if ($source !== null) {
+            return ['correction_basis' => 'source_invalidated', 'correction_source_id' => $source->source_row_id,
+                'correction_document_revision' => (int) $source->observed_revision];
+        }
+
+        return null;
+    }
+
+    private function reversePosting(User $owner, string $postingId, string $operationKey, string $bookedOn, string $reason, bool $invalidated): PostingReceipt
+    {
         DateRange::date($bookedOn);
         $reason = trim($reason);
         if (! Str::isUuid($postingId) || strtolower($postingId) !== $postingId
@@ -325,11 +391,15 @@ final class LedgerJournal
             || $reason === '' || strlen($reason) > 1024) {
             $this->fail('Invalid reversal command.');
         }
-        $digest = hash('sha256', json_encode([1, 'reversal', $postingId, $bookedOn, $reason], JSON_THROW_ON_ERROR));
+        $digest = hash('sha256', json_encode([1, $invalidated ? 'p2_correction' : 'reversal', $postingId, $bookedOn, $reason], JSON_THROW_ON_ERROR));
 
-        return DB::transaction(function () use ($owner, $postingId, $operationKey, $bookedOn, $reason, $digest): PostingReceipt {
+        return DB::transaction(function () use ($owner, $postingId, $operationKey, $bookedOn, $reason, $digest, $invalidated): PostingReceipt {
             $ownerId = (int) $owner->getKey();
-            User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+            if ($invalidated) {
+                $this->lockEvidenceScope($ownerId);
+            } else {
+                User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+            }
             $original = DB::table('ledger_postings')->where('user_id', $ownerId)->where('id', $postingId)->first();
             if ($original === null) {
                 throw new ModelNotFoundException();
@@ -349,8 +419,10 @@ final class LedgerJournal
 
                 return new PostingReceipt($existing->id, true);
             }
-            if ($original->provenance !== 'manual_declared' || in_array($original->kind, ['opening', 'reversal'], true)
-                || $bookedOn < $original->booked_on || $bookedOn > gmdate('Y-m-d')
+            $basis = $invalidated ? $this->invalidationBasis($original) : null;
+            if (($invalidated ? $basis === null : $original->provenance !== 'manual_declared')
+                || in_array($original->kind, ['opening', 'reversal'], true)
+                || $bookedOn < ($original->counter_booked_on ?? $original->booked_on) || $bookedOn > gmdate('Y-m-d')
                 || DB::table('ledger_postings')->where('user_id', $ownerId)->where('reversal_of', $postingId)->exists()) {
                 $this->fail('Posting cannot be reversed under the current journal contract.');
             }
@@ -373,9 +445,10 @@ final class LedgerJournal
                 'counter_asset_id' => $original->counter_asset_id, 'counter_delta_minor' => $counterDelta,
                 'currency' => $original->currency, 'currency_scale' => $original->currency_scale,
                 'booked_on' => $bookedOn, 'effective_on' => $original->effective_on,
-                'provenance' => 'manual_declared', 'contract_version' => 1,
+                'provenance' => $invalidated ? 'p2_correction' : 'manual_declared', 'contract_version' => 1,
+                'counter_effective_on' => $original->counter_booked_on,
                 'reversal_of' => $postingId, 'encrypted_reason' => Crypt::encryptString($reason),
-            ]);
+            ] + ($basis ?? []));
 
             return new PostingReceipt($id, false);
         }, 3);

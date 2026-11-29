@@ -38,7 +38,7 @@ return new class extends Migration
                     AND counter_asset_id IS NOT NULL AND counter_booked_on > booked_on)),
                 effective_on date NOT NULL,
                 recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-                provenance varchar(32) NOT NULL CHECK (provenance IN ('manual_declared', 'p2_reconciled', 'p2_standalone')),
+                provenance varchar(32) NOT NULL CHECK (provenance IN ('manual_declared', 'p2_reconciled', 'p2_standalone', 'p2_correction')),
                 contract_version smallint NOT NULL CHECK (contract_version = 1),
                 reconciliation_id uuid UNIQUE REFERENCES staged_transfer_reconciliations (id) ON DELETE RESTRICT,
                 canonical_movement_id uuid UNIQUE REFERENCES statement_import_rows (id) ON DELETE RESTRICT,
@@ -48,9 +48,24 @@ return new class extends Migration
                     OR (provenance = 'p2_standalone' AND reconciliation_id IS NULL AND canonical_movement_id IS NOT NULL
                         AND source_kind IS NOT NULL AND ((source_kind IN ('card_payment', 'tax') AND kind = 'withdrawal')
                             OR (source_kind = 'refund' AND kind = 'deposit')))
+                    OR (provenance = 'p2_correction' AND kind = 'reversal' AND reconciliation_id IS NULL AND canonical_movement_id IS NULL AND source_kind IS NULL)
                     OR (provenance = 'manual_declared' AND reconciliation_id IS NULL AND canonical_movement_id IS NULL AND source_kind IS NULL)),
                 reversal_of uuid,
                 encrypted_reason text,
+                counter_effective_on date,
+                correction_basis varchar(32),
+                correction_source_id uuid REFERENCES statement_import_rows (id) ON DELETE RESTRICT,
+                correction_reversal_id uuid REFERENCES staged_transfer_reversals (id) ON DELETE RESTRICT,
+                correction_document_revision bigint,
+                CHECK (counter_effective_on IS NULL OR (provenance = 'p2_correction' AND counter_asset_id IS NOT NULL
+                    AND counter_effective_on > effective_on AND counter_effective_on <= booked_on)),
+                CHECK ((provenance = 'p2_correction' AND correction_basis IS NOT NULL AND
+                    ((correction_basis = 'source_invalidated' AND correction_source_id IS NOT NULL
+                        AND correction_document_revision IS NOT NULL AND correction_reversal_id IS NULL)
+                    OR (correction_basis = 'transfer_reversed' AND correction_reversal_id IS NOT NULL
+                        AND correction_source_id IS NULL AND correction_document_revision IS NULL)))
+                    OR (provenance <> 'p2_correction' AND correction_basis IS NULL AND correction_source_id IS NULL
+                        AND correction_reversal_id IS NULL AND correction_document_revision IS NULL)),
                 UNIQUE (user_id, id),
                 UNIQUE (user_id, operation_key),
                 UNIQUE (user_id, reversal_of),
@@ -86,6 +101,18 @@ return new class extends Migration
                 FOREIGN KEY (user_id, posting_id) REFERENCES ledger_postings (user_id, id) ON DELETE RESTRICT
             );
             CREATE INDEX ledger_sources_owner ON ledger_posting_sources (user_id, posting_id);
+
+            CREATE OR REPLACE VIEW ledger_invalidated_sources AS
+                SELECT s.user_id, s.posting_id, s.source_row_id, d.revision AS observed_revision
+                FROM ledger_posting_sources s
+                JOIN statement_import_rows r ON r.id = s.source_row_id
+                JOIN statement_imports i ON i.id = r.statement_import_id
+                JOIN financial_documents d ON d.id = i.financial_document_id
+                JOIN document_extractions e ON e.id = s.extraction_id
+                WHERE d.user_id = s.user_id AND i.user_id = s.user_id AND
+                    (d.revision IS DISTINCT FROM e.revision OR d.status IS DISTINCT FROM 'validated'
+                        OR d.validation_status IS DISTINCT FROM 'validated'
+                        OR NOT EXISTS (SELECT 1 FROM document_reviews v WHERE v.document_extraction_id = e.id AND v.decision = 'confirm'));
 
             CREATE OR REPLACE FUNCTION ledger_validate_p2_source() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
@@ -197,7 +224,7 @@ return new class extends Migration
                 FROM ledger_postings
                 UNION ALL
                 SELECT id, user_id, counter_asset_id, currency, currency_scale, counter_delta_minor,
-                    COALESCE(counter_booked_on, booked_on), COALESCE(counter_booked_on, effective_on), recorded_at, kind, 2
+                    COALESCE(counter_booked_on, booked_on), COALESCE(counter_effective_on, counter_booked_on, effective_on), recorded_at, kind, 2
                 FROM ledger_postings WHERE counter_asset_id IS NOT NULL;
 
             CREATE OR REPLACE FUNCTION ledger_reject_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -211,7 +238,9 @@ return new class extends Migration
             BEGIN
                 IF NEW.kind = 'reversal' THEN
                     SELECT * INTO original FROM ledger_postings WHERE user_id = NEW.user_id AND id = NEW.reversal_of;
-                    IF NOT FOUND OR original.kind IN ('opening', 'reversal') OR original.provenance <> 'manual_declared'
+                    IF NOT FOUND OR original.kind IN ('opening', 'reversal')
+                        OR (NEW.provenance = 'manual_declared' AND original.provenance <> 'manual_declared')
+                        OR (NEW.provenance = 'p2_correction' AND original.provenance NOT IN ('p2_reconciled', 'p2_standalone'))
                         OR NEW.asset_id IS DISTINCT FROM original.asset_id
                         OR NEW.counter_asset_id IS DISTINCT FROM original.counter_asset_id
                         OR NEW.currency IS DISTINCT FROM original.currency
@@ -219,8 +248,20 @@ return new class extends Migration
                         OR NEW.delta_minor IS DISTINCT FROM -original.delta_minor
                         OR NEW.counter_delta_minor IS DISTINCT FROM -original.counter_delta_minor
                         OR NEW.effective_on IS DISTINCT FROM original.effective_on
-                        OR NEW.booked_on < original.booked_on THEN
+                        OR NEW.booked_on < COALESCE(original.counter_booked_on, original.booked_on)
+                        OR NEW.counter_effective_on IS DISTINCT FROM original.counter_booked_on THEN
                         RAISE EXCEPTION 'Invalid accounting reversal' USING ERRCODE = '23514';
+                    END IF;
+                    IF NEW.provenance = 'p2_correction' AND NOT (
+                        (NEW.correction_basis = 'source_invalidated' AND EXISTS (
+                            SELECT 1 FROM ledger_invalidated_sources s WHERE s.user_id = NEW.user_id
+                            AND s.posting_id = original.id AND s.source_row_id = NEW.correction_source_id
+                            AND s.observed_revision = NEW.correction_document_revision))
+                        OR (NEW.correction_basis = 'transfer_reversed' AND EXISTS (
+                            SELECT 1 FROM staged_transfer_reversals r WHERE r.id = NEW.correction_reversal_id
+                            AND r.reconciliation_id = original.reconciliation_id))
+                    ) THEN
+                        RAISE EXCEPTION 'No verified invalidation for accounting correction' USING ERRCODE = '23514';
                     END IF;
                 END IF;
                 RETURN NEW;
@@ -243,6 +284,6 @@ return new class extends Migration
         if (DB::table('ledger_postings')->exists() || DB::table('ledger_accounts')->exists()) {
             throw new \RuntimeException('Refusing to remove a populated accounting journal.');
         }
-        DB::unprepared('DROP VIEW ledger_entries; DROP TABLE ledger_posting_sources; DROP TABLE ledger_postings; DROP TABLE ledger_accounts; DROP FUNCTION ledger_reject_mutation(); DROP FUNCTION ledger_validate_reversal(); DROP FUNCTION ledger_validate_p2_source(); DROP FUNCTION ledger_validate_p2_transfer(); DROP FUNCTION ledger_validate_p2_standalone(); DROP FUNCTION ledger_require_canonical_sources();');
+        DB::unprepared('DROP VIEW ledger_entries; DROP VIEW ledger_invalidated_sources; DROP TABLE ledger_posting_sources; DROP TABLE ledger_postings; DROP TABLE ledger_accounts; DROP FUNCTION ledger_reject_mutation(); DROP FUNCTION ledger_validate_reversal(); DROP FUNCTION ledger_validate_p2_source(); DROP FUNCTION ledger_validate_p2_transfer(); DROP FUNCTION ledger_validate_p2_standalone(); DROP FUNCTION ledger_require_canonical_sources();');
     }
 };
