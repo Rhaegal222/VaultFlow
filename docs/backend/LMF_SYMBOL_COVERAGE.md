@@ -4,7 +4,7 @@ Pinned source: le-mie-finanze @ e74ea0b34fc29bbdd104f487553561bd1290413c, le_mie
 
 Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy unresolved until syntax-aware verification. Duplicate names are distinguished by line. IDs here are source locators, not new business rules. Domain is a preliminary location-based grouping, not a semantic certification. Existing rule references indicate historical extracted evidence; remaining symbols require body review, including event handlers and non-function expressions. No raw literals, personal records or source bodies copied.
 
-{"PARTIALLY_REVIEWED":140,"UNREVIEWED":175}
+{"PARTIALLY_REVIEWED":177,"UNREVIEWED":138}
 
 | Locator | Symbol | Line | Candidate domain | State | Existing rule |
 |---|---|---:|---|---|---|
@@ -276,49 +276,49 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-266 | cfgScroll | 4561 | alerts/configuration | UNREVIEWED | — |
 | LMF-SRC-267 | cfgClose | 4565 | alerts/configuration | UNREVIEWED | — |
 | LMF-SRC-268 | rpOpts | 4617 | reporting | PARTIALLY_REVIEWED | LMF-18 |
-| LMF-SRC-269 | rpKeep | 4630 | reporting | UNREVIEWED | — |
-| LMF-SRC-270 | rpPeriod | 4639 | reporting | UNREVIEWED | — |
-| LMF-SRC-271 | rpBars | 4648 | reporting | UNREVIEWED | — |
-| LMF-SRC-272 | rpLines | 4663 | reporting | UNREVIEWED | — |
-| LMF-SRC-273 | rpProg | 4676 | reporting | UNREVIEWED | — |
-| LMF-SRC-274 | goalStatus | 4685 | reporting | PARTIALLY_REVIEWED | LMF-16 |
-| LMF-SRC-275 | rpSecPat | 4700 | reporting | UNREVIEWED | — |
-| LMF-SRC-276 | rpSecObj | 4725 | reporting | UNREVIEWED | — |
-| LMF-SRC-277 | rpSecPac | 4736 | reporting | UNREVIEWED | — |
-| LMF-SRC-278 | rpSecMkt | 4751 | reporting | UNREVIEWED | — |
-| LMF-SRC-279 | rpSecInc | 4762 | reporting | UNREVIEWED | — |
-| LMF-SRC-280 | rpSecExp | 4792 | reporting | UNREVIEWED | — |
-| LMF-SRC-281 | rpSecSav | 4835 | reporting | UNREVIEWED | — |
-| LMF-SRC-282 | rpSecCar | 4851 | reporting | UNREVIEWED | — |
-| LMF-SRC-283 | rpSecCred | 4858 | reporting | UNREVIEWED | — |
-| LMF-SRC-284 | rpSecInt | 4864 | reporting | UNREVIEWED | — |
-| LMF-SRC-285 | rpSecPay | 4871 | reporting | UNREVIEWED | — |
-| LMF-SRC-286 | rpSecMov | 4876 | reporting | UNREVIEWED | — |
+| LMF-SRC-269 | rpKeep | 4630 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-270 | rpPeriod | 4639 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-271 | rpBars | 4648 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-272 | rpLines | 4663 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-273 | rpProg | 4676 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-274 | goalStatus | 4685 | reporting | PARTIALLY_REVIEWED | LMF-16/18 |
+| LMF-SRC-275 | rpSecPat | 4700 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-276 | rpSecObj | 4725 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-277 | rpSecPac | 4736 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-278 | rpSecMkt | 4751 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-279 | rpSecInc | 4762 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-280 | rpSecExp | 4792 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-281 | rpSecSav | 4835 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-282 | rpSecCar | 4851 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-283 | rpSecCred | 4858 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-284 | rpSecInt | 4864 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-285 | rpSecPay | 4871 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-286 | rpSecMov | 4876 | reporting | PARTIALLY_REVIEWED | LMF-18 |
 | LMF-SRC-287 | rpModel | 4885 | reporting | PARTIALLY_REVIEWED | LMF-18 |
-| LMF-SRC-288 | rpTag | 4924 | reporting | UNREVIEWED | — |
-| LMF-SRC-289 | rpCellH | 4925 | reporting | UNREVIEWED | — |
-| LMF-SRC-290 | rpBlockH | 4926 | reporting | UNREVIEWED | — |
-| LMF-SRC-291 | rpBody | 4939 | reporting | UNREVIEWED | — |
+| LMF-SRC-288 | rpTag | 4924 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-289 | rpCellH | 4925 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-290 | rpBlockH | 4926 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-291 | rpBody | 4939 | reporting | PARTIALLY_REVIEWED | LMF-18 |
 | LMF-SRC-292 | rpDoc | 4951 | reporting | PARTIALLY_REVIEWED | LMF-18 |
 | LMF-SRC-293 | rpMd | 4957 | reporting | PARTIALLY_REVIEWED | LMF-18 |
 | LMF-SRC-294 | rpTables | 4982 | reporting | PARTIALLY_REVIEWED | LMF-18 |
 | LMF-SRC-295 | rpJson | 5000 | reporting | PARTIALLY_REVIEWED | LMF-18 |
-| LMF-SRC-296 | crc32 | 5010 | reporting | UNREVIEWED | — |
-| LMF-SRC-297 | zipStore | 5011 | reporting | UNREVIEWED | — |
-| LMF-SRC-298 | u8b64 | 5029 | reporting | UNREVIEWED | — |
-| LMF-SRC-299 | rpFile | 5031 | reporting | UNREVIEWED | — |
-| LMF-SRC-300 | rpStep | 5052 | reporting | UNREVIEWED | — |
-| LMF-SRC-301 | rpHtml | 5055 | reporting | UNREVIEWED | — |
-| LMF-SRC-302 | rpPaint | 5103 | reporting | UNREVIEWED | — |
-| LMF-SRC-303 | rpOpen | 5108 | reporting | UNREVIEWED | — |
-| LMF-SRC-304 | rpClose | 5116 | reporting | UNREVIEWED | — |
-| LMF-SRC-305 | rpMsg | 5121 | reporting | UNREVIEWED | — |
-| LMF-SRC-306 | rpUnprint | 5122 | reporting | UNREVIEWED | — |
-| LMF-SRC-307 | rpCssOnce | 5123 | reporting | UNREVIEWED | — |
-| LMF-SRC-308 | rpDownload | 5124 | reporting | UNREVIEWED | — |
-| LMF-SRC-309 | rpFree | 5135 | reporting | UNREVIEWED | — |
-| LMF-SRC-310 | rpWrite | 5136 | reporting | UNREVIEWED | — |
-| LMF-SRC-311 | rpBind | 5175 | reporting | UNREVIEWED | — |
+| LMF-SRC-296 | crc32 | 5010 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-297 | zipStore | 5011 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-298 | u8b64 | 5029 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-299 | rpFile | 5031 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-300 | rpStep | 5052 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-301 | rpHtml | 5055 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-302 | rpPaint | 5103 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-303 | rpOpen | 5108 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-304 | rpClose | 5116 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-305 | rpMsg | 5121 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-306 | rpUnprint | 5122 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-307 | rpCssOnce | 5123 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-308 | rpDownload | 5124 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-309 | rpFree | 5135 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-310 | rpWrite | 5136 | reporting | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-311 | rpBind | 5175 | reporting | PARTIALLY_REVIEWED | LMF-18 |
 | LMF-SRC-312 | startAuto | 5197 | lifecycle | PARTIALLY_REVIEWED | LMF-14/17 |
 | LMF-SRC-313 | requestPermissions | 5210 | lifecycle | PARTIALLY_REVIEWED | PL-01/LMF-17 |
 | LMF-SRC-314 | deactivate | 5221 | lifecycle | PARTIALLY_REVIEWED | PL-01/LMF-17 |
@@ -435,3 +435,55 @@ Pinned monolith lines 2659–2736, 2813–2943, 4417–4434, 5197–5226. Litera
 | LMF-OBJ-005 | askTools execute callbacks and ASK_SYS | 2819–2852 | Read-only typed evidence queries; historical static fallback, raw movement descriptions and payroll fields require minimization and explicit scope. Prompt alone is not enforcement. |
 
 Proposed acceptance: deterministic alert identity owner+producer+subject+period; occurrence lifecycle OPEN/RESOLVED with independent delivery state; producer errors preserve last known status and expose failure; retries on transient failure only; concurrent worker dedup; category opt-out; stale/missing evidence is not a negative fact. Assistant tools enforce owner at query boundary, bounded period/row count, allowlisted typed results and provenance, no write tools, no invented values, no external processing without authorization; test malicious tool arguments and prompt injection, cancellation and limit handling. No personal literals or raw source copied. These are proposed backend requirements, not implemented features.
+
+## Report engine semantic increment
+Pinned monolith lines 4617–5196, literal-redacted inspection; partial evidence. Renderer/UI functions remain partial pending exact exclusion boundary verification.
+
+| Symbol | Behavior / proposed correction |
+|---|---|
+| rpOpts | Preset complete/month/status; explicit sections, period and detail permissions; automatic status disables sensitive detail |
+| rpKeep | Persist report preferences separately from export authorization |
+| rpPeriod | Inclusive month filter; reject invalid calendar and inverted range instead of silent swap |
+| rpBars | Renderer only; preserve missing data and signed values |
+| rpLines | Renderer only; gaps must remain gaps |
+| rpProg | Presentation progress from canonical target values |
+| goalStatus | Reserve, scheduled PAC, target crossing and scenario sensitivity; avoid mutating global state |
+| rpSecPat | Current assets with dated source, reliability and discrepancy, historical series filtered separately |
+| rpSecObj | Targets, missing amounts, schedule and projected completion |
+| rpSecPac | Scheduled contributions, executed and overdue, allocation and budget |
+| rpSecMkt | Quote currency, freshness, provider, FX and drawdown |
+| rpSecInc | Expected vs actual, reconciliation, optional payroll detail; no unverified fallback as fact |
+| rpSecExp | Complete-month averages, categories, recurring commitments and cash weeks; distinguish unobserved periods |
+| rpSecSav | Measured vs planned savings and scenario assumptions; selected period must match sample scope |
+| rpSecCar | Dated funding target, linked assets and monthly gap |
+| rpSecCred | Receivable principal, repayments, outstanding and unattributed discrepancies; redact counterparties by default |
+| rpSecInt | Estimated gross/net vs observed interest, period scope |
+| rpSecPay | Payment-month applicable checklist and completion |
+| rpSecMov | Explicitly opted-in transaction detail, bounded rows and redaction |
+| rpModel | Single report composition with generation time, section choices, coverage and privacy metadata; snapshot not live reads |
+| rpTag | Render source level/date from canonical evidence |
+| rpCellH | Escape content and render evidence metadata |
+| rpBlockH | Render typed blocks without recalculation |
+| rpBody | Shared report model, source legend and metadata; remove hardcoded identity |
+| rpDoc | Standalone HTML from model |
+| rpMd | Markdown from model, preserve source and table escaping |
+| rpTables | Historical CSV datasets recompute live state: use same immutable snapshot for all formats; guard spreadsheet formulas |
+| rpJson | Structured export of tables and sections; avoid leaking unselected totals or live global freshness |
+| crc32 | Archive checksum implementation detail, not cryptographic integrity |
+| zipStore | Archive assembly; use maintained library and bounded safe entry names |
+| u8b64 | Transport encoding only |
+| rpFile | Format dispatch and bundle composition; same immutable authorized snapshot |
+| rpStep | Presentation-only wizard step |
+| rpHtml | Report preview, separate current snapshot and historical period, explicit detail flags |
+| rpPaint | Presentation refresh only |
+| rpOpen | Presentation initialization and capability check |
+| rpClose | Presentation cleanup only |
+| rpMsg | Presentation feedback only |
+| rpUnprint | Presentation cleanup only |
+| rpCssOnce | Presentation stylesheet only |
+| rpDownload | Bounded export, provider failure and cooldown; authorize at server |
+| rpFree | Collision-free archive names; atomic create rather than check-then-write |
+| rpWrite | Private archive publication, no overwrite, atomic storage required |
+| rpBind | Event wiring for section/period/privacy preferences; verify authorization on each export |
+
+Additional non-declaration locator LMF-OBJ-006: report privacy scrubbers, CSV cell encoder and ACT report callbacks (4617–5196). Regex redaction alone is not sufficient for free text; allowlist fields, test nested sensitive data and formula injection. Historical period applies to income/expenses/movements/history, current snapshot to assets/goals/PAC/markets; label both explicitly. No source personal literals retained.
