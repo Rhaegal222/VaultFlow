@@ -28,6 +28,10 @@ final class PostgresProviderTransportStore implements ProviderTransportStore
 
     public function acquire(ProviderTransportManifest $manifest): ?MarketDataFailure
     {
+        if (DB::transactionLevel() !== 0) {
+            return new MarketDataFailure('temporarily_unavailable');
+        }
+
         return DB::transaction(function () use ($manifest): ?MarketDataFailure {
             $id = $manifest->definition->id;
             // Serialize all versions for a provider; a new version cannot reset the minute counter.

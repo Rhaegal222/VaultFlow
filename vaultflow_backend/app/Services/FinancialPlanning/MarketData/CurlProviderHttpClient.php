@@ -23,8 +23,7 @@ final class CurlProviderHttpClient implements ProviderHttpClient
             return new MarketDataFailure('temporarily_unavailable');
         }
         foreach ($addresses as $address) {
-            if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_GLOBAL_RANGE) === false
-                || str_starts_with($address, '100.') && self::carrierNat($address)) {
+            if (! self::isPublicIpv4($address)) {
                 return new MarketDataFailure('invalid_response');
             }
         }
@@ -37,7 +36,7 @@ final class CurlProviderHttpClient implements ProviderHttpClient
         $retryAfter = null;
         try {
             $options = [
-                CURLOPT_HTTPGET => true, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_HTTPGET => true, CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_MAXREDIRS => 0, CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*',
                 CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_RESOLVE => [$endpoint->host.':443:'.$addresses[0]],
@@ -64,6 +63,7 @@ final class CurlProviderHttpClient implements ProviderHttpClient
                     return strlen($line);
                 },
             ];
+            $options[defined('CURLOPT_PROTOCOLS_STR') ? CURLOPT_PROTOCOLS_STR : CURLOPT_PROTOCOLS] = defined('CURLOPT_PROTOCOLS_STR') ? 'HTTPS' : CURLPROTO_HTTPS;
             if (! curl_setopt_array($curl, $options)) {
                 return new MarketDataFailure('temporarily_unavailable');
             }
@@ -79,10 +79,13 @@ final class CurlProviderHttpClient implements ProviderHttpClient
         }
     }
 
-    private static function carrierNat(string $address): bool
+    public static function isPublicIpv4(string $address): bool
     {
-        $second = (int) explode('.', $address)[1];
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_GLOBAL_RANGE) === false) {
+            return false;
+        }
+        [$first, $second] = array_map('intval', explode('.', $address));
 
-        return $second >= 64 && $second <= 127;
+        return $first < 224 && ! ($first === 100 && $second >= 64 && $second <= 127);
     }
 }
