@@ -27,3 +27,5 @@ Security increment: 2835130 restricts OTP operations, removes OTP disclosure and
 Client variant review: CLIENT_VARIANT_REVIEW.md. Compared all 25 identified React/Next application-layer differences and five Flutter source files (auth files partial). No full semantic certification yet.
 
 Privacy increment: explicit per-request AI processing authorization, bounded text payload, allowlisted stored AI payroll fields, negative tests. API contract change: callers must explicitly send authorize_ai_processing=true after informing the user of processing destination; no client changes. This is a technical gate, not a legal compliance certification. Historical exposure review remains open.
+
+P0.06: AI privacy tests passed (46288290311); all six branch heads checked for risky path classes. Historical exposure inventory workflow and incident review added. Historical remediation remains blocked on confidential assessment and coordinated authorization; no force pushes.
