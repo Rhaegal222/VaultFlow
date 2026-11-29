@@ -18,10 +18,33 @@ final class DocumentDeduplicationConcurrencyTest extends TestCase
     // Independent subprocesses must see committed fixtures, not a parent transaction.
     use DatabaseMigrations;
 
+    protected function tearDown(): void
+    {
+        // Independent connections commit; clear only our synthetic owners before rollback.
+        try {
+            if ($this->app !== null) {
+                foreach ($this->testOwners as $id) {
+                    User::query()->whereKey($id)->delete();
+                }
+            }
+        } finally {
+            parent::tearDown();
+        }
+    }
+
+    private array $testOwners = [];
+
+    private function owner(): User
+    {
+        $user = User::factory()->create();
+        $this->testOwners[] = $user->id;
+        return $user;
+    }
+
     public function test_simultaneous_uploads_return_one_document_per_owner(): void
     {
-        $owner = User::factory()->create();
-        $other = User::factory()->create();
+        $owner = $this->owner();
+        $other = $this->owner();
         $lock = random_int(100000, 2000000000);
         $processes = [];
         $held = false;
@@ -70,7 +93,7 @@ final class DocumentDeduplicationConcurrencyTest extends TestCase
 
     public function test_replay_does_not_reset_revision_and_reprocess_preserves_original(): void
     {
-        $owner = User::factory()->create();
+        $owner = $this->owner();
         $intake = app(DocumentIngestionService::class);
         $processing = app(DocumentProcessingService::class);
         $file = UploadedFile::fake()->createWithContent('synthetic.txt', 'Synthetic unknown document');

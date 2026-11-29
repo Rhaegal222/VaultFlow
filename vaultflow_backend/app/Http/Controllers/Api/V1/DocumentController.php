@@ -79,12 +79,12 @@ final class DocumentController extends Controller
     {
         $this->show($request, $id);
         $input = $request->validate(['revision' => ['required', 'integer', 'min:1', 'max:2147483647'],
-            'decision' => ['required', 'in:confirm,reject']]);
+            'decision' => ['required', 'in:confirm,reject'], 'corrections' => ['sometimes', 'array', 'max:7']]);
         $exists = \App\Models\DocumentExtraction::query()->where('financial_document_id', $id)
             ->where('revision', $input['revision'])->exists();
         abort_unless($exists, 404, 'Extraction not found.');
         return new ResultResponse($this->metadata($service->decide($request->user(), $id,
-            (int) $input['revision'], $input['decision'])));
+            (int) $input['revision'], $input['decision'], $input['corrections'] ?? [])));
     }
 
     public function classify(Request $request, string $id, DocumentClassificationService $service): ResultResponse
