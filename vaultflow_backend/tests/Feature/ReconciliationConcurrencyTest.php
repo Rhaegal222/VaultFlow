@@ -205,4 +205,76 @@ final class ReconciliationConcurrencyTest extends TestCase
         $this->assertDatabaseCount('statement_import_rows', 1);
         $this->assertDatabaseCount('transactions', 0);
     }
+
+    public function test_database_queue_transports_encrypted_recovered_and_duplicate_jobs(): void
+    {
+        $this->assertSame('pgsql', config('database.default'));
+        $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        config([
+            'queue.default' => 'database',
+            'queue.connections.database.connection' => 'pgsql',
+            'queue.connections.database.queue' => 'p2-reconciliation-test',
+            'queue.connections.database.retry_after' => 90,
+        ]);
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic queue account', 'type' => 'LIQUIDITY', 'balance' => '11.00']);
+        $text = "BancoPosta\nEstratto conto\nPeriodo: 01/08/2021 - 31/08/2021\nValuta: EUR\nSaldo iniziale: 8,00\nSaldo finale: 6,00\nTotale entrate: 0,00\nTotale uscite: 2,00\n10/08/2021|10/08/2021|Synthetic queue debit|2,00|";
+        $doc = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('queue.txt', $text));
+        app(DocumentProcessingService::class)->process($owner, $doc->id);
+        app(DocumentReviewService::class)->decide($owner, $doc->id, 1, 'confirm');
+        $runs = new StatementProcessingRuns();
+        $operation = (string) Str::uuid();
+        $id = $runs->submit($owner, $doc->id, 1, $asset->id, $operation);
+        $queue = DB::table('jobs')->where('queue', 'p2-reconciliation-test');
+        $this->assertSame(1, (clone $queue)->count());
+        $payload = (clone $queue)->value('payload');
+        $this->assertStringNotContainsString($id, $payload);
+        $this->assertStringNotContainsString($doc->id, $payload);
+        $this->assertStringNotContainsString('Synthetic queue debit', $payload);
+        // Simulate a lost dispatch, without changing the durable run.
+        (clone $queue)->delete();
+        DB::table('statement_processing_runs')->where('id', $id)->update(['created_at' => now()->subMinutes(4)]);
+        $result = (new \App\Services\Reconciliation\RecoverStatementProcessingRuns())->recover();
+        $this->assertSame(1, $result['redispatched']);
+        $this->assertSame($id, $runs->submit($owner, $doc->id, 1, $asset->id, $operation));
+        $this->assertSame(2, (clone $queue)->count());
+
+        $workers = [];
+        try {
+            for ($i = 0; $i < 2; $i++) {
+                $worker = new Process([PHP_BINARY, base_path('tests/Support/statement_queue_worker.php')], base_path(), [
+                    'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
+                    'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
+                    'DB_PORT' => (string) config('database.connections.pgsql.port'),
+                    'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
+                    'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
+                    'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'database',
+                    'DB_QUEUE_CONNECTION' => 'pgsql', 'DB_QUEUE' => 'p2-reconciliation-test', 'DB_QUEUE_TABLE' => 'jobs',
+                    'DB_QUEUE_RETRY_AFTER' => '90',
+                ]);
+                $worker->setTimeout(75);
+                $workers[] = $worker;
+                $worker->run();
+                $this->assertTrue($worker->isSuccessful(), 'Independent database queue worker failed.');
+            }
+        } finally {
+            foreach ($workers as $worker) {
+                $worker->stop(1);
+            }
+        }
+
+        $this->assertSame(0, (clone $queue)->count());
+        $this->assertDatabaseCount('failed_jobs', 0);
+        $state = $runs->status($owner, $id);
+        $this->assertSame('succeeded', $state['status']);
+        $this->assertSame(1, $state['attempts']);
+        $this->assertSame('evaluated', $state['historical_result']['status']);
+        $this->assertFalse($state['historical_result']['posting_authority']);
+        $this->assertDatabaseCount('statement_processing_runs', 1);
+        $this->assertDatabaseCount('statement_imports', 1);
+        $this->assertDatabaseCount('statement_import_rows', 1);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertSame('11.00', $asset->refresh()->balance);
+    }
+
 }
