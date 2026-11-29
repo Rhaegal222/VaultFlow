@@ -22,6 +22,8 @@ try {
     try {
         $result = match ($command) {
             'transfer' => (new \App\Services\Reconciliation\StagedTransferReconciliation())->confirmExact($owner, ...$args),
+            'reviewed_transfer' => (new \App\Services\Reconciliation\StagedTransferReconciliation())->confirmReviewedExact($owner, ...$args),
+            'reject_transfer' => (new \App\Services\Reconciliation\StagedTransferReconciliation())->rejectCandidate($owner, ...$args),
             'reverse' => (new \App\Services\Reconciliation\StagedTransferReconciliation())->reverse($owner, ...$args),
             'salary' => (new \App\Services\Reconciliation\SalaryReceiptAllocation())->allocate($owner, ...$args),
             'observation' => (new \App\Services\Reconciliation\ObservationRegistry())->record($owner, ...$args),

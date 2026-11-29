@@ -277,4 +277,22 @@ final class ReconciliationConcurrencyTest extends TestCase
         $this->assertSame('11.00', $asset->refresh()->balance);
     }
 
+
+    public function test_reviewed_confirmation_and_rejection_are_mutually_exclusive_across_processes(): void
+    {
+        $owner = User::factory()->create();
+        $out = $this->stage($owner, '23,00', false, 'Synthetic debit');
+        $in = $this->stage($owner, '23,00', true, 'Synthetic credit');
+        $results = $this->race($owner, [
+            ['reviewed_transfer', [$out, $in, 'Synthetic confirmation']],
+            ['reject_transfer', [$out, $in, 'Synthetic rejection']],
+        ]);
+        $this->assertSame(['ok', 'rejected'], $this->outcomes($results));
+        $confirmed = DB::table('staged_transfer_reconciliations')->count();
+        $rejected = DB::table('staged_transfer_rejections')->count();
+        $this->assertSame(1, $confirmed + $rejected);
+        $this->assertDatabaseCount('p2_active_movement_reservations', $confirmed * 2);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
 }

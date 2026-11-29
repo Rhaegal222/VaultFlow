@@ -275,3 +275,8 @@ Backend CI 46316516730/job 141514525346: 305 passed/1637 assertions, one notice,
 ## Current transfer decision read — P2.05/.18
 
 Adds owner-scoped current decision view for confirmed, rejected and reversed historical IDs. Lock all staged source documents in order, then owner, and recheck source scope before reading canonical projection and reservation/reversal state. Recheck signed amounts, eligible source kinds, distinct accounts, currency/scale, date window and stored residual; automatic historical exact decisions additionally require current reciprocal uniqueness. Active reviewed exact/residual decisions do not silently become automatic decisions. Current invalidation or unresolved overlap yields requires_review, not destruction of history; rejection/reversal remain historical outcomes with current source validity separately stated. No raw evidence or reasons returned, no ledger mutation, protected GET route. Current reads are bounded by existing owner scope caps. Rejection reopening, full candidate listing and legacy remediation remain open. Tests authored for new competitor, source invalidation, reversal and owner scope. CI pending.
+
+
+## Independent candidate-review race — P2.19
+
+Extend existing PostgreSQL independent worker test harness to exercise concurrent explicit exact confirmation and rejection of the same candidate. Expected exactly one persisted outcome, and reservations only if confirmed; no accounting changes. Owner/document locks serialize cooperative writers. Direct SQL cross-table exclusivity and historical reopen remain separate open criteria. CI pending.
