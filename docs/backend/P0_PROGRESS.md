@@ -19,3 +19,5 @@
 No historical erasure claimed. No personal repository checkout. Do not copy raw old source records. P1 remains gated on actual P0 acceptance.
 
 Semantic review extended: Next.js income, funds, goals, strategy import, sync and subscription services. See SOURCE_REVIEW_INCREMENT.md. Remaining semantic and parity gates stay open.
+
+Document parser and payroll/provenance audit: DOCUMENT_SOURCE_AUDIT.md (DOC-01–09). P0.10/11 remain partial; no claim of full parity.
