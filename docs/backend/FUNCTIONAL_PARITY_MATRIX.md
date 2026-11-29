@@ -6,11 +6,11 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 |---|---|---|---|---|
 | BR-01 | docs/BUSINESS_RULES.md | P3 | PARTIAL | services/finance/balanceEngine.ts |
 | BR-02 | docs/BUSINESS_RULES.md | P3 | PARTIAL | context/FinanceContext.tsx; services/financeService.ts |
-| BR-03 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | shared/utils/index.ts |
+| BR-03 | docs/BUSINESS_RULES.md | P3 | ABSENT | shared/utils/index.ts |
 | BR-04 | docs/BUSINESS_RULES.md | P2 | PARTIAL | features/transactions/application/importService.ts |
 | BR-05 | docs/BUSINESS_RULES.md | P2 | DIVERGENT | features/transactions/application/transferMatching.ts |
-| BR-06 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/budget/domain/logic.ts |
-| BR-07 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/funds/domain/logic.ts |
+| BR-06 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/budget/domain/logic.ts |
+| BR-07 | docs/BUSINESS_RULES.md | P3 | ABSENT | features/funds/domain/logic.ts |
 | BR-08 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/garage/domain/logic.ts |
 | BR-09 | docs/BUSINESS_RULES.md | P4 | PARTIAL | features/assets/domain/logic.ts |
 | BR-10 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/debt/application/useDebt.ts |
@@ -20,11 +20,11 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | BR-14 | docs/BUSINESS_RULES.md | P5 | PARTIAL | features/strategy/domain/alertLogic.ts |
 | BR-15 | docs/BUSINESS_RULES.md | P5 | PARTIAL | features/tax/application/useTax.ts |
 | BR-16 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | PARTIAL | features/income/application/useIncome.ts |
-| BR-17 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | UNREVIEWED | features/funds/application/useFunds.ts |
+| BR-17 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | ABSENT | features/funds/application/useFunds.ts |
 | BR-18 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | PARTIAL | features/funds/application/useGoals.ts |
 | BR-19 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | PARTIAL | features/strategy/domain/strategyImport.ts |
-| BR-20 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P5 | UNREVIEWED | features/sync/application/syncService.ts |
-| BR-21 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P5 | UNREVIEWED | features/subscription/application/subscriptionService.ts |
+| BR-20 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P5 | ABSENT | features/sync/application/syncService.ts |
+| BR-21 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P5 | ABSENT | features/subscription/application/subscriptionService.ts |
 | DOC-01 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | BP.lines, BP.pages |
 | DOC-02 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | BP.parse |
 | DOC-03 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | TR.isTR, TR.parse |
@@ -33,18 +33,18 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | DOC-06 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P3 | PARTIAL | BP.categorize, BP.plans |
 | DOC-07 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | DEFECTIVE | importBusta, renderPdfImages, validateBusta, docPeriod |
 | DOC-08 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | PARTIAL | reg, incObs, reliab |
-| DOC-09 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | UNREVIEWED | payMatch, reconRow, reconAll |
+| DOC-09 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | ABSENT | payMatch, reconRow, reconAll |
 | LMF-01 | docs/backend/FEATURE_MATRIX.md | P1 | PARTIAL | P1 |
 | LMF-02 | docs/backend/FEATURE_MATRIX.md | P1 | PARTIAL | P1 |
 | LMF-03 | docs/backend/FEATURE_MATRIX.md | P1 | DEFECTIVE | P1 |
-| LMF-04 | docs/backend/FEATURE_MATRIX.md | P2 | UNREVIEWED | P2 |
-| LMF-05 | docs/backend/FEATURE_MATRIX.md | P2 | UNREVIEWED | P2 |
+| LMF-04 | docs/backend/FEATURE_MATRIX.md | P2 | ABSENT | P2 |
+| LMF-05 | docs/backend/FEATURE_MATRIX.md | P2 | PARTIAL | P2 |
 | LMF-06 | docs/backend/FEATURE_MATRIX.md | P2 | PARTIAL | P2 |
 | LMF-07 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-08 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-09 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
-| LMF-10 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
-| LMF-11 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
+| LMF-10 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
+| LMF-11 | docs/backend/FEATURE_MATRIX.md | P3 | ABSENT | P3 |
 | LMF-12 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-13 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-14 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
@@ -162,3 +162,18 @@ Pinned backend bb31b5a791332bb744ca512670cd83f3509f5c0f. Full untruncated tree: 
 - MOB-08 — PARTIAL. EnsureTwoFactorVerified and Sanctum route groups require authenticated full token; no verified durable offline sync conflict/replay contract. P5 sync integration.
 - MOB-12 — PARTIAL. AuthController::me returns current user; no profile/avatar update endpoint in inspected auth route/controller; P5 explicit owner update, private upload and validation.
 - MOB-13 — ABSENT. Pinned full untruncated app/routes/migration inventory and API route registration show no support ticket model/controller/API or staff workflow; P5 owner/staff access and bounded cursor, state transitions.
+
+## Residual canonical contract review
+Pinned backend e8352c0dfefac5ddaf3c18373f5ac998aba41b1c; Next source b8450b7395399d600e5b696bb321bdf8ed6b7f59. ABSENT refers to missing required backend contract, not proof no isolated helper exists. Static inspection only.
+
+- BR-03 — ABSENT. Historical normalizeToMonthly (Next blob 2604370806c8cd23d79a0a9460d8d23499e9f4de) supports seven frequencies, defaults unknown to unchanged. Backend inspected service/contract inventory has monthly-only projection/PAC and yearly vehicle sums, no shared recurrence contract. P3 exact rational monthly equivalents, reject unknown, define rounding; test all seven frequencies and year rollover.
+- BR-06 — PARTIAL. Next budget logic blob 7aa23074a19dac0797e75750e67fce845b46f331 sums normalized categories/subscriptions. CarExpenseRepository yearly sums and ExportDossierService actual categories cover narrow subsets; no generic planned/actual budget contract established. P3 shared recurrence and budget ledger.
+- BR-07 — ABSENT. Next fund logic blob 78bb4f43b96097a60f2f06de0d3da7b9e2f29aae sums monthly items and computes next eligible period. AssetRepository and TransactionInterface inspected; no fund entity or fund-period allocation contract in backend app/migrations/routes. P3 unique owner/fund/period allocation, explicit calendar, catch-up and concurrency tests.
+- BR-17 — ABSENT. Next useFunds blob 4a7b23900605b36868232b4c396eb7c5d608a39f separately writes transfer, virtual balance and metadata, falls back to first asset, deletes balance on fund removal. Backend generic asset/transaction CRUD does not expose fund allocation transaction. P3 explicit owned accounts, atomic ledger/metadata, preserve history, retry and concurrent allocation tests; do not port fallback.
+- BR-20 — ABSENT. Next syncService blob 2db64e090c2b5e795409ab515038ce4ba7f87f4d queues offline pushes, retries, uses truncated base64 checksum, lacks durable server conflict semantics. Backend v1 routes and TransactionCreatedEvent provide no versioned push/pull contract; broadcast is not durable sync. P5 idempotency, version preconditions, explicit conflicts and owner scope.
+- BR-21 — ABSENT. Next subscriptionService blob 81893e8a90b9c1a745376def8c2fb4183c627531 fetches status and caches tier; error/logout returns free without clearing cache and active check ignores expiry. Backend auth routes, policies, User and migration inventory lack subscription/entitlement contract. P5 authoritative owner-scoped expiry/revocation, verified provider events and fail-closed tests.
+- DOC-09 — ABSENT. PayslipInterface and repository only provide create/list/settings, StatementReconciliationService matches opposite owned-account movements, not salary competence. No salary reconciliation contract/model/API in pinned inventory. P2 explicit competence first, reciprocal uniqueness, split payments, employer scope, no reused payment, manual decisions.
+- LMF-04 — ABSENT. Same gap as DOC-09; reuse one salary matching service. P2 test multiple employers, extra salary, ambiguous amount/window, missing coverage and corrections.
+- LMF-05 — PARTIAL. NormalizedStatement exposes period bounds and StatementValidator checks booking dates within bounds; no persisted coverage interval union or coverage-aware missing receipt status in inspected contracts. P2 union inclusive intervals, gaps and unknown vs zero.
+- LMF-10 — PARTIAL. CarExpenseService enforces one yearly cap; financial scenario inputs support planned expenses, but no verified configurable allocation/checklist/residual transfer protocol. P3 explicit plan vs actual, tolerance, owned accounts and no personal defaults.
+- LMF-11 — ABSENT. TransactionInterface offers CRUD, date filters, unmatched transfer candidates only; no recurring merchant/instalment detector contract in app/routes/migrations. P3 normalize merchant, configurable gap/amount tolerance, coverage-aware cessation, annualization and ambiguous grouping review.
