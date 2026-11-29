@@ -42,6 +42,7 @@ final class LegacyCashFlowPreview
             $counts = ['unresolved_transfer' => 0, 'legacy_transfer_flag' => 0,
                 'unqualified_money' => 0, 'other' => 0, 'external_candidate' => 0];
             $totals = ['income_minor' => 0, 'expense_minor' => 0, 'net_minor' => 0];
+            $categories = [];
             foreach ($rows as $row) {
                 // Flag history is never independent proof of a canonical transfer.
                 if (isset($held[$row->id]) || $row->matched_transfer_id !== null
@@ -70,14 +71,23 @@ final class LegacyCashFlowPreview
                     continue;
                 }
                 $counts['external_candidate']++;
-                $totals[$row->type === 'INCOME' ? 'income_minor' : 'expense_minor'] += $minor;
+                $side = $row->type === 'INCOME' ? 'income_minor' : 'expense_minor';
+                $totals[$side] += $minor;
+                $category = $row->category_id ?? 'altro';
+                // Prefix avoids PHP numeric-string array key coercion.
+                $key = 'category:'.$category;
+                $categories[$key] ??= ['category_id' => $category, 'count' => 0, 'income_minor' => 0, 'expense_minor' => 0];
+                $categories[$key]['count']++;
+                $categories[$key][$side] += $minor;
             }
+            ksort($categories, SORT_STRING);
             $totals['net_minor'] = $totals['income_minor'] - $totals['expense_minor'];
             return [
                 'basis' => 'current_legacy_evidence_preview',
                 'period' => ['start' => $range->start, 'end' => $range->end],
                 'currency' => 'EUR', 'scale' => 2, 'row_count' => $rows->count(),
                 'counts' => $counts, 'external_candidate_totals' => $totals,
+                'external_candidate_categories' => array_values($categories),
                 'complete_external_totals' => null, 'coverage_known' => false,
                 'qualified' => false, 'posting_authority' => false,
                 'observed_at' => now()->toIso8601String(),

@@ -48,3 +48,5 @@ Operational hold implemented for reviewed flag-only and reciprocal legacy links;
 PostgreSQL quarantine lifecycle safeguards authored: immutable review and hold rows, complete pair validation, inbound link prevention, historical structural validation. CI pending. Encrypted snapshot authority remains application-scoped; no unlink/release or P3 posting.
 
 Read-only legacy unresolved cash-flow preview authored, exact EUR candidate subtotals and explicit unknown complete totals. This is a new non-authoritative projection, not a migration of existing consumers; actual unlink remains gated on consumer integration and reviewed lifecycle. CI pending.
+
+Legacy dossier now consumes the same bounded candidate projection, exact category subtotals and explicit unknown completeness; legacy list/client consumers remain unverified. P5-C08 full snapshot/format parity not claimed. Actual unlink remains gated. CI pending.

@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Export;
 
-use App\Contracts\Transaction\TransactionInterface;
 use App\Models\Asset;
-use App\Models\Transaction;
 use App\Models\User;
 use App\Repositories\AssetRepository;
+use App\Services\Transactions\LegacyCashFlowPreview;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as PdfDocument;
 use Illuminate\Support\Carbon;
@@ -49,13 +48,13 @@ readonly class ExportDossierService
 
     public function __construct(
         protected AssetRepository $assetRepository,
-        protected TransactionInterface $transactionRepository,
+        protected LegacyCashFlowPreview $cashFlowPreview,
     ) {}
 
     /**
      * Build the payload for the "Net worth & transaction summary" export:
-     * current assets, recent transactions grouped by category, and an
-     * approximate savings rate for the period.
+     * current assets and non-authoritative external candidate subtotals.
+     * Complete cash flow and savings rate are unknown without coverage evidence.
      *
      * @return array{title:string, generated_at:string, user:array, sections:array}
      */
@@ -64,15 +63,10 @@ readonly class ExportDossierService
         $assets = $this->assetRepository->getAll($user)->sortByDesc('balance')->values();
         $totalAssets = (float) $assets->sum('balance');
 
-        $since = Carbon::now()->subMonths($months)->startOfDay();
-        $transactions = $this->transactionRepository->getSince($user, $since, ['INCOME', 'EXPENSE'])
-            ->filter(fn (Transaction $transaction) => ! $transaction->is_internal_transfer)->values();
-
-        $totalIncome = (float) $transactions->where('type', 'INCOME')->sum('amount');
-        $totalExpense = (float) $transactions->where('type', 'EXPENSE')->sum('amount');
-        $savingsRate = $totalIncome > 0
-            ? round((($totalIncome - $totalExpense) / $totalIncome) * 100, 1)
-            : null;
+        $today = Carbon::now();
+        $preview = $this->cashFlowPreview->preview(
+            $user, $today->copy()->subMonths($months)->toDateString(), $today->toDateString()
+        );
 
         return [
             'title' => 'Riepilogo patrimonio e movimenti',
@@ -83,8 +77,8 @@ readonly class ExportDossierService
             ],
             'sections' => [
                 $this->assetsSection($assets, $totalAssets),
-                $this->transactionsByCategorySection($transactions, $months),
-                $this->savingsRateSection($totalIncome, $totalExpense, $savingsRate, $months),
+                $this->transactionsByCategorySection($preview, $months),
+                $this->cashFlowSection($preview),
             ],
         ];
     }
@@ -135,85 +129,58 @@ readonly class ExportDossierService
         ];
     }
 
-    /**
-     * @param  Collection<int, Transaction>  $transactions
-     */
-    protected function transactionsByCategorySection(Collection $transactions, int $months): array
+    protected function transactionsByCategorySection(array $preview, int $months): array
     {
-        $grouped = $transactions->groupBy(fn (Transaction $t) => $t->category_id ?? 'altro');
-
-        $summaries = $grouped->map(function (Collection $items, string $categoryId) {
-            $income = (float) $items->where('type', 'INCOME')->sum('amount');
-            $expense = (float) $items->where('type', 'EXPENSE')->sum('amount');
-
-            return [
-                'category' => $this->humanize($categoryId),
-                'count' => $items->count(),
-                'income' => $income,
-                'expense' => $expense,
-            ];
-        })->sortByDesc('expense')->values();
-
-        $rows = $summaries->map(fn (array $row) => [
-            $row['category'],
-            $row['count'],
-            $this->formatCurrency($row['income']),
-            $this->formatCurrency($row['expense']),
-        ])->all();
-
-        $narrative = $transactions->isEmpty()
-            ? sprintf('Nessuna transazione registrata negli ultimi %d mesi.', $months)
-            : sprintf(
-                'Negli ultimi %d mesi sono state registrate %d transazioni su %d categorie.',
-                $months,
-                $transactions->count(),
-                $summaries->count()
-            );
+        $rows = array_map(fn (array $category) => [
+            $this->humanize($category['category_id']),
+            $category['count'],
+            $this->formatMinor($category['income_minor']),
+            $this->formatMinor($category['expense_minor']),
+        ], $preview['external_candidate_categories']);
 
         return [
-            'title' => sprintf('Transazioni recenti per categoria (ultimi %d mesi)', $months),
-            'narrative' => $narrative,
+            'title' => sprintf('Candidati a flussi esterni per categoria (ultimi %d mesi)', $months),
+            'narrative' => sprintf(
+                'Sono inclusi %d movimenti candidati in EUR. Questi subtotali sono informativi e non certificano la natura esterna dei movimenti.',
+                $preview['counts']['external_candidate']
+            ),
             'table' => [
-                'headers' => ['Categoria', 'N. movimenti', 'Entrate', 'Uscite'],
+                'headers' => ['Categoria', 'N. movimenti', 'Entrate candidate', 'Uscite candidate'],
                 'rows' => $rows,
             ],
         ];
     }
 
-    protected function savingsRateSection(
-        float $totalIncome,
-        float $totalExpense,
-        ?float $savingsRate,
-        int $months
-    ): array {
-        $net = $totalIncome - $totalExpense;
-
-        if ($savingsRate === null) {
-            $narrative = 'Non è stato possibile calcolare il tasso di risparmio: nessuna entrata registrata nel periodo considerato.';
-        } else {
-            $narrative = sprintf(
-                'Nel periodo considerato (%d mesi) il tasso di risparmio è pari al %s%%, con entrate per %s e uscite per %s (differenza: %s).',
-                $months,
-                number_format($savingsRate, 1, ',', '.'),
-                $this->formatCurrency($totalIncome),
-                $this->formatCurrency($totalExpense),
-                $this->formatCurrency($net)
-            );
-        }
+    protected function cashFlowSection(array $preview): array
+    {
+        $totals = $preview['external_candidate_totals'];
+        $counts = $preview['counts'];
 
         return [
-            'title' => 'Tasso di risparmio',
-            'narrative' => $narrative,
+            'title' => 'Flussi candidati e completezza',
+            'narrative' => 'Copertura sconosciuta: i flussi esterni completi e il tasso di risparmio non sono determinabili. I valori esclusi richiedono ulteriori evidenze; i subtotali non costituiscono contabilizzazione.',
             'table' => [
-                'headers' => ['Voce', 'Importo'],
+                'headers' => ['Voce', 'Valore'],
                 'rows' => [
-                    ['Entrate totali', $this->formatCurrency($totalIncome)],
-                    ['Uscite totali', $this->formatCurrency($totalExpense)],
-                    ['Risparmio netto', $this->formatCurrency($net)],
-                    ['Tasso di risparmio', $savingsRate === null ? 'n/d' : number_format($savingsRate, 1, ',', '.').'%'],
+                    ['Entrate candidate EUR', $this->formatMinor($totals['income_minor'])],
+                    ['Uscite candidate EUR', $this->formatMinor($totals['expense_minor'])],
+                    ['Differenza dei candidati EUR', $this->formatMinor($totals['net_minor'])],
+                    ['Trasferimenti non risolti', $counts['unresolved_transfer']],
+                    ['Flag legacy non qualificati', $counts['legacy_transfer_flag']],
+                    ['Importi o valute non qualificati', $counts['unqualified_money']],
+                    ['Altri movimenti esclusi', $counts['other']],
+                    ['Flussi esterni completi', 'n/d'],
+                    ['Tasso di risparmio', 'n/d'],
                 ],
             ],
         ];
+    }
+
+    private function formatMinor(int $minor): string
+    {
+        $absolute = abs($minor);
+        $whole = preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', (string) intdiv($absolute, 100));
+        return ($minor < 0 ? '-' : '').$whole.','.str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT).' €';
     }
 
     protected function humanize(?string $value): string
