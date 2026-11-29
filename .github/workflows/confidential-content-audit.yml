@@ -1,0 +1,37 @@
+name: Confidential Git content audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [features/security-remediation]
+    paths:
+      - 'scripts/security/git_content_audit.py'
+      - '.github/workflows/confidential-content-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+          persist-credentials: true
+      - name: Fetch pull request refs and tags
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git fetch --quiet origin '+refs/pull/*/head:refs/audit/pull/*/head' '+refs/pull/*/merge:refs/audit/pull/*/merge' '+refs/tags/*:refs/tags/*' >/dev/null 2>&1; then
+            echo 'ref_fetch_failed=1'
+            exit 2
+          fi
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          echo "refs_scanned=$(git for-each-ref --format='%(objectname)' | wc -l)"
+      - name: Validate synthetic rules
+        run: python3 scripts/security/git_content_audit.py selftest
+      - name: Aggregate historical candidates
+        run: python3 scripts/security/git_content_audit.py history
+      - name: Check current tree for high-signal secrets
+        if: always()
+        run: python3 scripts/security/git_content_audit.py current
