@@ -267,8 +267,26 @@ def main():
         if diff["unexpected_removed_paths"] or diff["modified_paths"] or diff["added_paths"] or diff["source_paths_removed"]:raise RuntimeError("unexpected tree changes")
         if residual or remaining["metadata_review_required"]:raise RuntimeError("residual candidates")
         # No claim of business parity: every removed source path requires review.
+# Diagnostics deliberately expose fixed labels only, not commands, paths,
+# object IDs, exception messages, subprocess output or extracted content.
+def failure_diagnostics(exc):
+    if isinstance(exc,subprocess.CalledProcessError):
+        cmd=exc.cmd
+        allowed={"read-tree","update-index","write-tree","hash-object",
+                 "cat-file","ls-tree","rev-list","show","for-each-ref",
+                 "update-ref","clone","remote","rev-parse","reflog","gc"}
+        operation=cmd[1] if isinstance(cmd,(list,tuple)) and len(cmd)>1 and cmd[0]=="git" and isinstance(cmd[1],str) and cmd[1] in allowed else "other"
+        return ("failure_category=subprocess","failure_operation="+operation,
+                "failure_return_code="+str(exc.returncode))
+    category=next((label for cls,label in (
+        (KeyError,"key_error"),(ValueError,"value_error"),
+        (OSError,"os_error"),(RuntimeError,"runtime_error"))
+        if isinstance(exc,cls)),"other")
+    return ("failure_category="+category,)
+
 if __name__=="__main__":
     try:main()
-    except Exception:
+    except Exception as exc:
         print("selective_rehearsal_error=1")
+        for diagnostic in failure_diagnostics(exc):print(diagnostic)
         sys.exit(2)
