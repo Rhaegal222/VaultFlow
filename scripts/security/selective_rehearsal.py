@@ -115,7 +115,7 @@ def exact_rewrite(root,selected,obsolete_paths,temp,replacements):
     refs=git("for-each-ref","--format=%(refname) %(objectname)",cwd=root).splitlines()
     commits=git("rev-list","--all","--topo-order","--reverse",cwd=root).splitlines()
     index=str(pathlib.Path(temp)/"rewrite.index")
-    env=dict(os.environ,GIT_INDEX_FILE=index)
+    env=dict(os.environ,GIT_INDEX_FILE=index,GIT_WORK_TREE=str(pathlib.Path(temp)/"worktree"))
     def idx(*args,data=None):
         return subprocess.check_output(["git",*args],cwd=root,input=data,env=env,stderr=subprocess.DEVNULL)
     signatures=0
@@ -196,6 +196,9 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         root=pathlib.Path(temp)/"mirror.git"
         git("clone","--mirror","--no-hardlinks",source,str(root))
+        git("config", "core.bare", "false", cwd=root)
+        worktree=pathlib.Path(temp)/"worktree"
+        worktree.mkdir()
         git("remote","remove","origin",cwd=root)
         # Promote fetched branch refs locally; preserve PR refs as local audit refs.
         for ref in git("for-each-ref","--format=%(refname)","refs/remotes/origin",cwd=root).splitlines():
