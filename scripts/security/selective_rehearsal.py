@@ -79,7 +79,36 @@ def scan(root):
 def commit_tree(root,commit):
     rows=git("ls-tree","-r","-z",commit,cwd=root).split(b"\0")
     return {row.split(b"\t",1)[1]:tuple(row.split(b"\t",1)[0].split()) for row in rows if row}
-def exact_rewrite(root,selected,obsolete_paths,temp):
+def image_replacements(root,selected,obsolete_paths):
+    from retained_asset_review import group, png_metadata_trial
+    aliases=collections.defaultdict(set)
+    for commit in git("rev-list","--all",cwd=root).splitlines():
+        for p,e in commit_tree(root,commit.decode()).items():
+            if e[1]==b"blob" and p not in obsolete_paths and e[2] not in selected:
+                aliases[e[2]].add(group(p))
+    replacements={}
+    counts=collections.Counter()
+    for oid,groups in aliases.items():
+        if not groups or not groups<={"app","design"}:continue
+        raw=git("cat-file","blob",oid.decode(),cwd=root)
+        if not raw.startswith((b"\x89PNG\r\n\x1a\n",b"\xff\xd8\xff")):continue
+        local=collections.Counter()
+        clean=png_metadata_trial(raw,local)
+        if clean is None:raise RuntimeError("retained image requires manual review")
+        if png_metadata_trial(clean,collections.Counter())!=clean:
+            raise RuntimeError("image transformation is not idempotent")
+        counts.update(local)
+        if clean!=raw:
+            replacements[oid]=git("hash-object","-w","--stdin",cwd=root,data=clean).strip()
+    print("image_blobs_replaced="+str(len(replacements)))
+    print("image_metadata_chunks_removed="+str(counts["trial_chunks_removed"]))
+    print("image_metadata_segments_removed="+str(counts["trial_jpeg_segments_removed"]))
+    return replacements
+
+def replacement_entry(entry,replacements):
+    return (*entry[:2],replacements.get(entry[2],entry[2]))
+
+def exact_rewrite(root,selected,obsolete_paths,temp,replacements):
     # Reconstruct each complete tree from its original snapshot, not from
     # filtered incremental diffs, so merge commits cannot resurrect paths.
     mapping={}
@@ -95,6 +124,8 @@ def exact_rewrite(root,selected,obsolete_paths,temp):
         removed=[p for p,e in prior.items() if p in obsolete_paths or e[2] in selected]
         idx("read-tree",old.decode())
         if removed:idx("update-index","--force-remove","-z","--stdin",data=b"\0".join(removed)+b"\0")
+        changed=[e[0]+b" "+replacements[e[2]]+b"\t"+p+b"\0" for p,e in prior.items() if p not in removed and e[2] in replacements]
+        if changed:idx("update-index","-z","--index-info",data=b"".join(changed))
         tree=idx("write-tree").strip()
         raw=git("cat-file","commit",old.decode(),cwd=root)
         header,body=raw.split(b"\n\n",1)
@@ -122,7 +153,7 @@ def exact_rewrite(root,selected,obsolete_paths,temp):
     print("historical_signature_headers_removed="+str(signatures))
     return mapping
 
-def verify_history(source,root,original_commits,selected,obsolete_paths,mapping):
+def verify_history(source,root,original_commits,selected,obsolete_paths,mapping,replacements):
     counts=collections.Counter()
     for old in original_commits:
         new=mapping.get(old)
@@ -134,7 +165,7 @@ def verify_history(source,root,original_commits,selected,obsolete_paths,mapping)
         parents=git("show","-s","--format=%P",old.decode(),cwd=source).split()
         newparents=git("show","-s","--format=%P",new.decode(),cwd=root).split()
         if [mapping[p] for p in parents]!=newparents:counts["historical_parent_mismatches"]+=1
-        expected={p:e for p,e in prior.items() if p not in obsolete_paths and e[2] not in selected}
+        expected={p:replacement_entry(e,replacements) for p,e in prior.items() if p not in obsolete_paths and e[2] not in selected}
         counts["verified_commits"]+=1
         counts["historical_expected_removals"]+=len(prior)-len(expected)
         mismatches={p for p,e in expected.items() if actual.get(p)!=e}|(set(actual)-set(expected))
@@ -191,8 +222,11 @@ def main():
         obsolete_paths,inventory=history_inventory(root)
         for k,v in sorted(inventory.items()):print("obsolete_history_paths_"+k+"="+str(v))
         original_commits=git("rev-list","--all",cwd=root).splitlines()
-        mapping=exact_rewrite(root,selected,obsolete_paths,temp)
-        verify_history(source,root,original_commits,selected,obsolete_paths,mapping)
+        replacements=image_replacements(root,selected,obsolete_paths)
+        mapping=exact_rewrite(root,selected,obsolete_paths,temp,replacements)
+        verify_history(source,root,original_commits,selected,obsolete_paths,mapping,replacements)
+        reachable=set(git("rev-list","--objects","--all","--no-object-names",cwd=root).splitlines())
+        if set(replacements)&reachable:raise RuntimeError("original image metadata remains reachable")
         git("reflog","expire","--expire=now","--all",cwd=root)
         git("gc","--prune=now",cwd=root)
         residual_paths,_=history_inventory(root)
@@ -210,9 +244,10 @@ def main():
                     if entry[0]==b"160000":diff["gitlinks_removed"]+=1
                     if p.lower().endswith((b".php",b".ts",b".tsx",b".js",b".dart",b".py")):diff["source_paths_removed"]+=1
                     if ref==b"refs/heads/features/backend-development":diff["backend_paths_removed"]+=1
-                elif new[p]!=entry:diff["modified_paths"]+=1
+                elif new[p]!=replacement_entry(entry,replacements):diff["modified_paths"]+=1
+                elif new[p]!=entry:diff["approved_image_replacements"]+=1
             diff["added_paths"]+=len(set(new)-set(old))
-        for k in ("removed_paths","unexpected_removed_paths","source_paths_removed","backend_paths_removed","modified_paths","added_paths","gitlinks_removed"):print(k+"="+str(diff[k]))
+        for k in ("removed_paths","unexpected_removed_paths","source_paths_removed","backend_paths_removed","modified_paths","approved_image_replacements","added_paths","gitlinks_removed"):print(k+"="+str(diff[k]))
         print("refs_preserved="+str(len(after)))
         residual,remaining=scan(root)
         for k in sorted(PRIORITY|{"metadata_review_required"}):print("after_"+k+"="+str(remaining[k]))
