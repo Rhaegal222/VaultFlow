@@ -41,6 +41,25 @@ final class DocumentIngestionService
             throw ValidationException::withMessages(['document' => 'Unsupported document format.']);
         }
 
+        // Apply format-specific bounds before persisting bytes. PDF structural
+        // validation belongs to the isolated extraction stage.
+        if (in_array($mime, ['text/plain', 'text/csv'], true)
+            && (strlen($content) > 1024 * 1024 || ! mb_check_encoding($content, 'UTF-8')
+                || str_contains($content, "\0") || trim($content) === '')) {
+            throw ValidationException::withMessages(['document' => 'Invalid text document.']);
+        }
+        if (in_array($mime, ['image/png', 'image/jpeg'], true)) {
+            $image = @getimagesizefromstring($content);
+            if ($image === false || ! in_array($image[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG], true)
+                || $image[0] < 1 || $image[1] < 1 || $image[0] > 6000 || $image[1] > 6000
+                || $image[0] * $image[1] > 16000000) {
+                throw ValidationException::withMessages(['document' => 'Invalid image dimensions or format.']);
+            }
+        }
+        if ($mime === 'application/pdf' && ! str_starts_with($content, '%PDF-')) {
+            throw ValidationException::withMessages(['document' => 'Invalid PDF header.']);
+        }
+
         // Database uniqueness plus createOrFirst handles concurrent identical uploads.
         // Store encrypted base64 to preserve arbitrary binary bytes without lossy encoding.
         // Registry only: no parsing, provider calls or financial posting.

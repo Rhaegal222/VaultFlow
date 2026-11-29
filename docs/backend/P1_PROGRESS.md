@@ -5,7 +5,7 @@ Status is evidence-based; IMPLEMENTED means code exists, not acceptance complete
 
 | ID | Task | State | Implementation | Test | Commit | Block |
 |---|---|---|---|---|---|---|
-| P1.01 | Ingestion | IN_PROGRESS | Bounded upload, content MIME, encrypted registry | Feature tests; CI 46290901419 passed | Initial foundation commit | Other inputs, API, authorization |
+| P1.01 | Ingestion | IMPLEMENTED | Authenticated bounded intake, content MIME, encrypted original, format-specific UTF-8/image/header checks | 9 acceptance cases added; PostgreSQL CI pending | Intake acceptance increment | Verify CI and JPEG coverage |
 | P1.02 | Registry | IN_PROGRESS | Persistent metadata, explicit state enum, owner-scoped compare-and-swap and atomic transition audit | Feature tests; CI 46291064487 passed | Foundation + lifecycle commit | Extraction/review version history and integration |
 | P1.03 | Detector | IN_PROGRESS | Typed heuristic detector, unknown/ambiguous results, mandatory review | Unit tests; CI 46291064487 passed for original types; medical increment pending | Lifecycle commit | PDF/OCR integration, representative coverage, manual classification |
 | P1.04 | Deduplication | IN_PROGRESS | Owner + SHA-256 unique index, createOrFirst | Replay and owner tests added, not run | Initial foundation commit | Concurrent integration and reprocessing |
@@ -46,3 +46,5 @@ P1.15: closure gates are enumerated in P1_ACCEPTANCE.md. End-to-end PDF tests ex
 CI remediation: runs 46294042627 and 46294199736 failed in both database jobs; SQLite logs show HTTP 429 in normal document workflows (2 and 7 failing cases respectively). Numeric Laravel throttle middleware shared request signatures across nested limits. Explicit distinct key prefixes separate general, upload and process/reprocess counters; regression test verifies the processing quota is shared only by process/reprocess and leaves reads/uploads available. Remediation CI pending.
 
 Architecture decision (user-approved): PostgreSQL 17 is the only supported backend database, including tests and CI. Historical dual-database results remain valid historical evidence; future acceptance requires PostgreSQL CI. Remediation run 46294401029 passed before this change. No task is certified by this architecture-only change.
+
+P1.01 closure increment: content-based MIME detection is retained independently of filename. Text is bounded to 1 MiB, UTF-8, nonblank and NUL-free; image dimensions and pixel count are checked before persistence; PDF header is checked, structural parsing remains P1.05. New authenticated API tests cover CSV, PNG, misleading filenames, invalid text/binary and upload limits. No external calls or financial posting. Prior dual-engine remediation run 46294401029 passed; PostgreSQL-only CI was still running when this increment started.
