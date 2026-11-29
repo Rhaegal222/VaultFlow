@@ -47,24 +47,24 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Events/NewNotificationEvent.php | 168244de9d150d0df7bb503bb176a167ea6e24c3 | TREE_INDEXED | Pending symbol/body review |
 | app/Events/TransactionCreatedEvent.php | e22cc61b0347be3c24e5fe861d0c1b7078762477 | TREE_INDEXED | Pending symbol/body review |
 | app/Exceptions/InsufficientBudgetException.php | d9166d9e41b3b802c30658551a4b35df136f30f3 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/AssetController.php | 256bdd31271809ea7eef4e4042186d3994231eb1 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/AuthController.php | 0a3af3896722917176665bdc964857ba6c72df18 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/CarExpenseController.php | 0b67eef114332ce4cee24f1c41598e6b16e22d2b | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/DocumentController.php | fe8d81269946d93fddaf663c8ab88591cbacf66f | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/ExportController.php | dd0ccb1af456a924ab5dd45563fed7c7847cd5bd | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/FinancialGoalController.php | 522e465f0c9f1b62c021c2bfb5d276e5ec256c21 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/FinancialInsightController.php | 1b0961f797e8e1e20cdda0f7210ccd3b35b333e0 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/GoalScenarioController.php | ff7fd2d5e49a25f51eaeee39e320451939799ae2 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/PayslipController.php | 3da18fc9fb48e9cfbcac3bc389e6e20c6491e2e0 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/ReferenceDataController.php | 1bd3fd6875d463c32387bff98d16c9b104aa0247 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/SmartCaptureController.php | 16cf38a9904cdc101cfe4832972b1c9a8a8f5b0d | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/TransactionController.php | b2e5a400951932178691e18c5635312139226015 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Api/V1/VersionController.php | 48392ed997e88fd3148b77dc8199bbaf1f2ac634 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Controllers/Controller.php | 3a687d217c0fbb1cfc596a43a840e7a43017a4cf | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Middleware/EnsureTwoFactorVerified.php | e960146a11766a6bc7a95d6a40765649a8d43051 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/AI/SmartCaptureRequest.php | 172c1f47e279a5b98cbac503f022939e2438ded7 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Assets/StoreAssetRequest.php | a57f2d764fd01ac0436937042391a10c757b842b | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Assets/UpdateAssetRequest.php | 15d353dfa0d3d83d3cc3daf2428345c62af14737 | TREE_INDEXED | Pending symbol/body review |
+| app/Http/Controllers/Api/V1/AssetController.php | 256bdd31271809ea7eef4e4042186d3994231eb1 | SYMBOL_INDEXED | AssetController; __construct; index; store; show; update; cryptoHoldings; searchCryptoCoins; destroy |
+| app/Http/Controllers/Api/V1/AuthController.php | 0a3af3896722917176665bdc964857ba6c72df18 | SYMBOL_INDEXED | AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
+| app/Http/Controllers/Api/V1/CarExpenseController.php | 0b67eef114332ce4cee24f1c41598e6b16e22d2b | SYMBOL_INDEXED | CarExpenseController; store |
+| app/Http/Controllers/Api/V1/DocumentController.php | fe8d81269946d93fddaf663c8ab88591cbacf66f | SYMBOL_INDEXED | DocumentController; owned; metadata; index; store; show; process; extraction; review; classify; destroy |
+| app/Http/Controllers/Api/V1/ExportController.php | dd0ccb1af456a924ab5dd45563fed7c7847cd5bd | SYMBOL_INDEXED | ExportController; __construct; dossier |
+| app/Http/Controllers/Api/V1/FinancialGoalController.php | 522e465f0c9f1b62c021c2bfb5d276e5ec256c21 | SYMBOL_INDEXED | FinancialGoalController; __construct; suggestedStartingBalance; index; store; show; update; destroy; projection; authorizeOwner |
+| app/Http/Controllers/Api/V1/FinancialInsightController.php | 1b0961f797e8e1e20cdda0f7210ccd3b35b333e0 | SYMBOL_INDEXED | FinancialInsightController; __construct; index |
+| app/Http/Controllers/Api/V1/GoalScenarioController.php | ff7fd2d5e49a25f51eaeee39e320451939799ae2 | SYMBOL_INDEXED | GoalScenarioController; __construct; store; update; destroy; authorizeGoalOwner; authorizeScenarioBelongsToGoal |
+| app/Http/Controllers/Api/V1/PayslipController.php | 3da18fc9fb48e9cfbcac3bc389e6e20c6491e2e0 | SYMBOL_INDEXED | PayslipController; __construct; index; store; anomalies; showSettings; updateSettings |
+| app/Http/Controllers/Api/V1/ReferenceDataController.php | 1bd3fd6875d463c32387bff98d16c9b104aa0247 | SYMBOL_INDEXED | ReferenceDataController; __construct; taxBrackets; bankProfiles |
+| app/Http/Controllers/Api/V1/SmartCaptureController.php | 16cf38a9904cdc101cfe4832972b1c9a8a8f5b0d | SYMBOL_INDEXED | SmartCaptureController; __construct; process |
+| app/Http/Controllers/Api/V1/TransactionController.php | b2e5a400951932178691e18c5635312139226015 | SYMBOL_INDEXED | TransactionController; __construct; index; import; store; show; update; destroy |
+| app/Http/Controllers/Api/V1/VersionController.php | 48392ed997e88fd3148b77dc8199bbaf1f2ac634 | SYMBOL_INDEXED | VersionController; check; update |
+| app/Http/Controllers/Controller.php | 3a687d217c0fbb1cfc596a43a840e7a43017a4cf | SYMBOL_INDEXED | Controller |
+| app/Http/Middleware/EnsureTwoFactorVerified.php | e960146a11766a6bc7a95d6a40765649a8d43051 | SYMBOL_INDEXED | EnsureTwoFactorVerified; handle |
+| app/Http/Requests/AI/SmartCaptureRequest.php | 172c1f47e279a5b98cbac503f022939e2438ded7 | SYMBOL_INDEXED | SmartCaptureRequest; authorize; rules; messages |
+| app/Http/Requests/Assets/StoreAssetRequest.php | a57f2d764fd01ac0436937042391a10c757b842b | SYMBOL_INDEXED | StoreAssetRequest; authorize; rules |
+| app/Http/Requests/Assets/UpdateAssetRequest.php | 15d353dfa0d3d83d3cc3daf2428345c62af14737 | SYMBOL_INDEXED | UpdateAssetRequest; authorize; rules |
 | app/Http/Requests/Auth/ForgotPasswordRequest.php | 22a0989cb5664966ce9d051106a8b9031282c221 | TREE_INDEXED | Pending symbol/body review |
 | app/Http/Requests/Auth/LoginRequest.php | 80d5ee883cadbc256123a9b90fe1904c0d871557 | TREE_INDEXED | Pending symbol/body review |
 | app/Http/Requests/Auth/ResetPasswordRequest.php | 33211be37cc7c2670d5d408d178df93ca67cf0f2 | TREE_INDEXED | Pending symbol/body review |
@@ -304,3 +304,5 @@ Cycle 31 contract/data symbol increment 2: 18 files; declaration names only.
 Cycle 31 model/repository symbol increment 3: 18 files; declaration names only.
 
 Cycle 31 final repository increment: 4 files; all 58 contract/data/model/repository files symbol-indexed. Current row counts: {"TREE_INDEXED":156,"SYMBOL_INDEXED":126}. Declaration names only; properties, validation rules, SQL constraints and method behavior require separate review.
+
+Cycle 32 HTTP symbol increment 1: 18 files; declaration names only.
