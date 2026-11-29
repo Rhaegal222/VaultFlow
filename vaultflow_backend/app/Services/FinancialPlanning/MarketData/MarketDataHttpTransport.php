@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Services\FinancialPlanning\MarketData;
 
 use InvalidArgumentException;
-use JsonException;
 
 final readonly class MarketDataHttpTransport
 {
     public function __construct(private ProviderTransportStore $store, private ProviderHttpClient $client) {}
 
-    /** @return array<string|int,mixed>|MarketDataFailure JSON data only; decimal fields require adapter-specific validation. */
+    /** @return array<string|int,mixed>|MarketDataFailure Exact JSON numeric lexemes; adapter-specific schema/decimal validation required. */
     public function get(ProviderTransportManifest $manifest, string $endpointKey, array $parameters): array|MarketDataFailure
     {
         $endpoint = $manifest->endpoints[$endpointKey] ?? null;
@@ -50,10 +49,8 @@ final readonly class MarketDataHttpTransport
             return new MarketDataFailure('invalid_response');
         }
         try {
-            $data = json_decode($response->body, true, 32, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
-
-            return is_array($data) ? $data : new MarketDataFailure('invalid_response');
-        } catch (JsonException) {
+            return ExactProviderJsonDecoder::decode($response->body);
+        } catch (InvalidArgumentException) {
             return new MarketDataFailure('invalid_response');
         }
     }
