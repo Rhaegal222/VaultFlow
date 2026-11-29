@@ -114,12 +114,12 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Repositories/UserRepository.php | a3725f9c23bf8d85e07faa85eaa274b53edfcbde | TREE_INDEXED | Pending symbol/body review |
 | app/Responses/ErrorResponse.php | c5a81a5506c4c7965b0307be15188a9d137f4717 | TREE_INDEXED | Pending symbol/body review |
 | app/Responses/ResultResponse.php | 17f071de7e9673048b436ccc2bfa01bd49971de2 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/AI/SmartCaptureService.php | d351329c8787d08014bd7120fa52953a08d9a0d3 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/AppControl/AppVersionService.php | f89b77520f684a003834c18ccc4e9714d4f0dc6b | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Asset/AssetCryptoPriceService.php | 965c24aed5fcfc7be6cddb3d384788f39489af79 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/AssetService.php | dc3e4c31447f076c6859a2c8250e8e4d163a5365 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/AuthService.php | 4092232c101f739eb9df94d1525ea992015a2e9e | TREE_INDEXED | Pending symbol/body review |
-| app/Services/CarExpenseService.php | c95bfb67f8669770cfb2c7554de05bfa9b7c574c | TREE_INDEXED | Pending symbol/body review |
+| app/Services/AI/SmartCaptureService.php | d351329c8787d08014bd7120fa52953a08d9a0d3 | SYMBOL_INDEXED | SmartCaptureService; __construct; process; parseAIResponse |
+| app/Services/AppControl/AppVersionService.php | f89b77520f684a003834c18ccc4e9714d4f0dc6b | SYMBOL_INDEXED | AppVersionService; check; update |
+| app/Services/Asset/AssetCryptoPriceService.php | 965c24aed5fcfc7be6cddb3d384788f39489af79 | SYMBOL_INDEXED | AssetCryptoPriceService; getPrices; getPrice; fetchFromApi; cacheKey; searchCoins |
+| app/Services/AssetService.php | dc3e4c31447f076c6859a2c8250e8e4d163a5365 | SYMBOL_INDEXED | AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
+| app/Services/AuthService.php | 4092232c101f739eb9df94d1525ea992015a2e9e | SYMBOL_INDEXED | AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
+| app/Services/CarExpenseService.php | c95bfb67f8669770cfb2c7554de05bfa9b7c574c | SYMBOL_INDEXED | CarExpenseService; __construct; createExpense |
 | app/Services/Documents/BancoPostaPositionedLayout.php | 9f95da1f2b1b8bf06369dbdbe7ac12910c5e2ec7 | SYMBOL_INDEXED | BancoPostaPositionedLayout; normalize; header |
 | app/Services/Documents/BancoPostaStatementParser.php | c1194934f4f45a3cf11d3b6b11ca76ac3a09bb9b | SYMBOL_INDEXED | BancoPostaStatementParser; version; parseStatement; id; type; institution; separator; movement |
 | app/Services/Documents/BoundedDocumentProcess.php | c658920acfc123430ed4754573f26a729ee27157 | SYMBOL_INDEXED | BoundedDocumentProcess; run |
@@ -138,14 +138,14 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Documents/MedicalCertificateParser.php | 7a737aaf7d06826aa1afdce78c90a7c98f0c04d5 | SYMBOL_INDEXED | MedicalCertificateParser; id; version; type; supports; parse |
 | app/Services/Documents/PayslipDocumentParser.php | c4cffe85c7e9b6fddecfe0ff393eb145afb93b19 | SYMBOL_INDEXED | PayslipDocumentParser; id; version; type; supports; parse; field |
 | app/Services/Documents/PdfLayoutRows.php | 834e31f1fa0fcbdffc176e17a71adb233cb92ad0 | SYMBOL_INDEXED | PdfLayoutRows; rows |
-| app/Services/Documents/PopplerPdfExtractor.php | 620297cadff090b0f1f3002a6df42a3346c8a7ab | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/SmalotPdfExtractor.php | 6cb132e1fd35ae4ad087106d03dd8559aa7deddf | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/StatementValidator.php | 82b6cf1775a071b6a932885aed6e5e82b6fb80b3 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/TesseractOcrProvider.php | 59d808d8d5bd296515face2cd914c2d6b332e3ca | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/TradeRepublicPositionedLayout.php | fda4ee7f2a24a652a0bbfe3c8df33137f68ac3bf | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/TradeRepublicStatementParser.php | aa3f0921be8d66f430f7f454faa79e16d2a59dad | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Export/ExportDossierService.php | 0b9e31e4a95853ca6679785b3441343adda19455 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialGoalService.php | e250b56ad01746ae54ddaae08fd2fdc87ea02441 | TREE_INDEXED | Pending symbol/body review |
+| app/Services/Documents/PopplerPdfExtractor.php | 620297cadff090b0f1f3002a6df42a3346c8a7ab | SYMBOL_INDEXED | PopplerPdfExtractor; __construct; extract; number |
+| app/Services/Documents/SmalotPdfExtractor.php | 6cb132e1fd35ae4ad087106d03dd8559aa7deddf | SYMBOL_INDEXED | SmalotPdfExtractor; extract |
+| app/Services/Documents/StatementValidator.php | 82b6cf1775a071b6a932885aed6e5e82b6fb80b3 | SYMBOL_INDEXED | StatementValidator; validate; validDate |
+| app/Services/Documents/TesseractOcrProvider.php | 59d808d8d5bd296515face2cd914c2d6b332e3ca | SYMBOL_INDEXED | TesseractOcrProvider; __construct; id; isLocal; recognize |
+| app/Services/Documents/TradeRepublicPositionedLayout.php | fda4ee7f2a24a652a0bbfe3c8df33137f68ac3bf | SYMBOL_INDEXED | TradeRepublicPositionedLayout; normalize |
+| app/Services/Documents/TradeRepublicStatementParser.php | aa3f0921be8d66f430f7f454faa79e16d2a59dad | SYMBOL_INDEXED | TradeRepublicStatementParser; version; parseStatement; id; type; institution; separator; movement |
+| app/Services/Export/ExportDossierService.php | 0b9e31e4a95853ca6679785b3441343adda19455 | SYMBOL_INDEXED | ExportDossierService; __construct; buildNetWorthSummary; renderPdf; netWorthSummaryPdf; assetsSection; transactionsByCategorySection; savingsRateSection; humanize; formatCurrency |
+| app/Services/FinancialGoalService.php | e250b56ad01746ae54ddaae08fd2fdc87ea02441 | SYMBOL_INDEXED | FinancialGoalService; __construct; getAll; create; update; delete; currentTrackedBalance |
 | app/Services/FinancialPlanning/Arbitrage/BondCashFlowBuilder.php | 432ca52fe2e5cec43b25aca89d3cf55008938217 | SYMBOL_INDEXED | BondCashFlowBuilder; build; date |
 | app/Services/FinancialPlanning/Arbitrage/CostAndTaxEngine.php | 12a2f76f4f7f3ff4b36299a7078b139babbe99f4 | SYMBOL_INDEXED | CostAndTaxEngine; afterTaxCoupon; capitalGainAfterTax; annualCustodyCost; validate |
 | app/Services/FinancialPlanning/Arbitrage/DatedArbitrageComparator.php | 2676a096a30344e743c7eb4ca3c0205fbe2befbb | SYMBOL_INDEXED | DatedArbitrageComparator; compare; aggregate |
@@ -164,10 +164,10 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/FinancialPlanning/Strategies/FinancingInvestmentArbitrageStrategy.php | daa97365896d0839c1a207739cfed7e0b87ede09 | SYMBOL_INDEXED | FinancingInvestmentArbitrageStrategy; key; evaluate; nonnegative; cashflows |
 | app/Services/FinancialPlanning/Strategies/StrategyRegistry.php | 7982f65b08ce7dcb6685ab6b295dd6b0e4b314e1 | SYMBOL_INDEXED | StrategyRegistry; __construct; evaluate; keys |
 | app/Services/FinancialPlanning/WealthProjectionService.php | b7babe8c26da9ca1cab5624ce8889b5d5f82847c | SYMBOL_INDEXED | WealthProjectionService; project |
-| app/Services/GoalProjectionService.php | ead9da48a9e31422d2969e796f5e928064109c42 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/GoalScenarioService.php | bfa6a5a5c3581551d0b8986df66427ce067632d1 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Insight/InsightFeedFetcherService.php | 120da8536a6a0cc4bb2983d714eb8b68644aa29a | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Insight/InsightService.php | 127faaa5908a60f00c6f44e6f86cbdfe042d8ac5 | TREE_INDEXED | Pending symbol/body review |
+| app/Services/GoalProjectionService.php | ead9da48a9e31422d2969e796f5e928064109c42 | SYMBOL_INDEXED | GoalProjectionService; projectGoal; projectScenario; hasCrossedTarget; groupOneTimeCostsByMonth; sumCostsForMonth |
+| app/Services/GoalScenarioService.php | bfa6a5a5c3581551d0b8986df66427ce067632d1 | SYMBOL_INDEXED | GoalScenarioService; __construct; create; update; delete |
+| app/Services/Insight/InsightFeedFetcherService.php | 120da8536a6a0cc4bb2983d714eb8b68644aa29a | SYMBOL_INDEXED | InsightFeedFetcherService; fetchAll; fetchFeed |
+| app/Services/Insight/InsightService.php | 127faaa5908a60f00c6f44e6f86cbdfe042d8ac5 | SYMBOL_INDEXED | InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
 | app/Services/Insight/InsightSummarizerService.php | dd53bec01588f3f65333aab5c722cce5111619d4 | TREE_INDEXED | Pending symbol/body review |
 | app/Services/Notifications/FcmHttpProvider.php | 0dc5938609f43045b001dfb711995a8202be6bbb | TREE_INDEXED | Pending symbol/body review |
 | app/Services/Payslips/PayslipAnomalyService.php | eaf0ea574110d4bffe6caa2457f94d531b487cde | TREE_INDEXED | Pending symbol/body review |
@@ -292,3 +292,5 @@ Total: 282 files. Initial tree inventory only.
 Cycle 29 symbol increment: 18 FinancialPlanning files indexed; declaration names only, not full behavior review.
 
 Cycle 30 document symbol increment: 18 files; declaration names only.
+
+Cycle 30 service symbol increment 2: 18 files; declaration names only.
