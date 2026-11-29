@@ -4,11 +4,11 @@ Pinned source: le-mie-finanze @ e74ea0b34fc29bbdd104f487553561bd1290413c, le_mie
 
 Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy unresolved until syntax-aware verification. Duplicate names are distinguished by line. IDs here are source locators, not new business rules. Domain is a preliminary location-based grouping, not a semantic certification. Existing rule references indicate historical extracted evidence; remaining symbols require body review, including event handlers and non-function expressions. No raw literals, personal records or source bodies copied.
 
-{"UNREVIEWED":231,"PARTIALLY_REVIEWED":84}
+{"PARTIALLY_REVIEWED":114,"UNREVIEWED":201}
 
 | Locator | Symbol | Line | Candidate domain | State | Existing rule |
 |---|---|---:|---|---|---|
-| LMF-SRC-001 | parseIt | 985 | foundation | UNREVIEWED | — |
+| LMF-SRC-001 | parseIt | 985 | foundation | PARTIALLY_REVIEWED | LMF-02 |
 | LMF-SRC-002 | mkNF | 997 | foundation | UNREVIEWED | — |
 | LMF-SRC-003 | money | 1010 | foundation | UNREVIEWED | — |
 | LMF-SRC-004 | ageStr | 1026 | foundation | UNREVIEWED | — |
@@ -17,17 +17,17 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-007 | applyTheme | 1164 | foundation | UNREVIEWED | — |
 | LMF-SRC-008 | setTheme | 1173 | foundation | UNREVIEWED | — |
 | LMF-SRC-009 | catFromName | 1175 | foundation | UNREVIEWED | — |
-| LMF-SRC-010 | cleanAsset | 1176 | foundation | UNREVIEWED | — |
-| LMF-SRC-011 | migrate | 1186 | foundation | UNREVIEWED | — |
-| LMF-SRC-012 | defLink | 1235 | foundation | UNREVIEWED | — |
-| LMF-SRC-013 | toV10 | 1243 | foundation | UNREVIEWED | — |
-| LMF-SRC-014 | loadInitial | 1284 | foundation | UNREVIEWED | — |
-| LMF-SRC-015 | saveMkt | 1303 | foundation | UNREVIEWED | — |
-| LMF-SRC-016 | snap | 1305 | foundation | UNREVIEWED | — |
-| LMF-SRC-017 | persist | 1312 | foundation | UNREVIEWED | — |
-| LMF-SRC-018 | exportState | 1318 | foundation | UNREVIEWED | — |
+| LMF-SRC-010 | cleanAsset | 1176 | foundation | PARTIALLY_REVIEWED | BR-09/LMF-06 |
+| LMF-SRC-011 | migrate | 1186 | foundation | PARTIALLY_REVIEWED | BR-02/LMF-06/LMF-17 |
+| LMF-SRC-012 | defLink | 1235 | foundation | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-013 | toV10 | 1243 | foundation | PARTIALLY_REVIEWED | LMF-06/LMF-12 |
+| LMF-SRC-014 | loadInitial | 1284 | foundation | PARTIALLY_REVIEWED | BR-20/LMF-06 |
+| LMF-SRC-015 | saveMkt | 1303 | foundation | PARTIALLY_REVIEWED | LMF-14 |
+| LMF-SRC-016 | snap | 1305 | foundation | PARTIALLY_REVIEWED | BR-11/LMF-16 |
+| LMF-SRC-017 | persist | 1312 | foundation | PARTIALLY_REVIEWED | BR-20/LMF-06 |
+| LMF-SRC-018 | exportState | 1318 | foundation | PARTIALLY_REVIEWED | LMF-18/PL-01 |
 | LMF-SRC-019 | totals | 1323 | foundation | PARTIALLY_REVIEWED | LMF-16 |
-| LMF-SRC-020 | prevSnap | 1334 | foundation | UNREVIEWED | — |
+| LMF-SRC-020 | prevSnap | 1334 | foundation | PARTIALLY_REVIEWED | BR-11 |
 | LMF-SRC-021 | pacStats | 1335 | foundation | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-022 | nextPac | 1343 | foundation | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-023 | next15 | 1348 | foundation | PARTIALLY_REVIEWED | LMF-15 |
@@ -56,11 +56,11 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-046 | srcDesc | 1713 | document/finance | UNREVIEWED | — |
 | LMF-SRC-047 | fc | 1731 | document/finance | UNREVIEWED | — |
 | LMF-SRC-048 | movTrade | 1751 | document/finance | UNREVIEWED | — |
-| LMF-SRC-049 | cleanImp | 1755 | document/finance | UNREVIEWED | — |
-| LMF-SRC-050 | cleanBusta | 1771 | document/finance | UNREVIEWED | — |
-| LMF-SRC-051 | persistImp | 1784 | document/finance | UNREVIEWED | — |
-| LMF-SRC-052 | saveImpFolder | 1789 | document/finance | UNREVIEWED | — |
-| LMF-SRC-053 | loadImpFolder | 1796 | document/finance | UNREVIEWED | — |
+| LMF-SRC-049 | cleanImp | 1755 | document/finance | PARTIALLY_REVIEWED | DOC-05/LMF-07 |
+| LMF-SRC-050 | cleanBusta | 1771 | document/finance | PARTIALLY_REVIEWED | LMF-03/DOC-07 |
+| LMF-SRC-051 | persistImp | 1784 | document/finance | PARTIALLY_REVIEWED | DOC-05/LMF-06 |
+| LMF-SRC-052 | saveImpFolder | 1789 | document/finance | PARTIALLY_REVIEWED | PL-01/DOC-05 |
+| LMF-SRC-053 | loadImpFolder | 1796 | document/finance | PARTIALLY_REVIEWED | BR-20/DOC-05 |
 | LMF-SRC-054 | mergeStmts | 1806 | document/finance | PARTIALLY_REVIEWED | DOC-05 |
 | LMF-SRC-055 | movs | 1815 | document/finance | PARTIALLY_REVIEWED | LMF-07 |
 | LMF-SRC-056 | fullMonths | 1829 | document/finance | PARTIALLY_REVIEWED | LMF-05 |
@@ -78,9 +78,9 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-068 | useVerified | 1985 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-069 | linkSource | 1986 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-070 | openSourceDetail | 1989 | document/finance | UNREVIEWED | — |
-| LMF-SRC-071 | regSnap | 1993 | document/finance | UNREVIEWED | — |
-| LMF-SRC-072 | chgBegin | 2001 | document/finance | UNREVIEWED | — |
-| LMF-SRC-073 | chgEnd | 2002 | document/finance | UNREVIEWED | — |
+| LMF-SRC-071 | regSnap | 1993 | document/finance | PARTIALLY_REVIEWED | LMF-06/DOC-08 |
+| LMF-SRC-072 | chgBegin | 2001 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-073 | chgEnd | 2002 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-074 | compFromDesc | 2019 | document/finance | PARTIALLY_REVIEWED | LMF-04 |
 | LMF-SRC-075 | stipList | 2025 | document/finance | UNREVIEWED | — |
 | LMF-SRC-076 | salary | 2037 | document/finance | PARTIALLY_REVIEWED | LMF-09 |
@@ -138,10 +138,10 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-128 | docStatus | 2741 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
 | LMF-SRC-129 | docDetect | 2750 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
 | LMF-SRC-130 | docImport | 2758 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
-| LMF-SRC-131 | regLoadLocal | 2772 | finance/document | UNREVIEWED | — |
-| LMF-SRC-132 | regLoad | 2774 | finance/document | UNREVIEWED | — |
-| LMF-SRC-133 | regSave | 2775 | finance/document | UNREVIEWED | — |
-| LMF-SRC-134 | regMark | 2781 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-131 | regLoadLocal | 2772 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-132 | regLoad | 2774 | finance/document | PARTIALLY_REVIEWED | LMF-01/BR-20 |
+| LMF-SRC-133 | regSave | 2775 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-134 | regMark | 2781 | finance/document | PARTIALLY_REVIEWED | LMF-01/DOC-05 |
 | LMF-SRC-135 | scanDocs | 2782 | finance/document | UNREVIEWED | — |
 | LMF-SRC-136 | e1Months | 2813 | assistant/workflow | UNREVIEWED | — |
 | LMF-SRC-137 | askTools | 2825 | assistant/workflow | PARTIALLY_REVIEWED | LMF-19 |
@@ -250,14 +250,14 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-240 | getQuote | 4291 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-241 | applyQuotes | 4303 | events/provenance/persistence | UNREVIEWED | — |
 | LMF-SRC-242 | refreshMarket | 4304 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-243 | parseCSV | 4321 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-244 | loadFolder | 4325 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-245 | listReports | 4338 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-246 | writeObsFile | 4353 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-247 | loadObsFile | 4365 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-248 | writeHist | 4370 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-249 | saveFolder | 4376 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-250 | saveFolderSoon | 4390 | events/provenance/persistence | UNREVIEWED | — |
+| LMF-SRC-243 | parseCSV | 4321 | events/provenance/persistence | PARTIALLY_REVIEWED | BR-11 |
+| LMF-SRC-244 | loadFolder | 4325 | events/provenance/persistence | PARTIALLY_REVIEWED | BR-20/PL-01 |
+| LMF-SRC-245 | listReports | 4338 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-246 | writeObsFile | 4353 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-247 | loadObsFile | 4365 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06/BR-20 |
+| LMF-SRC-248 | writeHist | 4370 | events/provenance/persistence | PARTIALLY_REVIEWED | BR-11/LMF-16 |
+| LMF-SRC-249 | saveFolder | 4376 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01/LMF-18 |
+| LMF-SRC-250 | saveFolderSoon | 4390 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
 | LMF-SRC-251 | drawIcon | 4395 | alerts/configuration | UNREVIEWED | — |
 | LMF-SRC-252 | showWin | 4407 | alerts/configuration | UNREVIEWED | — |
 | LMF-SRC-253 | updateDesk | 4408 | alerts/configuration | UNREVIEWED | — |
@@ -323,3 +323,41 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-313 | requestPermissions | 5210 | lifecycle | UNREVIEWED | — |
 | LMF-SRC-314 | deactivate | 5221 | lifecycle | UNREVIEWED | — |
 | LMF-SRC-315 | boot | 5227 | lifecycle | UNREVIEWED | — |
+
+## Persistence and migration semantic increment
+Source body spans inspected with literal redaction; spans may include adjacent statements, therefore retain PARTIALLY_REVIEWED until syntax-aware boundaries and complete behavior checked.
+
+| Symbol | Rule | Canonical behavior / historical defect |
+|---|---|---|
+| parseIt | LMF-02 | Locale-specific parsing; reject partial numeric input, require explicit scale; historical permissive parse not canonical |
+| cleanAsset | BR-09/LMF-06 | Typed asset identity, category, instrument and provenance; do not infer liquidity or silently zero unknown values |
+| migrate | BR-02/LMF-06/LMF-17 | Versioned allowlisted migration; unify delivery history and privacy preferences; reject unknown schema, preserve source values without seeded personal defaults |
+| defLink | LMF-06 | Historical name-derived source hints only; require explicit owner/account mapping and review |
+| toV10 | LMF-06/LMF-12 | Migrate legacy balance/quantity into observations and retain total; unresolved receivable differences require review, never fabricate a claim |
+| loadInitial | BR-20/LMF-06 | Select valid versioned state; timestamps alone insufficient for conflict resolution |
+| saveMkt | LMF-14 | Cache quotes and FX separately from verified ledger; preserve timestamp and stale state |
+| snap | BR-11/LMF-16 | Daily snapshot keyed by owner/date/scope, replace same-day projection only with revision history |
+| persist | BR-20/LMF-06 | Mutation invalidates derived values and triggers snapshot; canonical transaction and outbox rather than silent local save |
+| exportState | LMF-18/PL-01 | Explicitly authorized versioned export; full clone not default report |
+| prevSnap | BR-11 | Select strictly earlier dated snapshot; missing remains null |
+| cleanImp | DOC-05/LMF-07 | Normalize statements and movements with bounded schema; retain valid overrides; no silent defaults for required fields |
+| cleanBusta | LMF-03/DOC-07 | Payroll legacy normalization and confirmation state; do not collapse employer/payment kind into month ID |
+| persistImp | DOC-05/LMF-06 | Invalidate movement and observation caches on import; atomic evidence and review persistence |
+| saveImpFolder | PL-01/DOC-05 | Separate movement/payroll backup components; canonical private manifest and atomic publication |
+| loadImpFolder | BR-20/DOC-05 | Merge preserving local overrides and existing records; divergent same-ID versions need explicit conflicts |
+| mergeStmts | DOC-05 | Merge by IDs and sort dates; IDs alone insufficient for overlap and legitimate duplicates |
+| regSnap | LMF-06/DOC-08 | Snapshot chosen observation, quantity, evidence count, discrepancy and income; retain as-of revision |
+| chgBegin | LMF-06 | Capture before-state once per logical import operation |
+| chgEnd | LMF-06 | Diff selected source, value, quantity, discrepancy and income even if total unchanged; persist durable event rather than transient timer |
+| regLoadLocal | LMF-01 | Validate versioned document registry; do not silently discard malformed persisted state |
+| regLoad | LMF-01/BR-20 | Merge registry without overwriting existing entry; conflicting versions require review |
+| regSave | LMF-01 | Persist document registry; server-side atomic owner-scoped metadata |
+| regMark | LMF-01/DOC-05 | Record import outcome and metadata; path/mtime not identity |
+| parseCSV | BR-11 | Historical snapshots parse dates and balances; strict CSV and exact money required |
+| loadFolder | BR-20/PL-01 | Restore state/history/imports/observations/reports; atomic staged validation and conflicts, not timestamp-only replacement |
+| listReports | LMF-18 | Bounded report listing and metadata; owner-scoped pagination and storage abstraction |
+| writeObsFile | LMF-06 | Guard ownership/schema marker, export saved and derived observations separately with selected source and discrepancy |
+| loadObsFile | LMF-06/BR-20 | Merge immutable observations by identity; compare payload on same ID and preserve conflicts |
+| writeHist | BR-11/LMF-16 | Daily history upsert and chronological order; define consistent liquidity scope across snapshot paths |
+| saveFolder | PL-01/LMF-18 | Multi-component state/observations/history/report save; require atomic manifest, checksum and rollback |
+| saveFolderSoon | PL-01 | Debounce local save is implementation detail; server durability must not depend on timer |
