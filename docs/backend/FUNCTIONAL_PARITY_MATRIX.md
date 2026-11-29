@@ -14,15 +14,15 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | BR-08 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/garage/domain/logic.ts |
 | BR-09 | docs/BUSINESS_RULES.md | P4 | PARTIAL | features/assets/domain/logic.ts |
 | BR-10 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/debt/application/useDebt.ts |
-| BR-11 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/analytics/application/useAnalytics.ts |
+| BR-11 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/analytics/application/useAnalytics.ts |
 | BR-12 | docs/BUSINESS_RULES.md | P4 | PARTIAL | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts |
-| BR-13 | docs/BUSINESS_RULES.md | P4 | UNREVIEWED | features/strategy/domain/logic.ts |
+| BR-13 | docs/BUSINESS_RULES.md | P4 | PARTIAL | features/strategy/domain/logic.ts |
 | BR-14 | docs/BUSINESS_RULES.md | P5 | UNREVIEWED | features/strategy/domain/alertLogic.ts |
 | BR-15 | docs/BUSINESS_RULES.md | P5 | PARTIAL | features/tax/application/useTax.ts |
 | BR-16 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | UNREVIEWED | features/income/application/useIncome.ts |
 | BR-17 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | UNREVIEWED | features/funds/application/useFunds.ts |
 | BR-18 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | PARTIAL | features/funds/application/useGoals.ts |
-| BR-19 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | UNREVIEWED | features/strategy/domain/strategyImport.ts |
+| BR-19 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | PARTIAL | features/strategy/domain/strategyImport.ts |
 | BR-20 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P5 | UNREVIEWED | features/sync/application/syncService.ts |
 | BR-21 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P5 | UNREVIEWED | features/subscription/application/subscriptionService.ts |
 | DOC-01 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | BP.lines, BP.pages |
@@ -50,24 +50,24 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | LMF-14 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
 | LMF-15 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
 | LMF-16 | docs/backend/FEATURE_MATRIX.md | P4 | DIVERGENT | P4 |
-| LMF-17 | docs/backend/FEATURE_MATRIX.md | P5 | UNREVIEWED | P5 |
-| LMF-18 | docs/backend/FEATURE_MATRIX.md | P5 | UNREVIEWED | P5 |
-| LMF-19 | docs/backend/FEATURE_MATRIX.md | P5 | UNREVIEWED | P5 |
-| MOB-01 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Device-scoped session identity and expiry |
-| MOB-02 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Revoke access and associated refresh credentials; local logout cannot guarantee server revocation |
+| LMF-17 | docs/backend/FEATURE_MATRIX.md | P5 | PARTIAL | P5 |
+| LMF-18 | docs/backend/FEATURE_MATRIX.md | P5 | PARTIAL | P5 |
+| LMF-19 | docs/backend/FEATURE_MATRIX.md | P5 | DIVERGENT | P5 |
+| MOB-01 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | PARTIAL | Device-scoped session identity and expiry |
+| MOB-02 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | DEFECTIVE | Revoke access and associated refresh credentials; local logout cannot guarantee server revocation |
 | MOB-03 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Desktop QR authorization currently mocked; one-use expiring server challenge, explicit authenticated approval, anti-replay; no simulated token acceptance |
-| MOB-04 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Password recovery contract, verify reset code if supported; never disclose OTP |
+| MOB-04 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | PARTIAL | Password recovery contract, verify reset code if supported; never disclose OTP |
 | MOB-05 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Server-side authorization, permission response contract |
 | MOB-06 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Consistent response envelopes, versioned paths, bounded pagination and owner scope |
-| MOB-07 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Smart capture language option, structured validation and review |
+| MOB-07 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | DIVERGENT | Smart capture language option, structured validation and review |
 | MOB-08 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Offline access is local only, never grants server privileges; sync conflict and replay controls |
-| MOB-09 | docs/backend/CANONICAL_BACKLOG.md | P5 | UNREVIEWED | core/notifications/data/datasources/push_remote_datasource.dart |
-| MOB-10 | docs/backend/CANONICAL_BACKLOG.md | P5 | UNREVIEWED | core/notifications/domain/models/notification_preferences.dart |
-| MOB-11 | docs/backend/CANONICAL_BACKLOG.md | P5 | UNREVIEWED | core/notifications/security/notification_scope_validator.dart; notification_payload_sanitizer.dart |
+| MOB-09 | docs/backend/CANONICAL_BACKLOG.md | P5 | PARTIAL | core/notifications/data/datasources/push_remote_datasource.dart |
+| MOB-10 | docs/backend/CANONICAL_BACKLOG.md | P5 | PARTIAL | core/notifications/domain/models/notification_preferences.dart |
+| MOB-11 | docs/backend/CANONICAL_BACKLOG.md | P5 | DEFECTIVE | core/notifications/security/notification_scope_validator.dart; notification_payload_sanitizer.dart |
 | MOB-12 | docs/backend/CANONICAL_BACKLOG.md | P5 | UNREVIEWED | features/profile/data/datasources/profile_remote_datasource.dart |
 | MOB-13 | docs/backend/CANONICAL_BACKLOG.md | P5 | UNREVIEWED | features/support/data/datasources/support_remote_datasource.dart |
-| PL-01 | docs/backend/FEATURE_MATRIX.md | P5 | UNREVIEWED | P5 |
-| PL-02 | docs/backend/FEATURE_MATRIX.md | P4 | UNREVIEWED | P4 |
+| PL-01 | docs/backend/FEATURE_MATRIX.md | P5 | PARTIAL | P5 |
+| PL-02 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
 | PL-03 | docs/backend/FEATURE_MATRIX.md | P5 | PARTIAL | P5 |
 
 Coverage: 65 distinct historical identifiers. Next: attach actual methods, contracts, endpoints, tests, divergences and acceptance criteria per row. P1 medical certificate extension is tracked in P1_PROGRESS.md; no new ID assigned without reconciliation. P0.11 remains partial.
@@ -109,3 +109,22 @@ Pinned backend 7c3426c86337b354d12f25015fe45a7cae9acb28. Static inspection only;
 - LMF-13 — PARTIAL. PayslipExtractionService stores only allowlisted gross/net/hours/contributions/withholding; leave/TFR requested in prompt but extra excluded from persisted JSON. P3 typed employment balances with units and provenance; P1 extraction prerequisite.
 - BR-15 — PARTIAL. ReferenceDataService::taxBrackets selects country/year (latest when absent) and maps brackets; no progressive computation, credits or deadlines in inspected service. P5 dated jurisdiction calculation and boundary tests.
 - PL-03 — PARTIAL. ReferenceDataService::taxBrackets provides reference lookup, not statutory computation or annual aggregation. P5 shared implementation with BR-15; test historical year, unknown jurisdiction, bracket boundaries.
+
+## Platform, reporting and strategy review
+Pinned backend 20c88049d02372e4046a1615c09ebfc95443eff1. Static inspection only; all implementation corrections assigned to later phases and security concerns coordinated with P0.06.
+
+- BR-11 — PARTIAL. ExportDossierService::buildNetWorthSummary aggregates owner assets, income and expenses, excludes flagged internal transfers, returns null ratio without income; float amounts, rolling window without observed coverage or dated net worth, no debt subtraction. P3 canonical exact analytics with coverage and historical snapshots.
+- LMF-18 — PARTIAL. ExportDossierService builds shared payload and PDF renderer; includes identity by default, rolling period and unverified totals, no evidenced cross-format equality or field inclusion controls. P5 typed report with redaction, evidence status, bounded periods, equivalent outputs.
+- LMF-17 — PARTIAL. SendTransactionPushNotification::handle sends SmartCapture event only; InsightService::sendWeeklyDigest handles opted-in digest. No canonical alert registry, resolution or delivery dedup in inspected methods. P5 deterministic IDs and preferences, no sensitive default push.
+- LMF-19 — DIVERGENT. SmartCaptureService::process calls AI and creates transaction immediately, not a read-only evidence tool. InsightService::ingestFeeds stores public suggestions, not personalized evidence queries. P5 separate capture review from read-only assistant; no hidden writes; owner-scoped bounded evidence tools.
+- MOB-01 — PARTIAL. AuthService::createFullTokens names access and refresh by device label and sets expiry; verifyTwoFactor/refresh do not preserve explicit stable device identity. P5 device session entity and lifecycle; test multiple devices.
+- MOB-02 — DEFECTIVE. AuthService::logout deletes current token only; refresh creates new access token without rotation or paired revocation in inspected method. P5 and security coordination: revoke paired session tokens, replay and logout tests. No security code changes.
+- MOB-04 — PARTIAL. AuthService::forgotPassword/resetPassword delegates to Laravel password broker; reset code contract and session invalidation not established in inspected methods. P5 coordinate security verification; test reset expiry and revocation.
+- MOB-07 — DIVERGENT. SmartCaptureService::process immediately persists extracted fields and broadcasts; no explicit review step, language option not passed to prompt. P5 typed draft, validation, explicit confirmation and language contract; P1 remains document processing.
+- MOB-09 — PARTIAL. SendTransactionPushNotification uses single user fcm_token; FcmHttpProvider sends to supplied token. Device-scoped registration and revocation not demonstrated. P5 per-device lifecycle and cross-owner tests.
+- MOB-10 — PARTIAL. InsightService::sendWeeklyDigest has opt-in recipient contract; SmartCapture push listener checks token only. P5 category preferences and delivery opt-out enforcement.
+- MOB-11 — DEFECTIVE. SendTransactionPushNotification includes amount/category in notification body and FcmHttpProvider forwards arbitrary data; no minimal payload allowlist in inspected methods. P5 sanitized payload and ownership validation, coordinate security session.
+- PL-01 — PARTIAL. AuthService limited token abilities and expiry, push/digest components present; stable device session, paired revocation, conflict sync and entitlement not certified. P5 shared platform workstream.
+- BR-13 — PARTIAL. StrategyRegistry::evaluate dispatches typed registered financial strategies with duplicate-key rejection; no ordered budget steps or period progress in registry. P4 distinguish analysis strategy from allocation workflow; no automatic execution.
+- BR-19 — PARTIAL. StrategyRegistry provides keyed evaluation, not versioned import/export, ID remapping or ownership checks. P4 validate bounded import and inert state; test unsupported versions and unknown assets.
+- PL-02 — PARTIAL. DecisionDisciplineGate::assess enforces thesis/research, concentration and cooling-off; OpportunityMonitor::screen rejects stale/unverified/non-binding offers; DebtCarryCoverageService::evaluate distinguishes cash distribution and debt service. Other arbitrage engines and backtester not fully reviewed in this slice. P4 integration, paper execution, dated evidence and explicit approval; no live orders.
