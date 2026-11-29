@@ -4,7 +4,7 @@ Pinned source: le-mie-finanze @ e74ea0b34fc29bbdd104f487553561bd1290413c, le_mie
 
 Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy unresolved until syntax-aware verification. Duplicate names are distinguished by line. IDs here are source locators, not new business rules. Domain is a preliminary location-based grouping, not a semantic certification. Existing rule references indicate historical extracted evidence; remaining symbols require body review, including event handlers and non-function expressions. No raw literals, personal records or source bodies copied.
 
-{"PARTIALLY_REVIEWED":132,"UNREVIEWED":183}
+{"PARTIALLY_REVIEWED":140,"UNREVIEWED":175}
 
 | Locator | Symbol | Line | Candidate domain | State | Existing rule |
 |---|---|---:|---|---|---|
@@ -132,7 +132,7 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-122 | credStats | 2633 | finance/document | PARTIALLY_REVIEWED | LMF-12 |
 | LMF-SRC-123 | interest | 2636 | finance/document | PARTIALLY_REVIEWED | LMF-12 |
 | LMF-SRC-124 | leave | 2649 | finance/document | PARTIALLY_REVIEWED | LMF-13 |
-| LMF-SRC-125 | newPlans | 2659 | finance/document | PARTIALLY_REVIEWED | LMF-11 |
+| LMF-SRC-125 | newPlans | 2659 | finance/document | PARTIALLY_REVIEWED | LMF-11/17 |
 | LMF-SRC-126 | payday | 2662 | finance/document | PARTIALLY_REVIEWED | LMF-09/10/17 |
 | LMF-SRC-127 | docKind | 2737 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
 | LMF-SRC-128 | docStatus | 2741 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
@@ -143,16 +143,16 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-133 | regSave | 2775 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
 | LMF-SRC-134 | regMark | 2781 | finance/document | PARTIALLY_REVIEWED | LMF-01/DOC-05 |
 | LMF-SRC-135 | scanDocs | 2782 | finance/document | UNREVIEWED | — |
-| LMF-SRC-136 | e1Months | 2813 | assistant/workflow | UNREVIEWED | — |
+| LMF-SRC-136 | e1Months | 2813 | assistant/workflow | PARTIALLY_REVIEWED | LMF-18 |
 | LMF-SRC-137 | askTools | 2825 | assistant/workflow | PARTIALLY_REVIEWED | LMF-19 |
 | LMF-SRC-138 | askSend | 2853 | assistant/workflow | PARTIALLY_REVIEWED | LMF-19 |
-| LMF-SRC-139 | todoBox | 2882 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-140 | vAlerts | 2888 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-141 | sheetHtml | 2901 | assistant/workflow | UNREVIEWED | — |
+| LMF-SRC-139 | todoBox | 2882 | assistant/workflow | PARTIALLY_REVIEWED | LMF-17 |
+| LMF-SRC-140 | vAlerts | 2888 | assistant/workflow | PARTIALLY_REVIEWED | LMF-17 |
+| LMF-SRC-141 | sheetHtml | 2901 | assistant/workflow | PARTIALLY_REVIEWED | LMF-17 |
 | LMF-SRC-142 | sheetOpen | 2922 | assistant/workflow | UNREVIEWED | — |
 | LMF-SRC-143 | sheetClose | 2928 | assistant/workflow | UNREVIEWED | — |
 | LMF-SRC-144 | sheetBind | 2934 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-145 | ntfList | 2941 | assistant/workflow | UNREVIEWED | — |
+| LMF-SRC-145 | ntfList | 2941 | assistant/workflow | PARTIALLY_REVIEWED | LMF-17/MOB-10 |
 | LMF-SRC-146 | payBox | 2944 | assistant/workflow | UNREVIEWED | — |
 | LMF-SRC-147 | leaveBox | 2953 | assistant/workflow | UNREVIEWED | — |
 | LMF-SRC-148 | subsBox | 2969 | assistant/workflow | UNREVIEWED | — |
@@ -319,9 +319,9 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-309 | rpFree | 5135 | reporting | UNREVIEWED | — |
 | LMF-SRC-310 | rpWrite | 5136 | reporting | UNREVIEWED | — |
 | LMF-SRC-311 | rpBind | 5175 | reporting | UNREVIEWED | — |
-| LMF-SRC-312 | startAuto | 5197 | lifecycle | UNREVIEWED | — |
-| LMF-SRC-313 | requestPermissions | 5210 | lifecycle | UNREVIEWED | — |
-| LMF-SRC-314 | deactivate | 5221 | lifecycle | UNREVIEWED | — |
+| LMF-SRC-312 | startAuto | 5197 | lifecycle | PARTIALLY_REVIEWED | LMF-14/17 |
+| LMF-SRC-313 | requestPermissions | 5210 | lifecycle | PARTIALLY_REVIEWED | PL-01/LMF-17 |
+| LMF-SRC-314 | deactivate | 5221 | lifecycle | PARTIALLY_REVIEWED | PL-01/LMF-17 |
 | LMF-SRC-315 | boot | 5227 | lifecycle | UNREVIEWED | — |
 
 ## Persistence and migration semantic increment
@@ -403,3 +403,35 @@ Pinned monolith lines 1882–1992, 2019–2188, 4075–4224; literal-redacted in
 | lvLegend | LMF-06 | Evidence-level definitions shared across reports and API |
 
 P2 acceptance (proposed): immutable observation revisions; deterministic selection at explicit as-of time; two conflicting versions acknowledged only as a pair; a later revision reopens discrepancy; pin expires on qualifying new evidence; quantity without quote is unknown; older input determines valuation date; no cross-currency aggregation without FX; zero denominator yields undefined coverage; contiguous statement intervals cover a window jointly; missing income without coverage is unknown; split receipts and multiple employers cannot reuse movement IDs. No personal defaults or records.
+
+## Alerts and read-only assistant increment
+Pinned monolith lines 2659–2736, 2813–2943, 4417–4434, 5197–5226. Literal-redacted body inspection; partial evidence.
+
+| Symbol | Rule | Canonical behavior / correction |
+|---|---|---|
+| newPlans | LMF-11/17 | Recent detected installments; exclude already closed plans; evidence freshness and configurable window |
+| payday | LMF-09/10/17 | Payment-month checklist and applicable steps; distinguish observed receipt and estimated target; no automated money movement |
+| e1Months | LMF-18 | Bounded recent-period selection; explicit clock |
+| askTools | LMF-19 | Six read-only tool families: portfolio/evidence, income, expenses, movement search, payroll, plan/projections; bounded results, typed period and account filters, data minimization |
+| askSend | LMF-19 | Bounded question/history, single active request, cancellation, rate-limit cooldown, no cache; explicit consent and provider scope required |
+| todoBox | LMF-17 | Same alert registry, bounded preview; no independent producer |
+| vAlerts | LMF-17 | Same canonical alert list and counts; preferences separate |
+| sheetHtml | LMF-17 | Alert count reused in menu; shortcut selection is presentation |
+| ntfList | LMF-17/MOB-10 | Per-category enable and delivery history; server preference enforcement |
+| notify | LMF-17 | Provider success/failure, avoid duplicate fallback on uncertain delivery; minimal payload |
+| checkNotify | LMF-17 | Single delivery entry point |
+| startAuto | LMF-14/17 | Permission and enable gates, refresh cadence and alert evaluation; server scheduler with distributed lock and explicit consent |
+| requestPermissions | PL-01/LMF-17 | Explicit interactive permission request; no implicit grant |
+| deactivate | PL-01/LMF-17 | Disable recurring work and timers; durable opt-out and cancellation semantics |
+
+### Additional non-declaration source locators
+
+| Locator | Symbol | Source range | Evidence |
+|---|---|---|---|
+| LMF-OBJ-001 | Alert.register / dirty / list | 2680–2732 | Single producer registry, cached sorted list, deterministic fallback ID; producer failure must be observable, not silently empty; duplicate producer keys rejected. |
+| LMF-OBJ-002 | Alert.count / dot / banner / row | 2680–2732 | Shared list drives all presentations; no independent calculation. |
+| LMF-OBJ-003 | Alert.deliver | 2680–2732 | Permission and category gate; historical per-type monthly dedup is too coarse, races possible; durable per-owner occurrence/channel key and atomic claim. |
+| LMF-OBJ-004 | Five Alert.register callbacks | 2680–2732 | Cash/payroll/installments/budget/coverage/checklist, investments/PAC, reserve, documents, provenance. Resolve only on successful evidence evaluation, not failed producer. |
+| LMF-OBJ-005 | askTools execute callbacks and ASK_SYS | 2819–2852 | Read-only typed evidence queries; historical static fallback, raw movement descriptions and payroll fields require minimization and explicit scope. Prompt alone is not enforcement. |
+
+Proposed acceptance: deterministic alert identity owner+producer+subject+period; occurrence lifecycle OPEN/RESOLVED with independent delivery state; producer errors preserve last known status and expose failure; retries on transient failure only; concurrent worker dedup; category opt-out; stale/missing evidence is not a negative fact. Assistant tools enforce owner at query boundary, bounded period/row count, allowlisted typed results and provenance, no write tools, no invented values, no external processing without authorization; test malicious tool arguments and prompt injection, cancellation and limit handling. No personal literals or raw source copied. These are proposed backend requirements, not implemented features.
