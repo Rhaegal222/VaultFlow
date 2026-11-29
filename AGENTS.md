@@ -13,7 +13,7 @@ The separate private repository `Rhaegal222/VaultFlow-Personal` is the **only ap
 - Keep project config and schema generic; private data migrations and private report changes only in the private repository.
 - Before every commit, inspect added and modified files for accidental disclosure. Perform a historical exposure review before claiming past leakage is remediated.
 - Real money orders require explicit user authorization, verified account scopes, audit logs and risk checks.
-- Do not run `git submodule update --init --recursive`, package, copy or publish the `personal/` submodule during builds, CI, examples or deployments. The existing `.gitmodules` link is **legacy** and should be removed from the generic repository in a separate reviewed migration.
+- Do not run `git submodule update --init --recursive`, package, copy or publish the `personal/` submodule during builds, CI, examples or deployments. The legacy personal submodule is removed from the backend work branch; never restore it. Historical references still require incident review.
 - Do not load or read VaultFlow-Personal just to generate product test data.
 
 ## Boundaries in testing and documentation
@@ -26,4 +26,4 @@ The separate private repository `Rhaegal222/VaultFlow-Personal` is the **only ap
 Some older commits contained financial fixture combinations based on personally disclosed figures. Replacement in current files does **not** remove Git history, cached copies or prior clones. A separate security/privacy incident assessment and history rewrite (with coordinated force-push and clone invalidation) may be necessary. Do not claim historical erasure merely after editing current files.
 
 ## Branch workflow
-Use `develop` for authorized iterative changes, test and review them, and keep deployment disabled if framework lock files or CI are inconsistent.
+Use `features/backend-development` for backend-only implementation and `develop` for reviewed integration, test and review them, and keep deployment disabled if framework lock files or CI are inconsistent.
