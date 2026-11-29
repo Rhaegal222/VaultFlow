@@ -15,7 +15,11 @@ final class BoundedDocumentProcess
         // if prlimit is unavailable; no unbounded fallback.
         $limited = array_merge(['prlimit', '--as=536870912', '--cpu='.($timeout + 2),
             '--fsize=16777216', '--nofile=64', '--core=0', '--'], $command);
-        $process = new Process($limited, null, ['OMP_THREAD_LIMIT' => '1', 'LC_ALL' => 'C'], $input, $timeout);
+        // env -i clears inherited credentials and application configuration before
+        // native tools start. No shell is involved; PATH is fixed, not inherited.
+        $limited = array_merge(['/usr/bin/env', '-i', 'PATH=/usr/local/bin:/usr/bin:/bin',
+            'OMP_THREAD_LIMIT=1', 'LC_ALL=C', 'HOME=/nonexistent', 'TMPDIR=/tmp'], $limited);
+        $process = new Process($limited, '/tmp', null, $input, $timeout);
         $output = '';
         $stderrBytes = 0;
         try {

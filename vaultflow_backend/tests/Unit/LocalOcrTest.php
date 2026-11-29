@@ -47,4 +47,18 @@ class LocalOcrTest extends TestCase
         $this->expectException(RuntimeException::class);
         (new BoundedDocumentProcess())->run([PHP_BINARY, '-r', 'echo str_repeat("x", 10000);'], '', 5, 100);
     }
+    public function test_native_process_does_not_inherit_application_secrets(): void
+    {
+        $key = 'VF_SYNTHETIC_ISOLATION_SECRET';
+        $previous = getenv($key);
+        putenv($key.'=synthetic-secret');
+        try {
+            $result = (new BoundedDocumentProcess())->run([PHP_BINARY, '-r',
+                'echo json_encode([getenv("VF_SYNTHETIC_ISOLATION_SECRET"), getenv("DB_PASSWORD"), getenv("APP_KEY"), getcwd()]);'],
+                '', 5, 1024);
+            $this->assertSame([false, false, false, '/tmp'], json_decode($result, true, 512, JSON_THROW_ON_ERROR));
+        } finally {
+            putenv($previous === false ? $key : $key.'='.$previous);
+        }
+    }
 }
