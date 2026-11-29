@@ -49,16 +49,16 @@ class OpenAIProvider implements AIProviderInterface
             if ($response->failed()) {
                 Log::error('OpenAI API error', [
                     'status' => $response->status(),
-                    'body' => $response->body(),
+
                 ]);
-                throw new \Exception('OpenAI API request failed: ' . $response->body());
+                throw new \Exception('OpenAI API request failed');
             }
 
             $data = $response->json();
             return $data['choices'][0]['message']['content'] ?? '';
         } catch (\Exception $e) {
-            Log::error('OpenAI provider error', ['error' => $e->getMessage()]);
-            throw $e;
+            Log::error('OpenAI provider error');
+            throw new \RuntimeException('AI provider request failed');
         }
     }
 

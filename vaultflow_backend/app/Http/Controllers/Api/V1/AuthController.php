@@ -113,9 +113,9 @@ class AuthController extends Controller
     public function resendTwoFactor(Request $request)
     {
         try {
-            $code = $this->authService->resendTwoFactorCode($request->user());
+            $this->authService->resendTwoFactorCode($request->user());
 
-            $data = app()->isProduction() ? [] : ['code' => $code];
+            $data = [];
 
             return new ResultResponse(
                 $data,

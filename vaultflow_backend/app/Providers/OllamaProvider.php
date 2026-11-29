@@ -41,16 +41,16 @@ class OllamaProvider implements AIProviderInterface
             if ($response->failed()) {
                 Log::error('Ollama API error', [
                     'status' => $response->status(),
-                    'body' => $response->body(),
+
                 ]);
-                throw new \Exception('Ollama API request failed: ' . $response->body());
+                throw new \Exception('Ollama API request failed');
             }
 
             $data = $response->json();
             return $data['message']['content'] ?? '';
         } catch (\Exception $e) {
-            Log::error('Ollama provider error', ['error' => $e->getMessage()]);
-            throw $e;
+            Log::error('Ollama provider error');
+            throw new \RuntimeException('AI provider request failed');
         }
     }
 
