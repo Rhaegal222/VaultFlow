@@ -46,3 +46,5 @@ CI 46318128784/job 141519714820: 317 passed/1797, one notice, no dependency advi
 Operational hold implemented for reviewed flag-only and reciprocal legacy links; unresolved scope refuses mutation. Quarantine is not unlink or accounting classification. CI pending; atomic unlink and explicit reclassification remain open.
 
 PostgreSQL quarantine lifecycle safeguards authored: immutable review and hold rows, complete pair validation, inbound link prevention, historical structural validation. CI pending. Encrypted snapshot authority remains application-scoped; no unlink/release or P3 posting.
+
+Read-only legacy unresolved cash-flow preview authored, exact EUR candidate subtotals and explicit unknown complete totals. This is a new non-authoritative projection, not a migration of existing consumers; actual unlink remains gated on consumer integration and reviewed lifecycle. CI pending.
