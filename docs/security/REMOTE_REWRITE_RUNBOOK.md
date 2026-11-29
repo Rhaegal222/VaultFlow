@@ -7,16 +7,22 @@ Status: preparation only. Historical reconstruction currently fails; do not exec
 - Coordinate freeze with all active branch owners and pause automated writes. Record fresh branch and PR refs, compare against rehearsed inputs and abort on drift.
 - Prepare an encrypted access-restricted offline mirror backup with documented custodian, retention and deletion date. Never upload contaminated backup to GitHub Actions artifacts or another repository.
 - Verify backup readability and recovery on isolated local clone; record sanitized results and ref counts, not data. No backup has been created or tested by this session.
-- Record final expected removals and original/new branch mapping, independently scan candidate and test backend with both databases on candidate tree.
+- Record final expected removals and original/new branch mapping, independently scan candidate and test backend with PostgreSQL 17 on candidate tree.
 - Confirm precise remote update scope and recovery procedure with owner before execution.
 
 ## Execution and validation
 - Use atomic lease-guarded updates of writable branches where supported; abort if any expected old ref differs. Do not push audit PR refs or use an indiscriminate mirror push.
 - Coordinate GitHub Support on retained PR refs and cached objects; check forks, LFS, releases, Actions artifacts/caches and external clones separately.
-- Fresh clone without submodules; compare intended refs, run independent secret and personal-data scans, test SQLite and PostgreSQL on rewritten backend, and enable prevention gate on protected branches.
+- Fresh clone without submodules; compare intended refs, run independent secret and personal-data scans, test PostgreSQL 17 on rewritten backend, and enable prevention gate on protected branches.
 - Invalidate old clones and prohibit merging contaminated ancestry back into rewritten branches.
 
 ## Recovery
 If validation fails, keep writes/deployment frozen and investigate in isolated copies. Restoring old refs would re-expose removed content; only perform with separate explicit authorization after risk review. No automatic rollback to contaminated history. Preserve recovery evidence without publishing secret values.
 
 No remote rewrite, backup transfer, support request, or branch freeze has been executed.
+
+## P0.06.11 — Synthetic recovery rehearsal
+Local synthetic-only test: Git bundle creation and verification, GPG AES-256 encryption, incorrect passphrase rejection, successful decryption and byte-identical bundle, import into separate bare repository, git fsck --full --strict, exact comparison of four refs (two branches, one tag, one audit ref). All passed. Temporary synthetic data and key material were discarded. No actual VaultFlow backup was created, moved, or restored. Production custody, retention and fresh ref freeze remain open.
+
+## P0.06.12 — Independent ref verification preparation
+Commit fce28a7 adds scripts/security/verify_post_rewrite_refs.py. Run locally on a fresh isolated bare mirror with a trusted, independently approved manifest of expected object IDs and ref names (one space-separated object ID and ref per line). Do not generate the expected manifest from the mirror being verified. The script compares all visible refs, rejects out-of-scope refs and malformed/duplicate manifest entries, and runs strict Git object integrity checking when refs match. It reports counts only. Local synthetic tests: exact manifest and object integrity passed; unexpected, missing, changed, duplicate and unapproved replacement refs correctly rejected. No raw repository content or manifest was published. This verifies refs and integrity only, not semantic privacy or server-side retained objects. Actual post-rewrite clone, independent content scan, PR/cache review, PostgreSQL 17 CI, runtime verification and protection enforcement remain mandatory.
