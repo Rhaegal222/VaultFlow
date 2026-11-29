@@ -26,6 +26,37 @@ def classify(data):
             continue
         flags.add("credential_assignment_candidate")
     return flags
+
+def triage(data, flags):
+    """Structural checks only: no values, paths or secret fingerprints emitted."""
+    out=set()
+    if "private_key" in flags:
+        marker=COMPILED["private_key"].search(data)
+        tail=data[marker.end():]
+        # A marker without a plausible PEM body is not evidence of key material.
+        pem=re.match(rb"\r?\n(?:[A-Za-z0-9+/=]{32,}\r?\n){2,}-----END [A-Z0-9 ]*PRIVATE KEY-----",tail,re.I)
+        out.add("key_pem_body_candidate" if pem else "key_marker_only_review")
+    if "provider_token" in flags:
+        for m in COMPILED["provider_token"].finditer(data):
+            v=m.group()
+            # Repeated-character suffix is a synthetic-looking pattern, not proof.
+            suffix=v.rsplit(b"_",1)[-1]
+            out.add("token_low_diversity_review" if len(set(suffix))<=3 else "token_unresolved_review")
+    if "iban_candidate" in flags:
+        for m in COMPILED["iban_candidate"].finditer(data):
+            v=m.group().upper()
+            rearranged=v[4:]+v[:4]
+            digits="".join(chr(c) if 48<=c<=57 else str(c-55) for c in rearranged)
+            out.add("iban_checksum_valid_review" if int(digits)%97==1 else "iban_checksum_invalid_review")
+    if "tax_id_candidate" in flags:
+        odd=[1,0,5,7,9,13,15,17,19,21,2,4,18,20,11,3,6,8,12,14,16,10,22,25,24,23]
+        for m in COMPILED["tax_id_candidate"].finditer(data):
+            v=m.group().upper()
+            indexes=[c-48 if 48<=c<=57 else c-65 for c in v[:15]]
+            check=sum(odd[n] if i%2==0 else n for i,n in enumerate(indexes))%26
+            out.add("tax_id_checksum_valid_review" if check==v[15]-65 else "tax_id_checksum_invalid_review")
+    return out
+
 def git(*args):
     return subprocess.check_output(["git",*args],stderr=subprocess.DEVNULL)
 def audit(mode):
@@ -58,7 +89,8 @@ def audit(mode):
                     counts["content_objects_scanned"]+=1
                     if kind==b"blob":counts["blobs_scanned"]+=1
                     if b"\0" in data:counts["binary_review_required"]+=1
-                    for flag in classify(data):counts[flag]+=1
+                    flags=classify(data)
+                    for flag in flags | triage(data, flags):counts[flag]+=1
                     if kind==b"blob" and data.startswith(b"version https://git-lfs.github.com/spec/v1"):counts["lfs_pointer_review_required"]+=1
             if p.stdout.read(1)!=b"\n":raise RuntimeError("object framing")
         p.stdin.close()
@@ -74,6 +106,8 @@ def selftest():
         if rule not in classify(data):raise RuntimeError("synthetic positive failed")
     if classify(b"API_TOKEN=\x24{TOKEN}\nDB_PASSWORD=changeme"):raise RuntimeError("synthetic negative failed")
     if classify(open(__file__, "rb").read()) & {"private_key","provider_token","credential_url"}: raise RuntimeError("scanner source self-match")
+    if triage(b"-----BEGIN "+b"PRIVATE KEY-----",{"private_key"})!={"key_marker_only_review"}:raise RuntimeError("marker triage failed")
+    if triage(b"gh"+b"p_"+b"Z"*36,{"provider_token"})!={"token_low_diversity_review"}:raise RuntimeError("token triage failed")
     print("synthetic_tests=passed")
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
