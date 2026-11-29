@@ -5,6 +5,7 @@ namespace App\Services\Documents;
 
 use App\Data\Documents\PdfExtraction;
 use App\Enums\FinancialDocumentType;
+use App\Enums\DocumentStatus;
 use App\Models\DocumentExtraction;
 use App\Models\FinancialDocument;
 use App\Models\User;
@@ -22,7 +23,7 @@ final class DocumentProcessingService
         $document = (clone $query)->firstOrFail();
         $revision = (int) $document->revision + 1;
         $previous = $document->status;
-        if (! in_array($previous, ['received', 'pending', 'failed', 'requires_review', 'rejected'], true)) {
+        if (! DocumentStatus::from($previous)->permits(DocumentStatus::Processing)) {
             throw ValidationException::withMessages(['status' => 'Document cannot be processed.']);
         }
         DB::transaction(function () use ($query, $document, $revision, $previous, $id) {
@@ -132,7 +133,6 @@ final class DocumentProcessingService
 
     private function event(string $id, string $from, string $to): void
     {
-        DB::table('document_state_events')->insert(['financial_document_id' => $id,
-            'from_status' => $from, 'to_status' => $to, 'created_at' => now()]);
+        DocumentLifecycleService::record($id, DocumentStatus::from($from), DocumentStatus::from($to));
     }
 }

@@ -26,10 +26,12 @@ final class DocumentLifecycleService
             $query = FinancialDocument::query()->where('user_id', $owner->getKey())->whereKey($id);
             $document = (clone $query)->firstOrFail();
 
-            // Compare-and-swap also protects concurrent writers on SQLite.
-            $changed = (clone $query)->where('status', $expected->value)->update([
+            // Compare-and-swap protects concurrent writers on PostgreSQL.
+            $changed = (clone $query)->where('revision', $document->revision)->where('status', $expected->value)->update([
                 'status' => $next->value,
                 'validation_status' => $next === DocumentStatus::Rejected ? 'rejected' : 'unvalidated',
+                'processing_started_at' => $next === DocumentStatus::Processing ? now() : null,
+                'processing_error' => $next === DocumentStatus::Failed ? 'processing_failed' : null,
                 'updated_at' => now(),
             ]);
 
@@ -37,14 +39,18 @@ final class DocumentLifecycleService
                 throw ValidationException::withMessages(['status' => 'Document state changed.']);
             }
 
-            DB::table('document_state_events')->insert([
-                'financial_document_id' => $document->getKey(),
-                'from_status' => $expected->value,
-                'to_status' => $next->value,
-                'created_at' => now(),
-            ]);
+            self::record($document->getKey(), $expected, $next);
 
             return $document->refresh();
         });
+    }
+    /** Internal audit writer. Call only in the same transaction as the state update. */
+    public static function record(string $id, DocumentStatus $from, DocumentStatus $to): void
+    {
+        if (! $from->permits($to)) {
+            throw ValidationException::withMessages(['status' => 'Invalid document transition.']);
+        }
+        DB::table('document_state_events')->insert(['financial_document_id' => $id,
+            'from_status' => $from->value, 'to_status' => $to->value, 'created_at' => now()]);
     }
 }

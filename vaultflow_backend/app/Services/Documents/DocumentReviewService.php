@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Enums\DocumentStatus;
 use App\Models\DocumentExtraction;
 use App\Models\DocumentReview;
 use App\Models\FinancialDocument;
@@ -38,8 +39,7 @@ final class DocumentReviewService
                 throw ValidationException::withMessages(['revision' => 'Stale review revision.']);
             }
             DocumentReview::create(['document_extraction_id' => $extraction->id, 'decision' => $decision, 'created_at' => now()]);
-            DB::table('document_state_events')->insert(['financial_document_id' => $id, 'from_status' => 'requires_review',
-                'to_status' => $status, 'created_at' => now()]);
+            DocumentLifecycleService::record($id, DocumentStatus::RequiresReview, DocumentStatus::from($status));
             return (clone $query)->firstOrFail();
         });
     }

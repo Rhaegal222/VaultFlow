@@ -17,3 +17,6 @@ Schedule::command('insights:digest')->weekly();
 // Keep the crypto price cache warm so holdings pages don't pay the
 // CoinGecko round-trip on the first request after the cache expires.
 Schedule::command('crypto:refresh-prices')->everyFiveMinutes();
+
+// Recover abandoned document attempts without replaying or posting evidence.
+Schedule::command('documents:recover-expired')->everyFiveMinutes()->withoutOverlapping(10);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Enums\DocumentStatus;
 use App\Models\FinancialDocument;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -21,8 +22,7 @@ final class DocumentRecoveryService
             if ($changed !== 1) {
                 return false;
             }
-            DB::table('document_state_events')->insert(['financial_document_id' => $id,
-                'from_status' => 'processing', 'to_status' => 'failed', 'created_at' => now()]);
+            DocumentLifecycleService::record($id, DocumentStatus::Processing, DocumentStatus::Failed);
             return true;
         });
     }
