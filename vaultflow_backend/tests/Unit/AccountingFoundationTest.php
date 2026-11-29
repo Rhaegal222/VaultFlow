@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Data\Accounting\RecurrenceInput;
 use App\Data\Reconciliation\DateRange;
 use App\Data\Reconciliation\MinorAmount;
 use App\Enums\InvalidMonthDayPolicy;
@@ -115,5 +116,72 @@ final class AccountingFoundationTest extends TestCase
         $this->expectException(OverflowException::class);
         $one = new MinorAmount(1, 'EUR', 2);
         (new LedgerDelta())->transfer('a', 'b', $one, new MinorAmount(PHP_INT_MAX, 'EUR', 2), $one);
+    }
+
+    public function test_recurrence_aggregate_rounds_only_at_the_final_estimate_boundary(): void
+    {
+        $service = new RecurrenceNormalizer();
+        $a = new RecurrenceInput(new MinorAmount(6, 'JPY', 0), RecurrenceFrequency::Annual);
+        self::assertSame(0, $service->normalize($a->amount, $a->frequency)['monthly']->roundHalfEvenEstimate()->minor);
+        $combined = $service->aggregate([$a, $a], 'JPY', 0);
+        self::assertSame('24', $combined['monthly']->numerator);
+        self::assertSame(24, $combined['monthly']->denominator);
+        self::assertSame(1, $combined['monthly']->roundHalfEvenEstimate()->minor);
+        self::assertSame(12, $combined['annual']->roundHalfEvenEstimate()->minor);
+        self::assertSame(2, $combined['count']);
+    }
+
+    public function test_mixed_frequencies_and_signed_adjustments_have_exact_order_independent_sum(): void
+    {
+        $items = array_map(fn ($f) => new RecurrenceInput(new MinorAmount(7, 'EUR', 2), $f), RecurrenceFrequency::cases());
+        $items[] = new RecurrenceInput(new MinorAmount(-3, 'EUR', 2), RecurrenceFrequency::Monthly, true);
+        $service = new RecurrenceNormalizer();
+        $result = $service->aggregate($items, 'EUR', 2);
+        // Oracle: 7 * (52 + 26 + 12 + 4 + 2 + 1 + 1/2) - 36 = 646.5 annual minor units.
+        self::assertSame('1293', $result['annual']->numerator);
+        self::assertSame(2, $result['annual']->denominator);
+        self::assertSame(646, $result['annual']->roundHalfEvenEstimate()->minor);
+        self::assertSame(54, $result['monthly']->roundHalfEvenEstimate()->minor);
+        self::assertEquals($result, $service->aggregate(array_reverse($items), 'EUR', 2));
+        $empty = $service->aggregate([], 'EUR', 2);
+        self::assertSame(0, $empty['count']);
+        self::assertSame(0, $empty['monthly']->roundHalfEvenEstimate()->minor);
+    }
+
+    public function test_recurrence_aggregate_preserves_large_intermediate_cancellation_and_checks_final_overflow(): void
+    {
+        $service = new RecurrenceNormalizer();
+        $positive = new RecurrenceInput(new MinorAmount(PHP_INT_MAX, 'EUR', 2), RecurrenceFrequency::Weekly);
+        $negative = new RecurrenceInput(new MinorAmount(-PHP_INT_MAX, 'EUR', 2), RecurrenceFrequency::Weekly, true);
+        $net = $service->aggregate([$positive, $positive, $negative, $negative], 'EUR', 2);
+        self::assertSame('0', $net['annual']->numerator);
+        self::assertSame(0, $net['monthly']->roundHalfEvenEstimate()->minor);
+        $large = $service->aggregate([$positive, $positive], 'EUR', 2);
+        self::assertSame('1918461383665793367856', $large['annual']->numerator);
+        $this->expectException(OverflowException::class);
+        $large['annual']->roundHalfEvenEstimate();
+    }
+
+    public function test_recurrence_aggregate_rejects_mixed_denominations_and_unapproved_negative_values(): void
+    {
+        $service = new RecurrenceNormalizer();
+        foreach ([
+            new RecurrenceInput(new MinorAmount(1, 'USD', 2), RecurrenceFrequency::Annual),
+            new RecurrenceInput(new MinorAmount(1, 'EUR', 3), RecurrenceFrequency::Annual),
+            new RecurrenceInput(new MinorAmount(-1, 'EUR', 2), RecurrenceFrequency::Annual),
+        ] as $invalid) {
+            try {
+                $service->aggregate([$invalid], 'EUR', 2);
+                self::fail('Incompatible recurrence accepted.');
+            } catch (InvalidArgumentException) {
+                self::assertTrue(true);
+            }
+        }
+        $this->expectException(InvalidArgumentException::class);
+        $service->aggregate((function () {
+            for ($i = 0; $i <= RecurrenceNormalizer::MAX_AGGREGATE_ITEMS; $i++) {
+                yield new RecurrenceInput(new MinorAmount(0, 'EUR', 2), RecurrenceFrequency::Monthly);
+            }
+        })(), 'EUR', 2);
     }
 }
