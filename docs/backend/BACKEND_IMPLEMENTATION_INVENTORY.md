@@ -324,3 +324,61 @@ Cycle 34 test increment 1: 18 files; declaration names only, not assertion verif
 Cycle 34 test increment 2: 18 files; declaration names only, not assertion verification or execution.
 
 Cycle 34 final test increment: 14 files; inventory counts {"SYMBOL_INDEXED":282}. 50 test/support files and 175 test_-prefixed declaration occurrences; this excludes attribute-only or dynamically generated tests and does not count parameterized executions. All pinned files indexed; current HEAD delta, assertions, semantic evidence and execution remain separate gates.
+
+## Test-to-rule candidate index
+Names and prior domain audits support candidate associations only. A link does not establish assertion coverage or pass status; legacy behavior tests may contradict proposed requirements (notably transfer ambiguity and immediate payslip persistence). Unlinked rules require targeted assertion review, not automatic absence claims.
+
+| Test/support path | Candidate rule IDs | Status |
+|---|---|---|
+| tests/Feature/AIPrivacyTest.php | LMF-19 MOB-07 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/AssetCryptoSearchTest.php | BR-09 LMF-14 MOB-05 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/AuthTest.php | MOB-01 MOB-02 MOB-04 MOB-05 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/CarExpenseTest.php | BR-08 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentApiTest.php | LMF-01 DOC-05 MOB-05 MOB-06 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentClassificationTest.php | LMF-01 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentDeduplicationConcurrencyTest.php | LMF-01 DOC-05 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentIngestionTest.php | LMF-01 DOC-05 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentIntakeAcceptanceTest.php | LMF-01 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentLifecycleTest.php | LMF-01 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentParserRegistryIntegrationTest.php | LMF-01 LMF-02 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentPdfIntegrationTest.php | LMF-01 DOC-01 DOC-07 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentRecoveryCommandTest.php | LMF-01 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentRegistryAcceptanceTest.php | LMF-01 DOC-05 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/DocumentReviewWorkflowTest.php | LMF-01 DOC-07 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/ExampleTest.php | — | INFRASTRUCTURE_OR_SMOKE |
+| tests/Feature/FinancialAuthorizationTest.php | MOB-05 MOB-06 BR-04 BR-18 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/PayslipUploadTest.php | LMF-03 DOC-07 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/SystemSecurityTest.php | MOB-05 PL-01 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/TransactionRepositoryTest.php | BR-01 BR-04 BR-05 LMF-07 | CANDIDATE_BY_DECLARATION |
+| tests/Feature/TransactionTransferMatchingServiceTest.php | BR-05 | CANDIDATE_BY_DECLARATION |
+| tests/Support/concurrent_document_upload.php | — | INFRASTRUCTURE_OR_SMOKE |
+| tests/TestCase.php | — | INFRASTRUCTURE_OR_SMOKE |
+| tests/Unit/AssetCryptoPriceServiceTest.php | BR-09 LMF-14 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/BancoPostaPositionedTest.php | DOC-01 DOC-02 LMF-02 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/BondOpportunityScreenServiceTest.php | PL-02 LMF-14 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/DatedArbitrageComparatorTest.php | PL-02 BR-10 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/DebtCarryCoverageServiceTest.php | PL-02 BR-10 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/DecisionDisciplineGateTest.php | PL-02 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/DelimitedStatementParserTest.php | DOC-02 DOC-03 DOC-04 DOC-05 LMF-02 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/DocumentProcessResourceTest.php | DOC-01 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/DocumentTypeDetectorTest.php | LMF-01 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/ExampleTest.php | — | INFRASTRUCTURE_OR_SMOKE |
+| tests/Unit/FinancialArbitrageEnginesTest.php | PL-02 BR-15 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/FinancialScenarioServiceTest.php | PL-02 BR-10 BR-11 LMF-16 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/FinancingInvestmentArbitrageStrategyTest.php | PL-02 BR-13 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/LabelledFinancialDocumentParserTest.php | LMF-01 LMF-13 PL-03 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/LocalOcrTest.php | DOC-01 DOC-07 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/MedicalCertificateParserTest.php | LMF-01 LMF-13 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/OpportunityQualificationServiceTest.php | PL-02 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/PayslipDocumentParserTest.php | LMF-03 DOC-07 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/PdfExtractionTest.php | DOC-01 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/PdfTextExtractionServiceTest.php | DOC-01 DOC-07 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/PopplerPdfExtractorTest.php | DOC-01 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/PortfolioSnapshotServiceTest.php | BR-09 BR-11 LMF-15 LMF-16 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/StatementReconciliationServiceTest.php | BR-05 LMF-07 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/StatementValidatorTest.php | LMF-02 DOC-02 DOC-03 DOC-05 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/TradeRepublicPositionedTest.php | DOC-03 DOC-04 LMF-02 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/TradingFoundationTest.php | PL-02 | CANDIDATE_BY_DECLARATION |
+| tests/Unit/WealthProjectionServiceTest.php | BR-12 LMF-16 | CANDIDATE_BY_DECLARATION |
+
+46 files linked to 35 distinct canonical IDs; 4 infrastructure/smoke files. Remaining 30 IDs have no direct candidate in this index. PostgreSQL 17 acceptance only; historical SQLite evidence retained separately.
