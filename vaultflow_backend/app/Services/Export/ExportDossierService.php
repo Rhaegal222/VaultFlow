@@ -65,7 +65,8 @@ readonly class ExportDossierService
         $totalAssets = (float) $assets->sum('balance');
 
         $since = Carbon::now()->subMonths($months)->startOfDay();
-        $transactions = $this->transactionRepository->getSince($user, $since, ['INCOME', 'EXPENSE']);
+        $transactions = $this->transactionRepository->getSince($user, $since, ['INCOME', 'EXPENSE'])
+            ->filter(fn (Transaction $transaction) => ! $transaction->is_internal_transfer)->values();
 
         $totalIncome = (float) $transactions->where('type', 'INCOME')->sum('amount');
         $totalExpense = (float) $transactions->where('type', 'EXPENSE')->sum('amount');
