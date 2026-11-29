@@ -32,13 +32,27 @@ class TransactionService
         return $this->repository->getPaginated($user, $perPage, $type, $excludeTransfers);
     }
 
+    /** Current owner-scoped state, not a historical or posting decision. */
+    public function detail(User $owner, string $id): Transaction
+    {
+        return DB::transaction(function () use ($owner, $id): Transaction {
+            User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
+            $row = $this->repository->findOwnedByIds($owner, [$id])->first();
+            abort_if($row === null, 404);
+            return $row;
+        }, 3);
+    }
+
     public function create(User $user, TransactionData $data): Transaction
     {
         $attributes = array_merge($data->toArray(), ['user_id' => $user->id]);
 
         // Potential Domain logic: Update asset balances (deferred to Observer or Event)
 
-        return $this->repository->create($attributes);
+        return DB::transaction(function () use ($user, $attributes): Transaction {
+            $created = $this->repository->create($attributes);
+            return $this->detail($user, $created->id);
+        }, 3);
     }
 
     /**
@@ -99,8 +113,13 @@ class TransactionService
                 ]);
             }
 
+            $current = $this->repository->findOwnedByIds($user, $created->pluck('id')->all());
+            if ($current->count() !== $created->count()) {
+                $this->importConflict();
+            }
+
             return [
-                'transactions' => $created->map(fn (Transaction $tx) => $tx->refresh()),
+                'transactions' => $current,
                 'matched_count' => $matchedCount,
                 'replayed' => false,
             ];
@@ -114,7 +133,10 @@ class TransactionService
 
     public function update(Transaction $transaction, TransactionData $data): Transaction
     {
-        return $this->repository->update($transaction, $data->toArray());
+        return DB::transaction(function () use ($transaction, $data): Transaction {
+            $updated = $this->repository->update($transaction, $data->toArray());
+            return $this->detail(User::query()->findOrFail($updated->user_id), $updated->id);
+        }, 3);
     }
 
     public function delete(Transaction $transaction): void

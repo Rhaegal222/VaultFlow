@@ -101,7 +101,9 @@ class TransactionRepository implements TransactionInterface
         if (count($ids) > 1000 || count(array_unique($ids)) !== count($ids)) {
             $this->fail();
         }
-        $rows = Transaction::query()->where('user_id', $user->getKey())->whereIn('id', $ids)
+        $rows = Transaction::query()->select('transactions.*')
+            ->selectRaw(LegacyCashFlowState::expression().' AS legacy_cash_flow_state')
+            ->where('user_id', $user->getKey())->whereIn('id', $ids)
             ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
 
         return collect($ids)->map(fn (string $id) => $rows->get($id))->filter()->values();

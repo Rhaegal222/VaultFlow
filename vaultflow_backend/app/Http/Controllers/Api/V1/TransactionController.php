@@ -33,10 +33,15 @@ class TransactionController extends Controller
      */
     public function index(Request $request)
     {
+        $validated = $request->validate([
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:1000'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'type' => ['sometimes', 'nullable', 'in:INCOME,EXPENSE,TRANSFER,SET'],
+        ]);
         $transactions = $this->service->getPaginated(
             $request->user(),
-            $request->input('limit', 50),
-            $request->input('type'),
+            (int) ($validated['limit'] ?? 50),
+            $validated['type'] ?? null,
             $request->boolean('exclude_transfers')
         );
 
@@ -85,11 +90,11 @@ class TransactionController extends Controller
      *     @OA\Response(response=200, description="Transaction details")
      * )
      */
-    public function show(Transaction $transaction)
+    public function show(Request $request, Transaction $transaction)
     {
         $this->authorize('view', $transaction);
 
-        return new ResultResponse($transaction, 'Transaction retrieved successfully');
+        return new ResultResponse($this->service->detail($request->user(), $transaction->id), 'Transaction retrieved successfully');
     }
 
     /**

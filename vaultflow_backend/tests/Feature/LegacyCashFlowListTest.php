@@ -73,4 +73,28 @@ final class LegacyCashFlowListTest extends TestCase
         Sanctum::actingAs($owner, ['issue:2fa']);
         $this->getJson('/api/v1/transactions')->assertForbidden();
     }
+
+    public function test_detail_and_mutation_responses_use_current_state_and_private_headers(): void
+    {
+        $owner = User::factory()->create();
+        $row = $this->row($owner);
+        Sanctum::actingAs($owner, ['*']);
+        $path = '/api/v1/transactions/'.$row->id;
+        $first = $this->getJson($path)->assertOk()->assertJsonPath('data.legacy_cash_flow_state', 'external_candidate');
+        $this->assertStringContainsString('no-store', $first->headers->get('Cache-Control'));
+        $this->row($owner, ['matched_transfer_id' => $row->id]);
+        $this->getJson($path)->assertOk()->assertJsonPath('data.legacy_cash_flow_state', 'unresolved_transfer');
+        $created = $this->postJson('/api/v1/transactions', [
+            'date' => '2045-07-14', 'amount' => 12, 'type' => 'INCOME',
+            'description' => 'Synthetic new movement', 'currency' => 'EUR',
+        ])->assertCreated()->assertJsonPath('data.legacy_cash_flow_state', 'external_candidate');
+        $this->assertStringContainsString('no-store', $created->headers->get('Cache-Control'));
+        foreach (['0', '-1', 'abc', '1001'] as $limit) {
+            $invalid = $this->getJson('/api/v1/transactions?limit='.$limit)->assertUnprocessable();
+            $this->assertStringContainsString('no-store', $invalid->headers->get('Cache-Control'));
+        }
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $foreign = $this->getJson($path)->assertForbidden();
+        $this->assertStringContainsString('no-store', $foreign->headers->get('Cache-Control'));
+    }
 }

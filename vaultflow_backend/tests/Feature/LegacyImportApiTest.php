@@ -45,9 +45,21 @@ final class LegacyImportApiTest extends TestCase
         $this->assertCount(2, array_unique($ids));
         $this->assertSame($ids, array_column($again->json('data.transactions'), 'id'));
         $this->assertSame($first->json('data.matched_count'), $again->json('data.matched_count'));
+        $first->assertJsonPath('data.transactions.0.legacy_cash_flow_state', 'external_candidate');
+        $again->assertJsonPath('data.transactions.0.legacy_cash_flow_state', 'external_candidate');
+        // A subsequent historical inbound reference changes the current read state,
+        // never the original command receipt or its historical matched_count.
+        \App\Models\Transaction::create(['user_id' => $owner->id, 'date' => '2048-05-02',
+            'type' => 'TRANSFER', 'amount' => '11.00', 'description' => 'Synthetic inbound evidence',
+            'matched_transfer_id' => $ids[0]]);
+        $current = $this->postJson(self::PATH, $payload)->assertOk()
+            ->assertJsonPath('data.transactions.0.legacy_cash_flow_state', 'unresolved_transfer')
+            ->assertJsonPath('data.transactions.1.legacy_cash_flow_state', 'external_candidate');
+        $this->assertSame($ids, array_column($current->json('data.transactions'), 'id'));
+        $this->assertSame($first->json('data.matched_count'), $current->json('data.matched_count'));
         $payload['transactions'][0]['description'] = 'Synthetic changed import';
         $this->assertPrivate($this->postJson(self::PATH, $payload)->assertUnprocessable());
-        $this->assertDatabaseCount('transactions', 2);
+        $this->assertDatabaseCount('transactions', 3);
         $this->assertDatabaseCount('legacy_transaction_import_receipts', 1);
     }
 
