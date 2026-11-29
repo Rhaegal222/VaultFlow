@@ -46,6 +46,10 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P2):**
+
+Contract: StatementImportApplication (proposed), reusing P1 normalized statements and TransactionService only after validation. Input: authenticated owner, owned account, validated document revision, parser profile/version, currency, ordered movement rows, stable request key. Output: import receipt with inserted/reused/review counts and immutable source links. Preconditions: supported profile, strict booking/value dates, exact signed minor units, validated P1 document, bounded rows; reject ambiguous amounts. Invariants: owner/account/currency scope, unique request key plus payload digest; same key/different digest conflict; repeated equal rows within a statement preserve ordinal identity. Across overlapping statements use stable bank reference when trustworthy, otherwise candidate multiplicity and review; never merge solely on amount/date. Atomic posting of ledger, source links and receipt; rollback on failure; lock account or equivalent serialization. Proposed persistence: import_batches, movement_source_links, unique(owner,account,key), unique(document_revision,row_ordinal); API command returns receipt, conflicts 409, invalid 422. Dependencies: P1 validator and review; P3 ledger contract. Tests: identical replay, different payload same key, two equal legitimate rows, overlapping coverage with ambiguous rows, cross-owner, malformed dates, mid-batch failure, concurrent replay. Existing TransactionService::importBatch not accepted as atomic evidence.
+
 ## BR-05 — P2 — DIVERGENT
 
 **Source:** docs/BUSINESS_RULES.md; features/transactions/application/transferMatching.ts.
@@ -56,6 +60,10 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 - app/Services/Transactions/TransactionTransferMatchingService.php (blob 0ef42f270248860a8287f9fcdeeadf56b89a8cbb), matchForUser/match/findBestInflow: greedy nearest date, exact decimal amount, distinct asset IDs, atomic two-row save but no explicit row lock/recheck in this method. app/Services/FinancialPlanning/StatementReconciliationService.php (blob 20c05d69ffbc70e19a5bf59b89d7b81a1a411c48), reconcile: reciprocal unique candidate, exact signed cents, same currency, caller-supplied owned accounts. Canonical BR-05 requires unique match and one-cent tolerance; both use exact equality. P2: share matching policy, explicitly resolve tolerance/conservation, require owner/currency evidence and atomic persistence with race/replay checks; do not silently select ambiguous candidates. Feature/TransactionTransferMatchingServiceTest.php asserts nearest candidate wins; Unit/StatementReconciliationServiceTest.php asserts ambiguity stays unmatched. Acceptance: multiple candidates remain for review, cross-currency and cross-owner rejected, same-account rejected, exact and one-cent boundary cases explicitly specified, concurrent replay cannot reuse a leg. Tests inspected, not executed.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P2):**
+
+Contract: shared TransferMatchingPolicy and atomic TransferReconciliation command; replace conflicting greedy/reciprocal algorithms behind existing service interfaces. Input: owned movement IDs, signed exact amounts, currency, booking dates, explicit account identity, policy version. Candidates: different owned accounts, opposite signs, same currency, absolute day difference <= configured window (historical default 3), abs(sum signed cents) <= tolerance (historical default 1). Proposed decision: exact reciprocal unique candidates may auto-match; nonzero residual up to tolerance requires review and explicit residual treatment, never silently change ledger values. Ambiguous candidates stay REVIEW_REQUIRED. Output: candidate/reconciled/rejected state, pair ID, residual and evidence. Atomic lock both legs in stable order, recheck versions and unmatched status; unique active assignment per leg; repeated command idempotent. Reversal retains audit. Exclude only confirmed transfer principal from external flow, separately classify residual if approved. Dependencies BR-04, LMF-06; P3 cash-flow classification. Tests: exact, one-cent, two-cent, window boundary, competing candidates, same account/cross-owner/currency, concurrent reuse, reversal. Existing opposing test expectations must be reconciled, not deleted.
 
 ## BR-06 — P3 — PARTIAL
 
@@ -321,6 +329,10 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-060 reg (L1882); LMF-SRC-063 incObs (L1938); LMF-SRC-071 regSnap (L1993).
 
+**Proposed implementation contract (P2):**
+
+Contract: EvidenceValuationService using LMF-06 registry. Input: selected cash balance observation or quantity and compatible quote, currency/FX observation if conversion required, explicit valuation scope and asOf/knownAt. Output: exact decimal amount or UNKNOWN, currency, effective date=min(component effective dates), source revision IDs, freshness and discrepancy. Cash balance plus subsequent movements only with complete non-overlapping coverage and same account/currency; no double counting balance snapshots. Quantity*price using configured instrument precision, conversion explicit, round once at output minor-unit boundary (rounding convention proposed half-even, subject to accounting policy confirmation). Reliability coverage by absolute known exposure per tier / total absolute known exposure; zero denominator null, unknown exposure reported separately; never claim whole portfolio coverage from known subset. Preserve contractual due, payroll net and actual receipt as separate metrics. Dependencies LMF-06, LMF-05, BR-04; P4 quote adapter. Tests: zero quantity vs unknown, missing FX, stale quote, signed liabilities, conflicting sources, zero denominator, incomplete movements, historical as-of. PortfolioSnapshotService reusable aggregation only after evidence contract.
+
 ## DOC-09 — P2 — ABSENT
 
 **Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; payMatch, reconRow, reconAll.
@@ -331,6 +343,10 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 - PayslipInterface and repository only provide create/list/settings, StatementReconciliationService matches opposite owned-account movements, not salary competence. No salary reconciliation contract/model/API in pinned inventory. P2 explicit competence first, reciprocal uniqueness, split payments, employer scope, no reused payment, manual decisions.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-085 payMatch (L2131); LMF-SRC-086 reconRow (L2145); LMF-SRC-087 reconAll (L2162); LMF-SRC-116 recDetail (L2503); LMF-SRC-117 recBox (L2521).
+
+**Proposed implementation contract (P2):**
+
+Contract: same SalaryReconciliationService as LMF-04; this ID owns document-to-bank evidence and lifecycle, not another matching engine. Input confirmed document revision and obligation key (owner/employer/competence/payment kind), bank candidate allocations and coverage. Output states proposed: MATCHED, PARTIAL, MISMATCH, AMBIGUOUS, UNKNOWN_COVERAGE, NOT_DUE, OVERDUE; use explicit due date and evaluated asOf. Exact allocated minor units vs confirmed net, configurable tolerance only with recorded residual; no cross-currency comparison without explicit policy. OVERDUE only after due date with required coverage and no sufficient eligible receipt; incomplete coverage UNKNOWN_COVERAGE; explicit contradiction MISMATCH retained. Persist reconciliation revision, allocation links and manual decisions; correction/reversal opens new revision, preserves old evidence. Atomic allocation capacity and version checks. Tests: due boundary, no coverage vs covered missing, amount mismatch, ambiguous, multiple employers, extra pay, partial/split receipt, duplicate import, corrected document and concurrent allocation. Dependencies LMF-04/05/06 and BR-04; P3 calendar consumes status, does not recreate matching.
 
 ## LMF-01 — P1 — PARTIAL
 
@@ -376,6 +392,10 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-063 incObs (L1938); LMF-SRC-074 compFromDesc (L2019); LMF-SRC-075 stipList (L2025); LMF-SRC-084 explicitComp (L2128); LMF-SRC-116 recDetail (L2503); LMF-SRC-117 recBox (L2521).
 
+**Proposed implementation contract (P2):**
+
+Contract: shared SalaryReconciliationService with DOC-09; one implementation, two traceability IDs. Input: confirmed payslip revision, employer identity, competence, payment kind, expected net, owned bank movements, coverage and matching policy. Output: proposed links and allocated amounts, evidence, status, residual. Priority explicit reliable competence and employer, then unique eligible amount/date combination; inferred competence is candidate only. Support split receipts by explicit allocations, never allocate beyond movement capacity or reuse funds across obligations. Proposed automatic split matching only when unique combination within bounded search, otherwise review. Compare contractual expectation separately from payslip net and receipt. Preserve manual decisions with version precondition and audit. Dependencies P1 confirmed payroll, BR-04, LMF-05/06. Tests: regular/extra payment same month, two employers, equal competing credits, split receipts, reversed credit, corrected slip, missing coverage, stale review, cross-owner. No invented due date or net.
+
 ## LMF-05 — P2 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; fullMonths, bpGaps, docCoverage, periodBlock.
@@ -387,6 +407,10 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-056 fullMonths (L1829); LMF-SRC-078 dataEnd (L2063); LMF-SRC-083 periodBlock (L2119); LMF-SRC-088 invciv (L2168); LMF-SRC-089 bpGaps (L2174); LMF-SRC-104 docCoverage (L2373); LMF-SRC-105 covBox (L2375).
 
+**Proposed implementation contract (P2):**
+
+Contract: CoverageService computes inclusive date interval union per owner/account/document class and confirmed revision as-of. Input: requested date interval and required accounts, accepted statement coverage intervals, revision status. Sort by start, merge if next.start <= current.end + one calendar day, clip to requested interval; gaps are complement. Output per-account covered intervals, gaps, FULL/PARTIAL/NONE, source revision IDs; overall FULL only if all required accounts fully covered. Complete month = every calendar day covered; current partial month not complete unless entire requested month verified. Coverage is not proof of payment absence if required account set unknown or import incomplete. No inference zero from missing. Proposed persisted source coverage links, computed projections; timezone/calendar explicit, no timestamps as date substitutes. Dependencies P1 validated statements and BR-04 source links. Tests: adjacent, overlap, one-day gap, leap February, year boundary, revoked revision, unknown required accounts, cross-owner. NormalizedStatement period bounds alone insufficient.
+
 ## LMF-06 — P2 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; cleanObs, reg, reliab, addObservation, confirmValue, useVerified, linkSource.
@@ -397,6 +421,10 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 - Same evidence as DOC-08; no verified versioned observations in inspected valuation services. P2 shared registry and reproducible as-of queries.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-005 cleanObs (L1126); LMF-SRC-010 cleanAsset (L1176); LMF-SRC-011 migrate (L1186); LMF-SRC-012 defLink (L1235); LMF-SRC-013 toV10 (L1243); LMF-SRC-014 loadInitial (L1284); LMF-SRC-017 persist (L1312); LMF-SRC-046 srcDesc (L1713); LMF-SRC-047 fc (L1731); LMF-SRC-051 persistImp (L1784); LMF-SRC-060 reg (L1882); LMF-SRC-061 qtyOf (L1933); LMF-SRC-062 bindAssets (L1935); LMF-SRC-063 incObs (L1938); LMF-SRC-064 reliab (L1958); LMF-SRC-065 regTodo (L1965); LMF-SRC-066 addObservation (L1975); LMF-SRC-067 confirmValue (L1984); LMF-SRC-068 useVerified (L1985); LMF-SRC-069 linkSource (L1986); LMF-SRC-070 openSourceDetail (L1989); LMF-SRC-071 regSnap (L1993); LMF-SRC-072 chgBegin (L2001); LMF-SRC-073 chgEnd (L2002); LMF-SRC-160 chgLink (L3138); LMF-SRC-217 relBar (L4075); LMF-SRC-218 relBox (L4080); LMF-SRC-219 chgBox (L4086); LMF-SRC-220 obsTable (L4098); LMF-SRC-221 updForm (L4104); LMF-SRC-222 voceDetail (L4113); LMF-SRC-224 vFonti (L4145); LMF-SRC-225 lvLegend (L4184); LMF-SRC-226 voceEdit (L4186); LMF-SRC-227 fonteSubmit (L4210); LMF-SRC-246 writeObsFile (L4353); LMF-SRC-247 loadObsFile (L4365).
+
+**Proposed implementation contract (P2):**
+
+Contract: ObservationRegistry with immutable revisions and deterministic selection; shared with DOC-08. Input: owner, entity, metric, typed value/unit/currency, source revision ID, effective date, ingestion timestamp, verification status, confidence (nullable), actor and policy version. Output: selected observation or UNKNOWN, candidates, freshness, discrepancy and explanation. Query effective<=asOf and ingested<=knownAt; no future leakage; filter invalid/superseded records using as-of revision history. Proposed precedence: explicit valid reviewed pin, verified evidence, confirmed manual, estimate; within tier use effective date then ingestion time then stable ID. Pin expires on qualifying new evidence per policy; unresolved disagreement surfaced even when selected. Freshness uses effective date, not ingestion; thresholds configurable by metric. Acknowledgement binds exact conflicting revision pair and actor, new revision reopens conflict. Append corrections, never overwrite. Proposed tables observations, observation_revisions, source_links, selection_pins, discrepancy_acknowledgements; owner-scoped constraints and optimistic version checks. Tests: historical replay, unknown vs zero, stale high-tier vs fresh lower-tier (policy explicit), ties, changed revision, pin expiry, concurrent confirmation, cross-owner. Selection precedence is proposed, not fully certified historical formula.
 
 ## LMF-07 — P3 — PARTIAL
 
@@ -722,3 +750,6 @@ Exact money and explicit currency, date and coverage, owner scope, immutable evi
 
 ## Remaining evidence
 LMF_SYMBOL_COVERAGE.md contains 315 classified declaration occurrences (275 partial, 40 excluded), plus grouped non-declaration locators. Syntax-aware count and complete body review remain outstanding. SOURCE_COVERAGE_MATRIX.md and FUNCTIONAL_PARITY_MATRIX.md remain the coverage and parity authorities. Full per-rule pre/postconditions, schema/API/policy and test links still need completion.
+
+## P2 integration order (proposed)
+BR-04 validated import/source links -> LMF-05 coverage and LMF-06 observation registry (parallel after source identity) -> BR-05 transfer matching and LMF-04/DOC-09 salary reconciliation -> DOC-08 evidence valuation and read models. P3 ledger contract and P4 provider interfaces are dependencies to agree, not prerequisites to implement full later phases. All seven contracts drafted; no application or test changes. Policy choices requiring confirmation: one-cent transfer residual, selection precedence and pin expiry, rounding, employer/payment windows, coverage account scope. Existing P1 numbering unchanged.
