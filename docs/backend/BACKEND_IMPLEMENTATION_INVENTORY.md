@@ -130,20 +130,20 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Documents/DocumentParserRegistry.php | 15b32613145c50b62c335ee4e188a3214ad17e01 | SYMBOL_INDEXED | DocumentParserRegistry; __construct; catalog; register; select |
 | app/Services/Documents/DocumentProcessingService.php | 59aefb67f138587845d11f505c22834b2104d62d | SYMBOL_INDEXED | DocumentProcessingService; __construct; process; competence; event |
 | app/Services/Documents/DocumentRecoveryService.php | db48b5e502bc754aa823cab8709296f3b01754c0 | SYMBOL_INDEXED | DocumentRecoveryService; expire |
-| app/Services/Documents/DocumentReviewService.php | 4c01b62cdce03c1713d03f4a0e74e91fbb565adc | SYMBOL_INDEXED | DocumentReviewService; evidence; decide |
-| app/Services/Documents/DocumentTypeDetector.php | feccedbdedab76da52d2ffb0f05e149c4c6a594c | SYMBOL_INDEXED | DocumentTypeDetector; detect |
+| app/Services/Documents/DocumentReviewService.php | b79d543e24094dd9fa770c322ada71bdb790aa52 | SYMBOL_INDEXED | DocumentReviewService; evidence; decide |
+| app/Services/Documents/DocumentTypeDetector.php | 2482f739b233ad4159917e8f4ac437cfe72b2503 | SYMBOL_INDEXED | DocumentTypeDetector; detect |
 | app/Services/Documents/ExactMoney.php | 411b287090d4d863776f59624dd85f000ab08011 | SYMBOL_INDEXED | ExactMoney; parse |
-| app/Services/Documents/LabelledFinancialDocumentParser.php | 5fbfe07a10eb6bdbed714cee53bd544853e5e581 | SYMBOL_INDEXED | LabelledFinancialDocumentParser; __construct; id; version; type; supports; schema; parse; normalize; date |
-| app/Services/Documents/LocalPdfOcrFallback.php | f359eda0655580f24eae1176fd9110b743e28463 | SYMBOL_INDEXED | LocalPdfOcrFallback; __construct; fill |
+| app/Services/Documents/LabelledFinancialDocumentParser.php | b93faaeda112cc84e98dba6054f7bb05d6d4668c | SYMBOL_INDEXED | LabelledFinancialDocumentParser; __construct; id; version; type; supports; schema; parse; normalize; date |
+| app/Services/Documents/LocalPdfOcrFallback.php | 568ff181f64139af3cb1f01224e2ce86199b4e5c | SYMBOL_INDEXED | LocalPdfOcrFallback; __construct; fill |
 | app/Services/Documents/MedicalCertificateParser.php | 7a737aaf7d06826aa1afdce78c90a7c98f0c04d5 | SYMBOL_INDEXED | MedicalCertificateParser; id; version; type; supports; parse |
-| app/Services/Documents/PayslipDocumentParser.php | c4cffe85c7e9b6fddecfe0ff393eb145afb93b19 | SYMBOL_INDEXED | PayslipDocumentParser; id; version; type; supports; parse; field |
+| app/Services/Documents/PayslipDocumentParser.php | 5bd1240f290d5a2b80a1dbdb3c8213f3d715790a | SYMBOL_INDEXED | PayslipDocumentParser; id; version; type; supports; parse; field |
 | app/Services/Documents/PdfLayoutRows.php | 834e31f1fa0fcbdffc176e17a71adb233cb92ad0 | SYMBOL_INDEXED | PdfLayoutRows; rows |
 | app/Services/Documents/PopplerPdfExtractor.php | 620297cadff090b0f1f3002a6df42a3346c8a7ab | SYMBOL_INDEXED | PopplerPdfExtractor; __construct; extract; number |
 | app/Services/Documents/SmalotPdfExtractor.php | 6cb132e1fd35ae4ad087106d03dd8559aa7deddf | SYMBOL_INDEXED | SmalotPdfExtractor; extract |
 | app/Services/Documents/StatementValidator.php | 82b6cf1775a071b6a932885aed6e5e82b6fb80b3 | SYMBOL_INDEXED | StatementValidator; validate; validDate |
-| app/Services/Documents/TesseractOcrProvider.php | 59d808d8d5bd296515face2cd914c2d6b332e3ca | SYMBOL_INDEXED | TesseractOcrProvider; __construct; id; isLocal; recognize |
-| app/Services/Documents/TradeRepublicPositionedLayout.php | fda4ee7f2a24a652a0bbfe3c8df33137f68ac3bf | SYMBOL_INDEXED | TradeRepublicPositionedLayout; normalize |
-| app/Services/Documents/TradeRepublicStatementParser.php | aa3f0921be8d66f430f7f454faa79e16d2a59dad | SYMBOL_INDEXED | TradeRepublicStatementParser; version; parseStatement; id; type; institution; separator; movement |
+| app/Services/Documents/TesseractOcrProvider.php | 04273686c9ec1903a13cbcd55af82c7e42b0c53e | SYMBOL_INDEXED | TesseractOcrProvider; __construct; id; isLocal; recognize |
+| app/Services/Documents/TradeRepublicPositionedLayout.php | cae886819b34c412758914ad9baacede37f247ea | SYMBOL_INDEXED | TradeRepublicPositionedLayout; normalize |
+| app/Services/Documents/TradeRepublicStatementParser.php | eba07db2658f9ce276a1ceaec7548ee81f2058be | SYMBOL_INDEXED | TradeRepublicStatementParser; version; parseStatement; parse; id; type; institution; separator; movement |
 | app/Services/Export/ExportDossierService.php | 0b9e31e4a95853ca6679785b3441343adda19455 | SYMBOL_INDEXED | ExportDossierService; __construct; buildNetWorthSummary; renderPdf; netWorthSummaryPdf; assetsSection; transactionsByCategorySection; savingsRateSection; humanize; formatCurrency |
 | app/Services/FinancialGoalService.php | e250b56ad01746ae54ddaae08fd2fdc87ea02441 | SYMBOL_INDEXED | FinancialGoalService; __construct; getAll; create; update; delete; currentTrackedBalance |
 | app/Services/FinancialPlanning/Arbitrage/BondCashFlowBuilder.php | 432ca52fe2e5cec43b25aca89d3cf55008938217 | SYMBOL_INDEXED | BondCashFlowBuilder; build; date |
@@ -171,8 +171,8 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Insight/InsightSummarizerService.php | dd53bec01588f3f65333aab5c722cce5111619d4 | SYMBOL_INDEXED | InsightSummarizerService; __construct; summarize; systemPrompt; buildPrompt; parseModelResponse; naiveSummary |
 | app/Services/Notifications/FcmHttpProvider.php | 0dc5938609f43045b001dfb711995a8202be6bbb | SYMBOL_INDEXED | FcmHttpProvider; __construct; sendPush; getAccessToken |
 | app/Services/Payslips/PayslipAnomalyService.php | eaf0ea574110d4bffe6caa2457f94d531b487cde | SYMBOL_INDEXED | PayslipAnomalyService; __construct; detect; detectFlatNet; isConsecutiveMonth; flushFlatRun; detectDeviationFromAverage; detectTargetShortfall |
-| app/Services/Payslips/PayslipExtractionService.php | a865e96b71693d262bfd1ee7b97d4b0ae4e97e9e | SYMBOL_INDEXED | PayslipExtractionService; __construct; extractAndStore; parseAIResponse; resolveMonth |
-| app/Services/Payslips/PayslipService.php | c712cf08d296097ab9e16ceb1bb549704886fc5d | SYMBOL_INDEXED | PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+| app/Services/Payslips/PayslipExtractionService.php | 5a320252e59baf9746ed5d47fc56d2294511532a | SYMBOL_INDEXED | PayslipExtractionService; extractAndStore |
+| app/Services/Payslips/PayslipService.php | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | SYMBOL_INDEXED | PayslipService; __construct; index; submit; anomalies; showSettings; updateSettings |
 | app/Services/Payslips/PdfTextExtractionService.php | d994e211029abf6a95b16351dec8984b5065f9ad | SYMBOL_INDEXED | PdfTextExtractionService; extractText |
 | app/Services/ReferenceData/ReferenceDataService.php | 00da08c224a65a15de48ddd454ea90c28dfc3b59 | SYMBOL_INDEXED | ReferenceDataService; __construct; taxBrackets; bankProfiles |
 | app/Services/TransactionService.php | 9d70108e19c9efdf5eb1631f64f074f89d43257c | SYMBOL_INDEXED | TransactionService; __construct; getPaginated; create; importBatch; update; delete |
@@ -290,6 +290,12 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Documents/CustodyReviewValidator.php | 5d9478029198bffb349086e0ee1e882c5dd0120c | SYMBOL_INDEXED | CustodyReviewValidator; validate; money; fail |
 | app/Services/Documents/DocumentCorrectionValidator.php | eab382661de996522f28d74411901bca0fffa791 | SYMBOL_INDEXED | DocumentCorrectionValidator; validate; date; fail |
 | app/Services/Documents/DocumentRetentionService.php | 133b8ca85b988a71ab82666eddcf0a8c7c5d32d5 | SYMBOL_INDEXED | DocumentRetentionService; delete |
+| app/Services/Documents/LabelledCorrectionValidator.php | 216184582e28f5091af131a98e34c3810f780ef4 | SYMBOL_INDEXED | LabelledCorrectionValidator; validate; valid; fail |
+| app/Services/Documents/OcrEvidence.php | 82fae99ea30ac3eb2b6de8d134118ecdf01a4bbb | SYMBOL_INDEXED | OcrEvidence; summarize |
+| app/Services/Documents/StatementCorrectionValidator.php | 009aea1bd40068d08ae51c7cf07e411568242efa | SYMBOL_INDEXED | StatementCorrectionValidator; validate; money; fail |
+| app/Services/Documents/TradeRepublicCustodyLayout.php | fe2e1a8927814bd34d4e08cddab97d59bba34ca4 | SYMBOL_INDEXED | TradeRepublicCustodyLayout; split |
+| app/Services/Payslips/ReviewedPayslipImportService.php | b08c9e339bde242b4d3c7ac55cc8035236a1de32 | SYMBOL_INDEXED | ReviewedPayslipImportService; import; decimal; fail |
+| database/migrations/2026_11_29_190500_link_payslips_to_reviewed_documents.php | f33a1af1341cc2cb7e76da28bd69d087e697ed79 | SYMBOL_INDEXED | up; down |
 
 Total: 282 files. Initial tree inventory only.
 
@@ -388,3 +394,5 @@ Names and prior domain audits support candidate associations only. A link does n
 46 files linked to 35 distinct canonical IDs; 4 infrastructure/smoke files. Remaining 30 IDs have no direct candidate in this index. PostgreSQL 17 acceptance only; historical SQLite evidence retained separately.
 
 Cycle 44 delta increment 1 at 15021df003a3a9bbf2f941dd5825790ecab0d920: 16 paths updated; historical snapshot remains in Git; declaration names only, no new semantic acceptance.
+
+Cycle 45 delta increment at 15021df003a3a9bbf2f941dd5825790ecab0d920: 16 paths updated; static declarations and assertion call names only.
