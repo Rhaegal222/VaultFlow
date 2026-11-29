@@ -1,0 +1,42 @@
+# P2-C02 — Transfer Matching acceptance checkpoint
+
+Status: IN_PROGRESS / NOT ACCEPTED. Baseline: d04168bead11c6f80055dab1413afcbf417075c8; legacy alignment 8fd8bb294ad489d5df6af68b5245e75da491220d. Scope: generic backend only, P2.04/P2.05 and relevant P2.18/P2.19; BR-05, CON-02, CON-21, G-01. P3 retains exclusive accounting authority.
+
+Sources: CANONICAL_BACKLOG.md, BUSINESS_RULES_CATALOG.md, CONTRACT_CONSISTENCY_REVIEW.md, ACCEPTANCE_TEST_MATRIX.md (including C68–C70), and P2 implementation prompt sections 14–15. This checkpoint does not replace independent P0.11 acceptance or reclassify unreconciled historical sources.
+
+## Verified baseline
+
+- 46317173785 / 141516629872: 310 passed, 1699 assertions (corrected concurrent review test).
+- 46317302762 / 141517026941: 311 passed, 1720 assertions (pair registry and reopening).
+- 46317589112 / 141517938801: 311 passed, 1720 assertions (window registry).
+- 46317639394 / 141518105006: 312 passed, 1745 assertions (window API and regression).
+- One PHPUnit notice in each; no dependency advisories. Legacy alignment CI 46317945297 pending at checkpoint; privacy 46317945278 passed. No deployment.
+
+## Criteria
+
+| Criterion | Evidence and scope | Status |
+|---|---|---|
+| Opposite signs, distinct owned accounts, currency/scale and exact amount | TransferMatchingPolicyTest; StagedTransferReconciliationTest; SQL guards | Verified in synthetic staged scope |
+| Reciprocal uniqueness; no nearest-wins; one minor unit candidate only | TransferMatchingPolicyTest; explicit residual and ambiguous exact tests | Verified in supported scope |
+| Configurable three-day default | Versioned owner registry, window API, historical policy mismatch requires review | Verified staged scope; legacy alignment CI pending |
+| Unmatched declared transfer not external cash flow | StatementReconciliationService simulation regression | CI pending |
+| Stable movement identity, duplicate alias | CanonicalStatementMovements and overlap tests | Partial: complete lineage validation, supersession and multiple overlap chains depend on C01 |
+| Atomic decision and reversal; owner isolation; no double role | Independent process races, shared active movement registry and direct SQL rejection tests | Verified cooperative/service and tested SQL paths |
+| Reviewed residual, explicit reason, original cents | Reviewed residual test; declared fee is not verified fee | Verified one-unit residual; larger differences not approved for matching |
+| Rejection and explicit reconsideration | Pair registry, reopening API, historical rejected/superseded state | Verified single cycle; repeated rejection/reclassification and reuse of reversed legs not supported |
+| Decision evidence, method, policy, operator and reliability | Owner, row IDs, policy/version, exact vs reviewed kind, timestamp, encrypted reason | Partial: explicit operator identity/authority for automated vs delegated review, reliability and stable snapshot of full evidence scope missing |
+| Current source validity and historical state | CurrentTransferDecision tests; source revision invalidation, new competitor, reversal | Partial: historical as-of reconstruction, reviewed invalidation and stale states beyond tested cases |
+| Authorization and private responses | Existing exact/reversal tests; new full-token and foreign-owner manual command matrix | New tests pending |
+| No balance or transaction mutation | Staged tests and independent workers assert unchanged balance and zero transactions | Verified supported staged workflows |
+| Legacy mutation safety | TransactionService update/delete and importBatch, legacy flag adapter | OPEN: edit/delete may orphan counterpart; batch replay and atomicity not established, legacy flag authority must remain separate |
+| Historical parity and release gates | P0.10 residual intake, P0.11, P0.06 | OPEN: consuming package semantic review must establish applicable VAR/X sources; no personal history access; release security gate separate |
+
+## Required before acceptance
+
+1. Confirm new CI results, review actual named regressions and close remaining legacy mutation/orphan and atomic import issues without adding P3 posting authority.
+2. Complete current projection coverage, explicit reclassification lifecycle and documented authority/lineage. Do not invent wider tolerance or treat declared fee as verified.
+3. Check all affected historical parity obligations with independent P0.11 and record exclusions/dependencies. Do not access private sources or use unsafe history.
+4. Address bounded owner-wide scope/lock contention, direct SQL invariants for remaining lifecycle transitions, and acceptance evidence on PostgreSQL 17.
+5. Update the canonical backlog and P2 acceptance record only after all applicable gates pass. No package completion claimed here.
+
+This checkpoint uses synthetic test evidence only. P2.20 initiated, not complete.

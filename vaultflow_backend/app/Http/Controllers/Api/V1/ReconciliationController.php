@@ -71,6 +71,22 @@ final class ReconciliationController extends Controller
         return new ResultResponse($service->review($request->user(), $id, $input['mapping'], $input['reason']));
     }
 
+    public function transferWindow(Request $request, \App\Services\Reconciliation\TransferWindowRegistry $service): ResultResponse
+    {
+        return new ResultResponse($service->current($request->user()));
+    }
+
+    public function configureTransferWindow(Request $request, \App\Services\Reconciliation\TransferWindowRegistry $service): ResultResponse
+    {
+        $i = $request->validate([
+            'window_days' => ['required', 'integer', 'min:0', 'max:366'],
+            'expected_version' => ['required', 'integer', 'min:0', 'max:2147483646'],
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        return new ResultResponse($service->record($request->user(), (int) $i['window_days'], (int) $i['expected_version'], $i['reason']));
+    }
+
     public function confirmTransfer(Request $request, StagedTransferReconciliation $service): ResultResponse
     {
         $input = $request->validate([
@@ -115,6 +131,13 @@ final class ReconciliationController extends Controller
             'reason' => ['required', 'string', 'max:1000'], 'window_days' => ['prohibited'],
             'residual_minor' => ['prohibited'],
         ]);
+    }
+
+    public function reopenCandidate(Request $request, string $id, StagedTransferReconciliation $service): ResultResponse
+    {
+        $i = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+
+        return new ResultResponse($service->reopenCandidate($request->user(), $id, $i['reason']));
     }
 
     public function transferState(Request $request, string $id, \App\Services\Reconciliation\CurrentTransferDecision $service): ResultResponse

@@ -19,10 +19,13 @@ Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResp
         Route::post('/imports/{id}/review-overlap', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reviewOverlap'])->whereUuid('id')->middleware('throttle:10,1,p2-overlap:');
         Route::post('/runs', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'submit'])->middleware('throttle:10,1,p2-run:');
         Route::get('/runs/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'runStatus'])->whereUuid('id');
+        Route::get('/transfer-window', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'transferWindow']);
+        Route::post('/transfer-window', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'configureTransferWindow'])->middleware('throttle:10,1,p2-transfer-policy:');
         Route::post('/transfers/confirm-exact', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'confirmTransfer'])->middleware('throttle:10,1,p2-transfer:');
         Route::post('/transfers/confirm-residual', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'confirmResidual'])->middleware('throttle:10,1,p2-transfer:');
         Route::post('/transfers/confirm-reviewed-exact', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'confirmReviewedExact'])->middleware('throttle:10,1,p2-transfer:');
         Route::post('/transfers/reject-candidate', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'rejectCandidate'])->middleware('throttle:10,1,p2-transfer:');
+        Route::post('/transfers/{id}/reopen-candidate', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reopenCandidate'])->whereUuid('id')->middleware('throttle:10,1,p2-transfer:');
         Route::get('/transfers/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'transferState'])->whereUuid('id');
         Route::post('/transfers/{id}/reverse', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reverseTransfer'])->whereUuid('id')->middleware('throttle:10,1,p2-transfer:');
         Route::post('/coverage', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'completeness']);

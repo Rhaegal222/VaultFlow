@@ -72,4 +72,24 @@ final class StatementReconciliationServiceTest extends TestCase
             $this->row('same', 'bank', '2026-10-02', 100),
         ], ['bank']);
     }
+
+    public function test_explicit_simulation_window_and_unmatched_declared_transfer(): void
+    {
+        $rows = [
+            $this->row('debit', 'bank', '2052-01-01', -1700, 'transfer'),
+            $this->row('credit', 'broker', '2052-01-06', 1700, 'transfer'),
+        ];
+        $default = $this->service->reconcile($rows, ['bank', 'broker']);
+        self::assertSame(2, $default['summary']['unreviewed_transfer_entries']);
+        self::assertSame(0, $default['summary']['external_expenses_cents']);
+        self::assertSame(0, $default['summary']['external_income_cents']);
+        self::assertFalse($default['summary']['coverage_known']);
+        $preview = (new StatementReconciliationService(new \App\Services\Reconciliation\TransferMatchingPolicy(5)))
+            ->reconcile($rows, ['bank', 'broker']);
+        self::assertSame(2, $preview['summary']['matched_transfer_entries']);
+        self::assertSame(5, $preview['transfer_policy']['window_days']);
+        self::assertSame('caller_scoped_simulation', $preview['basis']);
+        self::assertFalse($preview['posting_authority']);
+    }
+
 }

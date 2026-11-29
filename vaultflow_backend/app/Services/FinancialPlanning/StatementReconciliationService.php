@@ -79,6 +79,11 @@ final class StatementReconciliationService
             } elseif (in_array($decision->status, [ReconciliationStatus::Ambiguous, ReconciliationStatus::RequiresReview], true)) {
                 $row['classification'] = 'requires_review';
                 $review++;
+            } elseif (in_array($row['kind'], ['transfer', 'internal_transfer'], true)) {
+                // A declared transfer without its counterpart is unresolved, not income/expense.
+                $row['classification'] = 'requires_review';
+                $row['reconciliation_status'] = ReconciliationStatus::RequiresReview->value;
+                $review++;
             } elseif (in_array($row['kind'], ['loan_to_third_party', 'loan_repayment', 'investment_trade', 'cash_withdrawal'], true)) {
                 $row['classification'] = $row['kind'];
                 $special++;
@@ -100,8 +105,12 @@ final class StatementReconciliationService
 
         return [
             'transactions' => $rows,
+            'basis' => 'caller_scoped_simulation',
+            'posting_authority' => false,
+            'transfer_policy' => ['algorithm_version' => TransferMatchingPolicy::VERSION, 'window_days' => $this->policy->windowDays()],
             'summary' => $summary + [
                 'by_currency' => $totals,
+                'coverage_known' => false,
                 'matched_transfer_entries' => $transfers,
                 'unreviewed_special_entries' => $special,
                 'unreviewed_transfer_entries' => $review,
