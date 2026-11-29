@@ -2,7 +2,7 @@
 
 Pinned source: le-mie-finanze @ e74ea0b34fc29bbdd104f487553561bd1290413c, le_mie_finanze/app/index.html, blob 3ae108a72d2bf4b0cd4589c89771e352304803b0.
 
-Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy unresolved until syntax-aware verification. Duplicate names are distinguished by line. IDs here are source locators, not new business rules. Domain is a preliminary location-based grouping, not a semantic certification. Existing rule references indicate historical extracted evidence; remaining symbols require body review, including event handlers and non-function expressions. No raw literals, personal records or source bodies copied.
+Regex declaration occurrences: 315. Earlier inventory reported 314; cycle 47 verified 315 regex occurrences and 314 distinct names (parse appears twice). The earlier counting procedure is unknown; syntax-aware verification remains residual. Duplicate names are distinguished by line. IDs here are source locators, not new business rules. Domain is a preliminary location-based grouping, not a semantic certification. Existing rule references indicate historical extracted evidence; remaining symbols require body review, including event handlers and non-function expressions. No raw literals, personal records or source bodies copied.
 
 {"PARTIALLY_REVIEWED":275,"EXCLUDED_WITH_REASON":40,"UNREVIEWED":0}
 
@@ -552,3 +552,9 @@ LMF-OBJ-015: configuration ACT callbacks (4565–4616), provider diagnostics, ex
 
 ## Residual triage closure
 Six remaining presentation bodies inspected at pinned source lines 1390–1463, 3702–3734, 3938–3948 and 4395–4406. All six excluded with explicit reasons. Declaration triage now 315/315; 275 partial and 40 excluded, zero unreviewed. This is not semantic completion: syntax-aware occurrence count reconciliation, arrow functions/object methods, exact formulas and source-rule validation remain outstanding. No application changes or test execution.
+
+## Cycle 47 — occurrence reconciliation and historical variants
+
+At blob 3ae108a72d2bf4b0cd4589c89771e352304803b0, regex `\\bfunction\\s+([A-Za-z_$][\\w$]*)\\s*\\(` reproduces exactly 315 name/line occurrences; all 315 register rows match, zero missing/extra. 314 distinct names because parse occurs twice (including line 1629). Earlier 314 count methodology unknown; no syntax-aware claim. State unchanged: 275 PARTIALLY_REVIEWED, 40 EXCLUDED_WITH_REASON, 15 separately grouped non-declaration locators; remaining callbacks/arrow methods routed to P2–P5 via the residual register.
+
+Eleven pinned HTML blobs compared at le-mie-finanze e74ea0b3: canonical 315 occurrences/314 names; state-free sibling 315/314; before-fix8 201/200; v3 95/95; v4 101/101; v5 104/104; v6 156/156; v7 201/200; v8 214/213; v9 256/255; v10 300/299. 22 distinct historical-only names are listed with exact variant SHA in P0_10_RESIDUAL_REGISTER.md. Six v10 functional clusters partially inspected with literal redaction: reserve/PAC scenario sensitivity and shared-state mutation (rpGoalsCalc, LMF-15/16), deferred payroll and bank-import outcomes (importScanItem, LMF-01/DOC-05/07), alerts and checklist aggregation (alerts/todo, LMF-17), bounded document listing and swallowed errors (listDocs, LMF-01), permission gating (activate, MOB-10/LMF-17), report no-overwrite publication (e1Save, LMF-18). No new rule ID established; existing contracts refined and assigned. Same-name variant bodies and non-declaration methods remain residual; no raw source or data copied. No application changes or new tests.

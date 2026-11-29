@@ -1001,3 +1001,55 @@ P1_PROGRESS.md inspected at blob 08548f82e4aa3a8951b999c921fc2b001808d184. P1.01
 
 ## Cycle 43 — classification reconciliation
 DOC-07 and LMF-03 headings aligned to the latest reviewed classification PARTIAL in FUNCTIONAL_PARITY_MATRIX.md cycle 36. Historical defective behavior/evidence retained as history, not current implementation. This heading update does not reverify source bodies or certify parity. Current backend delta still pending.
+
+## Cycle 47 — source-derived contract refinements (no new canonical IDs)
+
+Source pin for Next, React and Flutter comparisons: b8450b7395399d600e5b696bb321bdf8ed6b7f59. Exact SHA and source path in SOURCE_COVERAGE_MATRIX.md; historical LMF v10 source c82a6aec510ccc15d42938a7028278fb06f065d9 at e74ea0b34fc29bbdd104f487553561bd1290413c. The following refine existing rules, not implementation or policy approval. Existing 65 IDs and phases retained. Money uses signed minor units and explicit currency; rates/quantities use exact decimals, explicit scale and approved rounding; unknown distinct from observed zero. Test examples are independent synthetic behavior cases.
+
+| Existing rule / target | Evidence / observed behavior | Required contract refinement and acceptance |
+|---|---|---|
+| BR-01, BR-13 — P3-C01/P4-C03 | Next useStrategy, 74–199, blob bda50280; React 1f5ef90b. Transfer with destination only falls back to deposit; undo recomputes amount; task state toggled separately. | Input authenticated owner, strategy version, step/period, operation key, owned accounts, immutable original posting ID for reversal; output posting group and task revision atomically. Transfer must have two distinct accounts and exact equal-opposite legs; missing source => 422, stale/duplicate conflict => 409 except same idempotent replay. Undo reverses original signed amounts, not recalculated forecast. Reject nonpositive amount, missing predecessor or step. Synthetic: change forecast after execution, undo must restore original balance; retry/concurrency produce one effect, rollback task on posting failure. Dependencies BR-02/05, G-01/G-02. |
+| BR-06, BR-10, LMF-10 — P3-C05/C08/C12 | useBudget 90–204, b8497269; React 2cbe167e. Fixed/percentage expected-income target; allocated less spent and debt commitments. | Input explicit period, income evidence/forecast basis, owned allocation, settled outflows and outstanding commitments; output target, actual spent, remaining and completeness. Percentage is a configured policy, not hardcoded owner values. Available = allocated minus distinct spent minus outstanding nonoverlapping commitments; never deduct same paid installment twice. Missing input => unknown, invalid period/currency => reject. Synthetic: commitment already posted as spend; assert once-only deduction; zero/negative remaining allowed and labelled; rounding policy explicit. BR-01/03/07, CON-05/12. |
+| BR-08, BR-17 — P3-C07/C06 | useGarage 23–132, 048a1e1f; React 8f82ff6d. Vehicle fund upsert and annualization; deletion removes linked fund balances. | Input owned vehicle/fund IDs, version, normalized recurring cost lines and operation key; output linked fund revision or archived relationship. Annual target = sum of normalized annual expenses, currency minor units rounded at declared boundary; unique active link, no duplicate costs. Archive/release reservation via canonical command, preserve past balances and postings; 409 on stale revision; 422 on invalid unit/frequency. Synthetic: delete a funded vehicle, ledger history and owned wealth conserved; repeat sync no duplicate allocation. BR-03/07/01, CON-04/05. |
+| BR-09, LMF-14 — P4-C01 | useAssets e782e5fa, useCryptoPrices 4994ce32; historic absent values coerced by asset hook. | Input instrument identity, exact quantity, dated quote/FX and evidence scope; output nullable value, timestamp, currency and staleness. Quantity times price times dated FX; no zero placeholder or live label without quote evidence; reject incompatible units and expired data for qualification. Synthetic missing quote, stale FX, genuine zero, duplicate instrument request; preserve last verified data and error. DOC-08/LMF-06. |
+| BR-20, PL-01 — P5-C05/C13, prerequisite to writes | SyncContext 159–310, ef16e2ad, React 0c50725b. Dirty flag and timestamps choose whole snapshot; conflict override and restore lack staged validation. | Input authenticated owner/device, schema version, manifest/digest, expected server revision, operation key; output staged diff or durable revision/conflict. Never treat client clock as authority; same timestamp/different digest conflict; no implicit overwrite or cross-owner import. 409 conflict, 422 invalid schema, 403 unauthorized; atomic rollback. Synthetic out-of-order clocks, revoked device, corrupt archive, concurrent local/cloud edits; no partial apply. BR-01/02, CON-17. |
+| MOB-01/02/04/05/06 — P5-C01/C02 and G-04 before exposed consumer | useAuth 52ce02b7, React 81c843b0, apiClient b5ce6813, config 982e4e10. Mock login/OTP and client-held token; versioned path mismatch. | Input server-validated credential/challenge, device and scope; output server-issued expiring token or generic error; deny local/mock credential as authority; no OTP disclosure or unauthorized replay. Explicit versioned routes and response contract; 401/403 appropriately, safe bounded error. Synthetic expired/revoked credential, mock challenge, foreign object, limited token, non-JSON download error. No live auth bypass. |
+| MOB-07 — P5-C09, G-04 | useSmartCapture f69a14c5 / React 015ba0c. Legacy process expects an already-created transaction. | Input owner, bounded text, explicit provider consent, operation key; output nullable typed draft, source and validation, never posted transaction. Confirm exact draft revision through canonical ledger command. Invalid/unknown fields => review or 422; unauthorized => deny before external call. Synthetic no consent, malformed extraction, replay and stale confirmation; no direct posting. CON-16. |
+| MOB-09/10/11, LMF-17 — P5-C06/C07, G-04 | Flutter channel, permission and registration sources 7e748070, bb93bfc2, 72fec069, 4c6fc74e; Next NotificationContext f88eab5d; v10 alerts/todo/activate. | Input authenticated owner/device/allowed channel, minimal token metadata, preference and occurrence ID; output authorized subscription/registration/delivery or denial. OS permission and server consent independent; channel set is intent not success; acknowledge/clear inbox display does not erase alert history. Scope server-derived, recheck preferences on delivery, redact logs. Synthetic foreign tenant/support channel, revoked device, opted out, duplicate notification and read/clear; no payload leak or duplicate effect. CON-18. |
+| MOB-13, MOB-06 — P5-C11/C02 | Flutter support 813c920f, assets 17dec983, transactions d7a7c9ad, circuit 68a3b095. | Input owner/staff role, scoped ID, transition and version; output typed paginated resource/error. Bound page/filter, sanitize errors including stack traces, retry only safe operations with idempotent commands; invalid state => 409/422, unauthorized => 403. Synthetic unauthorized status change, cross-owner list, ambiguous timeout after mutation; no duplicate. |
+| LMF-01/DOC-05/07, LMF-15/16, LMF-18 — P1 owner / P2-C01/C05 / P4-C02/C04 / P5-C08 | v10 importScanItem/listDocs, rpGoalsCalc, e1Save. | Preserve explicit pending review vs success, per-source failure, bounded listing, no implicit confirmation. Pure scenario input/outputs; changes to saving/return/cost are isolated assumptions, not durable state; report publish atomically with authorized snapshot and no overwrite. Synthetic pending payroll review, listing failure, repeated scenario computation with unchanged state, concurrent same-name report; exact reviewed evidence required before reuse. Existing P1 scope remains closed; change requests only with P1 owner. |
+
+No new source-derived standalone rule was established in this increment; do not infer none exist in the residuals. P0.11 must re-evaluate these findings before affected packages, preserve existing classifications until implementation and assertions are verified. No personal data or raw source copied.
+
+## Cycle 47 — known domain representation (18/18)
+
+Representation is not completeness of all possible rules, verified policy or implementation. All known requested domains have canonical rule anchors; newly discovered rules must extend this index and the backlog. Opportunity-first support and risk discipline remain primary; financial goal tracking is optional, no automatic live execution.
+
+| Domain | Existing canonical anchors | Phase |
+|---|---|---|
+| Document acquisition | LMF-01/02/03 DOC-01–05,07 | P1 owner / P2 |
+| Reconciliation | BR-04/05 LMF-04/05 DOC-09 | P2 |
+| Evidence and provenance | LMF-06 DOC-08 | P2 |
+| Accounting | BR-01/02/03 LMF-07 | P3 |
+| Wealth / assets | BR-09/11 DOC-08 LMF-16 | P2/P3/P4 |
+| Budget and sinking funds | BR-06/07/08/17 LMF-10/11 | P3 |
+| Income and savings | BR-16 LMF-08/09 | P3 |
+| Debt and credit | BR-10 LMF-12 | P3 |
+| Employment competencies | LMF-13 DOC-07 | P1/P3 |
+| Tax | BR-15 PL-03 | P5 |
+| Financial markets | LMF-14 BR-09 | P4 |
+| Strategy and arbitrage | BR-13/19 LMF-15 PL-02 | P4 |
+| Projections | BR-12/18 LMF-16 | P4 |
+| Risk | PL-02 LMF-15 | P4 |
+| Alerts | BR-14 LMF-17 MOB-09/10/11 | P5 |
+| Reporting | LMF-18 | P5 |
+| AI assistant | LMF-19 MOB-07 | P5 |
+| Platform | PL-01 BR-20/21 MOB-01–13 | P5 |
+
+## Cycle 47 — concurrent P2 source/decision reconciliation
+
+Publication-time source delta at 79022e8c004c2d1f64da3ba61445008d846c5569: 11 added/changed scoped backend paths compared with 924f89c8f5d2e038ed8ce43143b62afa46e80edc, 11 new distinct residual SHA not already in the cycle snapshot register. Earlier 1539/8358 selected scope and 1715 residual blob counts refer to 0797032 snapshot, not this publication HEAD. Updated total open distinct blob IDs: 1726. No body or test review inferred from new path inventory.
+
+Concurrent owner approvals preserved from CONTRACT_CONSISTENCY_REVIEW.md at publication HEAD: CON-02/03/04/10/20/21 are approved product policies (six of 22); G-01/G-02 policy approved; technical gates and remaining 16 entries not closed. P2 evidence only, P3 sole definitive posting authority; actual inclusive statement intervals, acquisition/known time distinct from competence, missing document not proof of unpaid salary, unknown due date not overdue. Owner decisions supersede prior proposal language; no implementation or parity acceptance claimed. See P2_PROGRESS.md and P0_PROGRESS.md for independent implementation/CI evidence.
+
+P2 has already begun foundation work; apply the P0.10 intake gate now before accepting affected packages or reusing the new interfaces. The gate is not retroactive invalidation of independently recorded implementation/CI evidence. P0.11 and P2 owner coordinate review; no unrelated work blocked.
