@@ -83,7 +83,7 @@ final class PortfolioEvidencePreview
                     'absolute_exposure' => $amount,
                     'denominator' => $absolute,
                     'percentage_of_known_exposure' => $nonzero
-                        ? bcround(bcdiv(bcmul($amount, '100', 54), $absolute, 8), 2, \RoundingMode::HalfEven) : null,
+                        ? $this->percentage($amount, $absolute) : null,
                 ];
             }
             $subtotal = $knownCount === 0 ? null : bcround($signed, $scale, \RoundingMode::HalfEven);
@@ -101,6 +101,20 @@ final class PortfolioEvidencePreview
                 'economic_identity_verified' => false, 'posting_authority' => false,
             ];
         }, 3);
+    }
+
+    /** Exact ratio rounded to hundredths of a percent, ties to even. */
+    private function percentage(string $numerator, string $denominator): string
+    {
+        $scaled = bcmul($numerator, '10000', 54);
+        $whole = bcdiv($scaled, $denominator, 0);
+        $remainder = bcsub($scaled, bcmul($whole, $denominator, 54), 54);
+        $comparison = bccomp(bcmul($remainder, '2', 54), $denominator, 54);
+        if ($comparison > 0 || ($comparison === 0 && bcmod($whole, '2', 0) === '1')) {
+            $whole = bcadd($whole, '1', 0);
+        }
+
+        return bcdiv($whole, '100', 2);
     }
 
     private function fail(): never

@@ -81,4 +81,21 @@ final class PortfolioEvidencePreviewTest extends TestCase
         $this->expectException(ValidationException::class);
         $service->evaluate($owner, [$entry, $entry], 'EUR', 2, '2022-01-01', $known);
     }
+
+    public function test_reliability_ratio_rounds_exactly_even_just_above_tie(): void
+    {
+        $owner = User::factory()->create();
+        $a = $this->asset($owner);
+        $b = $this->asset($owner);
+        $this->travelTo(new DateTimeImmutable('2051-05-02T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'cash_balance', 5, 1, 1, true, 0, 'Synthetic policy')['id'];
+        $registry = new ObservationRegistry();
+        $registry->record($owner, $a->id, (string) Str::uuid(), 'cash_balance', 'manual', 'EUR', '2051-04-01', '1.005000001', 0, 'Synthetic stale');
+        $registry->record($owner, $b->id, (string) Str::uuid(), 'cash_balance', 'manual', 'EUR', '2051-05-02', '98.994999999', 0, 'Synthetic fresh');
+        $result = (new PortfolioEvidencePreview())->evaluate($owner, [$this->entry($a, $policy), $this->entry($b, $policy)],
+            'EUR', 2, '2051-05-02', new DateTimeImmutable('2051-05-03T00:00:00Z'));
+        $this->assertSame('1.01', $result['reliability_of_known_exposure']['stale_unqualified']['percentage_of_known_exposure']);
+        $this->travelBack();
+    }
+
 }
