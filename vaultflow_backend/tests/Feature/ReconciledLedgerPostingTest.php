@@ -257,4 +257,29 @@ final class ReconciledLedgerPostingTest extends TestCase
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         $journal->reverseInvalidated(User::factory()->create(), $posted->postingId, 'foreign', '2024-02-14', 'Synthetic correction');
     }
+
+    public function test_cash_flow_requires_current_evidence_for_both_transfer_legs(): void
+    {
+        [$owner, $a, $b, $out, $in] = $this->setupPair('13/02/2024');
+        $journal = app(LedgerJournal::class);
+        app(FinancialPostingPort::class)->post($journal->prepareReconciledTransfer($owner, $out, 'post-flow'));
+        $service = app(\App\Services\Accounting\CashFlowClassificationService::class);
+        $range = new \App\Data\Reconciliation\DateRange('2024-02-01', '2024-02-29');
+        foreach ([[$a, '-109'], [$b, '109']] as [$asset, $amount]) {
+            $flow = $service->forAccount($owner, $asset->id, $range);
+            self::assertSame(['confirmed_internal_transfer'], array_keys($flow['denominations'][0]['buckets']));
+            self::assertSame($amount, $flow['denominations'][0]['buckets']['confirmed_internal_transfer']['net_minor']);
+            self::assertNull($flow['complete_external_totals']);
+        }
+        // A newly reviewed duplicate on the destination is absent from the immutable posting's source set.
+        [$alias, , $import] = $this->stage($owner, $b, true, '30/04/2024', '13/02/2024');
+        (new StatementOverlapReview())->review($owner, $import, [$alias => $in], 'Synthetic later duplicate');
+        foreach ([$a, $b] as $asset) {
+            $flow = $service->forAccount($owner, $asset->id, $range);
+            self::assertSame(['review_required_posted'], array_keys($flow['denominations'][0]['buckets']));
+            self::assertNull($flow['complete_external_totals']);
+        }
+        $this->assertDatabaseCount('ledger_posting_sources', 2);
+        $this->assertDatabaseCount('ledger_postings', 3);
+    }
 }

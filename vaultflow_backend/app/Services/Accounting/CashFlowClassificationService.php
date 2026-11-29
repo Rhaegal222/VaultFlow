@@ -51,13 +51,17 @@ final class CashFlowClassificationService
                 $bucket = 'unclassified_posted';
                 if ($e->kind === 'reversal') {
                     $bucket = 'accounting_correction';
+                } elseif ($e->kind === 'transfer' && $e->provenance === 'manual_declared') {
+                    // Both legs are owned ledger accounts, but this is not a P2 documentary confirmation.
+                    $bucket = 'manual_internal_transfer';
                 } elseif (in_array($e->provenance, ['p2_standalone', 'p2_reconciled'], true)) {
                     $links = DB::table('ledger_posting_sources')->where('user_id', $ownerId)
                         ->where('posting_id', $e->posting_id)->limit(10001)->get();
                     if ($links->count() > 10000) {
                         $this->fail();
                     }
-                    $valid = $links->isNotEmpty();
+                    $valid = $links->isNotEmpty() && $projection['unresolved_import_ids'] === []
+                        && ! DB::table('ledger_invalidated_sources')->where('posting_id', $e->posting_id)->exists();
                     $own = [];
                     foreach ($links as $link) {
                         $m = $projection['movements'][$link->canonical_row_id] ?? null;
@@ -71,16 +75,22 @@ final class CashFlowClassificationService
                             $own[$m['id']] = true;
                         }
                     }
-                    // New aliases or stale sources must be reviewed, not silently counted as accepted.
-                    foreach (array_keys($own) as $id) {
-                        $actual = $links->where('canonical_row_id', $id)->pluck('source_row_id')->sort()->values()->all();
-                        $expected = $movements[$id]['source_ids'] ?? [];
+                    // Verify the whole posting group, including aliases on the opposite account.
+                    // A current canonical row already linked to a posting stays separate from unposted evidence,
+                    // even when that posting requires review.
+                    foreach ($links->groupBy('canonical_row_id') as $id => $groupLinks) {
+                        $actual = $groupLinks->pluck('source_row_id')->sort(SORT_STRING)->values()->all();
+                        $expected = $projection['movements'][$id]['source_ids'] ?? [];
+                        sort($expected, SORT_STRING);
                         if ($actual !== $expected) {
                             $valid = false;
                         }
+                    }
+                    foreach (array_keys($own) as $id) {
                         $matched[$id] = true;
                     }
                     $valid = $valid && count($own) === 1
+                        && $links->pluck('canonical_row_id')->unique()->count() === ($e->reconciliation_id === null ? 1 : 2)
                         && ! DB::table('ledger_postings')->where('reversal_of', $e->posting_id)->exists();
                     if ($e->reconciliation_id !== null) {
                         $decisions[$e->reconciliation_id] ??= (new CurrentTransferDecision())->forDecision($owner, $e->reconciliation_id)['current_status'];
