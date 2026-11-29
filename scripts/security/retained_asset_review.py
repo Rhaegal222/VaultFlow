@@ -128,6 +128,7 @@ def non_png_trial(raw,counts):
             return
     counts["trial_jpeg_pixels_identical"]+=1
     counts["trial_jpeg_segments_removed"]+=removed
+    return bytes(out)
 
 def png_metadata_trial(raw,counts):
     # Remove only textual/EXIF chunks, retaining compressed image data,
@@ -135,8 +136,7 @@ def png_metadata_trial(raw,counts):
     import struct
     import zlib
     if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
-        non_png_trial(raw,counts)
-        return
+        return non_png_trial(raw,counts)
     offset=8
     out=bytearray(raw[:8])
     removed=0
@@ -160,7 +160,7 @@ def png_metadata_trial(raw,counts):
     if not ended or offset!=len(raw):raise ValueError("PNG trailing data or missing IEND")
     if not removed:
         counts["trial_no_removal_needed"]+=1
-        return
+        return raw
     with Image.open(io.BytesIO(raw)) as before, Image.open(io.BytesIO(out)) as after:
         # EXIF orientation can affect display even with identical raw pixels.
         if before.getexif().get(274,1)!=1:
@@ -182,6 +182,7 @@ def png_metadata_trial(raw,counts):
             return
     counts["trial_pixels_identical"]+=1
     counts["trial_chunks_removed"]+=removed
+    return bytes(out)
 
 def main():
     paths=collections.defaultdict(set)
