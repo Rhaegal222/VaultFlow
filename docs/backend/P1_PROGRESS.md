@@ -11,9 +11,9 @@ Status is evidence-based; IMPLEMENTED means code exists, not acceptance complete
 | P1.04 | Deduplication | IN_PROGRESS | Owner + SHA-256 unique index, createOrFirst | Replay and owner tests added, not run | Initial foundation commit | Concurrent integration and reprocessing |
 | P1.05 | PDF extraction | IN_PROGRESS | Shared page-aware PDF extractor, legacy facade | Synthetic multipage PDF test added | PDF/parser increment | Position coordinates, OCR, parser process isolation and hard timeout |
 | P1.06 | Parser architecture | IN_PROGRESS | Generic document parser contract and registry; typed StatementParser specialization | Registry tests added | PDF/parser increment | Normalized bank statement contract and adapters |
-| P1.07 | Statement validation | IMPLEMENTED | Typed normalized statements and exact minor-unit validation: declared totals, running balances, dates, currency, provenance, limits | 5 synthetic unit tests added; CI pending | Statement validation increment | Adapter integration and CI evidence |
-| P1.08 | BancoPosta | NOT_STARTED | — | — | — | — |
-| P1.09 | Trade Republic | NOT_STARTED | — | — | — | — |
+| P1.07 | Statement validation | TESTED | Typed normalized statements and exact minor-unit validation: declared totals, running balances, dates, currency, provenance, limits | 5 synthetic unit tests; CI 46292093415 passed | Statement validation increment | Adapter integration and CI evidence |
+| P1.08 | BancoPosta | IN_PROGRESS | Strict delimited-layout adapter with exact debit/credit and page provenance | Synthetic unit tests added | Bank adapter increment | Realistic positioned layout extraction and representative fixtures |
+| P1.09 | Trade Republic | IN_PROGRESS | Strict delimited-layout cash adapter; fractional trade metadata and running balance | Synthetic unit tests added | Bank adapter increment | Actual layouts, custody/MMF and representative fixtures |
 | P1.10 | Payslip extraction | IN_PROGRESS | Existing extraction requires review and strict nullable values | Not verified | — | — |
 | P1.11 | OCR | NOT_STARTED | — | — | — | — |
 | P1.12 | Review | NOT_STARTED | — | — | — | — |
@@ -28,3 +28,5 @@ Second increment: processing transitions are owner-scoped and audited transactio
 User scope extension: medical certificates are a distinct document class with minimal administrative metadata (absence dates), no diagnosis extraction and no external processing by default. Existing bank/payroll classes remain mandatory. New adapter registration is extensible; ambiguous matches or missing page text must be reviewed. Shared PDF extraction preserves pages; no position or hard runtime-limit claim. CI 46290901419 and 46291064487 succeeded. This increment's CI remains unverified.
 
 P1.07 increment: statement balancing is separate from existing cross-account reconciliation (P2). No posting; missing opening/closing or period remains incomplete. Currency scale is explicit in the money parser, and adapter-specific required printed totals remain to be enforced by each adapter. HEAD f2f1288 CI 46291764434 succeeded before this change. Synthetic fixtures only.
+
+Bank increment: adapters intentionally accept an explicitly delimited intermediate layout only. This is not a claim of native institution PDF support; positioned extraction and native layout translation remain required. Unsupported or incomplete layouts fail closed. EUR only in this increment; no posting.
