@@ -22,7 +22,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Contracts/Payslip/PayslipInterface.php | 1ffafa3dcd48331bc6d285651ac9f1f5bf30d27a | SYMBOL_INDEXED | PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
 | app/Contracts/Reconciliation/FinancialPostingPort.php | bb5dc984b54ad0de6179597bfc1e11c19b25448a | BODY_REVIEWED | post interface; implementation P3, no production no-op (C70) |
 | app/Contracts/ReferenceData/ReferenceDataInterface.php | bf61127c21b5d9ffe76bc26640bf442858758cf4 | BODY_REVIEWED | findBrackets/latestYear; exact query contract, not versioned fiscal registry (C50 scoped static body evidence, not full acceptance) |
-| app/Contracts/Transaction/TransactionInterface.php | aeb7c4a6a988ac4da3d17ad9f83106b4dda9506a | BODY_REVIEWED | create/createMany/update/delete; not posting authority (C50 scoped static body evidence, not full acceptance) |
+| app/Contracts/Transaction/TransactionInterface.php | 6d47f3f533b58308789a5b651ec01c089f59c0a5 | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
 | app/Data/AI/SmartCaptureInputData.php | fa1a20d4c7107709e554bae2807cabef3257836b | SYMBOL_INDEXED | SmartCaptureInputData; __construct |
 | app/Data/AI/SmartCaptureResultData.php | dff6405f05d824422e06d0a6106263c73865dc50 | SYMBOL_INDEXED | SmartCaptureResultData; __construct; fromAIResponse |
 | app/Data/AppControl/CheckAppVersionData.php | 7db1b5051980ffa64f16906a7b050e513570bfda | SYMBOL_INDEXED | CheckAppVersionData; __construct |
@@ -76,7 +76,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Http/Controllers/Api/V1/SalaryReconciliationController.php | c402721f30d7ab9889e99fbde120812f3d1ca13f | BODY_REVIEWED | declareEmployment/recordObligation/linkPayroll/allocate/reverse; reviewed evidence (C64) |
 | app/Http/Controllers/Api/V1/SmartCaptureController.php | 16cf38a9904cdc101cfe4832972b1c9a8a8f5b0d | SYMBOL_INDEXED | SmartCaptureController; __construct; process |
 | app/Http/Controllers/Api/V1/StatementImportController.php | d7781702b20d5d122444821bc2d65106ad24c789 | BODY_REVIEWED | store/coverage; delegates typed requests and services (C53 scoped evidence) |
-| app/Http/Controllers/Api/V1/TransactionController.php | b2e5a400951932178691e18c5635312139226015 | BODY_REVIEWED | store/import/update/destroy/show/index; legacy CRUD and policy (C70) |
+| app/Http/Controllers/Api/V1/TransactionController.php | 23d3cc0639966d73d72d2d5b907a9d1671cd23a5 | BODY_REVIEWED | import optional operation UUID, replay 200/new 201 C72 |
 | app/Http/Controllers/Api/V1/VersionController.php | 48392ed997e88fd3148b77dc8199bbaf1f2ac634 | SYMBOL_INDEXED | VersionController; check; update |
 | app/Http/Controllers/Controller.php | 3a687d217c0fbb1cfc596a43a840e7a43017a4cf | SYMBOL_INDEXED | Controller |
 | app/Http/Middleware/EnsureTwoFactorVerified.php | e960146a11766a6bc7a95d6a40765649a8d43051 | BODY_REVIEWED | handle; wildcard token required (C51 scoped static/assertion review, not complete acceptance) |
@@ -84,9 +84,9 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Http/Requests/AI/SmartCaptureRequest.php | 172c1f47e279a5b98cbac503f022939e2438ded7 | SYMBOL_INDEXED | SmartCaptureRequest; authorize; rules; messages |
 | app/Http/Requests/Assets/StoreAssetRequest.php | a57f2d764fd01ac0436937042391a10c757b842b | SYMBOL_INDEXED | StoreAssetRequest; authorize; rules |
 | app/Http/Requests/Assets/UpdateAssetRequest.php | 15d353dfa0d3d83d3cc3daf2428345c62af14737 | SYMBOL_INDEXED | UpdateAssetRequest; authorize; rules |
-| app/Http/Requests/Auth/ForgotPasswordRequest.php | 22a0989cb5664966ce9d051106a8b9031282c221 | SYMBOL_INDEXED | ForgotPasswordRequest; authorize; rules |
+| app/Http/Requests/Auth/ForgotPasswordRequest.php | 22a0989cb5664966ce9d051106a8b9031282c221 | BODY_REVIEWED | rules email validation C72 |
 | app/Http/Requests/Auth/LoginRequest.php | 80d5ee883cadbc256123a9b90fe1904c0d871557 | SYMBOL_INDEXED | LoginRequest; authorize; rules; toDto |
-| app/Http/Requests/Auth/ResetPasswordRequest.php | 33211be37cc7c2670d5d408d178df93ca67cf0f2 | SYMBOL_INDEXED | ResetPasswordRequest; authorize; rules |
+| app/Http/Requests/Auth/ResetPasswordRequest.php | 33211be37cc7c2670d5d408d178df93ca67cf0f2 | BODY_REVIEWED | rules token/email/password confirmation C72 |
 | app/Http/Requests/Auth/TwoFactorRequest.php | d1cb0e96f9af2cf684001ef7afcba017c40e94a3 | SYMBOL_INDEXED | TwoFactorRequest; authorize; rules; toDto |
 | app/Http/Requests/Goals/StoreFinancialGoalRequest.php | 93f80cf0f30585906c51c0c0ec1f3c6d377efe9a | SYMBOL_INDEXED | StoreFinancialGoalRequest; authorize; rules; toDto |
 | app/Http/Requests/Goals/StoreGoalScenarioRequest.php | a31d54808f59e6807423406d906677eb9d1d6c3a | BODY_REVIEWED | rules/toDto; numeric costs, nonnegative offset without upper bound (C67) |
@@ -97,7 +97,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Http/Requests/Reconciliation/StatementCoverageRequest.php | 5239cbdb22a657e02d67e4ada90d7dcf98a4e23d | BODY_REVIEWED | full-token and strict ordered dates (C53 scoped evidence) |
 | app/Http/Requests/Reconciliation/StoreStatementImportRequest.php | e52185211f47a10903af068a9d2be7800805c7d6 | BODY_REVIEWED | full-token, bounded revision and UUID (C53 scoped evidence) |
 | app/Http/Requests/StoreCarExpenseRequest.php | f7f8d07a7a52aa3a3ba2bb05f848f285dd31a9fd | SYMBOL_INDEXED | StoreCarExpenseRequest; authorize; rules; toDto |
-| app/Http/Requests/Transactions/ImportTransactionsRequest.php | 19bbb80bc09ec1dfd58c4dc4c243048b7a75aa45 | TREE_INDEXED | C71 concurrent delta; semantic/runtime review pending |
+| app/Http/Requests/Transactions/ImportTransactionsRequest.php | 73880e8c160404f10ad7336ac30d0bdfad2c3b0e | BODY_REVIEWED | rules/toDtos operation UUID and 1000 list cap C72 |
 | app/Http/Requests/Transactions/StoreTransactionRequest.php | a52f3629a117f606cba2f5c0d0276aab3b916c3b | BODY_REVIEWED | rules; owner asset validation, numeric amount, caller reconciled (C70) |
 | app/Http/Requests/Transactions/UpdateTransactionRequest.php | 82eb9e5e1d557d577b12908e51e14833c854652c | BODY_REVIEWED | rules; legacy update, caller reconciled (C70) |
 | app/Jobs/ProcessStatementReconciliation.php | 662fb3ae2f7d57fb1a91854ed901a5ca5395ed2b | TREE_INDEXED | Concurrent C63 publication delta; body and runtime evidence pending. |
@@ -114,7 +114,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Models/GoalScenario.php | d7894799971ad7f73daf6f17b34b8249737ac093 | SYMBOL_INDEXED | GoalScenario; goal |
 | app/Models/Payslip.php | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED | Payslip; user |
 | app/Models/PayslipSetting.php | 3effe6e6f5d97b639f658c387ef264027f474261 | SYMBOL_INDEXED | PayslipSetting; user |
-| app/Models/TaxBracket.php | b61c8a5d0e775633714684b049edbd9b0d70a30a | BODY_REVIEWED | casts; float rate, fiscal authority pending (C50 scoped static body evidence, not full acceptance) |
+| app/Models/TaxBracket.php | b61c8a5d0e775633714684b049edbd9b0d70a30a | BODY_REVIEWED | fillable/casts float tax rate C72 |
 | app/Models/Transaction.php | eb4c051818894440abdb50b02b57500d18314d7d | BODY_REVIEWED | C61 legacy Transaction model decimal:2 cast, nullable currency and mutable matched relationship |
 | app/Models/User.php | 2ea093b76c18888d7b0d5558b7a1de2514ce1334 | BODY_REVIEWED | fillable/hidden/casts and owner relations (C71) |
 | app/Policies/AssetPolicy.php | c0b63fd114bb6158af5ecf07331284aaa6a91ac9 | BODY_REVIEWED | view/update/delete compare owner (C51 scoped static/assertion review, not complete acceptance) |
@@ -124,15 +124,15 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Providers/OllamaProvider.php | 9aac268adb59f846dc60b7be2b7093d3a2a13ea3 | SYMBOL_INDEXED | OllamaProvider; __construct; chat; isAvailable |
 | app/Providers/OpenAIProvider.php | d0d7fefb632f840e0435a46e4d5b378d43239c21 | SYMBOL_INDEXED | OpenAIProvider; __construct; chat; isAvailable |
 | app/Providers/RepositoryServiceProvider.php | 798c704190d58beb2cd6bd6217ed5ce2fd20e011 | BODY_REVIEWED | bindings; current transaction interface binding (C50 scoped static body evidence, not full acceptance) |
-| app/Repositories/AssetRepository.php | b19d5ce7764b6e2ec180d5c375ca03433f738110 | BODY_REVIEWED | create/update/delete; direct asset writes (C70) |
+| app/Repositories/AssetRepository.php | d495f51543988a56a0346746f17226ceca4318e6 | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
 | app/Repositories/CarExpenseRepository.php | bd2f94741727bdecee358a0c97344627b6ef5455 | SYMBOL_INDEXED | CarExpenseRepository; create; getYearlyTotal; getYearlyTotalByType |
 | app/Repositories/FinancialGoalRepository.php | 9175bb8d9bef302d09cd5791562b863a4bc53d24 | SYMBOL_INDEXED | FinancialGoalRepository; getAll; create; update; delete |
 | app/Repositories/GoalScenarioRepository.php | e6ec6455c211fc72e7723a2c10c10662a3e7ed52 | BODY_REVIEWED | create/update/delete legacy scenario persistence (C67) |
 | app/Repositories/Insight/InsightRepository.php | 04afbcb4e94dcde5b09f485f3be5a90d85e082f4 | SYMBOL_INDEXED | InsightRepository; list; existsByUrlHash; create; recentlyCreatedSince; chunkDigestRecipients |
 | app/Repositories/PayslipRepository.php | 6cbf6d824b1d5a35118a8c80253f1816ca8e54b4 | BODY_REVIEWED | getAllForUser; user scope and month order, no comparable employment/kind selection (C52 scoped body/assertion evidence, not full acceptance) |
-| app/Repositories/ReferenceData/ReferenceDataRepository.php | c66bd14cc2407014af9115b67395d0d3e05e02ec | BODY_REVIEWED | findBrackets/latestYear; country/year query (C50 scoped static body evidence, not full acceptance) |
+| app/Repositories/ReferenceData/ReferenceDataRepository.php | c66bd14cc2407014af9115b67395d0d3e05e02ec | BODY_REVIEWED | findBrackets/latestYear; reference lookup C72 |
 | app/Repositories/SmartCaptureRepository.php | 108e4f06e86a77ee457104de390090e78243728a | SYMBOL_INDEXED | SmartCaptureRepository; createTransaction; getRecentByUser |
-| app/Repositories/TransactionRepository.php | 5562a10433356ec3da3d3149618a6753a3155f6a | TREE_INDEXED | C71 concurrent delta; semantic/runtime review pending |
+| app/Repositories/TransactionRepository.php | 7a2bdd77f9cd05016c6db93dc4d7892db22cb17f | BODY_REVIEWED | createMany/findOwnedByIds/lockMutable/validateAssets C72 |
 | app/Repositories/UserRepository.php | a3725f9c23bf8d85e07faa85eaa274b53edfcbde | SYMBOL_INDEXED | UserRepository; findByEmail |
 | app/Responses/ErrorResponse.php | c5a81a5506c4c7965b0307be15188a9d137f4717 | BODY_REVIEWED | constructor/resolveStatus; Throwable forwarding risk, call sites pending (C50 scoped static body evidence, not full acceptance) |
 | app/Responses/ResultResponse.php | 17f071de7e9673048b436ccc2bfa01bd49971de2 | BODY_REVIEWED | constructor; generic success envelope (C50 scoped static body evidence, not full acceptance) |
@@ -140,7 +140,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/AppControl/AppVersionService.php | f89b77520f684a003834c18ccc4e9714d4f0dc6b | SYMBOL_INDEXED | AppVersionService; check; update |
 | app/Services/Asset/AssetCryptoPriceService.php | 965c24aed5fcfc7be6cddb3d384788f39489af79 | BODY_REVIEWED | getPrices/fetchFromApi/searchCoins; fetch time versus provider time, unqualified float (C68) |
 | app/Services/AssetService.php | dc3e4c31447f076c6859a2c8250e8e4d163a5365 | BODY_REVIEWED | create/update/delete/getCryptoHoldings; direct asset mutation (C70) |
-| app/Services/AuthService.php | 4092232c101f739eb9df94d1525ea992015a2e9e | SYMBOL_INDEXED | AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
+| app/Services/AuthService.php | 4092232c101f739eb9df94d1525ea992015a2e9e | BODY_REVIEWED | forgotPassword/resetPassword and login/refresh/logout; broker, no explicit reset revocation C72 |
 | app/Services/CarExpenseService.php | c95bfb67f8669770cfb2c7554de05bfa9b7c574c | BODY_REVIEWED | createExpense; yearly owner cap, not general budget (C71) |
 | app/Services/Documents/BancoPostaPositionedLayout.php | a1cada476885d4897cba30051a73a26cd7df0ef9 | BODY_REVIEWED | C63 normalize/header: strict five-column geometric rows and wrapped description provenance |
 | app/Services/Documents/BancoPostaStatementParser.php | c1194934f4f45a3cf11d3b6b11ca76ac3a09bb9b | BODY_REVIEWED | C63 parseStatement/movement: native vs intermediate layout and strict signed debit/credit |
@@ -176,7 +176,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Export/ExportDossierService.php | 0b9e31e4a95853ca6679785b3441343adda19455 | BODY_REVIEWED | buildNetWorthSummary/renderPdf; floating live payload and PII (C71) |
 | app/Services/FinancialGoalService.php | e250b56ad01746ae54ddaae08fd2fdc87ea02441 | SYMBOL_INDEXED | FinancialGoalService; __construct; getAll; create; update; delete; currentTrackedBalance |
 | app/Services/FinancialPlanning/Arbitrage/BondCashFlowBuilder.php | 432ca52fe2e5cec43b25aca89d3cf55008938217 | SYMBOL_INDEXED | BondCashFlowBuilder; build; date |
-| app/Services/FinancialPlanning/Arbitrage/CostAndTaxEngine.php | 12a2f76f4f7f3ff4b36299a7078b139babbe99f4 | BODY_REVIEWED | afterTaxCoupon/capitalGainAfterTax/annualCustodyCost; default rates, rounding (C53 scoped evidence) |
+| app/Services/FinancialPlanning/Arbitrage/CostAndTaxEngine.php | 12a2f76f4f7f3ff4b36299a7078b139babbe99f4 | BODY_REVIEWED | afterTaxCoupon/capitalGainAfterTax/annualCustodyCost flat configured estimate C72 |
 | app/Services/FinancialPlanning/Arbitrage/DatedArbitrageComparator.php | 2676a096a30344e743c7eb4ca3c0205fbe2befbb | BODY_REVIEWED | compare/aggregate; dated cashflow comparison, terminal position scope external (C68) |
 | app/Services/FinancialPlanning/Arbitrage/DiscountedCashFlow.php | a2599e93373580f4abeec500814a304675556d10 | SYMBOL_INDEXED | DiscountedCashFlow; npv; xirr; date |
 | app/Services/FinancialPlanning/Arbitrage/LoanCashFlowBuilder.php | 9c2c4a94d27d63e5b5454037405bc05a7ac4169b | SYMBOL_INDEXED | LoanCashFlowBuilder; build; date |
@@ -187,7 +187,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/FinancialPlanning/MarketData/MortgageOfferNormalizer.php | 05f1ecd6dfb99af264f4f505501ca6284ada05d8 | BODY_REVIEWED | normalize; EUR/rates/HTTPS bounds, no version or expiry (C53 scoped evidence) |
 | app/Services/FinancialPlanning/MarketData/OpportunityMonitor.php | f487270abbc902e73c4eb52b496c4328f361a36c | BODY_REVIEWED | screen; mortgage offer review, not contribution schedule (C69) |
 | app/Services/FinancialPlanning/MarketData/OpportunityQualificationService.php | 1d1ec8366c9d76efeb864d2f657ffb824662d1c8 | BODY_REVIEWED | qualify/date; caller-supplied evidence/risk/freshness, review only (C68) |
-| app/Services/FinancialPlanning/PortfolioSnapshotService.php | e65bd33f2780a0adc828c6ffd67dc6404ea5b947 | BODY_REVIEWED | summarize; EUR-only supplied inputs, no evidence identity/completeness (C53 scoped evidence) |
+| app/Services/FinancialPlanning/PortfolioSnapshotService.php | e65bd33f2780a0adc828c6ffd67dc6404ea5b947 | BODY_REVIEWED | summarize; monthly declared contribution aggregation, no lifecycle C72 |
 | app/Services/FinancialPlanning/StatementReconciliationService.php | 314edc4a8e5360b904f09b34a3951a0b9a140a6e | BODY_REVIEWED | reconcile; caller-scoped simulation, per-currency summary and unresolved transfer exclusion (C71) |
 | app/Services/FinancialPlanning/Strategies/FinancialStrategy.php | e4da5532fecdea9b365f989eace51be9c4f18f59 | BODY_REVIEWED | key/evaluate interface; normalized scenario input, no import contract (C69) |
 | app/Services/FinancialPlanning/Strategies/FinancingInvestmentArbitrageStrategy.php | daa97365896d0839c1a207739cfed7e0b87ede09 | BODY_REVIEWED | evaluate/cashflows; no principal repayment completeness gate (C68) |
@@ -231,9 +231,9 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Reconciliation/StatementReconciliationOrchestrator.php | eef7a5b959a7fa8d16e2c06409f8e400c586ba3d | BODY_REVIEWED | run window integration section reviewed C71 |
 | app/Services/Reconciliation/TransferMatchingPolicy.php | 3cd76941784efa04cfb2bd524c93ef067c033ae1 | TREE_INDEXED | C71 concurrent delta; semantic/runtime review pending |
 | app/Services/Reconciliation/TransferWindowRegistry.php | 1bc4be8f98e87e4f33bc9ad667207e6df4b2e869 | BODY_REVIEWED | current/record; versioned owner window, optimistic digest replay (C71) |
-| app/Services/ReferenceData/ReferenceDataService.php | 00da08c224a65a15de48ddd454ea90c28dfc3b59 | BODY_REVIEWED | taxBrackets/bankProfiles; omitted year latest and unversioned config return (C50 scoped static body evidence, not full acceptance) |
-| app/Services/TransactionService.php | fddd681109a23c24f09637762d68ea6c8d908474 | TREE_INDEXED | C71 concurrent delta; semantic/runtime review pending |
-| app/Services/Transactions/TransactionTransferMatchingService.php | 1f7998d92404272fb3b5e02c463488946fbafa4e | BODY_REVIEWED | matchForUser/match/uncertain; owner window, persisted owner scope (C71) |
+| app/Services/ReferenceData/ReferenceDataService.php | 00da08c224a65a15de48ddd454ea90c28dfc3b59 | BODY_REVIEWED | taxBrackets; latest-year fallback, reference only C72 |
+| app/Services/TransactionService.php | 7bcdc81d7ddab7595ecc0fe5f0458cc098f181fb | BODY_REVIEWED | importBatch owner lock, bounded atomic receipt and replay C72 |
+| app/Services/Transactions/TransactionTransferMatchingService.php | 69d2b0b65e29a08144682d0abafe52de325a2831 | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
 | app/Services/TwoFactorService.php | 4a096783029be54e51181be24045fc1b78b013e7 | SYMBOL_INDEXED | TwoFactorService; generateCode; verifyCode; sendCode; getCacheKey; isEnabled |
 | app/Trading/Application/Backtesting/DailyBarBacktester.php | f7020069156dcb6626e736e0e2c50a83090bbb58 | BODY_REVIEWED | run; next-open fills, caller signals, no point-in-time proof (C68) |
 | app/Trading/Domain/Risk/DecisionDisciplineGate.php | ddb048c960f9f81d190acfa75e33c5ea568e7392 | BODY_REVIEWED | assess/date; discipline and concentration, no orders (C68) |
@@ -263,7 +263,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | database/migrations/2026_01_10_043800_create_app_configs_table.php | 15ec70466eb4215dfd3607fd6f0ef7415f03c356 | SYMBOL_INDEXED | create:app_configs; dropIfExists:app_configs; string:platform; string:current_version; string:min_version; boolean:force_update; string:store_url; text:message_it |
 | database/migrations/2026_01_11_193000_create_assets_table.php | c8feabf2ab41cb7776ef05304b4ee54f2418b661 | BODY_REVIEWED | owner FK, decimal balance (C51 scoped static/assertion review, not complete acceptance) |
 | database/migrations/2026_01_11_194500_create_transactions_table.php | 88a5b34220b64d622fb40e9435c1b8e32695f83a | BODY_REVIEWED | up/down; decimal, single FKs, mutable metadata (C70) |
-| database/migrations/2026_09_23_000001_create_tax_brackets_table.php | 31349943dcc3d6f830d5eeae438c8ed6da4f3906 | SYMBOL_INDEXED | create:tax_brackets; dropIfExists:tax_brackets; string:country; unsignedSmallInteger:year; unsignedInteger:min_income; unsignedInteger:max_income; decimal:rate; unsignedInteger:base_tax; unsignedTinyInteger:bracket_order |
+| database/migrations/2026_09_23_000001_create_tax_brackets_table.php | 31349943dcc3d6f830d5eeae438c8ed6da4f3906 | BODY_REVIEWED | up/down tax brackets reference schema, no version/overlap constraint C72 |
 | database/migrations/2026_09_23_000002_create_financial_insights_table.php | bc765f89cc327528fbf2d8f47ac414fa00137a9e | SYMBOL_INDEXED | create:financial_insights; dropIfExists:financial_insights; string:source_name; string:source_url; string:source_url_hash; string:title; text:summary; enum:category; timestamp:published_at; timestamp:fetched_at; index:category+published_at |
 | database/migrations/2026_09_23_000003_add_insights_digest_enabled_to_users_table.php | 93122080aba37f85291d36c8d1be3cc592c38068 | SYMBOL_INDEXED | table:users; boolean:insights_digest_enabled; dropColumn:insights_digest_enabled |
 | database/migrations/2026_09_23_000004_add_crypto_config_to_assets_table.php | ed66eea235ffd96d4c1587caf93fcc3415ceed8b | BODY_REVIEWED | nullable crypto JSON config, not observation registry (C51 scoped static/assertion review, not complete acceptance) |
@@ -299,6 +299,8 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | database/migrations/2026_11_29_201700_add_transfer_candidate_reviews.php | 35a998359fc4ecccfa67ff3600243989e2ca5f71 | BODY_REVIEWED | up/down; reviewed exact and rejection rows, constraints and shared guard (C68) |
 | database/migrations/2026_11_29_201800_enforce_transfer_pair_decisions.php | 2b1d19ee45b66b57827baccd832f45e6a6c2d9e5 | BODY_REVIEWED | up/down; pair registry, INSERT exclusivity, reopening, identity-only immutability (C70) |
 | database/migrations/2026_11_29_201900_create_transfer_window_versions.php | d8ce4a786450118e86043acc5c0f7f27fa4f1be7 | BODY_REVIEWED | up/down; owner/version/window constraints and guarded rollback (C71) |
+| database/migrations/2026_11_29_202000_create_legacy_transaction_import_receipts.php | bbe164cda3d3305006c4e6ef5f54739fd23f7527 | BODY_REVIEWED | up/down encrypted owner/operation receipt, guarded rollback C72 |
+| database/migrations/2026_11_29_202100_protect_legacy_linked_movements.php | 0aebf91c474d3a1c971af1c8dfaeb8fae0d5a2e0 | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
 | routes/api.php | d87482ff1dc652332caf164e7d4593bf3eff43f0 | BODY_REVIEWED | v1 aggregator includes documents; child groups own middleware (C51 scoped static/assertion review, not complete acceptance) |
 | routes/api/v1/ai.php | cd1dc851c81eb3fc0adb1e73121d59952714a884 | SYMBOL_INDEXED | post smart-capture |
 | routes/api/v1/assets.php | 10138711aee002b4822dca583f9d2971e57d9524 | BODY_REVIEWED | auth/two-factor asset CRUD/crypto read (C70) |
@@ -309,14 +311,14 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | routes/api/v1/goals.php | 0c56f36e701d9e663e8ce16b78d91f6fba5ae5eb | BODY_REVIEWED | goals/scenarios/projection routes auth:sanctum, two-factor (C67) |
 | routes/api/v1/payslips.php | 26eb80bc939506d1d8ef676dc58ce36d4da4e0db | BODY_REVIEWED | auth/full token, no-store, upload throttle (C51 scoped static/assertion review, not complete acceptance) |
 | routes/api/v1/reference.php | 84e273704168421449171d8eba8cdcca74b0c8ff | SYMBOL_INDEXED | prefix reference; get /tax-brackets; get /bank-profiles; get /insights |
-| routes/api/v1/system.php | b4a5334b51ba815e3ec923ae8cf0473f6beac265 | SYMBOL_INDEXED | prefix system; get /version/check |
-| routes/api/v1/transactions.php | 7d09bfce7f5d82033db71f42d97930c35c08e97f | BODY_REVIEWED | auth/two-factor transaction CRUD/import (C70) |
+| routes/api/v1/system.php | b4a5334b51ba815e3ec923ae8cf0473f6beac265 | BODY_REVIEWED | public version check only C72 |
+| routes/api/v1/transactions.php | 000becdf18757e20ad15f8e3bbc210fc607f89c4 | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
 | routes/channels.php | dd06eeeb041a1a5125e333bef1b2753d7696dc15 | SYMBOL_INDEXED | channel App.Models.User.{id} |
 | routes/console.php | cd5289fd50123b8a977fa8962b629ef085c4797e | BODY_REVIEWED | scheduler everyFiveMinutes withoutOverlapping(10) for recovery (C66) |
 | routes/web.php | 64b2b1a53daa5883de35c7bbc579d3368d48ec14 | SYMBOL_INDEXED | get / |
 | tests/Feature/AIPrivacyTest.php | 97bcc4595e83fa587796c4d559dabe1d7e3c3e77 | BODY_REVIEWED | negative consent gate named PASS C71; not classification precedence |
 | tests/Feature/AssetCryptoSearchTest.php | 750b82958cc5ce45f27e4adb7fb2ad19bf22e1b5 | SYMBOL_INDEXED | AssetCryptoSearchTest; test_it_returns_matching_coins_for_an_authenticated_user; test_it_requires_authentication |
-| tests/Feature/AuthTest.php | 572ebc9648042e2526c682f942d4c68535ab6273 | SYMBOL_INDEXED | AuthTest; test_user_can_login_without_2fa; test_user_login_with_2fa_returns_pending; test_login_fails_with_invalid_credentials; test_protected_route_requires_auth; test_user_can_access_protected_route_after_login; test_user_can_logout; test_user_can_refresh_token |
+| tests/Feature/AuthTest.php | 572ebc9648042e2526c682f942d4c68535ab6273 | BODY_REVIEWED | login/refresh/logout tests; no password recovery methods C72 |
 | tests/Feature/CarExpenseTest.php | 46fae3646df4873217de30eabe013e262d5ad197 | SYMBOL_INDEXED | CarExpenseTest; test_it_stores_car_expense_via_api_v1; test_it_prevents_budget_overflow; test_other_users_and_unassigned_legacy_expenses_do_not_consume_budget |
 | tests/Feature/CustodyReviewTest.php | 6b171c7197f737bf318b1befef9b906b07af4939 | SYMBOL_INDEXED | CustodyReviewTest; test_combined_statement_requires_explicit_independent_custody_review; Assertion calls: assertOk, assertUnprocessable, assertJsonPath, assertSame, assertDatabaseCount |
 | tests/Feature/DocumentApiTest.php | 34d1d0c50c1c2ecc977ae794f3db4316ed7075b2 | BODY_REVIEWED | reviewed ownership/cache/retention/throttle assertions observed PASS (C51 scoped static/assertion review, not complete acceptance) |
@@ -339,13 +341,15 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Feature/FinancialAuthorizationTest.php | faf7bb193f70a42020847ed1c4bd43d5e22466a4 | BODY_REVIEWED | test_limited_tokens_cannot_export_or_process_documents named PASS C71 |
 | tests/Feature/FxEvidenceRegistryTest.php | 6e8ec6accd3b82c8bd48410517ec3b3aa830af2c | BODY_REVIEWED | C63 three FX test bodies reviewed and PASS |
 | tests/Feature/LabelledDocumentReviewTest.php | 1715c3dd9b3b299df6543abc04964640a35db5a2 | SYMBOL_INDEXED | LabelledDocumentReviewTest; test_fixed_term_contract_requires_valid_end_date; Assertion calls: assertOk, assertJsonPath, assertUnprocessable, assertDatabaseCount |
+| tests/Feature/LegacyImportApiTest.php | 1327b0c640ca549ec37d0b02dc5300e4cbe6780a | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
+| tests/Feature/LegacyLinkIntegrityTest.php | f666f41e93d80e27b16f32831b3c56d28f054b22 | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
 | tests/Feature/ObservationReconciliationApiTest.php | 7a6ebc6674785abff55cafca15840c2ca177b8da | BODY_REVIEWED | test_private_declared_observations_selection_review_and_fx_preview; C65 named PASS |
 | tests/Feature/ObservationRegistryTest.php | bd4b9fc4b12205c95a38eb6c82aa33f96710d996 | BODY_REVIEWED | C59 two observation registry tests reviewed and PASS |
 | tests/Feature/ObservationReviewTest.php | 51e2137174d3546a978643016b694cfc9d12ab5f | BODY_REVIEWED | C60 three review test bodies reviewed and PASS |
 | tests/Feature/ObservationSelectionTest.php | ac225b901a309c1a087de7c57ede65437f1097e8 | BODY_REVIEWED | test_latest_withdrawn_stream_does_not_resurrect_older_source_values; C65 named PASS |
 | tests/Feature/PayslipUploadTest.php | 6f3f54377d3f5a46c12524fda3a2bd165813f8f0 | SYMBOL_INDEXED | PayslipUploadTest; forbidAi; text; test_pdf_upload_enters_registry_without_ai_or_posting; test_text_upload_is_idempotent_and_does_not_require_ai_consent; test_missing_or_ambiguous_input_is_rejected; test_retired_direct_persistence_fails_closed; Assertion calls: assertStatus, assertJsonPath, assertSame, assertOk, assertDatabaseCount, assertUnprocessable, expectException |
 | tests/Feature/PortfolioEvidencePreviewTest.php | 537bd1b6452f1d16b952385bb2b278bb140ddc05 | BODY_REVIEWED | C63 three portfolio test bodies reviewed and PASS |
-| tests/Feature/ReconciliationConcurrencyTest.php | c38cfb0eb13b039fd251a40aca53c3cda91b83eb | BODY_REVIEWED | test_reviewed_confirmation_and_rejection_are_mutually_exclusive_across_processes; guarded synthetic teardown inspected C69 |
+| tests/Feature/ReconciliationConcurrencyTest.php | 791eb5f97ecd6102201c3d232189ae79b3dd8778 | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
 | tests/Feature/ReverbAuthorizationTest.php | e98b9e56b483f466fcbe3d92508a9a3cfe9dac41 | BODY_REVIEWED | private channel auth test bodies reviewed C71; not push lifecycle |
 | tests/Feature/ReverbHttpAuthorizationTest.php | e24e717920ee2fd6ded648e9c5ded78ed3f40276 | BODY_REVIEWED | HTTP channel auth tests reviewed C71; not push lifecycle |
 | tests/Feature/ReviewedPayslipImportTest.php | f151ef8480cb165d91368f6186a82730b75d4553 | BODY_REVIEWED | explicit import current confirmed revision, idempotency, no ledger rows, stale/foreign rejected; CI 46306392288 (C52 scoped body/assertion evidence, not full acceptance) |
@@ -359,11 +363,11 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Feature/StatementImportApplicationTest.php | c04080e7592fcd5381b7b5198db128f9a3b4ef04 | BODY_REVIEWED | test_durable_run_replays_and_keeps_historical_result_without_posting; test_recovery_sweep_redispatches_abandoned_runs_only_and_enforces_cooldown; C66 named PASS |
 | tests/Feature/StatementImportConcurrencyTest.php | 7a724f3182fc49fd773d62d0a0fb5f2f0d89e512 | BODY_REVIEWED | independent PostgreSQL workers replay and overlap, cleanup; PASS at f79b1a2 (C53 scoped evidence) |
 | tests/Feature/StatementOverlapReviewTest.php | d298db36036785eb2665a7cb171cad14dc4284bd | BODY_REVIEWED | C56 projection, invalidation, rebuild and coverage tests PASS |
-| tests/Feature/SystemSecurityTest.php | 5fec8bc5949028653d654a05a31ab391862505db | SYMBOL_INDEXED | SystemSecurityTest; test_database_configuration_is_not_public; test_clients_cannot_mutate_release_configuration |
-| tests/Feature/TransactionRepositoryTest.php | 230ace0e1f4829e465c0e57f52b36666e717664c | TREE_INDEXED | C71 concurrent delta; semantic/runtime review pending |
-| tests/Feature/TransactionTransferMatchingServiceTest.php | c23eb6f7db9b43b74c076b5449c9a8eabb08fa03 | BODY_REVIEWED | test_legacy_matcher_obeys_owner_window_and_blocks_unknown_competitor; named PASS (C71) |
+| tests/Feature/SystemSecurityTest.php | 5fec8bc5949028653d654a05a31ab391862505db | BODY_REVIEWED | two route removal tests PASS C72 |
+| tests/Feature/TransactionRepositoryTest.php | 927952da78a1e4e2c231e3d2ca7d422b8436e6e8 | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
+| tests/Feature/TransactionTransferMatchingServiceTest.php | ed20b0b89edd367ad72707791d0eacd73a429e0d | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
 | tests/Support/concurrent_document_upload.php | c8b792f3086016163d429b1f06757ace90a00428 | SYMBOL_INDEXED | No named declaration matched; support script |
-| tests/Support/concurrent_reconciliation.php | 00b4eebfff5ce1cac72a6aee0c48ed46e3e72e93 | BODY_REVIEWED | independent subprocess review/reject commands, testing DB guard (C69) |
+| tests/Support/concurrent_reconciliation.php | de9aae5ad3ff6283b594c84ff07ec51ed0357b5c | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
 | tests/Support/concurrent_statement_import.php | cea195056b741ecebf734540f7726dcac7dfa744 | BODY_REVIEWED | test-only worker checks isolated PostgreSQL DB and advisory barrier (C53 scoped evidence) |
 | tests/Support/document-resource-probe.c | 3c343da49d84b724c1a42fbd2df16da4e8e258c5 | SYMBOL_INDEXED | No named declaration matched; structural review required |
 | tests/Support/statement_queue_worker.php | bfc1da5d0cd45ed9dc65d3cfdb42e014b84dc831 | BODY_REVIEWED | guarded test-only independent queue:work --once on database queue (C67) |
@@ -378,11 +382,11 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Unit/DocumentProcessResourceTest.php | 45bacad5323a92ed026ea12f1f14086d4cadc6fa | SYMBOL_INDEXED | DocumentProcessResourceTest; test_linux_resource_limits_are_applied_to_child; Assertion calls: assertSame |
 | tests/Unit/DocumentTypeDetectorTest.php | 61cf07eed1554036c511cf1ce7581eb79508a3fd | SYMBOL_INDEXED | DocumentTypeDetectorTest; test_payslip_is_a_candidate_not_verified_data; test_ambiguous_document_stays_unknown; test_unrecognized_or_invalid_text_stays_unknown; test_broker_cash_statement_with_balances_is_not_mistaken_for_bank; test_bancoposta_statement_is_bank; test_conflicting_issuers_remain_ambiguous; test_explicit_contract_fields_are_recognized_without_job_title; test_contract_signals_without_heading_do_not_classify; Assertion calls: assertSame, assertTrue, assertCount |
 | tests/Unit/ExampleTest.php | 5773b0ceb771e176520d5a9c1efe5e918878318d | SYMBOL_INDEXED | ExampleTest; test_that_true_is_true |
-| tests/Unit/FinancialArbitrageEnginesTest.php | 7d7f5458baa88a24699daa88cf0d8a742c5d3644 | SYMBOL_INDEXED | FinancialArbitrageEnginesTest; test_xirr_on_one_year_cashflows; test_xirr_rejects_no_sign_change; test_coupon_and_bollo_are_explicit; test_bond_cashflow_builder_requires_dated_coupons; test_stress_shock_detects_future_breach; test_unconfirmed_mortgage_offer_needs_review; test_http_sources_are_rejected |
+| tests/Unit/FinancialArbitrageEnginesTest.php | 7d7f5458baa88a24699daa88cf0d8a742c5d3644 | BODY_REVIEWED | coupon/bollo and dated coupon builder assertions PASS C72; support only for BR-15 |
 | tests/Unit/FinancialScenarioServiceTest.php | 3fd08564d3d7d92469f4693a49083e9027723164 | SYMBOL_INDEXED | FinancialScenarioServiceTest; setUp; test_snapshot_excludes_receivables_and_locked_positions_from_liquidity; test_rule_is_checked_immediately_and_at_each_month; test_future_expense_causes_later_breach; test_zero_rate_mortgage_reimburses_only_capital; test_fixed_rate_mortgage_closes_balance_and_separates_interest |
 | tests/Unit/FinancingInvestmentArbitrageStrategyTest.php | afbbd33af0f80e8a4b3fa65c1545d51e56d0939a | BODY_REVIEWED | registry dispatch/unknown key plus scoped cashflow tests, named PASS C68/C69 |
 | tests/Unit/LabelledCorrectionValidatorTest.php | d04fc888ae8987d4254c644c37e5c6bc31304411 | SYMBOL_INDEXED | LabelledCorrectionValidatorTest; test_ocr_loan_requires_explicit_confirmation_of_present_fields; test_tax_year_requires_integer_and_valid_range; Assertion calls: assertSame, expectException |
-| tests/Unit/LabelledFinancialDocumentParserTest.php | 81316c933867112700176afb2ae2c4d623925490 | SYMBOL_INDEXED | LabelledFinancialDocumentParserTest; test_employment_contract_preserves_optional_unknowns; test_tax_certificate_keeps_tax_year_and_income; test_tax_document_conflicting_amount_is_not_selected; test_loan_rates_are_exact_basis_points; test_invalid_contract_dates_require_review |
+| tests/Unit/LabelledFinancialDocumentParserTest.php | 81316c933867112700176afb2ae2c4d623925490 | BODY_REVIEWED | tax certificate and conflicting amount methods PASS C72 |
 | tests/Unit/LocalOcrTest.php | dc1db0f6edc61f4e8ec0fbafc36e79c4493018d4 | SYMBOL_INDEXED | LocalOcrTest; test_local_ocr_reads_synthetic_page_with_coordinates; test_invalid_image_is_rejected; test_native_text_is_not_replaced; test_process_output_limit_is_enforced; test_native_process_does_not_inherit_application_secrets; test_native_sandbox_denies_private_files_and_network; Assertion calls: assertStringContainsString, assertNotEmpty, assertGreaterThan, assertTrue, expectException, assertSame |
 | tests/Unit/MedicalCertificateParserTest.php | ebc98b45e074e908be7c691e888441ac9742780e | SYMBOL_INDEXED | MedicalCertificateParserTest; test_registry_selects_medical_adapter_and_minimizes_extraction; test_missing_invalid_or_conflicting_dates_are_not_invented; test_registry_does_not_select_parser_if_a_page_needs_ocr |
 | tests/Unit/OpportunityQualificationServiceTest.php | 23f02c4c3a0c824dc2d6f69fe56b4d7a796111a3 | BODY_REVIEWED | four qualification tests reviewed and named PASS C68 historical pin |
@@ -390,7 +394,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Unit/PdfExtractionTest.php | 693822da6a7b7ccb74b74c8658bb09cc0e879c35 | SYMBOL_INDEXED | PdfExtractionTest; test_page_order_and_missing_text_are_preserved; test_invalid_binary_is_rejected; test_real_synthetic_multipage_pdf_is_extracted |
 | tests/Unit/PdfTextExtractionServiceTest.php | 09bec072dcb531e230b751590e7a80d87c17d77b | SYMBOL_INDEXED | PdfTextExtractionServiceTest; test_it_extracts_text_from_a_real_pdf; test_it_throws_when_the_pdf_has_no_extractable_text; test_it_throws_on_a_file_that_is_not_a_valid_pdf |
 | tests/Unit/PopplerPdfExtractorTest.php | 9e5baa9f6eab917e19aa20762ce8d2eebbb284e2 | SYMBOL_INDEXED | PopplerPdfExtractorTest; test_positioned_rows_and_page_order; test_blank_page_is_preserved_for_ocr; test_corrupt_pdf_fails_closed; test_password_protected_pdf_is_rejected; test_subprocess_timeout_is_enforced |
-| tests/Unit/PortfolioSnapshotServiceTest.php | 77da4e9700a2d98a10cbe5e6e3865645b4986a77 | BODY_REVIEWED | liquidity separation and currency rejection PASS at fb1021b (C53 scoped evidence) |
+| tests/Unit/PortfolioSnapshotServiceTest.php | 77da4e9700a2d98a10cbe5e6e3865645b4986a77 | BODY_REVIEWED | three portfolio summary/reserve/currency methods PASS C72 |
 | tests/Unit/ReconciliationFoundationTest.php | bba8af12375f8c9f77f2b4d18b3334df4fc66db6 | BODY_REVIEWED | Four DTO-level tests: late evidence cutoff, exact amount and zero, foreign evidence, digest; observed passing CI (cycles 47–49, scoped evidence; not full contract acceptance) |
 | tests/Unit/ReverbConfigurationTest.php | 78190cd008d248c34288c57f90f3f4d728c52b71 | BODY_REVIEWED | C61 ReverbConfigurationTest body reviewed, explicit origin filtering/empty list; runtime assertion not individually checked |
 | tests/Unit/SalaryReconciliationServiceTest.php | cf99adcc587ae144a7b0446fe79af9cb3b29f593 | BODY_REVIEWED | unknown due and overdue coverage tests named PASS C71 |
@@ -618,3 +622,8 @@ Pinned d04168bead11c6f80055dab1413afcbf417075c8; untruncated tree, 398 unique ex
 ## Cycle 71 — acceptance gap triage and versioned transfer window
 
 Pinned e2177cb106f12d5cb6d759ad2e672e781813a1ea; untruncated tree, 398 unique exact path/blob pairs; 0 added, 10 changed, 0 removed relative to C70. {"SYMBOL_INDEXED":167,"BODY_REVIEWED":224,"TREE_INDEXED":7}; 34 matching exact blobs refreshed with scoped semantic evidence. CI 46318128784/job 141519714820 at c219cc26361a393177c8ec59316e3385f9f28c4c passed 317/1797/one notice. Body review may be method-scoped; not full file certification. Newer unreviewed versions remain TREE_INDEXED. No parity promotion.
+
+
+## Cycle 72 — final candidate review and legacy import receipt
+
+Pinned b163c9cc1a0ab1eab6f10350ed7ef7dafc79ab0e; untruncated tree, 402 unique exact path/blob pairs; 4 added, 12 changed, 0 removed relative to C71. {"SYMBOL_INDEXED":158,"BODY_REVIEWED":230,"TREE_INDEXED":14}; 20 matching exact blobs refreshed with scoped semantic evidence. CI 46318754772/job 141521692607 at 073397ceb19276510e14c9e8ff4e4d9717ed7547 passed 321/1821/one notice. Body review may be method-scoped; not full file certification. Newer unreviewed versions remain TREE_INDEXED. No parity promotion.
