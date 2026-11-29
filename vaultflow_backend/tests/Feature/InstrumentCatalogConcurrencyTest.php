@@ -38,16 +38,38 @@ final class InstrumentCatalogConcurrencyTest extends TestCase
             $extension = require database_path('migrations/2026_11_29_204100_extend_instrument_catalog_metadata.php');
             $extension->up();
             DB::transaction(fn () => $extension->down());
+            DB::table('instrument_catalog_versions')->insert([
+                'instrument_id' => 'synthetic-upgrade', 'version' => 1, 'asset_class' => 'equity',
+                'currency' => 'EUR', 'market' => 'TEST-A', 'ticker' => 'LEGACY',
+                'external_identifiers' => '{}', 'status' => 'active',
+                'effective_at' => '2020-01-01T00:00:00Z', 'known_at' => '2020-01-02T00:00:00Z',
+                'source' => 'synthetic-catalog',
+            ]);
             $extension->up();
+            $legacyCutoff = new DateTimeImmutable('2020-02-01');
+            $legacy = (new InstrumentCatalogRepository())->asOf('synthetic-upgrade', $legacyCutoff, $legacyCutoff);
+            self::assertNotNull($legacy);
+            self::assertSame('LEGACY', $legacy->ticker);
+            self::assertNull($legacy->metadata->quoteConvention);
+            self::assertNull($legacy->metadata->sourceRevision);
+            self::assertNull($legacy->metadata->quantityScale);
 
             self::assertSame(['created', 'replayed'], $this->race($schema, 1, ['ONE', 'ONE']));
             self::assertSame(['created', 'rejected'], $this->race($schema, 2, ['TWO-A', 'TWO-B']));
-            self::assertSame(2, DB::table('instrument_catalog_versions')->count());
-            self::assertSame('ONE', DB::table('instrument_catalog_versions')->where('version', 1)->value('ticker'));
+            self::assertSame(2, DB::table('instrument_catalog_versions')->where('instrument_id', 'synthetic-race')->count());
+            self::assertSame('ONE', DB::table('instrument_catalog_versions')->where('instrument_id', 'synthetic-race')->where('version', 1)->value('ticker'));
             $cutoff = new DateTimeImmutable('2020-02-01');
             $current = (new InstrumentCatalogRepository())->asOf('synthetic-race', $cutoff, $cutoff);
             self::assertSame(2, $current?->version);
             self::assertContains($current?->ticker, ['TWO-A', 'TWO-B']);
+
+            try {
+                DB::transaction(fn () => $extension->down());
+                self::fail('Populated catalog metadata rollback was permitted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('Instrument catalog metadata requires review before rollback.', $error->getMessage());
+            }
+            self::assertSame(3, DB::table('instrument_catalog_versions')->count());
 
             try {
                 DB::transaction(fn () => $migration->down());
@@ -55,7 +77,7 @@ final class InstrumentCatalogConcurrencyTest extends TestCase
             } catch (RuntimeException $error) {
                 self::assertSame('Instrument catalog history requires review before rollback.', $error->getMessage());
             }
-            self::assertSame(2, DB::table('instrument_catalog_versions')->count());
+            self::assertSame(2, DB::table('instrument_catalog_versions')->where('instrument_id', 'synthetic-race')->count());
         } finally {
             DB::setDefaultConnection('pgsql');
             DB::purge('p4_catalog_test');
