@@ -74,6 +74,39 @@ final class FiscalQuoteTest extends TestCase
         self::assertSame(PHP_INT_MAX, $full->evaluate($this->quote(PHP_INT_MAX))->tax?->minor);
     }
 
+    public function test_rule_declared_mandatory_costs_cannot_be_omitted_or_replaced_with_null(): void
+    {
+        $rule = new FiscalRule('synthetic_cost_rule', '1', 'synthetic scenario only', 'XZ', 2031, 'scenario',
+            'synthetic', 'income', 'example', 'EUR', 2, new DateTimeImmutable('2031-01-01T00:00:00Z'),
+            new DateTimeImmutable('2032-01-01T00:00:00Z'), new DateTimeImmutable('2031-01-02T00:00:00Z'),
+            [['upper' => null, 'rateBps' => 1000]], ['custody', 'fee']);
+        $service = new TaxCalculationService(new FiscalRuleRegistry([$rule]));
+        $quote = static fn (array $costs): FiscalQuote => new FiscalQuote('XZ', 2031, 'scenario', 'synthetic', 'income', 'example',
+            new DateTimeImmutable('2031-07-01T00:00:00Z'), new DateTimeImmutable('2031-07-01T00:00:00Z'), 'EUR', 2,
+            new MinorAmount(10000, 'EUR', 2), $costs);
+
+        $omitted = $service->evaluate($quote([]));
+        self::assertSame(FiscalStatus::Unknown, $omitted->status);
+        self::assertNull($omitted->tax);
+        self::assertSame(['custody', 'fee'], $omitted->costAssessment->missingKeys);
+        self::assertSame('INCOMPLETE', $omitted->costAssessment->status);
+
+        $unknown = $service->evaluate($quote(['fee' => new MinorAmount(0, 'EUR', 2), 'custody' => null]));
+        self::assertSame(FiscalStatus::Unknown, $unknown->status);
+        self::assertSame([], $unknown->costAssessment->missingKeys);
+        self::assertSame(['custody'], $unknown->costAssessment->unknownKeys);
+
+        $complete = $service->evaluate($quote(['fee' => new MinorAmount(0, 'EUR', 2), 'custody' => new MinorAmount(100, 'EUR', 2)]));
+        self::assertSame(FiscalStatus::Estimated, $complete->status);
+        self::assertSame(1000, $complete->tax?->minor);
+        self::assertSame('DECLARED_COMPLETE', $complete->costAssessment->status);
+        self::assertFalse($complete->usableForQualification());
+
+        $legacy = (new TaxCalculationService(new FiscalRuleRegistry([$this->rule()])))->evaluate($quote([]));
+        self::assertSame('SCOPE_UNKNOWN', $legacy->costAssessment->status);
+        self::assertFalse($legacy->usableForQualification());
+    }
+
     public function test_invalid_bracket_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);

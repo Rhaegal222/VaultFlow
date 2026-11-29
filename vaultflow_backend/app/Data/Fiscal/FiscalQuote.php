@@ -10,7 +10,7 @@ use InvalidArgumentException;
 
 final readonly class FiscalQuote
 {
-    public const CONTRACT_VERSION = '1.0.0';
+    public const CONTRACT_VERSION = '1.1.0';
 
     /** @param array<string, MinorAmount|null> $requiredCosts Explicit scenario cost inputs; null means unknown. */
     public function __construct(

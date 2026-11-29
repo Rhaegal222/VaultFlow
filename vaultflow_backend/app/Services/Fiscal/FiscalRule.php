@@ -11,7 +11,10 @@ use InvalidArgumentException;
 /** An explicitly dated scenario assumption, never a verified statutory rule. */
 final readonly class FiscalRule
 {
-    /** @param list<array{upper: int|null, rateBps: int}> $brackets */
+    /**
+     * @param list<array{upper: int|null, rateBps: int}> $brackets
+     * @param list<string>|null $requiredCostKeys Null means the cost scope is not established; [] explicitly declares no mandatory categories.
+     */
     public function __construct(
         public string $id,
         public string $version,
@@ -28,11 +31,24 @@ final readonly class FiscalRule
         public DateTimeImmutable $effectiveUntil,
         public DateTimeImmutable $knownAt,
         public array $brackets,
+        public ?array $requiredCostKeys = null,
     ) {
         if ($id === '' || $version === '' || $sourceReference === ''
             || $effectiveFrom >= $effectiveUntil || $brackets === [] || ! array_is_list($brackets)
             || count($brackets) > 64) {
             throw new InvalidArgumentException('Invalid fiscal rule.');
+        }
+        if ($requiredCostKeys !== null) {
+            if (! array_is_list($requiredCostKeys) || count($requiredCostKeys) > 64) {
+                throw new InvalidArgumentException('Invalid mandatory cost scope.');
+            }
+            $seen = [];
+            foreach ($requiredCostKeys as $key) {
+                if (! is_string($key) || ! preg_match('/^[a-z][a-z0-9_]{0,63}$/D', $key) || isset($seen[$key])) {
+                    throw new InvalidArgumentException('Invalid mandatory cost category.');
+                }
+                $seen[$key] = true;
+            }
         }
         $lower = 0;
         foreach ($brackets as $i => $bracket) {

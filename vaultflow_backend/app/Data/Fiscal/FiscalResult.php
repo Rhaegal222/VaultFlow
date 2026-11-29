@@ -9,6 +9,8 @@ use InvalidArgumentException;
 
 final readonly class FiscalResult
 {
+    public FiscalCostAssessment $costAssessment;
+
     /** @param list<string> $limitations */
     public function __construct(
         public FiscalQuote $quote,
@@ -18,7 +20,9 @@ final readonly class FiscalResult
         public ?string $ruleVersion,
         public ?string $sourceReference,
         public array $limitations,
+        ?array $requiredCostKeys = null,
     ) {
+        $this->costAssessment = FiscalCostAssessment::assess($quote, $requiredCostKeys);
         if ($status === FiscalStatus::Verified) {
             throw new InvalidArgumentException('Verified fiscal production is not supported by this candidate contract.');
         }

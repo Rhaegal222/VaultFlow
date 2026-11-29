@@ -23,9 +23,6 @@ final readonly class TaxCalculationService implements FiscalQuotePort
         if (! $this->registry->supportsJurisdiction($quote->jurisdiction)) {
             return $failure(FiscalStatus::Unsupported, 'jurisdiction_not_configured');
         }
-        if ($quote->taxableBasis === null || in_array(null, $quote->requiredCosts, true)) {
-            return $failure(FiscalStatus::Unknown, 'required_input_unknown');
-        }
         $rules = $this->registry->applicable($quote);
         if ($rules === []) {
             return $failure(FiscalStatus::Unknown, 'no_applicable_rule_at_cutoffs');
@@ -34,12 +31,20 @@ final readonly class TaxCalculationService implements FiscalQuotePort
             return $failure(FiscalStatus::RequiresReview, 'ambiguous_rule_versions');
         }
         $rule = $rules[0];
+        $costs = \App\Data\Fiscal\FiscalCostAssessment::assess($quote, $rule->requiredCostKeys);
+        if ($quote->taxableBasis === null || $costs->missingKeys !== [] || $costs->unknownKeys !== []) {
+            return new FiscalResult(
+                $quote, FiscalStatus::Unknown, null, $rule->id, $rule->version, $rule->sourceReference,
+                ['required_input_unknown', 'costs_not_independently_verified'], $rule->requiredCostKeys,
+            );
+        }
         $tax = $this->progressive($quote->taxableBasis->minor, $rule);
 
         return new FiscalResult(
             $quote, FiscalStatus::Estimated, new MinorAmount($tax, $quote->currency, $quote->scale),
             $rule->id, $rule->version, $rule->sourceReference,
             ['scenario_assumption_only', 'half_even_estimate', 'eligibility_not_verified', 'costs_not_independently_verified'],
+            $rule->requiredCostKeys,
         );
     }
 
