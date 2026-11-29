@@ -212,4 +212,56 @@ final class ObservationReviewTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
+
+    public function test_original_review_evidence_survives_same_instant_new_source_and_replay(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $registry = new ObservationRegistry();
+        $review = new ObservationReview();
+        $evidence = new \App\Services\Reconciliation\ObservationReviewEvidence();
+        $instant = new DateTimeImmutable('2049-01-03T10:00:00Z');
+        $this->travelTo($instant);
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 3, 3, 30, true, 0, 'Synthetic policy')['id'];
+        $a = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null, '2049-01-01', '2', 0, 'Synthetic A');
+        $b = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null, '2049-01-01', '3', 0, 'Synthetic B');
+        $pin = $review->pin($owner, $asset->id, 'quantity', null, $policy, $a['revision_id'], '2049-01-03', '2049-01-10', 0, 'Synthetic pin')['id'];
+        $ack = $review->acknowledge($owner, $asset->id, 'quantity', null, $policy, $a['revision_id'], $b['revision_id'], '2049-01-03', 'Synthetic discrepancy')['id'];
+        $pinEvidence = $evidence->read($owner, 'pin', $pin);
+        $ackEvidence = $evidence->read($owner, 'discrepancy', $ack);
+        $this->assertSame('captured', $pinEvidence['status']);
+        $this->assertNull($pinEvidence['snapshot']['selection_before_review']['pin']);
+        $this->assertCount(2, $pinEvidence['snapshot']['selection_before_review']['candidates']);
+        $this->assertSame(3, $pinEvidence['snapshot']['policy']['manual_rank']);
+        $this->assertSame($pin, $ackEvidence['snapshot']['selection_before_review']['pin']['id']);
+        $this->assertFalse($ackEvidence['snapshot']['selection_before_review']['discrepancies'][0]['acknowledged']);
+        $this->assertFalse($ackEvidence['posting_authority']);
+        // Same instant, later command: a new in-scope source invalidates the old pin.
+        $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null, '2049-01-02', '4', 0, 'Synthetic same instant source');
+        $after = (new ObservationSelection())->select($owner, $asset->id, 'quantity', null, '2049-01-03', $instant, $policy);
+        $this->assertNull($after['pin']);
+        $this->assertCount(3, $after['candidates']);
+        $this->assertSame($pinEvidence, $evidence->read($owner, 'pin', $pin));
+        $this->assertSame($ackEvidence, $evidence->read($owner, 'discrepancy', $ack));
+        $this->assertTrue($review->pin($owner, $asset->id, 'quantity', null, $policy, $a['revision_id'], '2049-01-03', '2049-01-10', 0, 'Synthetic pin')['replayed']);
+        $this->assertTrue($review->acknowledge($owner, $asset->id, 'quantity', null, $policy, $b['revision_id'], $a['revision_id'], '2049-01-03', 'Synthetic discrepancy')['replayed']);
+        $db = \Illuminate\Support\Facades\DB::class;
+        $this->rejectSql(fn () => $db::table('observation_selection_pins')->where('id', $pin)->update(['evidence_snapshot' => 'Synthetic invalid rewrite']));
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $path = '/api/v1/documents/reconciliation/observations/review-evidence/pin/'.$pin;
+        $response = $this->getJson($path)->assertOk()->assertJsonPath('data.status', 'captured')
+            ->assertJsonPath('data.snapshot.selection_before_review.candidate_count', 2)
+            ->assertJsonMissingPath('data.snapshot.selection_before_review.candidates')
+            ->assertJsonMissingPath('data.snapshot.scope.user_id')
+            ->assertJsonPath('data.qualified', false);
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->getJson($path)->assertNotFound();
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['issue:2fa']);
+        $this->getJson($path)->assertForbidden();
+        $this->assertDatabaseCount('observation_selection_pins', 1);
+        $this->assertDatabaseCount('observation_discrepancy_reviews', 1);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
 }
