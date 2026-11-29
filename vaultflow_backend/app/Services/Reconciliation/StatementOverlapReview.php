@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 final class StatementOverlapReview
 {
     /**
-     * @param array<string, string|null> $mapping Source row UUID => existing staged row UUID, or null for distinct.
+     * @param array<string, string|null> $mapping Source row UUID => existing resolved source row UUID, or null for distinct.
      * @return array{id:string,replayed:bool,row_count:int}
      */
     public function review(User $owner, string $importId, array $mapping, string $reason): array
@@ -47,7 +47,9 @@ final class StatementOverlapReview
             if ($targetRows->count() !== count($targets)) {
                 $this->fail();
             }
-            $documentIds = $targetRows->pluck('financial_document_id')->push($batch->financial_document_id)->unique()->sort()->values();
+            // A reviewed target can depend on other documents. Lock the complete
+            // bounded account import document scope before the owner lock.
+            $documentIds = $this->documentScope($owner, $batch->asset_id);
             $documents = FinancialDocument::query()->where('user_id', $owner->getKey())
                 ->whereIn('id', $documentIds)->orderBy('id')->lockForUpdate()->get();
             if ($documents->count() !== $documentIds->count()) {
@@ -59,6 +61,16 @@ final class StatementOverlapReview
             if ($batch === null || $batch->status !== 'requires_review' || ! $this->isCurrent($batch)) {
                 $this->fail();
             }
+            if ($this->documentScope($owner, $batch->asset_id)->all() !== $documentIds->all()) {
+                $this->fail();
+            }
+            $projection = (new CanonicalStatementMovements())->forOwner($owner, $batch->asset_id);
+            $roots = [];
+            foreach ($projection['movements'] as $root => $movement) {
+                foreach ($movement['source_ids'] as $sourceId) {
+                    $roots[$sourceId] = $root;
+                }
+            }
             $sourceRows = DB::table('statement_import_rows')->where('statement_import_id', $importId)
                 ->limit(10001)->get()->keyBy('id');
             if ($sourceRows->count() !== (int) $batch->row_count || $sourceRows->count() !== count($mapping)) {
@@ -66,6 +78,7 @@ final class StatementOverlapReview
             }
             $targetRows = $this->targets($owner, array_keys($targets))->keyBy('id');
             $checked = [];
+            $seenRoots = [];
             foreach ($mapping as $sourceId => $targetId) {
                 $source = $sourceRows->get($sourceId);
                 if ($source === null) {
@@ -75,13 +88,15 @@ final class StatementOverlapReview
                     continue;
                 }
                 $target = $targetRows->get($targetId);
+                $root = $roots[$targetId] ?? null;
                 if ($target === null || $target->statement_import_id === $importId
-                    || $target->status !== 'staged' || $target->asset_id !== $batch->asset_id
+                    || $root === null || isset($seenRoots[$root]) || $target->asset_id !== $batch->asset_id
                     || $target->currency !== $batch->currency || (int) $target->currency_scale !== (int) $batch->currency_scale
                     || $target->booking_date !== $source->booking_date
                     || (int) $target->amount_minor !== (int) $source->amount_minor) {
                     $this->fail();
                 }
+                $seenRoots[$root] = true;
                 if (! isset($checked[$target->statement_import_id])) {
                     if (! $this->isCurrent($target)) {
                         $this->fail();
@@ -136,6 +151,17 @@ final class StatementOverlapReview
             DB::table('statement_overlap_lineage')->insert($rows);
         }
         DB::table('statement_overlap_reviews')->where('id', $reviewId)->update(['lineage_recorded_at' => now()]);
+    }
+
+    private function documentScope(User $owner, string $assetId): \Illuminate\Support\Collection
+    {
+        $ids = DB::table('statement_imports')->where('user_id', $owner->getKey())
+            ->where('asset_id', $assetId)->distinct()->orderBy('financial_document_id')
+            ->limit(CanonicalStatementMovements::MAX_RECORDS + 1)->pluck('financial_document_id');
+        if ($ids->count() > CanonicalStatementMovements::MAX_RECORDS) {
+            $this->fail();
+        }
+        return $ids;
     }
 
     private function targets(User $owner, array $ids)

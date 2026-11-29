@@ -44,40 +44,40 @@ final class CanonicalStatementMovements
             throw ValidationException::withMessages(['statements' => 'Current evidence scope exceeds the supported projection limit.']);
         }
 
-        $imports = $originals = $movements = $unresolved = [];
-        foreach ($records->groupBy('import_id') as $id => $group) {
+        $imports = $allRows = $movements = $unresolved = $roots = $resolved = $pending = [];
+        $groups = $records->groupBy('import_id');
+        foreach ($groups as $id => $group) {
             $batch = $group->first();
             $rows = $group->filter(fn ($row) => $row->row_id !== null)->values();
             $imports[$id] = ['asset_id' => $batch->asset_id, 'period_start' => $batch->period_start,
                 'period_end' => $batch->period_end, 'status' => $batch->status, 'document_extraction_id' => $batch->document_extraction_id];
+            foreach ($rows as $row) {
+                $allRows[$row->row_id] = $row;
+            }
             if ($rows->count() !== (int) $batch->row_count) {
-                $unresolved[] = $id;
+                $unresolved[$id] = true;
                 continue;
             }
             if ($batch->status === 'staged') {
                 foreach ($rows as $row) {
-                    $originals[$row->row_id] = $row;
+                    $roots[$row->row_id] = $row->row_id;
                     $movements[$row->row_id] = $this->movement($row);
                 }
+                $resolved[$id] = true;
+            } elseif ($batch->status === 'requires_review' && $batch->lineage_recorded_at !== null) {
+                $pending[$id] = ['batch' => $batch, 'rows' => $rows];
+            } else {
+                $unresolved[$id] = true;
             }
         }
 
-        foreach ($records->groupBy('import_id') as $id => $group) {
-            $batch = $group->first();
-            if ($batch->status === 'staged' || in_array($id, $unresolved, true)) {
-                continue;
-            }
-            $rows = $group->filter(fn ($row) => $row->row_id !== null)->values();
-            if ($batch->status !== 'requires_review' || $batch->lineage_recorded_at === null) {
-                $unresolved[] = $id;
-                continue;
-            }
-
-            // Validate every row before publishing any movement from the reviewed batch.
+        // Validate every exact edge first, then resolve whole batches in dependency
+        // order. No date/amount-based inference and no partial publication.
+        $dependents = $remaining = [];
+        foreach ($pending as $id => $entry) {
+            $index = $dependencies = [];
             $valid = true;
-            $usedTargets = [];
-            $index = [];
-            foreach ($rows as $row) {
+            foreach ($entry['rows'] as $row) {
                 if ($row->linked_source_id !== $row->row_id) {
                     $valid = false;
                     break;
@@ -86,36 +86,82 @@ final class CanonicalStatementMovements
                 if ($row->target_row_id === null) {
                     continue;
                 }
-                $target = $originals[$row->target_row_id] ?? null;
-                if ($target === null || isset($usedTargets[$target->row_id])
+                $target = $allRows[$row->target_row_id] ?? null;
+                if ($target === null || $target->import_id === $id
                     || $target->asset_id !== $row->asset_id || $target->currency !== $row->currency
                     || (int) $target->currency_scale !== (int) $row->currency_scale
                     || $target->booking_date !== $row->booking_date || (int) $target->amount_minor !== (int) $row->amount_minor) {
                     $valid = false;
                     break;
                 }
-                $usedTargets[$target->row_id] = true;
+                if (! isset($resolved[$target->import_id])) {
+                    $dependencies[$target->import_id] = true;
+                }
             }
+            $batch = $entry['batch'];
             if (! $valid || ! (new StatementLineageIntegrity())->matches(
                 (string) $batch->encrypted_decisions, (string) $batch->payload_digest, $index
             )) {
-                $unresolved[] = $id;
+                $unresolved[$id] = true;
+                continue;
+            }
+            $remaining[$id] = count($dependencies);
+            foreach ($dependencies as $dependency => $_) {
+                $dependents[$dependency][] = $id;
+            }
+        }
+        $ready = new \SplQueue();
+        foreach ($remaining as $id => $count) {
+            if ($count === 0) {
+                $ready->enqueue($id);
+            }
+        }
+        while (! $ready->isEmpty()) {
+            $id = $ready->dequeue();
+            $rows = $pending[$id]['rows'];
+            $seen = [];
+            $valid = true;
+            foreach ($rows as $row) {
+                $root = $row->target_row_id === null ? $row->row_id : ($roots[$row->target_row_id] ?? null);
+                if ($root === null || isset($seen[$root])) {
+                    $valid = false;
+                    break;
+                }
+                $seen[$root] = true;
+            }
+            if (! $valid) {
+                $unresolved[$id] = true;
                 continue;
             }
             foreach ($rows as $row) {
+                $root = $row->target_row_id === null ? $row->row_id : $roots[$row->target_row_id];
+                $roots[$row->row_id] = $root;
                 if ($row->target_row_id === null) {
-                    $movements[$row->row_id] = $this->movement($row);
+                    $movements[$root] = $this->movement($row);
                 } else {
-                    $movements[$row->target_row_id]['source_ids'][] = $row->row_id;
-                    $movements[$row->target_row_id]['source_evidence'][$row->row_id] = $row->encrypted_evidence;
+                    $movements[$root]['source_ids'][] = $row->row_id;
+                    $movements[$root]['source_evidence'][$row->row_id] = $row->encrypted_evidence;
+                }
+            }
+            $resolved[$id] = true;
+            foreach ($dependents[$id] ?? [] as $dependent) {
+                if (--$remaining[$dependent] === 0) {
+                    $ready->enqueue($dependent);
                 }
             }
         }
-
+        // Cycles, missing/invalid ancestors and their descendants never become ready.
+        foreach ($pending as $id => $_) {
+            if (! isset($resolved[$id])) {
+                $unresolved[$id] = true;
+            }
+        }
+        $unresolved = array_keys($unresolved);
         ksort($movements, SORT_STRING);
         sort($unresolved, SORT_STRING);
         foreach ($movements as &$movement) {
             sort($movement['source_ids'], SORT_STRING);
+            ksort($movement['source_evidence'], SORT_STRING);
         }
         unset($movement);
 

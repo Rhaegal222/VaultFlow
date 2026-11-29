@@ -216,4 +216,69 @@ final class StatementOverlapReviewTest extends TestCase
         $this->expectException(ValidationException::class);
         $service->review($owner, $id, $mapping, 'Synthetic encrypted review');
     }
+
+    public function test_multiple_reviewed_overlaps_resolve_aliases_without_duplicate_roots(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        [, $baseline] = $this->stage($owner, $asset, '01/01/2042', '31/03/2042');
+        [$middle, $middleRows, $middleDocument] = $this->stage($owner, $asset, '01/02/2042', '20/04/2042');
+        [$last, $lastRows] = $this->stage($owner, $asset, '01/02/2042', '30/04/2042');
+        $service = new StatementOverlapReview();
+        $service->review($owner, $middle, [$middleRows[0] => $baseline[0], $middleRows[1] => null], 'Synthetic first overlap');
+        // Two different source IDs can resolve to the same economic root.
+        try {
+            $service->review($owner, $last, [$lastRows[0] => $baseline[0], $lastRows[1] => $middleRows[0]], 'Synthetic duplicate root');
+            $this->fail('Two aliases of one root accepted in a single batch.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('statement_overlap_reviews', 1);
+        }
+        $mapping = [$lastRows[0] => $middleRows[0], $lastRows[1] => $middleRows[1]];
+        $this->assertFalse($service->review($owner, $last, $mapping, 'Synthetic second overlap')['replayed']);
+        $this->assertTrue($service->review($owner, $last, $mapping, 'Synthetic second overlap')['replayed']);
+        $projection = new \App\Services\Reconciliation\CanonicalStatementMovements();
+        $current = $projection->forOwner($owner);
+        $this->assertSame([], $current['unresolved_import_ids']);
+        $this->assertCount(3, $current['movements']);
+        $this->assertEqualsCanonicalizing([$baseline[0], $middleRows[0], $lastRows[0]], $current['movements'][$baseline[0]]['source_ids']);
+        $this->assertEqualsCanonicalizing([$middleRows[1], $lastRows[1]], $current['movements'][$middleRows[1]]['source_ids']);
+        $this->assertSame(-900, array_sum(array_column($current['movements'], 'amount_minor')));
+        $this->assertDatabaseCount('statement_import_rows', 6);
+        DB::table('financial_documents')->where('id', $middleDocument)->update(['status' => 'pending']);
+        $stale = $projection->forOwner($owner);
+        $this->assertSame([$last], $stale['unresolved_import_ids']);
+        $this->assertCount(2, $stale['movements']);
+        $this->assertSame([$baseline[0]], $stale['movements'][$baseline[0]]['source_ids']);
+        $this->assertDatabaseCount('statement_import_rows', 6);
+        $this->assertDatabaseCount('statement_overlap_reviews', 2);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertSame('23.00', $asset->refresh()->balance);
+    }
+
+    public function test_cyclic_reviewed_dependencies_publish_no_partial_batch(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        [, $baseline] = $this->stage($owner, $asset, '01/01/2042', '31/03/2042');
+        [$middle, $middleRows] = $this->stage($owner, $asset, '01/02/2042', '20/04/2042');
+        [$last, $lastRows] = $this->stage($owner, $asset, '01/02/2042', '30/04/2042');
+        $service = new StatementOverlapReview();
+        $receipt = $service->review($owner, $middle, [$middleRows[0] => $baseline[0], $middleRows[1] => null], 'Synthetic middle');
+        $service->review($owner, $last, [$lastRows[0] => $middleRows[0], $lastRows[1] => null], 'Synthetic last');
+        // Simulate inconsistent privileged history, including matching authenticated
+        // payload and relational index. The graph must still fail closed.
+        $mapping = [$middleRows[0] => $lastRows[0], $middleRows[1] => null];
+        ksort($mapping, SORT_STRING);
+        $payload = json_encode(['mapping' => $mapping, 'reason' => 'Synthetic cycle'], JSON_THROW_ON_ERROR);
+        DB::table('statement_overlap_reviews')->where('id', $receipt['id'])->update([
+            'encrypted_decisions' => Crypt::encryptString($payload), 'payload_digest' => hash('sha256', $payload),
+        ]);
+        DB::table('statement_overlap_lineage')->where('source_row_id', $middleRows[0])->update(['target_row_id' => $lastRows[0]]);
+        $result = (new \App\Services\Reconciliation\CanonicalStatementMovements())->forOwner($owner);
+        $this->assertEqualsCanonicalizing([$middle, $last], $result['unresolved_import_ids']);
+        $this->assertCount(2, $result['movements']);
+        $this->assertArrayNotHasKey($middleRows[1], $result['movements']);
+        $this->assertArrayNotHasKey($lastRows[1], $result['movements']);
+        $this->assertDatabaseCount('transactions', 0);
+    }
 }
