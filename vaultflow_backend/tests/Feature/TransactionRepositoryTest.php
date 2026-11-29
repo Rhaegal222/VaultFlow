@@ -214,13 +214,17 @@ class TransactionRepositoryTest extends TestCase
         $this->assertSame($in->id, $out->refresh()->matched_transfer_id);
         $this->assertSame($out->id, $in->refresh()->matched_transfer_id);
         $this->assertSame('27.00', $out->amount);
-        // A corrupt one-sided incoming link must not be silently broken either.
-        $out->update(['matched_transfer_id' => null, 'is_internal_transfer' => false]);
+        // A historical one-sided incoming link must not be silently broken either.
+        $target = Transaction::create(['user_id' => $owner->id, 'date' => '2053-02-01',
+            'amount' => '9.00', 'type' => 'INCOME', 'description' => 'Synthetic historical target', 'to_asset_id' => $b->id]);
+        $source = Transaction::create(['user_id' => $owner->id, 'date' => '2053-02-02',
+            'amount' => '9.00', 'type' => 'EXPENSE', 'description' => 'Synthetic historical source',
+            'from_asset_id' => $a->id, 'matched_transfer_id' => $target->id]);
         try {
-            $repository->delete($out);
+            $repository->delete($target);
             $this->fail('Inbound link was orphaned.');
         } catch (\Illuminate\Validation\ValidationException) {
-            $this->assertSame($out->id, $in->refresh()->matched_transfer_id);
+            $this->assertSame($target->id, $source->refresh()->matched_transfer_id);
         }
     }
 
