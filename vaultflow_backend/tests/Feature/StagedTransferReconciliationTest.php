@@ -145,4 +145,40 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+
+    public function test_database_rejects_foreign_or_reversed_direction_and_unrelated_active_leg(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $other = User::factory()->create();
+        [$foreign] = $this->stage($other, $this->asset($other), true);
+        foreach ([[$out, $foreign], [$in, $out]] as [$debit, $credit]) {
+            $this->rejectSql(fn () => DB::table('staged_transfer_reconciliations')->insert([
+                'id' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => $owner->id,
+                'outflow_row_id' => $debit, 'inflow_row_id' => $credit,
+                'policy_version' => '1', 'window_days' => 3, 'decided_at' => now(),
+            ]));
+        }
+        $service = new StagedTransferReconciliation();
+        $pair = $service->confirmExact($owner, $out, $in);
+        $this->assertDatabaseCount('p2_active_movement_reservations', 2);
+        $this->rejectSql(fn () => DB::table('staged_transfer_active_legs')->insert([
+            'statement_import_row_id' => $foreign, 'reconciliation_id' => $pair['id'],
+        ]));
+        $service->reverse($owner, $pair['id'], 'Synthetic correction');
+        $this->assertDatabaseCount('p2_active_movement_reservations', 0);
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+    }
+
+    private function rejectSql(callable $write): void
+    {
+        try {
+            DB::transaction($write);
+            $this->fail('Invalid direct write accepted.');
+        } catch (\Illuminate\Database\QueryException $e) {
+            $this->assertSame('23514', $e->errorInfo[0]);
+        }
+    }
+
 }

@@ -181,4 +181,48 @@ final class SalaryReceiptAllocationTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+
+    public function test_database_rejects_foreign_amount_and_conflicting_active_role(): void
+    {
+        $owner = User::factory()->create();
+        [$obligation, $revision, $payroll] = $this->payroll($owner);
+        $in = $this->stage($owner, '19,00', true, 'Synthetic credit');
+        $out = $this->stage($owner, '19,00', false, 'Synthetic debit');
+        $foreign = $this->stage(User::factory()->create(), '19,00', true, 'Synthetic foreign credit');
+        $pair = (new StagedTransferReconciliation())->confirmExact($owner, $out, $in);
+        $decision = (string) Str::uuid();
+        DB::table('salary_receipt_decisions')->insert([
+            'id' => $decision, 'user_id' => $owner->id, 'obligation_id' => $obligation,
+            'obligation_revision_id' => $revision, 'payroll_link_id' => $payroll,
+            'operation_id' => (string) Str::uuid(), 'payload_digest' => str_repeat('a', 64),
+            'encrypted_reason' => \Illuminate\Support\Facades\Crypt::encryptString('Synthetic direct test'),
+            'decided_at' => now(),
+        ]);
+        foreach ([[$foreign, 1900], [$out, 1900], [$in, 1899]] as [$id, $amount]) {
+            $this->rejectSql(fn () => DB::table('salary_receipt_allocations')->insert([
+                'decision_id' => $decision, 'movement_id' => $id, 'amount_minor' => $amount,
+            ]), '23514');
+        }
+        DB::table('salary_receipt_allocations')->insert(['decision_id' => $decision, 'movement_id' => $in, 'amount_minor' => 1900]);
+        $this->rejectSql(fn () => DB::table('salary_receipt_active')->insert([
+            'movement_id' => $in, 'decision_id' => $decision,
+        ]), '23505');
+        $this->assertDatabaseCount('salary_receipt_active', 0);
+        (new StagedTransferReconciliation())->reverse($owner, $pair['id'], 'Synthetic correction');
+        DB::table('salary_receipt_active')->insert(['movement_id' => $in, 'decision_id' => $decision]);
+        $this->assertDatabaseHas('p2_active_movement_reservations', ['movement_id' => $in, 'role' => 'salary']);
+        (new SalaryReceiptAllocation())->reverse($owner, $decision, 'Synthetic correction');
+        $this->assertDatabaseCount('p2_active_movement_reservations', 0);
+    }
+
+    private function rejectSql(callable $write, string $state): void
+    {
+        try {
+            DB::transaction($write);
+            $this->fail('Invalid direct write accepted.');
+        } catch (\Illuminate\Database\QueryException $e) {
+            $this->assertSame($state, $e->errorInfo[0]);
+        }
+    }
+
 }
