@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Export;
 
+use App\Contracts\Transaction\TransactionInterface;
 use App\Models\Asset;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Repositories\AssetRepository;
-use App\Repositories\TransactionRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as PdfDocument;
 use Illuminate\Support\Carbon;
@@ -49,7 +49,7 @@ readonly class ExportDossierService
 
     public function __construct(
         protected AssetRepository $assetRepository,
-        protected TransactionRepository $transactionRepository,
+        protected TransactionInterface $transactionRepository,
     ) {}
 
     /**

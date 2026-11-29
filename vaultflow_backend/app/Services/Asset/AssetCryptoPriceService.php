@@ -32,6 +32,12 @@ readonly class AssetCryptoPriceService
 
     private const API_URL = 'https://api.coingecko.com/api/v3/simple/price';
 
+    private const SEARCH_API_URL = 'https://api.coingecko.com/api/v3/search';
+
+    private const SEARCH_CACHE_PREFIX = 'crypto:search:eur:';
+
+    private const SEARCH_CACHE_TTL_SECONDS = 600; // 10 minutes
+
     /**
      * Get current EUR prices for the given CoinGecko coin ids.
      *
@@ -140,5 +146,60 @@ readonly class AssetCryptoPriceService
     private function cacheKey(string $coinId): string
     {
         return self::CACHE_PREFIX.$coinId;
+    }
+
+    /**
+     * Search CoinGecko for coin ids/symbols/names matching a free-text
+     * query, for the asset form's coin-id autocomplete (no API key
+     * required). Results are cached per query for a while since the coin
+     * list barely changes and this is typed-as-you-go input.
+     *
+     * @return array<int, array{id: string, symbol: string, name: string}>
+     */
+    public function searchCoins(string $query): array
+    {
+        $query = trim($query);
+
+        if ($query === '') {
+            return [];
+        }
+
+        $cacheKey = self::SEARCH_CACHE_PREFIX.strtolower($query);
+        $cached = Cache::get($cacheKey);
+
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        try {
+            $response = Http::timeout(10)->get(self::SEARCH_API_URL, [
+                'query' => $query,
+            ]);
+
+            if (! $response->successful()) {
+                Log::warning('crypto-search: CoinGecko request failed', [
+                    'status' => $response->status(),
+                    'query' => $query,
+                ]);
+
+                return [];
+            }
+
+            $coins = $response->json('coins') ?? [];
+
+            $results = array_map(fn (array $coin) => [
+                'id' => $coin['id'] ?? '',
+                'symbol' => strtoupper($coin['symbol'] ?? ''),
+                'name' => $coin['name'] ?? '',
+            ], array_slice($coins, 0, 10));
+
+            Cache::put($cacheKey, $results, self::SEARCH_CACHE_TTL_SECONDS);
+
+            return $results;
+        } catch (\Throwable $e) {
+            Log::warning('crypto-search: exception searching CoinGecko: '.$e->getMessage());
+
+            return [];
+        }
     }
 }

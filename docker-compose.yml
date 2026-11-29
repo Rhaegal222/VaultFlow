@@ -63,7 +63,7 @@ services:
     command: >
       sh -c "
         apt-get update && apt-get install -y libpq-dev libzip-dev unzip git &&
-        docker-php-ext-install pdo pdo_pgsql zip &&
+        docker-php-ext-install pdo pdo_pgsql zip bcmath &&
         php -r 'if (PHP_VERSION_ID < 80427 || PHP_VERSION_ID >= 80500) { fwrite(STDERR, "Unsafe PHP runtime\n"); exit(1); }' &&
         curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer &&
         composer install --no-interaction &&
@@ -145,7 +145,7 @@ services:
     command: >
       sh -c "
         apt-get update && apt-get install -y libpq-dev libzip-dev unzip git &&
-        docker-php-ext-install pdo pdo_pgsql zip &&
+        docker-php-ext-install pdo pdo_pgsql zip bcmath &&
         php artisan reverb:start --host=0.0.0.0 --port=8080
       "
     labels:

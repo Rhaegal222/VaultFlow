@@ -5,7 +5,7 @@
 FROM php:8.4.27-cli-alpine AS vendor
 
 RUN apk add --no-cache libpq-dev libzip-dev \
-    && docker-php-ext-install pdo pdo_pgsql zip
+    && docker-php-ext-install pdo pdo_pgsql zip bcmath
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 WORKDIR /app
@@ -22,7 +22,7 @@ RUN apk add --no-cache \
     supervisor \
     libpq-dev \
     libzip-dev \
-    && docker-php-ext-install pdo pdo_pgsql zip opcache
+    && docker-php-ext-install pdo pdo_pgsql zip opcache bcmath
 
 # Copy PHP configuration
 COPY docker/php.ini /usr/local/etc/php/conf.d/app.ini

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Payslips;
 
 use App\Data\Payslips\PayslipData;
+use App\Services\Payslips\PdfTextExtractionService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePayslipRequest extends FormRequest
@@ -17,16 +18,26 @@ class StorePayslipRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // Plain text already extracted from the payslip PDF (no
-            // PDF-to-text dependency is available in the backend yet —
-            // see the payslips feature's open questions).
-            'text' => ['required', 'string', 'min:20'],
+            // Either the original PDF (extracted to text server-side, see
+            // PdfTextExtractionService) or already-extracted plain text.
+            'file' => ['required_without:text', 'nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'text' => ['required_without:file', 'nullable', 'string', 'min:20'],
             'source_file_name' => ['nullable', 'string', 'max:255'],
         ];
     }
 
+    /**
+     * @throws \RuntimeException if a PDF was uploaded but no text could be extracted from it
+     */
     public function toDto(): PayslipData
     {
-        return PayslipData::from($this->validated());
+        $text = $this->file('file')
+            ? app(PdfTextExtractionService::class)->extractText($this->file('file'))
+            : (string) $this->validated('text');
+
+        return PayslipData::from([
+            'text' => $text,
+            'source_file_name' => $this->validated('source_file_name') ?? $this->file('file')?->getClientOriginalName(),
+        ]);
     }
 }

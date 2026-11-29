@@ -15,9 +15,10 @@ use Illuminate\Http\Request;
  * Payslip Tracker Controller.
  *
  * Turns the one-off manual "upload payslip PDFs, extract gross/net/hours,
- * flag anomalies" forensic pass into a recurring feature: upload a
- * payslip's extracted text, list payslip history, and read back detected
- * anomalies (flat net, deviation from average, target-net shortfall).
+ * flag anomalies" forensic pass into a recurring feature: upload a payslip
+ * (as a PDF file or already-extracted text), list payslip history, and read
+ * back detected anomalies (flat net, deviation from average, target-net
+ * shortfall).
  *
  * Lean by design (STD-008 §4.3): validates via Form Requests, delegates
  * every operation to PayslipService, and returns a response. It never
@@ -49,7 +50,7 @@ class PayslipController extends Controller
      * @OA\Post(
      *     path="/api/v1/payslips",
      *     tags={"Payslips"},
-     *     summary="Upload a payslip (as already-extracted PDF text) and extract structured data via AI",
+     *     summary="Upload a payslip (as a PDF file or already-extracted text) and extract structured data via AI",
      *     security={{"sanctum":{}}},
      *     @OA\Response(response=201, description="Payslip extracted and stored"),
      *     @OA\Response(response=422, description="Extraction failed")

@@ -18,9 +18,9 @@ use Illuminate\Support\Facades\Log;
  * then persists the result as a Payslip row.
  *
  * NOTE: this service takes already-extracted PDF text. Turning an actual
- * uploaded PDF file into text is the controller's job; see the "PDF text
- * extraction" open question in this feature's PR/report — no PDF-to-text
- * dependency (e.g. smalot/pdfparser) exists in composer.json yet.
+ * uploaded PDF file into text is PdfTextExtractionService's job, invoked
+ * from StorePayslipRequest::toDto() when a file (rather than raw text) is
+ * uploaded.
  */
 class PayslipExtractionService
 {
@@ -67,10 +67,7 @@ PROMPT;
         $parsed = $this->parseAIResponse($response);
 
         if (! $parsed) {
-            Log::error('PayslipExtraction: could not parse AI response', [
-                'user_id' => $user->id,
-                'raw_response' => $response,
-            ]);
+            Log::error('PayslipExtraction: could not parse AI response');
             throw new \RuntimeException('Impossibile interpretare la risposta AI per la busta paga.');
         }
 
@@ -93,11 +90,7 @@ PROMPT;
             'source_file_name' => $sourceFileName,
         ]);
 
-        Log::info('PayslipExtraction: payslip created', [
-            'user_id' => $user->id,
-            'payslip_id' => $payslip->id,
-            'month' => $month,
-        ]);
+        Log::info('PayslipExtraction: payslip created');
 
         return $payslip;
     }
