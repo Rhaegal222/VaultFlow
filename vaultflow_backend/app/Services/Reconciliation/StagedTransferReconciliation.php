@@ -67,6 +67,9 @@ final class StagedTransferReconciliation
                 $this->fail();
             }
 
+            if (DB::table('salary_receipt_active')->whereIn('movement_id', [$outflowId, $inflowId])->exists()) {
+                $this->fail();
+            }
             $pairs = DB::table('staged_transfer_reconciliations')->where('user_id', $ownerId);
             $existing = (clone $pairs)->where('outflow_row_id', $outflowId)->where('inflow_row_id', $inflowId)->first();
             $active = DB::table('staged_transfer_active_legs')->whereIn('statement_import_row_id', [$outflowId, $inflowId])->get();

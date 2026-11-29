@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Asset;
+use App\Models\User;
+use App\Services\Documents\DocumentIngestionService;
+use App\Services\Documents\DocumentProcessingService;
+use App\Services\Documents\DocumentReviewService;
+use App\Services\Reconciliation\ReviewedSalaryPayrollLink;
+use App\Services\Reconciliation\SalaryObligationRegistry;
+use App\Services\Reconciliation\SalaryReceiptAllocation;
+use App\Services\Reconciliation\StagedTransferReconciliation;
+use App\Services\Reconciliation\StatementImportApplication;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+final class SalaryReceiptAllocationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function payroll(User $owner): array
+    {
+        $registry = new SalaryObligationRegistry();
+        $employment = (string) Str::uuid();
+        $registry->declareEmployment($owner, $employment, (string) Str::uuid());
+        $obligation = $registry->record($owner, $employment, '2022-01', 'regular', 8700, null, '2022-01-01', 0, 'Synthetic declaration');
+        Sanctum::actingAs($owner, ['*']);
+        $text = "Busta paga\nCompetenza: 01/2022\nDatore di lavoro: Synthetic Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 113,00\nNetto a pagare: 85,00";
+        $doc = $this->postJson('/api/v1/payslips', ['text' => $text])->assertStatus(202)->json('data.id');
+        $this->postJson('/api/v1/documents/'.$doc.'/process')->assertOk();
+        $this->postJson('/api/v1/documents/'.$doc.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        $link = (new ReviewedSalaryPayrollLink())->link($owner, $obligation['obligation_id'], $doc, 1, 0, 'EUR', 'Synthetic reviewed link');
+        return [$obligation['obligation_id'], $obligation['revision_id'], $link['id']];
+    }
+
+    private function stage(User $owner, string $amount, bool $credit, string $label): string
+    {
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic bank', 'type' => 'LIQUIDITY']);
+        $closing = $credit ? $amount : '0,00';
+        $opening = $credit ? '0,00' : $amount;
+        $income = $credit ? $amount : '0,00';
+        $expense = $credit ? '0,00' : $amount;
+        $row = $credit ? '|'.$amount : $amount.'|';
+        $text = "BancoPosta\nEstratto conto\nPeriodo: 01/06/2022 - 30/06/2022\nValuta: EUR\nSaldo iniziale: $opening\nSaldo finale: $closing\nTotale entrate: $income\nTotale uscite: $expense\n10/06/2022|10/06/2022|$label|$row";
+        $doc = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('salary.txt', $text));
+        app(DocumentProcessingService::class)->process($owner, $doc->id);
+        app(DocumentReviewService::class)->decide($owner, $doc->id, 1, 'confirm');
+        $batch = app(StatementImportApplication::class)->import($owner, $doc->id, 1, $asset->id);
+        return DB::table('statement_import_rows')->where('statement_import_id', $batch->id)->value('id');
+    }
+
+    public function test_late_partial_receipts_replay_capacity_and_reversal(): void
+    {
+        $owner = User::factory()->create();
+        [$obligation, $revision, $payroll] = $this->payroll($owner);
+        $a = $this->stage($owner, '31,00', true, 'Synthetic credit A');
+        $b = $this->stage($owner, '54,00', true, 'Synthetic credit B');
+        $c = $this->stage($owner, '1,00', true, 'Synthetic excess');
+        $service = new SalaryReceiptAllocation();
+        $operation = (string) Str::uuid();
+        $first = $service->allocate($owner, $obligation, $revision, $payroll, $operation, [$a], 'Synthetic reviewed partial');
+        $this->assertSame(3100, $first['allocated_minor']);
+        $this->assertTrue($service->allocate($owner, $obligation, $revision, $payroll, $operation, [$a], 'Synthetic reviewed partial')['replayed']);
+        $second = $service->allocate($owner, $obligation, $revision, $payroll, (string) Str::uuid(), [$b], 'Synthetic reviewed remainder');
+        $this->assertSame(5400, $second['allocated_minor']);
+        foreach ([$a, $c] as $invalid) {
+            try {
+                $service->allocate($owner, $obligation, $revision, $payroll, (string) Str::uuid(), [$invalid], 'Synthetic invalid allocation');
+                $this->fail('Invalid allocation succeeded.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('salary_receipt_active', 2);
+            }
+        }
+        $reversal = $service->reverse($owner, $first['id'], 'Synthetic correction');
+        $this->assertFalse($reversal['replayed']);
+        $this->assertTrue($service->reverse($owner, $first['id'], 'Synthetic correction')['replayed']);
+        $this->assertDatabaseCount('salary_receipt_active', 1);
+        $this->assertDatabaseCount('salary_receipt_allocations', 2);
+        $this->assertDatabaseCount('salary_receipt_reversals', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_transfer_and_salary_roles_are_mutually_exclusive(): void
+    {
+        $owner = User::factory()->create();
+        [$obligation, $revision, $payroll] = $this->payroll($owner);
+        $in = $this->stage($owner, '31,00', true, 'Synthetic credit');
+        $out = $this->stage($owner, '31,00', false, 'Synthetic debit');
+        $service = new SalaryReceiptAllocation();
+        $transfer = new StagedTransferReconciliation();
+        $pair = $transfer->confirmExact($owner, $out, $in);
+        try {
+            $service->allocate($owner, $obligation, $revision, $payroll, (string) Str::uuid(), [$in], 'Synthetic conflicting role');
+            $this->fail('Transfer reused as salary.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('salary_receipt_active', 0);
+        }
+        $transfer->reverse($owner, $pair['id'], 'Synthetic reversal');
+        $receipt = $service->allocate($owner, $obligation, $revision, $payroll, (string) Str::uuid(), [$in], 'Synthetic reviewed salary');
+        $this->assertFalse($receipt['replayed']);
+        try {
+            $service->reverse(User::factory()->create(), $receipt['id'], 'Foreign reversal');
+            $this->fail('Foreign reversal succeeded.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('salary_receipt_active', 1);
+        }
+        $this->expectException(ValidationException::class);
+        $transfer->confirmExact($owner, $out, $in);
+    }
+}
