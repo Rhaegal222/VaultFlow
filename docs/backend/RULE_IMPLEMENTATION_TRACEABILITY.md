@@ -1931,3 +1931,87 @@ Inventory pin f0c9443e573b88c82aa9b9fcacd5c2a681b3a0a6, published e479acdaa486c2
 ### Priority current rule implementation evidence
 
 C57 priority association table remains valid at its pin; all 16 rule entries in P0_11_BASELINE_READINESS.md. For BR-05 use C57 canonical policy + legacy adapter; for LMF-05 use StatementCompletenessService; for DOC-09/LMF-04 direct partial scope now SalaryObligationRegistry (83f36619fd557b190d7c0c0815ded54f5d8422d2) and SalaryReconciliationService (a23d04b5c8092f3fb3cdb9949f8e266e10599d1f), supporting SalaryReconciliationInput/SalaryReceiptCandidate/EvidenceReference. Exact bodies and scope at 854ea4c3bdc6b3e0a2ea28b30985994c12cb1a5d. CI 46309652931 job 141492930265: 264 passed, 1124 assertions, one notice, PostgreSQL 17.12. Seven salary policy tests, two registry tests and Reverb callback/HTTP authorization tests observed PASS. C58-01 historical cutoff requires authoritative effective/known/verified and acquisition evidence, not merely booking date; C58-02 preserve actual receipt separately from allocated amount in mismatch. ReviewedSalaryPayrollLink static body reviewed at 02701682f3763d7c35f8dab254953ae2ed1af1df; current confirmed payroll association, owner-declared employment/currency, latest stale unavailable; migration/test not independently certified. See ACCEPTANCE_TEST_MATRIX.md C58 for full obligations. Proposed coordinated parity corrections BR-05 DIVERGENT->PARTIAL and DOC-09/LMF-04 ABSENT->PARTIAL not applied. No full rule or package acceptance. Newer concurrent increments indexed only where not inspected.
+
+## Cycle 59 — current QA classification transition
+
+At 3a32c9b3cb8d049cca109288a7214598a292bc73, BR-05 DIVERGENT -> PARTIAL, DOC-09 ABSENT -> PARTIAL, LMF-04 ABSENT -> PARTIAL. The owner's instruction to proceed with the C59 reconciliation of these three proposed changes is taken as authorization for updating QA classifications only; no owner milestone, package acceptance, product policy or deployment gate changed. Historical findings remain pinned and not erased. Current counts {"PARTIAL":52,"ABSENT":8,"DIVERGENT":3,"DEFECTIVE":2}; 65 IDs unchanged. No IMPLEMENTED_TESTED promotion.
+
+C59 evidence pin 3a32c9b3cb8d049cca109288a7214598a292bc73, [CI 46310500476](https://github.com/Rhaegal222/VaultFlow/actions/runs/46310500476), job 141495571052: 270 passed, 1190 assertions, one notice, PostgreSQL 17.12. Exact test bodies reviewed and observed passing: ReviewedSalaryPayrollLinkTest f531fbbccd55c4aba827c7268afccce6ee079ba3 (late link, wrong competence/foreign owner, replay, current source invalidation); SalaryReceiptAllocationTest b89ee0936fcdbdee0d5a623f81a5993abfa386f4 (partial/full, capacity, replay/reverse, source invalidation, no ledger, mutual role exclusion); ObservationRegistryTest bd4b9fc4b12205c95a38eb6c82aa33f96710d996 (effective/known cutoffs, unknown/zero, withdrawal, conflicting replay, foreign asset). Legacy ambiguous-candidate test still PASS. No new tests executed by QA.
+
+- BR-05: C54–57 shared reciprocal policy and staged/legacy matching; nearest-wins replaced and ambiguity test observed PASS. Historical legacy flags, mutable writers, policy scope and reversal remain.
+- DOC-09: C58–59 salary kernel, declared obligation registry, confirmed payroll link, explicit whole-credit allocation and current projection observed PASS; historical cutoff, automated authoritative qualification, multi-obligation split and concurrency remain.
+- LMF-04: C58–59 independent expected/documented/allocated values, explicit partial and full allocation, replay/reversal, current invalidation and cross-role exclusion observed PASS; historical and coverage integration remain.
+
+C59-01: current salary projection (23ec30aafad11c6d2923f562e8598cff24603356) labels reviewed allocations only, unknown coverage and overdue=false, invalid active evidence => requires_review/null amounts. It does not measure all actual receipts or provide historical reconstruction; C58-01 remains open and C58-02 partially mitigated by separate reviewed allocation basis. Zero payroll target has residual zero but current matching_status unmatched (pure policy matched); explicit zero-settlement convention and consistent tests needed, no invented receipt. C59-02: allocation writer (cfa44d759ed11084a4fcc94856caab44041f49ca) allows whole positive current canonical credits, owner/document locks, operation digest, capacity, unique active movement, append-only reversal; current payroll link and expectation required. Migration 4c6020dca0a8a7fd3037f59b3a96219dfed486eb uses simple FKs for obligation revision, payroll link and movement; service enforces lineage, not full composite database enforcement. Cross-role mutual exclusion verified sequentially; concurrent competing role, owner/revision FK, forced rollback, post-confirm stale evidence and multi-obligation reviewed split require tests. C59-03: ObservationRegistry 1f7c1cb870ef688213e5a317935184520775aee2 with migration 046029fa667fa5036e6efc8f4b99ba586b6bc966 implements declared asset observations and dual cutoff, exact decimal normalization, append-only revisions/withdrawal, no fabricated verified_at. Source UUID is caller declared; currency format only, no source registry, verified/provider authority, ranking, freshness, discrepancy, pin, FX or valuation. Strict qualification consumers must reject unverified assumptions. Historical selection after withdrawal is per stream, not source-wide selection. C59-04: payroll link migration e475ee14103055b8237cb7849bd01cf002552026 composite owner/document/extraction FKs and unique extraction/version; retention service 133b8ca85b988a71ab82666eddcf0a8c7c5d32d5 blocks deletion of historical confirmed documents. Actual downstream retention/owner deletion, corrected-revision replay and concurrency not tested here. These are scoped static gaps, not confirmed failures or exploits.
+
+### Current canonical state index (supersedes historical section labels)
+
+Historical section headings and candidate pins intentionally retained. This table is the authoritative current state overlay for this register, matching the catalog, parity matrix and acceptance matrix.
+
+| Rule | Phase | Current QA state |
+|---|---|---|
+| BR-01 | P3 | PARTIAL |
+| BR-02 | P3 | PARTIAL |
+| BR-03 | P3 | ABSENT |
+| BR-04 | P2 | PARTIAL |
+| BR-05 | P2 | PARTIAL |
+| BR-06 | P3 | PARTIAL |
+| BR-07 | P3 | ABSENT |
+| BR-08 | P3 | PARTIAL |
+| BR-09 | P4 | PARTIAL |
+| BR-10 | P3 | PARTIAL |
+| BR-11 | P3 | PARTIAL |
+| BR-12 | P4 | PARTIAL |
+| BR-13 | P4 | PARTIAL |
+| BR-14 | P5 | PARTIAL |
+| BR-15 | P5 | PARTIAL |
+| BR-16 | P3 | PARTIAL |
+| BR-17 | P3 | ABSENT |
+| BR-18 | P4 | PARTIAL |
+| BR-19 | P4 | PARTIAL |
+| BR-20 | P5 | ABSENT |
+| BR-21 | P5 | ABSENT |
+| DOC-01 | P1 | PARTIAL |
+| DOC-02 | P1 | PARTIAL |
+| DOC-03 | P1 | PARTIAL |
+| DOC-04 | P1 | PARTIAL |
+| DOC-05 | P1 | PARTIAL |
+| DOC-06 | P3 | PARTIAL |
+| DOC-07 | P1 | PARTIAL |
+| DOC-08 | P2 | PARTIAL |
+| DOC-09 | P2 | PARTIAL |
+| LMF-01 | P1 | PARTIAL |
+| LMF-02 | P1 | PARTIAL |
+| LMF-03 | P1 | PARTIAL |
+| LMF-04 | P2 | PARTIAL |
+| LMF-05 | P2 | PARTIAL |
+| LMF-06 | P2 | PARTIAL |
+| LMF-07 | P3 | PARTIAL |
+| LMF-08 | P3 | PARTIAL |
+| LMF-09 | P3 | PARTIAL |
+| LMF-10 | P3 | PARTIAL |
+| LMF-11 | P3 | ABSENT |
+| LMF-12 | P3 | PARTIAL |
+| LMF-13 | P3 | PARTIAL |
+| LMF-14 | P4 | PARTIAL |
+| LMF-15 | P4 | PARTIAL |
+| LMF-16 | P4 | DIVERGENT |
+| LMF-17 | P5 | PARTIAL |
+| LMF-18 | P5 | PARTIAL |
+| LMF-19 | P5 | DIVERGENT |
+| MOB-01 | P5 | PARTIAL |
+| MOB-02 | P5 | DEFECTIVE |
+| MOB-03 | P5 | ABSENT |
+| MOB-04 | P5 | PARTIAL |
+| MOB-05 | P5 | PARTIAL |
+| MOB-06 | P5 | PARTIAL |
+| MOB-07 | P5 | DIVERGENT |
+| MOB-08 | P5 | PARTIAL |
+| MOB-09 | P5 | PARTIAL |
+| MOB-10 | P5 | PARTIAL |
+| MOB-11 | P5 | DEFECTIVE |
+| MOB-12 | P5 | PARTIAL |
+| MOB-13 | P5 | ABSENT |
+| PL-01 | P5 | PARTIAL |
+| PL-02 | P4 | PARTIAL |
+| PL-03 | P5 | PARTIAL |

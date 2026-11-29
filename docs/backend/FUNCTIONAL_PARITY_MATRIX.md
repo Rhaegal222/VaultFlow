@@ -8,7 +8,7 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | BR-02 | docs/BUSINESS_RULES.md | P3 | PARTIAL | context/FinanceContext.tsx; services/financeService.ts |
 | BR-03 | docs/BUSINESS_RULES.md | P3 | ABSENT | shared/utils/index.ts |
 | BR-04 | docs/BUSINESS_RULES.md | P2 | PARTIAL | features/transactions/application/importService.ts |
-| BR-05 | docs/BUSINESS_RULES.md | P2 | DIVERGENT | features/transactions/application/transferMatching.ts |
+| BR-05 | docs/BUSINESS_RULES.md | P2 | PARTIAL | features/transactions/application/transferMatching.ts |
 | BR-06 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/budget/domain/logic.ts |
 | BR-07 | docs/BUSINESS_RULES.md | P3 | ABSENT | features/funds/domain/logic.ts |
 | BR-08 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/garage/domain/logic.ts |
@@ -33,11 +33,11 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | DOC-06 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P3 | PARTIAL | BP.categorize, BP.plans |
 | DOC-07 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | importBusta, renderPdfImages, validateBusta, docPeriod |
 | DOC-08 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | PARTIAL | reg, incObs, reliab |
-| DOC-09 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | ABSENT | payMatch, reconRow, reconAll |
+| DOC-09 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | PARTIAL | payMatch, reconRow, reconAll |
 | LMF-01 | docs/backend/FEATURE_MATRIX.md | P1 | PARTIAL | P1 |
 | LMF-02 | docs/backend/FEATURE_MATRIX.md | P1 | PARTIAL | P1 |
 | LMF-03 | docs/backend/FEATURE_MATRIX.md | P1 | PARTIAL | P1 |
-| LMF-04 | docs/backend/FEATURE_MATRIX.md | P2 | ABSENT | P2 |
+| LMF-04 | docs/backend/FEATURE_MATRIX.md | P2 | PARTIAL | P2 |
 | LMF-05 | docs/backend/FEATURE_MATRIX.md | P2 | PARTIAL | P2 |
 | LMF-06 | docs/backend/FEATURE_MATRIX.md | P2 | PARTIAL | P2 |
 | LMF-07 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
@@ -334,3 +334,15 @@ Pinned backend d2dbebac674c5fa205f11a42f127985992009a07; untruncated tree. All 2
 - CI run 46300650345 at pinned commit, verify job 141464515601 SUCCESS, Tests step SUCCESS, security audit SUCCESS. Logs report 202 passed, 1 notice, 764 assertions, AIPrivacyTest PASS. This is observed existing CI, not a proof of all canonical requirements. PostgreSQL acceptance architecture retained; notice not diagnosed here.
 
 65/65 canonical rules now have refreshed classification/evidence sections across cycles 36–40 (not complete semantic parity). Overall 49 PARTIAL, 10 ABSENT, 4 DIVERGENT, 2 DEFECTIVE. P0.10 historical coverage and P0.11 acceptance/traceability/source-delta closure remain outstanding. Security remediation remains coordinated with separate owner.
+
+## Cycle 59 — current QA classification transition
+
+At 3a32c9b3cb8d049cca109288a7214598a292bc73, BR-05 DIVERGENT -> PARTIAL, DOC-09 ABSENT -> PARTIAL, LMF-04 ABSENT -> PARTIAL. The owner's instruction to proceed with the C59 reconciliation of these three proposed changes is taken as authorization for updating QA classifications only; no owner milestone, package acceptance, product policy or deployment gate changed. Historical findings remain pinned and not erased. Current counts {"PARTIAL":52,"ABSENT":8,"DIVERGENT":3,"DEFECTIVE":2}; 65 IDs unchanged. No IMPLEMENTED_TESTED promotion.
+
+C59 evidence pin 3a32c9b3cb8d049cca109288a7214598a292bc73, [CI 46310500476](https://github.com/Rhaegal222/VaultFlow/actions/runs/46310500476), job 141495571052: 270 passed, 1190 assertions, one notice, PostgreSQL 17.12. Exact test bodies reviewed and observed passing: ReviewedSalaryPayrollLinkTest f531fbbccd55c4aba827c7268afccce6ee079ba3 (late link, wrong competence/foreign owner, replay, current source invalidation); SalaryReceiptAllocationTest b89ee0936fcdbdee0d5a623f81a5993abfa386f4 (partial/full, capacity, replay/reverse, source invalidation, no ledger, mutual role exclusion); ObservationRegistryTest bd4b9fc4b12205c95a38eb6c82aa33f96710d996 (effective/known cutoffs, unknown/zero, withdrawal, conflicting replay, foreign asset). Legacy ambiguous-candidate test still PASS. No new tests executed by QA.
+
+- BR-05: C54–57 shared reciprocal policy and staged/legacy matching; nearest-wins replaced and ambiguity test observed PASS. Historical legacy flags, mutable writers, policy scope and reversal remain.
+- DOC-09: C58–59 salary kernel, declared obligation registry, confirmed payroll link, explicit whole-credit allocation and current projection observed PASS; historical cutoff, automated authoritative qualification, multi-obligation split and concurrency remain.
+- LMF-04: C58–59 independent expected/documented/allocated values, explicit partial and full allocation, replay/reversal, current invalidation and cross-role exclusion observed PASS; historical and coverage integration remain.
+
+C59-01: current salary projection (23ec30aafad11c6d2923f562e8598cff24603356) labels reviewed allocations only, unknown coverage and overdue=false, invalid active evidence => requires_review/null amounts. It does not measure all actual receipts or provide historical reconstruction; C58-01 remains open and C58-02 partially mitigated by separate reviewed allocation basis. Zero payroll target has residual zero but current matching_status unmatched (pure policy matched); explicit zero-settlement convention and consistent tests needed, no invented receipt. C59-02: allocation writer (cfa44d759ed11084a4fcc94856caab44041f49ca) allows whole positive current canonical credits, owner/document locks, operation digest, capacity, unique active movement, append-only reversal; current payroll link and expectation required. Migration 4c6020dca0a8a7fd3037f59b3a96219dfed486eb uses simple FKs for obligation revision, payroll link and movement; service enforces lineage, not full composite database enforcement. Cross-role mutual exclusion verified sequentially; concurrent competing role, owner/revision FK, forced rollback, post-confirm stale evidence and multi-obligation reviewed split require tests. C59-03: ObservationRegistry 1f7c1cb870ef688213e5a317935184520775aee2 with migration 046029fa667fa5036e6efc8f4b99ba586b6bc966 implements declared asset observations and dual cutoff, exact decimal normalization, append-only revisions/withdrawal, no fabricated verified_at. Source UUID is caller declared; currency format only, no source registry, verified/provider authority, ranking, freshness, discrepancy, pin, FX or valuation. Strict qualification consumers must reject unverified assumptions. Historical selection after withdrawal is per stream, not source-wide selection. C59-04: payroll link migration e475ee14103055b8237cb7849bd01cf002552026 composite owner/document/extraction FKs and unique extraction/version; retention service 133b8ca85b988a71ab82666eddcf0a8c7c5d32d5 blocks deletion of historical confirmed documents. Actual downstream retention/owner deletion, corrected-revision replay and concurrency not tested here. These are scoped static gaps, not confirmed failures or exploits.
