@@ -4,7 +4,7 @@ Pinned source: le-mie-finanze @ e74ea0b34fc29bbdd104f487553561bd1290413c, le_mie
 
 Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy unresolved until syntax-aware verification. Duplicate names are distinguished by line. IDs here are source locators, not new business rules. Domain is a preliminary location-based grouping, not a semantic certification. Existing rule references indicate historical extracted evidence; remaining symbols require body review, including event handlers and non-function expressions. No raw literals, personal records or source bodies copied.
 
-{"PARTIALLY_REVIEWED":114,"UNREVIEWED":201}
+{"PARTIALLY_REVIEWED":132,"UNREVIEWED":183}
 
 | Locator | Symbol | Line | Candidate domain | State | Existing rule |
 |---|---|---:|---|---|---|
@@ -67,35 +67,35 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-057 | monthStats | 1841 | document/finance | PARTIALLY_REVIEWED | LMF-07/08 |
 | LMF-SRC-058 | trHoldings | 1872 | document/finance | UNREVIEWED | — |
 | LMF-SRC-059 | quoteEur | 1881 | document/finance | UNREVIEWED | — |
-| LMF-SRC-060 | reg | 1882 | document/finance | PARTIALLY_REVIEWED | DOC-08 |
-| LMF-SRC-061 | qtyOf | 1933 | document/finance | UNREVIEWED | — |
-| LMF-SRC-062 | bindAssets | 1935 | document/finance | UNREVIEWED | — |
-| LMF-SRC-063 | incObs | 1938 | document/finance | PARTIALLY_REVIEWED | DOC-08 |
+| LMF-SRC-060 | reg | 1882 | document/finance | PARTIALLY_REVIEWED | DOC-08/LMF-06 |
+| LMF-SRC-061 | qtyOf | 1933 | document/finance | PARTIALLY_REVIEWED | LMF-06/LMF-14 |
+| LMF-SRC-062 | bindAssets | 1935 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-063 | incObs | 1938 | document/finance | PARTIALLY_REVIEWED | DOC-08/LMF-04/LMF-06 |
 | LMF-SRC-064 | reliab | 1958 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
-| LMF-SRC-065 | regTodo | 1965 | document/finance | UNREVIEWED | — |
+| LMF-SRC-065 | regTodo | 1965 | document/finance | PARTIALLY_REVIEWED | LMF-06/LMF-17 |
 | LMF-SRC-066 | addObservation | 1975 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-067 | confirmValue | 1984 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-068 | useVerified | 1985 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-069 | linkSource | 1986 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
-| LMF-SRC-070 | openSourceDetail | 1989 | document/finance | UNREVIEWED | — |
+| LMF-SRC-070 | openSourceDetail | 1989 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-071 | regSnap | 1993 | document/finance | PARTIALLY_REVIEWED | LMF-06/DOC-08 |
 | LMF-SRC-072 | chgBegin | 2001 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-073 | chgEnd | 2002 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-074 | compFromDesc | 2019 | document/finance | PARTIALLY_REVIEWED | LMF-04 |
-| LMF-SRC-075 | stipList | 2025 | document/finance | UNREVIEWED | — |
+| LMF-SRC-075 | stipList | 2025 | document/finance | PARTIALLY_REVIEWED | LMF-04/LMF-09 |
 | LMF-SRC-076 | salary | 2037 | document/finance | PARTIALLY_REVIEWED | LMF-09 |
-| LMF-SRC-077 | salaryLate | 2057 | document/finance | PARTIALLY_REVIEWED | LMF-09 |
-| LMF-SRC-078 | dataEnd | 2063 | document/finance | UNREVIEWED | — |
+| LMF-SRC-077 | salaryLate | 2057 | document/finance | PARTIALLY_REVIEWED | LMF-09/LMF-17 |
+| LMF-SRC-078 | dataEnd | 2063 | document/finance | PARTIALLY_REVIEWED | LMF-05 |
 | LMF-SRC-079 | incomeCal | 2064 | document/finance | PARTIALLY_REVIEWED | LMF-09 |
 | LMF-SRC-080 | protocol | 2077 | document/finance | PARTIALLY_REVIEWED | LMF-10 |
 | LMF-SRC-081 | measuredSaving | 2084 | document/finance | PARTIALLY_REVIEWED | LMF-08 |
 | LMF-SRC-082 | docPeriod | 2107 | document/finance | PARTIALLY_REVIEWED | DOC-07 |
-| LMF-SRC-083 | periodBlock | 2119 | document/finance | PARTIALLY_REVIEWED | LMF-05 |
+| LMF-SRC-083 | periodBlock | 2119 | document/finance | PARTIALLY_REVIEWED | DOC-07/LMF-05 |
 | LMF-SRC-084 | explicitComp | 2128 | document/finance | PARTIALLY_REVIEWED | LMF-04 |
 | LMF-SRC-085 | payMatch | 2131 | document/finance | PARTIALLY_REVIEWED | DOC-09 |
 | LMF-SRC-086 | reconRow | 2145 | document/finance | PARTIALLY_REVIEWED | DOC-09 |
 | LMF-SRC-087 | reconAll | 2162 | document/finance | PARTIALLY_REVIEWED | DOC-09 |
-| LMF-SRC-088 | invciv | 2168 | document/finance | UNREVIEWED | — |
+| LMF-SRC-088 | invciv | 2168 | document/finance | PARTIALLY_REVIEWED | LMF-09/LMF-05 |
 | LMF-SRC-089 | bpGaps | 2174 | document/finance | PARTIALLY_REVIEWED | LMF-05 |
 | LMF-SRC-090 | confirmBusta | 2181 | document/finance | PARTIALLY_REVIEWED | LMF-03 |
 | LMF-SRC-091 | addScript | 2189 | document/finance | UNREVIEWED | — |
@@ -224,17 +224,17 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-214 | showReceipt | 3938 | events/provenance/persistence | UNREVIEWED | — |
 | LMF-SRC-215 | closeReceipt | 3949 | events/provenance/persistence | UNREVIEWED | — |
 | LMF-SRC-216 | receiptRata | 3953 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-217 | relBar | 4075 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-218 | relBox | 4080 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-219 | chgBox | 4086 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-220 | obsTable | 4098 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-221 | updForm | 4104 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-222 | voceDetail | 4113 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-223 | sumLine | 4144 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-224 | vFonti | 4145 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-225 | lvLegend | 4184 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-226 | voceEdit | 4186 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-227 | fonteSubmit | 4210 | events/provenance/persistence | UNREVIEWED | — |
+| LMF-SRC-217 | relBar | 4075 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-218 | relBox | 4080 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-219 | chgBox | 4086 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-220 | obsTable | 4098 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-221 | updForm | 4104 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-222 | voceDetail | 4113 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06/LMF-14 |
+| LMF-SRC-223 | sumLine | 4144 | events/provenance/persistence | PARTIALLY_REVIEWED | BR-11 |
+| LMF-SRC-224 | vFonti | 4145 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-225 | lvLegend | 4184 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-226 | voceEdit | 4186 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-227 | fonteSubmit | 4210 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-228 | normPerm | 4225 | events/provenance/persistence | UNREVIEWED | — |
 | LMF-SRC-229 | sh | 4232 | events/provenance/persistence | UNREVIEWED | — |
 | LMF-SRC-230 | resolveFolder | 4233 | events/provenance/persistence | UNREVIEWED | — |
@@ -361,3 +361,45 @@ Source body spans inspected with literal redaction; spans may include adjacent s
 | writeHist | BR-11/LMF-16 | Daily history upsert and chronological order; define consistent liquidity scope across snapshot paths |
 | saveFolder | PL-01/LMF-18 | Multi-component state/observations/history/report save; require atomic manifest, checksum and rollback |
 | saveFolderSoon | PL-01 | Debounce local save is implementation detail; server durability must not depend on timer |
+
+## Provenance and reconciliation increment
+Pinned monolith lines 1882–1992, 2019–2188, 4075–4224; literal-redacted inspection, partial semantic evidence only. PayMatch and reconRow bodies were obscured by redaction in this pass; prior evidence retained, no new full certification. Source-derived findings and proposed backend corrections are distinguished below.
+
+| Symbol | Rule | Canonical behavior / correction |
+|---|---|---|
+| reg | DOC-08/LMF-06 | Derived observations from statements, subsequent movements, quantities and quotes; valuation effective date is older input; selection and pin invalidation; unknown must not become zero |
+| qtyOf | LMF-06/LMF-14 | Instrument-scoped quantity selection; unknown distinct from zero |
+| bindAssets | LMF-06 | Derived asset value is not independently persisted; canonical projection from selected observation |
+| incObs | DOC-08/LMF-04/LMF-06 | Keep confirmed payroll, bank credit, report, manual and AI evidence distinct; explicit precedence, discrepancy and null when unavailable; no cross-employer aggregate by default |
+| reliab | LMF-06 | Absolute-value weighted coverage by evidence tier; stale and unresolved discrepancy counts; undefined denominator and unknown exposure explicitly reported |
+| regTodo | LMF-06/LMF-17 | Unresolved discrepancies, stale values and unattributed receivables become actionable records |
+| addObservation | LMF-06 | Strict effective date, unit and precision; append immutable revision rather than overwrite same-day entry; invalidate pin explicitly; no fallback to current date |
+| confirmValue | LMF-06 | Acknowledgement binds exact pair of conflicting observation versions |
+| useVerified | LMF-06 | Pin chosen verified observation with actor/time and expiry policy; not destructive correction |
+| linkSource | LMF-06 | Explicit source binding; reject conflicting ownership/account bindings rather than silently reassign |
+| openSourceDetail | LMF-06 | Display navigation only; no server action needed |
+| compFromDesc | LMF-04 | Explicit competence extraction versus inferred prior month must be distinguished |
+| stipList | LMF-04/LMF-09 | Combine receipt evidence without amount/date-only dedup or hardcoded employers |
+| salary | LMF-09 | Expected and observed amounts, regular/extra payment kinds, due state, gap and sample-based average; coverage required for missing |
+| salaryLate | LMF-09/LMF-17 | Late notice only after configured due date and confirmed account coverage |
+| dataEnd | LMF-05 | Latest evidence endpoint is not complete coverage |
+| incomeCal | LMF-09 | Expected events versus received, actual payment date, explicit estimate, unknown extra amount |
+| protocol | LMF-10 | Configurable allocations, residual transfer target and period-normalized cash limit |
+| measuredSaving | LMF-08 | Observed complete-month sample or labelled estimate; no embedded personal fallback |
+| docPeriod | DOC-07 | Filename/path hints not authoritative; explicit competence and payment kind |
+| periodBlock | DOC-07/LMF-05 | Contradictory document period blocks acceptance; missing metadata requires review |
+| explicitComp | LMF-04 | Only explicit supported description evidence; abbreviations require strict parser |
+| invciv | LMF-09/LMF-05 | General recurring benefit receipt reconciliation; distinguish missing with coverage, mismatch and unknown; configurable schedule |
+| relBar | LMF-06 | Display evidence coverage, not independent metric |
+| relBox | LMF-06 | Display reliability and stale/discrepancy counts from canonical model |
+| chgBox | LMF-06 | Display before/after selected evidence and values; unchanged total does not imply no change |
+| obsTable | LMF-06 | Expose selected, pinned, excluded and conflicting observations with source and date |
+| updForm | LMF-06 | Manual observation submission fields; server validates owner, kind, value and date |
+| voceDetail | LMF-06/LMF-14 | Expose separate quote and quantity evidence; stale policy and discrepancy actions |
+| voceEdit | LMF-06 | Source correction and pin/ack workflow; event handler boundary requires further inspection |
+| fonteSubmit | LMF-06 | Validate value and date; reject direct edits to ledger-derived assets; persist observation revision |
+| vFonti | LMF-06 | Central source overview and explicit evidence-level legend; configurable freshness |
+| sumLine | BR-11 | Display canonical total |
+| lvLegend | LMF-06 | Evidence-level definitions shared across reports and API |
+
+P2 acceptance (proposed): immutable observation revisions; deterministic selection at explicit as-of time; two conflicting versions acknowledged only as a pair; a later revision reopens discrepancy; pin expires on qualifying new evidence; quantity without quote is unknown; older input determines valuation date; no cross-currency aggregation without FX; zero denominator yields undefined coverage; contiguous statement intervals cover a window jointly; missing income without coverage is unknown; split receipts and multiple employers cannot reuse movement IDs. No personal defaults or records.
