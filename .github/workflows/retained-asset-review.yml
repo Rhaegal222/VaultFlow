@@ -1,0 +1,29 @@
+name: Retained asset metadata review
+on:
+  workflow_dispatch:
+  push:
+    branches: [features/security-remediation]
+    paths:
+      - 'scripts/security/retained_asset_review.py'
+      - '.github/workflows/retained-asset-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+          persist-credentials: true
+      - name: Fetch visible refs and disconnect credentials
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*' '+refs/pull/*/head:refs/audit/pull/*/head' '+refs/pull/*/merge:refs/audit/pull/*/merge' >/dev/null 2>&1
+          git config --local --unset-all http.https://github.com/.extraheader || true
+      - name: Install asset parsers
+        run: python3 -m pip install --disable-pip-version-check Pillow fonttools brotli
+      - name: Validate retained asset formats and metadata
+        run: python3 scripts/security/retained_asset_review.py
