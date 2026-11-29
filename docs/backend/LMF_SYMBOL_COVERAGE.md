@@ -4,7 +4,7 @@ Pinned source: le-mie-finanze @ e74ea0b34fc29bbdd104f487553561bd1290413c, le_mie
 
 Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy unresolved until syntax-aware verification. Duplicate names are distinguished by line. IDs here are source locators, not new business rules. Domain is a preliminary location-based grouping, not a semantic certification. Existing rule references indicate historical extracted evidence; remaining symbols require body review, including event handlers and non-function expressions. No raw literals, personal records or source bodies copied.
 
-{"PARTIALLY_REVIEWED":177,"UNREVIEWED":138}
+{"PARTIALLY_REVIEWED":186,"UNREVIEWED":129}
 
 | Locator | Symbol | Line | Candidate domain | State | Existing rule |
 |---|---|---:|---|---|---|
@@ -173,7 +173,7 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-163 | askBox | 3153 | assistant/workflow | UNREVIEWED | — |
 | LMF-SRC-164 | paintChat | 3165 | assistant/workflow | UNREVIEWED | — |
 | LMF-SRC-165 | paintBubble | 3174 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-166 | credEdit | 3178 | assistant/workflow | UNREVIEWED | — |
+| LMF-SRC-166 | credEdit | 3178 | assistant/workflow | PARTIALLY_REVIEWED | LMF-12 |
 | LMF-SRC-167 | parseRoute | 3229 | navigation/planning | UNREVIEWED | — |
 | LMF-SRC-168 | setHash | 3236 | navigation/planning | UNREVIEWED | — |
 | LMF-SRC-169 | go | 3243 | navigation/planning | UNREVIEWED | — |
@@ -213,17 +213,17 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-203 | vGoal | 3735 | navigation/planning | UNREVIEWED | — |
 | LMF-SRC-204 | savePanel | 3771 | navigation/planning | UNREVIEWED | — |
 | LMF-SRC-205 | paintGoal | 3785 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-206 | syncText | 3813 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-207 | sanitize | 3818 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-208 | setPath | 3827 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-209 | onBind | 3834 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-210 | onSlider | 3855 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-211 | routeClick | 3862 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-212 | bindEvents | 3868 | events/provenance/persistence | UNREVIEWED | — |
+| LMF-SRC-206 | syncText | 3813 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-207 | sanitize | 3818 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01/BR-09 |
+| LMF-SRC-208 | setPath | 3827 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01/BR-09 |
+| LMF-SRC-209 | onBind | 3834 | events/provenance/persistence | PARTIALLY_REVIEWED | BR-09/LMF-16 |
+| LMF-SRC-210 | onSlider | 3855 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-16 |
+| LMF-SRC-211 | routeClick | 3862 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-212 | bindEvents | 3868 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-07/10/15/17 |
 | LMF-SRC-213 | filterVoci | 3931 | events/provenance/persistence | UNREVIEWED | — |
 | LMF-SRC-214 | showReceipt | 3938 | events/provenance/persistence | UNREVIEWED | — |
 | LMF-SRC-215 | closeReceipt | 3949 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-216 | receiptRata | 3953 | events/provenance/persistence | UNREVIEWED | — |
+| LMF-SRC-216 | receiptRata | 3953 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-217 | relBar | 4075 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-218 | relBox | 4080 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-219 | chgBox | 4086 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
@@ -487,3 +487,31 @@ Pinned monolith lines 4617–5196, literal-redacted inspection; partial evidence
 | rpBind | Event wiring for section/period/privacy preferences; verify authorization on each export |
 
 Additional non-declaration locator LMF-OBJ-006: report privacy scrubbers, CSV cell encoder and ACT report callbacks (4617–5196). Regex redaction alone is not sufficient for free text; allowlist fields, test nested sensitive data and formula injection. Historical period applies to income/expenses/movements/history, current snapshot to assets/goals/PAC/markets; label both explicitly. No source personal literals retained.
+
+## Financial event workflow increment
+Pinned monolith lines 3178–3228, 3813–3930, 3953–4074; literal-redacted inspection; partial evidence.
+
+| Symbol | Rule | Behavior / proposed correction |
+|---|---|---|
+| credEdit | LMF-12 | Validate nonnegative principal/repayment, period and status; automatic settlement on full repayment; explicit overpayment policy and append-only repayment history |
+| syncText | PL-01 | Expose persistence failure separately from last successful synchronization |
+| sanitize | PL-01/BR-09 | Strict calendar and instrument validation, no silent default substitution |
+| setPath | PL-01/BR-09 | Replace generic field mutation with allowlisted commands and owner validation |
+| onBind | BR-09/LMF-16 | Validate signed amounts, nullable fields, quantities and configuration; exact decimal precision |
+| onSlider | LMF-16 | Isolated simulation, no implicit durable mutation |
+| routeClick | PL-01 | Navigation can invoke commands; server authority independent of client route |
+| bindEvents | LMF-07/10/15/17 | PAC completion toggles, applicable checklist, funding asset assignment, manual categorization removes AI suggestion, export preferences and freshness |
+| receiptRata | LMF-15 | Display plan allocation and cumulative recorded contribution; receipt is not broker execution proof |
+
+| Locator | Source callbacks | Rule | Behavior / proposed correction |
+|---|---|---|---|
+| LMF-OBJ-007 | ACT.reg, delx; bindEvents completion | LMF-15 | Record extra contribution subject to residual budget and one per month; no actual order submission; require valid instrument/date, idempotency, exact budget and explicit reversal. |
+| LMF-OBJ-008 | ACT.addasset, delasset, delok | BR-01/09, LMF-06 | Create/edit/archive asset; preserve historical ledger/source references and prevent orphan records. |
+| LMF-OBJ-009 | ACT.resetok, copy, import, publish | PL-01, LMF-18 | Explicit reset/import/export; stage validation, dry-run, privacy policy and rollback. |
+| LMF-OBJ-010 | ACT.bustaok, delbu, delstok | DOC-05/07, LMF-03/06 | Require net and compatible period, user confirmation, before/after diff; historical replacement by employer/period and deletion by month alone risk loss; immutable revisions and exact document-to-movement links, preserve overlapping evidence. |
+| LMF-OBJ-011 | ACT.aiok, aino; bindEvents category override | LMF-07 | Manual category takes precedence; accept/reject AI suggestions; bulk accept must be explicit, validate each target, preserve human override and audit. |
+| LMF-OBJ-012 | ACT.usemeas, leavesave, leavedel | LMF-08/13/16 | Explicit adoption of measured savings into plan; nullable leave balances distinct from zero; preserve dated revisions and reject invalid period. |
+| LMF-OBJ-013 | ACT.cradd, crdelok | LMF-12 | Receivable create and confirmed deletion; archive/reverse rather than destroy repayments; unrelated records must not receive new effective dates. |
+| LMF-OBJ-014 | ACT.scanign, scanimp, scanall | LMF-01/DOC-05 | Ignore with recorded reason, single/batch import, per-document outcomes; no silent failure and no implicit payroll confirmation. |
+
+Acceptance proposals: concurrent extra contributions cannot exceed budget; replay same command produces one ledger effect; reversal preserves history; deletion of one statement preserves movements supported by other explicit source links; different employers in same period remain isolated; AI bulk confirmation cannot overwrite newer human decisions; export/reset/restore require explicit scope and audit. No application changes, no personal literals retained. These grouped locators are not declaration counts.
