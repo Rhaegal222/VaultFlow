@@ -13,13 +13,13 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | BR-07 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/funds/domain/logic.ts |
 | BR-08 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/garage/domain/logic.ts |
 | BR-09 | docs/BUSINESS_RULES.md | P4 | PARTIAL | features/assets/domain/logic.ts |
-| BR-10 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/debt/application/useDebt.ts |
+| BR-10 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/debt/application/useDebt.ts |
 | BR-11 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/analytics/application/useAnalytics.ts |
 | BR-12 | docs/BUSINESS_RULES.md | P4 | PARTIAL | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts |
 | BR-13 | docs/BUSINESS_RULES.md | P4 | PARTIAL | features/strategy/domain/logic.ts |
-| BR-14 | docs/BUSINESS_RULES.md | P5 | UNREVIEWED | features/strategy/domain/alertLogic.ts |
+| BR-14 | docs/BUSINESS_RULES.md | P5 | PARTIAL | features/strategy/domain/alertLogic.ts |
 | BR-15 | docs/BUSINESS_RULES.md | P5 | PARTIAL | features/tax/application/useTax.ts |
-| BR-16 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | UNREVIEWED | features/income/application/useIncome.ts |
+| BR-16 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | PARTIAL | features/income/application/useIncome.ts |
 | BR-17 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | UNREVIEWED | features/funds/application/useFunds.ts |
 | BR-18 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | PARTIAL | features/funds/application/useGoals.ts |
 | BR-19 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | PARTIAL | features/strategy/domain/strategyImport.ts |
@@ -32,20 +32,20 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | DOC-05 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | BP.clean, BP.hash, mergeStmts, importBP, importTR |
 | DOC-06 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P3 | UNREVIEWED | BP.categorize, BP.plans |
 | DOC-07 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | DEFECTIVE | importBusta, renderPdfImages, validateBusta, docPeriod |
-| DOC-08 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | UNREVIEWED | reg, incObs, reliab |
+| DOC-08 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | PARTIAL | reg, incObs, reliab |
 | DOC-09 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | UNREVIEWED | payMatch, reconRow, reconAll |
 | LMF-01 | docs/backend/FEATURE_MATRIX.md | P1 | PARTIAL | P1 |
 | LMF-02 | docs/backend/FEATURE_MATRIX.md | P1 | PARTIAL | P1 |
 | LMF-03 | docs/backend/FEATURE_MATRIX.md | P1 | DEFECTIVE | P1 |
 | LMF-04 | docs/backend/FEATURE_MATRIX.md | P2 | UNREVIEWED | P2 |
 | LMF-05 | docs/backend/FEATURE_MATRIX.md | P2 | UNREVIEWED | P2 |
-| LMF-06 | docs/backend/FEATURE_MATRIX.md | P2 | UNREVIEWED | P2 |
+| LMF-06 | docs/backend/FEATURE_MATRIX.md | P2 | PARTIAL | P2 |
 | LMF-07 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-08 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-09 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-10 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
 | LMF-11 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
-| LMF-12 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
+| LMF-12 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-13 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-14 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
 | LMF-15 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
@@ -57,8 +57,8 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | MOB-02 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | DEFECTIVE | Revoke access and associated refresh credentials; local logout cannot guarantee server revocation |
 | MOB-03 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Desktop QR authorization currently mocked; one-use expiring server challenge, explicit authenticated approval, anti-replay; no simulated token acceptance |
 | MOB-04 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | PARTIAL | Password recovery contract, verify reset code if supported; never disclose OTP |
-| MOB-05 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Server-side authorization, permission response contract |
-| MOB-06 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Consistent response envelopes, versioned paths, bounded pagination and owner scope |
+| MOB-05 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | PARTIAL | Server-side authorization, permission response contract |
+| MOB-06 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | PARTIAL | Consistent response envelopes, versioned paths, bounded pagination and owner scope |
 | MOB-07 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | DIVERGENT | Smart capture language option, structured validation and review |
 | MOB-08 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Offline access is local only, never grants server privileges; sync conflict and replay controls |
 | MOB-09 | docs/backend/CANONICAL_BACKLOG.md | P5 | PARTIAL | core/notifications/data/datasources/push_remote_datasource.dart |
@@ -128,3 +128,15 @@ Pinned backend 20c88049d02372e4046a1615c09ebfc95443eff1. Static inspection only;
 - BR-13 — PARTIAL. StrategyRegistry::evaluate dispatches typed registered financial strategies with duplicate-key rejection; no ordered budget steps or period progress in registry. P4 distinguish analysis strategy from allocation workflow; no automatic execution.
 - BR-19 — PARTIAL. StrategyRegistry provides keyed evaluation, not versioned import/export, ID remapping or ownership checks. P4 validate bounded import and inert state; test unsupported versions and unknown assets.
 - PL-02 — PARTIAL. DecisionDisciplineGate::assess enforces thesis/research, concentration and cooling-off; OpportunityMonitor::screen rejects stale/unverified/non-binding offers; DebtCarryCoverageService::evaluate distinguishes cash distribution and debt service. Other arbitrage engines and backtester not fully reviewed in this slice. P4 integration, paper execution, dated evidence and explicit approval; no live orders.
+
+## Debt, provenance and API review
+Pinned backend 19354839feb8b81652eea9a38fa4bcda34026e71. Static inspection only.
+
+- BR-10 — PARTIAL. FinancialScenarioService::fixedRateMortgage builds amortization, LoanCashFlowBuilder::build consumes signed dated schedule; no verified persistent debt/repayment ledger or installment CRUD. P3 debt lifecycle, atomic idempotent repayments, active commitments; P4 reuse calculation engines.
+- LMF-12 — PARTIAL. FinancialScenarioService::snapshot includes supplied receivable balances; CostAndTaxEngine handles configured coupon and custody taxes; no verified repayment history or daily weighted interest. P3 exact ledger and realized vs accrued return.
+- MOB-05 — PARTIAL. AssetPolicy and TransactionPolicy enforce owner equality; EnsureTwoFactorVerified requires full ability; goal controllers enforce parent ownership. Permission/entitlement response contract not demonstrated. P5 maintain server-side enforcement; P0.06 security review separate.
+- MOB-06 — PARTIAL. routes/api.php v1 grouping, ResultResponse/ErrorResponse envelopes and TransactionController pagination present; limit passed from request without explicit clamp in inspected method. P5 bounded pagination and consistent errors with owner-scoped contract tests.
+- BR-14 — PARTIAL. PayslipAnomalyService produces threshold anomalies, OpportunityQualificationService blocks insufficient evidence and risk; no verified period-based budget alert producer or severity registry. P5 shared alert workflow.
+- DOC-08 — PARTIAL. PortfolioSnapshotService::summarize and FinancialScenarioService::snapshot aggregate supplied values; no observation version selection, freshness or source pinning in these methods. P2 observation registry, explicit effective date and ingestion time, discrepancy review.
+- LMF-06 — PARTIAL. Same evidence as DOC-08; no verified versioned observations in inspected valuation services. P2 shared registry and reproducible as-of queries.
+- BR-16 — PARTIAL. PayslipService and PayslipAnomalyService provide monthly records/anomalies; no verified separation of competence/payment calendar, multi-employer or forecast schedule. P3 explicit zero versus unknown; P2 reconciliation dependency.
