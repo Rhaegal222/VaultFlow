@@ -40,6 +40,7 @@ final class DocumentProcessingService
                 throw new RuntimeException('Invalid content.');
             }
             $ocrPages = [];
+            $ocrEvidence = [];
             $ocrUsed = false;
             if ($document->mime_type === 'application/pdf') {
                 $extraction = $this->pdf->extract($bytes);
@@ -48,6 +49,9 @@ final class DocumentProcessingService
                     $filled = (new LocalPdfOcrFallback($process, new TesseractOcrProvider($process)))->fill($bytes, $extraction);
                     $extraction = $filled['extraction'];
                     $ocrPages = array_keys($filled['ocrPages']);
+                    foreach ($filled['ocrPages'] as $page => $ocrPage) {
+                        $ocrEvidence[$page] = OcrEvidence::summarize($ocrPage);
+                    }
                     $ocrUsed = true;
                 }
             } elseif (in_array($document->mime_type, ['text/plain', 'text/csv'], true)) {
@@ -58,7 +62,11 @@ final class DocumentProcessingService
             } elseif (in_array($document->mime_type, ['image/png', 'image/jpeg'], true)) {
                 $result = (new TesseractOcrProvider(new BoundedDocumentProcess()))->recognize($bytes);
                 $extraction = new PdfExtraction([$result->text]);
+                if (trim($result->text) === '') {
+                    throw new RuntimeException('OCR image contains no readable text.');
+                }
                 $ocrPages = [1];
+                $ocrEvidence[1] = OcrEvidence::summarize($result);
                 $ocrUsed = true;
             } else {
                 throw new RuntimeException('Unsupported input.');
@@ -73,7 +81,7 @@ final class DocumentProcessingService
                 'classification_source' => $manual === null ? 'automatic' : 'manual', 'classification_confidence' => $classification->confidence, 'fields' => $result?->fields ?? [],
                 'warnings' => $result?->warnings ?? ['unsupported_or_ambiguous_document'],
                 'evidence_pages' => $result?->evidencePages ?? [], 'ocr_pages' => $ocrPages,
-                'ocr_used' => $ocrUsed, 'candidates' => $classification->candidates];
+                'ocr_used' => $ocrUsed, 'ocr_evidence' => $ocrEvidence, 'candidates' => $classification->candidates];
             // Round-trip DTOs into immutable JSON-compatible evidence; no raw document text.
             $payload = json_decode(json_encode($payload, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
             $parserId = $result?->parserId ?? 'unclassified';

@@ -38,12 +38,23 @@ final class TesseractOcrProvider implements OcrProvider
             if (! is_numeric($columns[10]) || (float) $columns[10] < 0 || (float) $columns[10] > 100) {
                 continue;
             }
+            $geometry = array_slice($columns, 6, 4);
+            foreach ($geometry as $coordinate) {
+                if (! preg_match('/^[0-9]{1,6}$/D', $coordinate)) {
+                    throw new RuntimeException('Invalid OCR geometry.');
+                }
+            }
+            [$left, $top, $width, $height] = array_map('intval', $geometry);
+            if ($width < 1 || $height < 1 || $left + $width > $info[0] || $top + $height > $info[1]
+                || count($words) >= 20000) {
+                throw new RuntimeException('OCR geometry or word limit.');
+            }
             $word = trim($columns[11]);
             $key = implode(':', array_slice($columns, 1, 4));
             $lines[$key][] = $word;
             $words[] = ['text' => $word, 'left' => (int) $columns[6], 'top' => (int) $columns[7],
                 'width' => (int) $columns[8], 'height' => (int) $columns[9], 'confidence' => (float) $columns[10]];
         }
-        return new OcrPage(implode("\n", array_map(static fn (array $line): string => implode(' ', $line), $lines)), $words);
+        return new OcrPage(implode("\n", array_map(static fn (array $line): string => implode(' ', $line), $lines)), $words, $info[0], $info[1]);
     }
 }

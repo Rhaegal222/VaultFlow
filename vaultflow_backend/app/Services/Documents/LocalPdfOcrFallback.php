@@ -24,12 +24,17 @@ final class LocalPdfOcrFallback
         }
         $pages = $native->pages;
         $evidence = [];
+        $totalWords = 0;
         foreach ($native->pagesWithoutText() as $page) {
             $image = $this->process->run(['pdftoppm', '-f', (string) $page, '-l', (string) $page,
                 '-scale-to', '2400', '-singlefile', '-png', '-'], $pdf, 20, 16 * 1024 * 1024);
             $result = $this->ocr->recognize($image);
             if (trim($result->text) === '') {
                 throw new RuntimeException('OCR page requires manual review.');
+            }
+            $totalWords += count($result->words);
+            if ($totalWords > 30000) {
+                throw new RuntimeException('OCR document word limit.');
             }
             $pages[$page - 1] = $result->text;
             $evidence[$page] = $result;
