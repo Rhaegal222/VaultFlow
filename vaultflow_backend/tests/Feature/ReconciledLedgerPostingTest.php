@@ -42,7 +42,7 @@ final class ReconciledLedgerPostingTest extends TestCase
         return [DB::table('statement_import_rows')->where('statement_import_id', $receipt->id)->value('id'), $doc->id, $receipt->id];
     }
 
-    private function setupPair(string $creditDate = '12/02/2024'): array
+    private function setupPair(string $creditDate = '12/02/2024', string $debitDate = '12/02/2024'): array
     {
         $owner = User::factory()->create();
         $a = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic source', 'type' => 'LIQUIDITY']);
@@ -50,7 +50,7 @@ final class ReconciledLedgerPostingTest extends TestCase
         $journal = app(LedgerJournal::class);
         $journal->post($owner, new ManualLedgerCommand('open-a', LedgerOperation::Opening, $a->id, new MinorAmount(710, 'EUR', 2), '2024-01-01'));
         $journal->post($owner, new ManualLedgerCommand('open-b', LedgerOperation::Opening, $b->id, new MinorAmount(710, 'EUR', 2), '2024-01-01'));
-        [$out, $doc] = $this->stage($owner, $a, false);
+        [$out, $doc] = $this->stage($owner, $a, false, date: $debitDate);
         [$in] = $this->stage($owner, $b, true, date: $creditDate);
         $pair = (new StagedTransferReconciliation())->confirmExact($owner, $out, $in);
 
@@ -123,9 +123,71 @@ final class ReconciledLedgerPostingTest extends TestCase
         $port->post($request);
     }
 
-    public function test_different_booking_dates_require_review(): void
+    public function test_different_booking_dates_conserve_cash_in_transit(): void
     {
-        [$owner, , , $out] = $this->setupPair('13/02/2024');
+        [$owner, $a, $b, $out, , , $pair] = $this->setupPair('13/02/2024');
+        $journal = app(LedgerJournal::class);
+        $port = app(FinancialPostingPort::class);
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-pair');
+        $receipt = $port->post($request);
+        self::assertTrue($port->post($request)->replayed);
+        $this->assertDatabaseHas('ledger_postings', ['id' => $receipt->postingId, 'reconciliation_id' => $pair,
+            'booked_on' => '2024-02-12', 'counter_booked_on' => '2024-02-13']);
+        foreach ([
+            ['2024-02-11', 710, 710, 0],
+            ['2024-02-12', 601, 710, 109],
+            ['2024-02-13', 601, 819, 0],
+        ] as [$date, $left, $right, $transit]) {
+            self::assertSame($left, $journal->balance($owner, $a->id, $date)->minor);
+            self::assertSame($right, $journal->balance($owner, $b->id, $date)->minor);
+            self::assertSame($transit, $journal->cashInTransit($owner, $date, 'EUR', 2)->minor);
+            self::assertSame(1420, $left + $right + $transit);
+        }
+        self::assertSame(0, $journal->cashInTransit($owner, '2024-02-12', 'USD', 2)->minor);
+        self::assertSame(0, $journal->cashInTransit(User::factory()->create(), '2024-02-12', 'EUR', 2)->minor);
+        self::assertSame(0, $journal->cashInTransit($owner, '2024-02-12', 'EUR', 2, new \DateTimeImmutable('2000-01-01'))->minor);
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+    }
+
+    public function test_cross_month_pair_respects_individual_account_closure_dates(): void
+    {
+        [$owner, $a, $b, $out] = $this->setupPair('01/02/2024', '31/01/2024');
+        $journal = app(LedgerJournal::class);
+        $period = app(\App\Services\Accounting\AccountingPeriodService::class);
+        $destinationJanuary = $period->closeJournalMonth($owner, $b->id, '2024-01', 'close-b', 'Synthetic closure');
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-pair');
+        app(FinancialPostingPort::class)->post($request);
+        self::assertSame($destinationJanuary, $period->snapshot($owner, $b->id, '2024-01'));
+        $sourceJanuary = $period->closeJournalMonth($owner, $a->id, '2024-01', 'close-a', 'Synthetic closure');
+        self::assertSame(601, $sourceJanuary['closing_minor']);
+        self::assertSame(710, $destinationJanuary['closing_minor']);
+        self::assertSame(109, $journal->cashInTransit($owner, '2024-01-31', 'EUR', 2)->minor);
+        $destinationFebruary = $period->closeJournalMonth($owner, $b->id, '2024-02', 'close-b-feb', 'Synthetic closure');
+        self::assertSame(710, $destinationFebruary['opening_minor']);
+        self::assertSame(819, $destinationFebruary['closing_minor']);
+    }
+
+    public function test_closed_debit_month_rejects_both_legs_and_source_links(): void
+    {
+        [$owner, $a, $b, $out] = $this->setupPair('01/02/2024', '31/01/2024');
+        $journal = app(LedgerJournal::class);
+        app(\App\Services\Accounting\AccountingPeriodService::class)
+            ->closeJournalMonth($owner, $a->id, '2024-01', 'close-a', 'Synthetic closure');
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-pair');
+        try {
+            app(FinancialPostingPort::class)->post($request);
+            self::fail('Closed debit month accepted.');
+        } catch (ValidationException) {
+            self::assertSame(710, $journal->balance($owner, $a->id)->minor);
+            self::assertSame(710, $journal->balance($owner, $b->id)->minor);
+            $this->assertDatabaseCount('ledger_postings', 2);
+            $this->assertDatabaseCount('ledger_posting_sources', 0);
+        }
+    }
+
+    public function test_credit_before_debit_requires_review(): void
+    {
+        [$owner, , , $out] = $this->setupPair('11/02/2024');
         $this->expectException(ValidationException::class);
         app(LedgerJournal::class)->prepareReconciledTransfer($owner, $out, 'post-pair');
     }

@@ -83,8 +83,9 @@ return new class extends Migration
             BEGIN
                 PERFORM 1 FROM users WHERE id = NEW.user_id FOR UPDATE;
                 IF EXISTS (SELECT 1 FROM ledger_period_closures c WHERE c.user_id = NEW.user_id
-                    AND c.asset_id IN (NEW.asset_id, NEW.counter_asset_id)
-                    AND NEW.booked_on < (c.month_start + interval '1 month')::date) THEN
+                    AND ((c.asset_id = NEW.asset_id AND NEW.booked_on < (c.month_start + interval '1 month')::date)
+                        OR (c.asset_id = NEW.counter_asset_id AND COALESCE(NEW.counter_booked_on, NEW.booked_on)
+                            < (c.month_start + interval '1 month')::date))) THEN
                     RAISE EXCEPTION 'Journal period is closed' USING ERRCODE = '23514';
                 END IF;
                 RETURN NEW;

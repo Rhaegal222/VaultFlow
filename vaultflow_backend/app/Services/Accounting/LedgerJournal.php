@@ -33,9 +33,9 @@ final class LedgerJournal
         return $this->persist($owner, $command, $command->digest());
     }
 
-    private function persist(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null, ?string $canonicalId = null, ?string $sourceKind = null): PostingReceipt
+    private function persist(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null, ?string $canonicalId = null, ?string $sourceKind = null, ?string $counterBookedOn = null): PostingReceipt
     {
-        return DB::transaction(function () use ($owner, $command, $digest, $reconciliationId, $canonicalId, $sourceKind): PostingReceipt {
+        return DB::transaction(function () use ($owner, $command, $digest, $reconciliationId, $canonicalId, $sourceKind, $counterBookedOn): PostingReceipt {
             $ownerId = (int) $owner->getKey();
             User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
             $ids = [$command->assetId];
@@ -57,10 +57,13 @@ final class LedgerJournal
 
                 return new PostingReceipt($existing->id, true);
             }
-            if ($command->bookedOn > gmdate('Y-m-d')) {
+            if ($command->bookedOn > gmdate('Y-m-d') || ($counterBookedOn !== null && $counterBookedOn > gmdate('Y-m-d'))) {
                 $this->fail('Future posting dates are not supported.');
             }
-            $this->assertOpenBooking($ownerId, $ids, $command->bookedOn);
+            $this->assertOpenBooking($ownerId, [$command->assetId], $command->bookedOn);
+            if ($command->counterAssetId !== null) {
+                $this->assertOpenBooking($ownerId, [$command->counterAssetId], $counterBookedOn ?? $command->bookedOn);
+            }
             $counterDelta = null;
             $amount = $command->amount;
             if ($command->kind === LedgerOperation::Opening) {
@@ -83,7 +86,7 @@ final class LedgerJournal
                 };
                 $this->math->apply($current, $delta);
                 if ($command->kind === LedgerOperation::Transfer) {
-                    $counter = $this->currentForWrite($ownerId, $command->counterAssetId, $amount, $command->bookedOn);
+                    $counter = $this->currentForWrite($ownerId, $command->counterAssetId, $amount, $counterBookedOn ?? $command->bookedOn);
                     $legs = $this->math->transfer($command->assetId, $command->counterAssetId, $current, $counter, $amount);
                     $delta = $legs['outflow'];
                     $counterDelta = $legs['inflow']->minor;
@@ -97,7 +100,7 @@ final class LedgerJournal
                 'asset_id' => $command->assetId, 'delta_minor' => $delta->minor,
                 'counter_asset_id' => $command->counterAssetId, 'counter_delta_minor' => $counterDelta,
                 'currency' => $amount->currency, 'currency_scale' => $amount->scale,
-                'booked_on' => $command->bookedOn, 'effective_on' => $command->bookedOn,
+                'booked_on' => $command->bookedOn, 'effective_on' => $command->bookedOn, 'counter_booked_on' => $counterBookedOn,
                 'provenance' => $canonicalId !== null ? 'p2_standalone' : ($reconciliationId === null ? 'manual_declared' : 'p2_reconciled'), 'contract_version' => 1,
                 'reconciliation_id' => $reconciliationId, 'canonical_movement_id' => $canonicalId, 'source_kind' => $sourceKind,
             ]);
@@ -154,7 +157,7 @@ final class LedgerJournal
                 }
             }
             $receipt = $this->persist($owner, $basis['command'], $basis['digest'], $basis['pair'],
-                $basis['pair'] === null ? $request->stagedMovementId : null, $basis['source_kind']);
+                $basis['pair'] === null ? $request->stagedMovementId : null, $basis['source_kind'], $basis['counter_booked_on']);
             if ($receipt->replayed) {
                 if ($existing === null || DB::table('ledger_posting_sources')->where('posting_id', $receipt->postingId)->count() !== count($sources)) {
                     $this->fail('Posting source set requires review.');
@@ -201,6 +204,7 @@ final class LedgerJournal
         }
         $decision = null;
         $sourceKind = null;
+        $counterBookedOn = null;
         if ($pair === null) {
             if (! $allowStandalone || ! isset($projection['movements'][$movementId])) {
                 $this->fail('A current canonical movement is required.');
@@ -220,10 +224,11 @@ final class LedgerJournal
             }
             $out = $projection['movements'][$decision['outflow_id']] ?? null;
             $in = $projection['movements'][$decision['inflow_id']] ?? null;
-            if ($out === null || $in === null || $out['booking_date'] !== $in['booking_date']) {
-                $this->fail('Only same-day exact transfers with resolved evidence are supported.');
+            if ($out === null || $in === null || $out['booking_date'] > $in['booking_date']) {
+                $this->fail('Credit-before-debit or unresolved transfer requires review.');
             }
             $legs = [$out, $in];
+            $counterBookedOn = $out['booking_date'] === $in['booking_date'] ? null : $in['booking_date'];
             $command = new ManualLedgerCommand($operationKey, LedgerOperation::Transfer, $out['asset_id'],
                 new MinorAmount(-$out['amount_minor'], $out['currency'], $out['currency_scale']), $out['booking_date'], $in['asset_id']);
         }
@@ -269,10 +274,13 @@ final class LedgerJournal
             ? [1, 'p2_standalone', $ownerId, $movementId, $revision, $sourceKind, $command->digest(), $sources]
             : [1, 'p2_reconciled', $ownerId, $movementId, $revision, $pair, $decision['policy_version'],
                 $decision['transfer_window_id'], $command->digest(), $sources];
+        if ($counterBookedOn !== null) {
+            $payload[] = ['counter_booked_on' => $counterBookedOn];
+        }
         $digest = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
 
         return ['revision' => $revision, 'digest' => $digest, 'pair' => $pair, 'command' => $command,
-            'sources' => $sources, 'source_kind' => $sourceKind];
+            'sources' => $sources, 'source_kind' => $sourceKind, 'counter_booked_on' => $counterBookedOn];
     }
 
     /** The source kind is explicit and must agree across all reviewed aliases. No inference from sign or description. */
@@ -393,6 +401,35 @@ final class LedgerJournal
             }
 
             return $this->project($account, $bookedThrough, $knownThrough);
+        }, 3);
+    }
+
+    /**
+     * Derived outstanding cash, not an asset or an independent posting.
+     * Only confirmed pairs known at the requested cutoff are included.
+     * Never add this to available cash; include once in same-denomination net worth.
+     */
+    public function cashInTransit(User $owner, string $bookedThrough, string $currency, int $scale, ?DateTimeImmutable $knownThrough = null): MinorAmount
+    {
+        DateRange::date($bookedThrough);
+        $denomination = new MinorAmount(0, $currency, $scale);
+
+        return DB::transaction(function () use ($owner, $bookedThrough, $denomination, $knownThrough): MinorAmount {
+            $ownerId = (int) $owner->getKey();
+            User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+            $query = DB::table('ledger_postings')->where('user_id', $ownerId)
+                ->where('provenance', 'p2_reconciled')->where('currency', $denomination->currency)
+                ->where('currency_scale', $denomination->scale)
+                ->where('booked_on', '<=', $bookedThrough)->where('counter_booked_on', '>', $bookedThrough);
+            if ($knownThrough !== null) {
+                $query->where('recorded_at', '<=', $knownThrough->format('Y-m-d H:i:s.uP'));
+            }
+            $total = (string) $query->selectRaw('COALESCE(SUM(counter_delta_minor), 0)::text AS total')->first()->total;
+            if (bccomp($total, (string) PHP_INT_MAX, 0) > 0) {
+                throw new OverflowException('Cash in transit exceeds the supported minor-unit range.');
+            }
+
+            return new MinorAmount((int) $total, $denomination->currency, $denomination->scale);
         }, 3);
     }
 

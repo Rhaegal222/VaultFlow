@@ -33,6 +33,9 @@ return new class extends Migration
                 counter_asset_id uuid,
                 counter_delta_minor bigint CHECK (counter_delta_minor >= -9223372036854775807),
                 booked_on date NOT NULL,
+                counter_booked_on date,
+                CHECK (counter_booked_on IS NULL OR (provenance = 'p2_reconciled' AND kind = 'transfer'
+                    AND counter_asset_id IS NOT NULL AND counter_booked_on > booked_on)),
                 effective_on date NOT NULL,
                 recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
                 provenance varchar(32) NOT NULL CHECK (provenance IN ('manual_declared', 'p2_reconciled', 'p2_standalone')),
@@ -124,7 +127,7 @@ return new class extends Migration
                         AND o.amount_minor = NEW.delta_minor AND i.amount_minor = NEW.counter_delta_minor
                         AND oi.currency = NEW.currency AND ii.currency = NEW.currency
                         AND oi.currency_scale = NEW.currency_scale AND ii.currency_scale = NEW.currency_scale
-                        AND o.booking_date = NEW.booked_on AND i.booking_date = NEW.booked_on
+                        AND o.booking_date = NEW.booked_on AND i.booking_date = COALESCE(NEW.counter_booked_on, NEW.booked_on)
                         AND NOT EXISTS (SELECT 1 FROM staged_transfer_reversals r WHERE r.reconciliation_id = t.id)
                         AND (SELECT count(*) FROM staged_transfer_active_legs a WHERE a.reconciliation_id = t.id
                             AND a.statement_import_row_id IN (o.id, i.id)) = 2
@@ -185,7 +188,7 @@ return new class extends Migration
 
             CREATE UNIQUE INDEX ledger_single_opening ON ledger_postings (user_id, asset_id) WHERE kind = 'opening';
             CREATE INDEX ledger_primary_history ON ledger_postings (user_id, asset_id, booked_on, recorded_at);
-            CREATE INDEX ledger_counter_history ON ledger_postings (user_id, counter_asset_id, booked_on, recorded_at)
+            CREATE INDEX ledger_counter_history ON ledger_postings (user_id, counter_asset_id, (COALESCE(counter_booked_on, booked_on)), recorded_at)
                 WHERE counter_asset_id IS NOT NULL;
 
             CREATE OR REPLACE VIEW ledger_entries AS
@@ -194,7 +197,7 @@ return new class extends Migration
                 FROM ledger_postings
                 UNION ALL
                 SELECT id, user_id, counter_asset_id, currency, currency_scale, counter_delta_minor,
-                    booked_on, effective_on, recorded_at, kind, 2
+                    COALESCE(counter_booked_on, booked_on), COALESCE(counter_booked_on, effective_on), recorded_at, kind, 2
                 FROM ledger_postings WHERE counter_asset_id IS NOT NULL;
 
             CREATE OR REPLACE FUNCTION ledger_reject_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
