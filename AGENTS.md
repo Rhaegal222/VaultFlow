@@ -27,3 +27,6 @@ Some older commits contained financial fixture combinations based on personally 
 
 ## Branch workflow
 Use `features/backend-development` for backend-only implementation and `develop` for reviewed integration, test and review them, and keep deployment disabled if framework lock files or CI are inconsistent.
+
+## Database standard
+PostgreSQL 17 is the sole supported backend database, including development and CI. Do not introduce SQLite fallback in backend code or tests. See docs/backend/DATABASE_STANDARD.md. Client-local storage is a separate architecture decision.

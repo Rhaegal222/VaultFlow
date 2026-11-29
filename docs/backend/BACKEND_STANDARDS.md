@@ -7,5 +7,5 @@ Scope: Laravel 13 / PHP 8.4. This document supersedes frontend-first sequencing 
 - Integer minor units or explicit decimal arithmetic, currency and dates; atomic writes, idempotency, concurrency protection and immutable evidence.
 - Document parsing is untrusted input: bounded size/time, private storage, hash dedup, no raw logs, review before posting, authorization before external AI processing.
 - Synthetic data only. No personal submodule or personal repository in generic builds.
-- SQLite and PostgreSQL CI; locked dependency install and audit; no deployment with failed gates.
+- PostgreSQL 17 only (runtime, local development and CI); locked dependency install and audit; no deployment with failed gates.
 - Version API contracts and migrations. Document source rule IDs, behavior changes, acceptance tests and commit evidence. No frontend or mobile implementation.

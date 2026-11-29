@@ -1,6 +1,6 @@
 # P1 acceptance gates
 
-This is a closure checklist, not a completion certificate. All fixtures must be synthetic. CI must pass on SQLite and PostgreSQL. Do not copy private documents.
+This is a closure checklist, not a completion certificate. All fixtures must be synthetic. CI must pass on PostgreSQL 17, the sole supported backend database. Historical SQLite results remain evidence of prior runs only. Do not copy private documents.
 
 | Task | Remaining acceptance gate |
 |---|---|

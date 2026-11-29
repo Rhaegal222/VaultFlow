@@ -44,3 +44,5 @@ P1.14 initial API documented in P1_DOCUMENT_API.md. Existing endpoints unchanged
 P1.15: closure gates are enumerated in P1_ACCEPTANCE.md. End-to-end PDF tests exercise the authenticated API and assert no financial posting. Native bank layout compatibility is explicitly not claimed. Existing API CI was pending at initial verification.
 
 CI remediation: runs 46294042627 and 46294199736 failed in both database jobs; SQLite logs show HTTP 429 in normal document workflows (2 and 7 failing cases respectively). Numeric Laravel throttle middleware shared request signatures across nested limits. Explicit distinct key prefixes separate general, upload and process/reprocess counters; regression test verifies the processing quota is shared only by process/reprocess and leaves reads/uploads available. Remediation CI pending.
+
+Architecture decision (user-approved): PostgreSQL 17 is the only supported backend database, including tests and CI. Historical dual-database results remain valid historical evidence; future acceptance requires PostgreSQL CI. Remediation run 46294401029 passed before this change. No task is certified by this architecture-only change.
