@@ -151,6 +151,10 @@ final class StagedTransferReconciliation
                 $this->fail();
             }
             $id = (string) Str::uuid();
+            $snapshot = (new TransferDecisionEvidence())->capture(
+                $id, $ownerId, $reject ? 'rejected_candidate' : $kind, $outflowId, $inflowId,
+                $configuration, $projection, $legs, $residual, $classification, $digest
+            );
             if ($reject) {
                 DB::table('staged_transfer_rejections')->insert([
                     'id' => $id, 'user_id' => $ownerId,
@@ -158,7 +162,7 @@ final class StagedTransferReconciliation
                     'policy_version' => TransferMatchingPolicy::VERSION, 'window_days' => $windowDays, 'transfer_window_id' => $configuration['id'],
                     'residual_minor' => $residual, 'review_digest' => $digest,
                     'encrypted_review_reason' => Crypt::encryptString($reason), 'decided_at' => now(),
-                ]);
+                ] + $snapshot);
 
                 return ['id' => $id, 'replayed' => false];
             }
@@ -169,7 +173,7 @@ final class StagedTransferReconciliation
                 'decision_kind' => $kind, 'residual_minor' => $residual,
                 'residual_classification' => $classification, 'review_digest' => $digest,
                 'encrypted_review_reason' => $reason === null ? null : Crypt::encryptString($reason),
-            ]);
+            ] + $snapshot);
             DB::table('staged_transfer_active_legs')->insert([
                 ['statement_import_row_id' => $outflowId, 'reconciliation_id' => $id],
                 ['statement_import_row_id' => $inflowId, 'reconciliation_id' => $id],
