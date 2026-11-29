@@ -316,4 +316,41 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertDatabaseCount('statement_imports', 1);
     }
 
+
+    public function test_recovery_sweep_redispatches_abandoned_runs_only_and_enforces_cooldown(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $document = $this->document($owner);
+        $runs = new \App\Services\Reconciliation\StatementProcessingRuns();
+        $ids = [];
+        for ($i = 0; $i < 4; $i++) {
+            $ids[] = $runs->submit($owner, $document, 1, $asset->id, (string) \Illuminate\Support\Str::uuid());
+        }
+        [$queued, $expired, $live, $exhausted] = $ids;
+        DB::table('statement_processing_runs')->where('id', $queued)->update(['created_at' => now()->subMinutes(4)]);
+        foreach ([$expired, $live, $exhausted] as $id) {
+            DB::table('statement_processing_runs')->where('id', $id)->update([
+                'status' => 'running', 'attempts' => $id === $exhausted ? 3 : 1,
+                'attempt_token' => (string) \Illuminate\Support\Str::uuid(),
+                'lease_until' => $id === $live ? now()->addSeconds(45) : now()->subSeconds(5),
+            ]);
+        }
+        \Illuminate\Support\Facades\Queue::fake();
+        $recovery = new \App\Services\Reconciliation\RecoverStatementProcessingRuns();
+        $this->assertSame(['redispatched' => 2, 'exhausted' => 1, 'dispatch_failed' => 0], $recovery->recover());
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\ProcessStatementReconciliation::class, 2);
+        $this->assertSame('running', $runs->status($owner, $live)['status']);
+        $this->assertSame('failed', $runs->status($owner, $exhausted)['status']);
+        $this->assertSame('queued', $runs->status($owner, $expired)['status']);
+        $this->assertSame(1, $runs->status($owner, $expired)['attempts']);
+        $this->assertSame(['redispatched' => 0, 'exhausted' => 0, 'dispatch_failed' => 0], $recovery->recover());
+        (new \App\Jobs\ProcessStatementReconciliation($expired))->handle($runs);
+        $this->assertSame('succeeded', $runs->status($owner, $expired)['status']);
+        $this->assertSame(2, $runs->status($owner, $expired)['attempts']);
+        $this->assertDatabaseCount('statement_imports', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
 }

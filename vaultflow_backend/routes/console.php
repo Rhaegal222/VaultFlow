@@ -20,3 +20,7 @@ Schedule::command('crypto:refresh-prices')->everyFiveMinutes();
 
 // Recover abandoned document attempts without replaying or posting evidence.
 Schedule::command('documents:recover-expired')->everyFiveMinutes()->withoutOverlapping(10);
+
+
+// Recover committed P2 commands whose dispatch or worker lease was abandoned.
+Schedule::command('reconciliation:recover-runs')->everyFiveMinutes()->withoutOverlapping(10);
