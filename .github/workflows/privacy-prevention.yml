@@ -17,7 +17,9 @@ jobs:
           submodules: false
           persist-credentials: false
       - name: Synthetic policy tests
-        run: python3 scripts/security/prevent_private_paths.py selftest
+        run: |
+          python3 scripts/security/git_content_audit.py selftest
+          python3 scripts/security/prevent_private_paths.py selftest
       - name: Test intermediate commit prevention
         run: python3 -m unittest discover -s scripts/security -p test_prevent_private_paths.py
       - name: Reject new or changed risky paths and content
