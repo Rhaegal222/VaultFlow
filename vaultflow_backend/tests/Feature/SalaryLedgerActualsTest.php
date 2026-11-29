@@ -11,6 +11,7 @@ use App\Enums\LedgerOperation;
 use App\Models\Asset;
 use App\Models\User;
 use App\Services\Accounting\AccountingPeriodVerificationService;
+use App\Services\Accounting\EconomicClassificationRegistry;
 use App\Services\Accounting\FinancialAnalyticsService;
 use App\Services\Accounting\LedgerJournal;
 use App\Services\Accounting\SavingsMeasurementService;
@@ -46,6 +47,21 @@ final class SalaryLedgerActualsTest extends TestCase
         self::assertTrue(app(StatementImportApplication::class)->import($owner, $doc->id, 1, $account->id)->replayed);
 
         return DB::table('statement_import_rows')->where('statement_import_id', $import->id)->value('id');
+    }
+
+    private function expense(User $owner, Asset $account, string $month, string $end, string $opening, string $closing, string $debit): string
+    {
+        $text = "Trade Republic\nStatement\nPeriod: 2021-$month-01 - 2021-$month-$end\nCurrency: EUR\nOpening balance: $opening\nClosing balance: $closing\nTotal credits: 0.00\nTotal debits: $debit\n2021-$month-17|card_payment|Synthetic mixed sample debit|-$debit|$closing||";
+        $document = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('expense.txt', $text));
+        app(DocumentProcessingService::class)->process($owner, $document->id);
+        app(DocumentReviewService::class)->decide($owner, $document->id, 1, 'confirm');
+        $import = app(StatementImportApplication::class)->import($owner, $document->id, 1, $account->id);
+        $row = DB::table('statement_import_rows')->where('statement_import_id', $import->id)->value('id');
+        $posting = app(FinancialPostingPort::class)->post(app(LedgerJournal::class)->prepareStatementMovement($owner, $row, 'expense-'.$month));
+        app(EconomicClassificationRegistry::class)->manual($owner, $posting->postingId, 0,
+            'classify-'.$month, 'expense', 'Synthetic expense decision');
+
+        return $document->id;
     }
 
     public function test_late_split_salary_out_of_order_acquisition_and_scoped_savings(): void
@@ -99,13 +115,50 @@ final class SalaryLedgerActualsTest extends TestCase
         self::assertSame(['numerator' => '1220', 'denominator' => '2'], $sample['measured_monthly_savings_minor']);
         self::assertSame(['numerator' => '122000', 'denominator' => '1220'], $sample['weighted_savings_rate_percent']);
         self::assertSame(['2021-01'], array_column($sample['excluded'], 'month'));
+        // Independent mixed-scope oracle: 481-127=354, 739-293=446, total 800/2.
+        // Expense account openings are prior resources, not new income.
+        $spending = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic spending cash', 'type' => 'LIQUIDITY']);
+        $journal->post($owner, new ManualLedgerCommand('open-expenses', LedgerOperation::Opening, $spending->id,
+            new MinorAmount(983, 'EUR', 2), '2021-02-01'));
+        $this->expense($owner, $spending, '02', '28', '9.83', '8.56', '1.27');
+        $this->expense($owner, $spending, '03', '31', '8.56', '5.63', '2.93');
+        $scope = [$account->id, $spending->id];
+        $unverified = $analytics->actualMonth($owner, $scope, '2021-02', 'EUR', 2);
+        self::assertNull($unverified['actual']);
+        $verify->closeVerifiedMonth($owner, $spending->id, '2021-02', 'spending-feb', 'Synthetic verification');
+        $verify->closeVerifiedMonth($owner, $spending->id, '2021-03', 'spending-mar', 'Synthetic verification');
+        $mixed = app(SavingsMeasurementService::class)->measure($owner, $scope, '2021-01', '2021-03', 3, 'EUR', 2);
+        self::assertSame(2, $mixed['sample_count']);
+        self::assertSame(['numerator' => '800', 'denominator' => '2'], $mixed['measured_monthly_savings_minor']);
+        self::assertSame(['numerator' => '80000', 'denominator' => '1220'], $mixed['weighted_savings_rate_percent']);
+        self::assertSame(['2021-03', '2021-02'], array_column($mixed['sample'], 'month'));
+        self::assertSame('446', $mixed['sample'][0]['actual']['savings_minor']);
+        self::assertSame('354', $mixed['sample'][1]['actual']['savings_minor']);
+        foreach ($mixed['sample'] as $month) {
+            foreach ($month['accounts'] as $covered) {
+                self::assertSame('complete', $covered['coverage']['posted']['status']);
+            }
+        }
+        self::assertSame(563, $journal->balance($owner, $spending->id)->minor);
+        self::assertSame('not_proven_invalidated', $journal->correctionStatus($owner, $receipt->postingId)['status']);
         DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
         $alloc->reverse($owner, $d1['id'], 'Synthetic correction of reviewed receipt');
         self::assertNull($analytics->actualMonth($owner, [$account->id], '2021-02', 'EUR', 2)['actual']);
         self::assertSame('review_required', $verify->currentVerification($owner, $account->id, '2021-02')['current_validity']);
         self::assertSame(1433, $journal->balance($owner, $account->id)->minor);
-        $this->assertDatabaseCount('ledger_postings', 3);
-        $this->assertDatabaseCount('ledger_period_verifications', 2);
+        self::assertSame('requires_classification_review', $journal->correctionStatus($owner, $receipt->postingId)['status']);
+        $stale = $analytics->actualMonth($owner, $scope, '2021-02', 'EUR', 2);
+        self::assertNull($stale['actual']);
+        $salaryAccount = collect($stale['accounts'])->firstWhere('asset_id', $account->id);
+        self::assertNull($salaryAccount['coverage']['posted']);
+        try {
+            $journal->reverseInvalidated($owner, $receipt->postingId, 'unsafe-salary-reversal', '2021-04-01', 'Synthetic allocation-only reversal');
+            self::fail('Allocation revocation alone authorized cash reversal.');
+        } catch (ValidationException) {
+            self::assertSame(1433, $journal->balance($owner, $account->id)->minor);
+        }
+        $this->assertDatabaseCount('ledger_postings', 6);
+        $this->assertDatabaseCount('ledger_period_verifications', 4);
         $this->assertDatabaseCount('transactions', 0);
         $this->expectException(ValidationException::class);
         $port->post($req);

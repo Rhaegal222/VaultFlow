@@ -366,6 +366,12 @@ final class LedgerJournal
                 return ['status' => 'corrected', 'correction_id' => $correction->id, 'basis' => $correction->correction_basis];
             }
             $basis = $this->invalidationBasis($original);
+            // Revoking salary allocation changes economic evidence, not necessarily the bank credit.
+            // Do not infer a cash reversal from a classification-only change.
+            if ($basis === null && $original->source_kind === 'salary_receipt'
+                && ! (new SalaryPostingBasis())->matches($owner, $original)) {
+                return ['status' => 'requires_classification_review', 'correction_id' => null, 'basis' => null];
+            }
 
             return ['status' => $basis === null ? 'not_proven_invalidated' : 'requires_correction',
                 'correction_id' => null, 'basis' => $basis['correction_basis'] ?? null];

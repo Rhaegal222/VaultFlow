@@ -9,6 +9,7 @@ use App\Data\Reconciliation\MinorAmount;
 use App\Models\Asset;
 use App\Models\FinancialDocument;
 use App\Models\User;
+use App\Services\Reconciliation\StatementCoverageService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -84,8 +85,15 @@ final class FinancialAnalyticsService
                     }
                 }
                 $accountBlockers = array_values(array_unique($accountBlockers));
+                $coverage = $flow['coverage'];
+                // Only an exact, currently revalidated monthly attestation proves posted coverage.
+                // This is distinct from economic qualification and never fills an unobserved month.
+                if ($receipt !== null && $receipt['current_validity'] === 'current'
+                    && $receipt['evidence']['currency'] === $money->currency && $receipt['evidence']['scale'] === $money->scale) {
+                    $coverage['posted'] = (new StatementCoverageService())->calculate($range, [$range]);
+                }
                 $accounts[] = [
-                    'asset_id' => $assetId, 'coverage' => $flow['coverage'],
+                    'asset_id' => $assetId, 'coverage' => $coverage,
                     'attestation_id' => $receipt['id'] ?? null,
                     'attestation_digest' => $receipt['evidence_digest'] ?? null,
                     'attestation_current' => $receipt['current_validity'] ?? 'unknown',
