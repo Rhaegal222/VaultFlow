@@ -362,12 +362,17 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Unit/SalaryReconciliationServiceTest.php | cf99adcc587ae144a7b0446fe79af9cb3b29f593 | BODY_REVIEWED | C58 seven pure matcher tests PASS at tested pin |
 | app/Services/Reconciliation/CurrentSalaryReconciliation.php | 23ec30aafad11c6d2923f562e8598cff24603356 | BODY_REVIEWED | C59 current salary projection; invalidation null, unknown coverage |
 | app/Services/Reconciliation/ObservationRegistry.php | 1f7c1cb870ef688213e5a317935184520775aee2 | BODY_REVIEWED | C59 declared observation revision and dual-cutoff candidates |
-| app/Services/Reconciliation/ObservationSelection.php | edf5d3c2da9db0db54dc49c9976c1cf24e8ba05e | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
-| app/Services/Reconciliation/ObservationSelectionPolicyRegistry.php | 6cf76dbededf4867b7427f1e2e74120da40307bc | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
+| app/Services/Reconciliation/ObservationSelection.php | 0eba3ddd0755663d5b8b057bd38dab0d81d57730 | BODY_REVIEWED | C60 deterministic declared source selection; explicit version/currency/cutoffs, no qualification |
+| app/Services/Reconciliation/ObservationSelectionPolicyRegistry.php | 6cf76dbededf4867b7427f1e2e74120da40307bc | BODY_REVIEWED | C60 immutable scoped selection policy and known cutoff |
 | database/migrations/2026_11_29_200800_create_observation_registry.php | 046029fa667fa5036e6efc8f4b99ba586b6bc966 | BODY_REVIEWED | C59 observation schema and ownership constraints |
-| database/migrations/2026_11_29_200900_create_observation_selection_policies.php | fe777f051ccafa0f0de748673d9693e7551d5b81 | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
+| database/migrations/2026_11_29_200900_create_observation_selection_policies.php | fe777f051ccafa0f0de748673d9693e7551d5b81 | BODY_REVIEWED | C60 policy version and bounds constraints |
 | tests/Feature/ObservationRegistryTest.php | bd4b9fc4b12205c95a38eb6c82aa33f96710d996 | BODY_REVIEWED | C59 two observation registry tests reviewed and PASS |
-| tests/Feature/ObservationSelectionTest.php | 0d59b2cec322f68160a386b427f783fbf4ffcd40 | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
+| tests/Feature/ObservationSelectionTest.php | 0d59b2cec322f68160a386b427f783fbf4ffcd40 | BODY_REVIEWED | C60 three selection test bodies reviewed and PASS |
+| app/Services/Reconciliation/EvidenceValuationService.php | c0f1cce16e5a646a0b47867df9f2c1e25fcc9eab | BODY_REVIEWED | C60 valuation preview static review: exact decimal, half-even, explicit missing FX, no posting |
+| app/Services/Reconciliation/ObservationReview.php | 289b0822cde2ac29ba1f88a3c70304ff8dd298fb | BODY_REVIEWED | C60 scoped bounded pin and exact-pair discrepancy acknowledgment |
+| database/migrations/2026_11_29_201000_create_observation_review_tables.php | f83ab2665e4782df574098e903d1ba4219df7912 | BODY_REVIEWED | C60 review owner asset/policy FKs, simple revision FKs, unique version/pair |
+| tests/Feature/EvidenceValuationServiceTest.php | c89e04e0adb938f3c444e3fa21cb061ef4dd62cc | BODY_REVIEWED | C60 two valuation test bodies reviewed; runtime pending at review |
+| tests/Feature/ObservationReviewTest.php | 51e2137174d3546a978643016b694cfc9d12ab5f | BODY_REVIEWED | C60 three review test bodies reviewed and PASS |
 
 Total: 282 files. Initial tree inventory only.
 
@@ -508,3 +513,7 @@ Exact current scope pinned f0c9443e573b88c82aa9b9fcacd5c2a681b3a0a6: 356 paths, 
 ## Cycle 59 — salary and observation registry inventory
 
 Exact path/blob scope at 65e729243f6da8af4dfb3fd500982b982fa4879e: 364 paths, 1 changed and 8 added since prior main inventory, 9 entries refreshed with C59 reviewed blob evidence, 4 concurrent delta entries path-only. Test pin 3a32c9b3cb8d049cca109288a7214598a292bc73, CI 46310500476 job 141495571052: 270 passed, 1190 assertions, one notice, PostgreSQL 17.12. Reviewed nine source/test/migration bodies, plus unchanged retention guard; reviewed bodies that have subsequently changed do not transfer their evidence to new SHA. Current path-level indexing not full parity.
+
+## Cycle 60 — observation selection and valuation preview
+
+Exact path/blob scope at ca39d86c904600be7de32c97f4eac7a7aa39b29d: 369 paths, 1 changed, 5 added, 9 entries refreshed with C60 body review, 0 concurrent delta entries path-only. Runtime evidence pin 1e913f989a1f25787cfec4269e8f4466e995ef26; preview bodies pinned ca39d86c904600be7de32c97f4eac7a7aa39b29d, CI 46311213634 still running at review. Body review is not runtime or full rule certification.
