@@ -14,7 +14,7 @@ from git_content_audit import classify
 PRIORITY={"private_key","provider_token","iban_candidate","tax_id_candidate"}
 def obsolete(path,mode):
     low=path.lower()
-    return (mode==b"160000" and low==b"personal" or low.rsplit(b"/",1)[-1]==b".env" or low.endswith((b".vaultflow",b".p12",b".pfx")) or low.startswith(b"le_mie_finanze/verifica/img/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp",b".pdf")) or low.startswith(b"le_mie_finanze/screenshots/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp")))
+    return (mode==b"160000" and low==b"personal" or low.rsplit(b"/",1)[-1]==b".env" or low.endswith((b".vaultflow",b".p12",b".pfx")) or low.startswith(b"le_mie_finanze/verifica/img/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp",b".pdf")) or low.startswith(b"le_mie_finanze/screenshots/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp")) or low.startswith((b"le_mie_finanze/verifica/txt/",b"le_mie_finanze/verifica/out/")) and low.endswith((b".txt",b".json",b".csv")) or low==b"le_mie_finanze/verifica/buste.json")
 def history_inventory(root):
     paths=set()
     counts=collections.Counter()
@@ -25,7 +25,7 @@ def history_inventory(root):
             mode=meta.split()[0]
             if obsolete(path,mode):paths.add(path)
     for path in paths:
-        kind="export" if path.lower().endswith(b".vaultflow") else "certificate" if path.lower().endswith((b".p12",b".pfx")) else "env" if path.rsplit(b"/",1)[-1]==b".env" else "gitlink" if path.lower()==b"personal" else "privacy_image"
+        kind="export" if path.lower().endswith(b".vaultflow") else "certificate" if path.lower().endswith((b".p12",b".pfx")) else "env" if path.rsplit(b"/",1)[-1]==b".env" else "gitlink" if path.lower()==b"personal" else "privacy_document_output" if path.lower().endswith((b".txt",b".json",b".csv")) else "privacy_image"
         counts[kind]+=1
     return paths,counts
 
@@ -64,7 +64,14 @@ def verify_history(source,root,original_commits,selected,obsolete_paths):
         expected={p:e for p,e in prior.items() if p not in obsolete_paths and e[2] not in selected}
         counts["verified_commits"]+=1
         counts["historical_expected_removals"]+=len(prior)-len(expected)
-        counts["historical_unexpected_changes"]+=sum(actual.get(p)!=e for p,e in expected.items())+len(set(actual)-set(expected))
+        mismatches={p for p,e in expected.items() if actual.get(p)!=e}|(set(actual)-set(expected))
+        counts["historical_unexpected_changes"]+=len(mismatches)
+        for p in sorted(mismatches):
+            # Do not publish arbitrary paths or content. Identify known metadata,
+            # source extension and change kind only, with commit for local review.
+            kind="missing" if p not in actual else "added" if p not in expected else "changed"
+            label="gitmodules" if p==b".gitmodules" else "gitlink" if any(e and e[0]==b"160000" for e in (expected.get(p),actual.get(p))) else "other"
+            print("historical_mismatch="+json.dumps({"commit":old.decode(),"kind":kind,"class":label},separators=(",",":")))
         for p in set(prior)-set(expected):
             if p.lower().endswith((b".php",b".ts",b".tsx",b".js",b".dart",b".py",b".java",b".kt",b".sql",b".vue",b".go",b".rs",b".cs",b".sh")):
                 counts["historical_source_removals"]+=1
