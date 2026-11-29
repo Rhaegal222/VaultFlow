@@ -26,22 +26,22 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Data/AppControl/CheckAppVersionData.php | 7db1b5051980ffa64f16906a7b050e513570bfda | SYMBOL_INDEXED | CheckAppVersionData; __construct |
 | app/Data/AppControl/UpdateAppVersionData.php | d6145da77f9d8c58327fdb69470f8389c46714a9 | SYMBOL_INDEXED | UpdateAppVersionData; __construct |
 | app/Data/Assets/AssetData.php | d8fc41f383e578e1c856d66ef3063059699ba15f | SYMBOL_INDEXED | AssetData; __construct |
-| app/Data/Auth/LoginData.php | 8b70eea1f4bb2569bc975c1d587cf35599d16e5a | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Auth/LoginResponseData.php | 86e5eb0de7571c8820939ca34ee230d4b98540bf | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Auth/TwoFactorData.php | 10e52deba22d12a1897a4921094a1d56d0c8dcd1 | TREE_INDEXED | Pending symbol/body review |
-| app/Data/CarExpenseData.php | 2e1837d51944fefac75db0fe02206ae549d1ab7d | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Documents/DocumentClassification.php | 30ba92f5c192ae06aecd1bb7bd447bcada94fa02 | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Documents/DocumentParseResult.php | 418aa55c4cfa24d5de301979795892ea5e491976 | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Documents/NormalizedStatement.php | cfeef86bd0cc837fee76c382c56cdf74b95da83b | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Documents/OcrPage.php | 34287e166601db34281f85a4a1d3fe6cc60275c8 | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Documents/PdfExtraction.php | 795fb9fedf3c6ec768027bde17b00772d8e0a4c3 | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Documents/StatementMovement.php | 6124eab19299df5908da0daca4adca4900b35396 | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Documents/StatementValidation.php | 7b062ff7bc9679bc087b89c169e35da29d3b641a | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Goals/FinancialGoalData.php | 9cc711c906befde561cbb03b17c9978f54c6738c | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Goals/GoalScenarioData.php | 2daa176a441fa06f3fcb4abbda6a7e7782d9933e | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Payslips/PayslipData.php | 816f6a8a14418f70787e42d2b2e886fd05af59f8 | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Payslips/PayslipSettingsData.php | 49fe7fdaf17eaf8000c2470b808e933c9a45fb5c | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Transactions/TransactionData.php | f225e39aeeafb61c8dfb6bb99bc6cf52081bc10b | TREE_INDEXED | Pending symbol/body review |
+| app/Data/Auth/LoginData.php | 8b70eea1f4bb2569bc975c1d587cf35599d16e5a | SYMBOL_INDEXED | LoginData; __construct |
+| app/Data/Auth/LoginResponseData.php | 86e5eb0de7571c8820939ca34ee230d4b98540bf | SYMBOL_INDEXED | LoginResponseData; __construct; twoFactorRequired; success |
+| app/Data/Auth/TwoFactorData.php | 10e52deba22d12a1897a4921094a1d56d0c8dcd1 | SYMBOL_INDEXED | TwoFactorData; __construct |
+| app/Data/CarExpenseData.php | 2e1837d51944fefac75db0fe02206ae549d1ab7d | SYMBOL_INDEXED | CarExpenseData; __construct |
+| app/Data/Documents/DocumentClassification.php | 30ba92f5c192ae06aecd1bb7bd447bcada94fa02 | SYMBOL_INDEXED | DocumentClassification; __construct |
+| app/Data/Documents/DocumentParseResult.php | 418aa55c4cfa24d5de301979795892ea5e491976 | SYMBOL_INDEXED | DocumentParseResult; __construct |
+| app/Data/Documents/NormalizedStatement.php | cfeef86bd0cc837fee76c382c56cdf74b95da83b | SYMBOL_INDEXED | NormalizedStatement; __construct |
+| app/Data/Documents/OcrPage.php | 34287e166601db34281f85a4a1d3fe6cc60275c8 | SYMBOL_INDEXED | OcrPage; __construct |
+| app/Data/Documents/PdfExtraction.php | 795fb9fedf3c6ec768027bde17b00772d8e0a4c3 | SYMBOL_INDEXED | PdfExtraction; __construct; text; pagesWithoutText |
+| app/Data/Documents/StatementMovement.php | 6124eab19299df5908da0daca4adca4900b35396 | SYMBOL_INDEXED | StatementMovement; __construct |
+| app/Data/Documents/StatementValidation.php | 7b062ff7bc9679bc087b89c169e35da29d3b641a | SYMBOL_INDEXED | StatementValidation; __construct; balances |
+| app/Data/Goals/FinancialGoalData.php | 9cc711c906befde561cbb03b17c9978f54c6738c | SYMBOL_INDEXED | FinancialGoalData; __construct |
+| app/Data/Goals/GoalScenarioData.php | 2daa176a441fa06f3fcb4abbda6a7e7782d9933e | SYMBOL_INDEXED | GoalScenarioData; __construct |
+| app/Data/Payslips/PayslipData.php | 816f6a8a14418f70787e42d2b2e886fd05af59f8 | SYMBOL_INDEXED | PayslipData; __construct |
+| app/Data/Payslips/PayslipSettingsData.php | 49fe7fdaf17eaf8000c2470b808e933c9a45fb5c | SYMBOL_INDEXED | PayslipSettingsData; __construct |
+| app/Data/Transactions/TransactionData.php | f225e39aeeafb61c8dfb6bb99bc6cf52081bc10b | SYMBOL_INDEXED | TransactionData; __construct |
 | app/Enums/DocumentStatus.php | 1deffdb79f99d8dda0a515bba9bddb8911313c80 | TREE_INDEXED | Pending symbol/body review |
 | app/Enums/FinancialDocumentType.php | bbe45988943972bfa56cde690c1a3f9616cd3cd4 | TREE_INDEXED | Pending symbol/body review |
 | app/Events/NewNotificationEvent.php | 168244de9d150d0df7bb503bb176a167ea6e24c3 | TREE_INDEXED | Pending symbol/body review |
@@ -81,8 +81,8 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Http/Requests/Transactions/UpdateTransactionRequest.php | 4c928c13898e367a9ff520c97caca713edbce700 | TREE_INDEXED | Pending symbol/body review |
 | app/Listeners/SendTransactionPushNotification.php | fe4671be3b39eb4bf336d33562cff5d7f3de0001 | TREE_INDEXED | Pending symbol/body review |
 | app/Mail/InsightsDigestMail.php | 5d6aaf14ea05d6db26e27f187ae44c23ec9027e0 | TREE_INDEXED | Pending symbol/body review |
-| app/Models/AppConfig.php | cb2339df4f800daeea6d43df1504be9e4c733f7a | TREE_INDEXED | Pending symbol/body review |
-| app/Models/Asset.php | ee568d3993e96f940dd387e54cfc31a1f17ad34b | TREE_INDEXED | Pending symbol/body review |
+| app/Models/AppConfig.php | cb2339df4f800daeea6d43df1504be9e4c733f7a | SYMBOL_INDEXED | AppConfig |
+| app/Models/Asset.php | ee568d3993e96f940dd387e54cfc31a1f17ad34b | SYMBOL_INDEXED | Asset; user |
 | app/Models/CarExpense.php | 6965bc50c16f691cb9eda107d34d74c9ff99d27e | TREE_INDEXED | Pending symbol/body review |
 | app/Models/DocumentExtraction.php | 605a77ee0a5e1251c00a5d06d3091466ced304aa | TREE_INDEXED | Pending symbol/body review |
 | app/Models/DocumentReview.php | af363a698a25efde607150a326860fa38d19409a | TREE_INDEXED | Pending symbol/body review |
@@ -298,3 +298,5 @@ Cycle 30 service symbol increment 2: 18 files; declaration names only.
 Cycle 30 service/trading symbol increment 3: 14 files; declaration names only. Current inventory row counts: {"TREE_INDEXED":214,"SYMBOL_INDEXED":68}.
 
 Cycle 31 contract/data symbol increment 1: 18 files; declaration names only.
+
+Cycle 31 contract/data symbol increment 2: 18 files; declaration names only.
