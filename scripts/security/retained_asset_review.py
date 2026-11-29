@@ -78,13 +78,64 @@ def review_embedded(im,counts):
                 counts["embedded_xmp_parsed"]+=1
             except ET.ParseError:counts["embedded_xmp_parse_errors"]+=1
 
+def non_png_trial(raw,counts):
+    # JPEG metadata-only trial: remove APP1 (EXIF/XMP) and COM segments
+    # before the first scan; preserve compressed scan data verbatim.
+    if not raw.startswith(b"\xff\xd8"):
+        counts["trial_non_png_review"]+=1
+        return
+    offset=2
+    out=bytearray(raw[:2])
+    removed=0
+    while offset<len(raw):
+        start=offset
+        if raw[offset]!=255:raise ValueError("invalid JPEG marker")
+        while offset<len(raw) and raw[offset]==255:offset+=1
+        if offset>=len(raw):raise ValueError("truncated JPEG")
+        marker=raw[offset]
+        offset+=1
+        if marker==0xda:
+            out.extend(raw[start:])
+            break
+        if marker==0xd9 or marker==0 or marker==0xd8 or 0xd0<=marker<=0xd7:
+            counts["trial_non_png_review"]+=1
+            return
+        if offset+2>len(raw):raise ValueError("invalid JPEG segment")
+        length=int.from_bytes(raw[offset:offset+2],"big")
+        end=offset+length
+        if length<2 or end>len(raw):raise ValueError("invalid JPEG length")
+        payload=raw[offset+2:end]
+        if marker==0xfe or marker==0xe1 and payload.startswith((b"Exif\x00\x00",b"http://ns.adobe.com/xap/1.0/\x00",b"http://ns.adobe.com/xmp/extension/\x00")):
+            removed+=1
+        else:out.extend(raw[start:end])
+        offset=end
+    else:raise ValueError("JPEG scan missing")
+    with Image.open(io.BytesIO(raw)) as before,Image.open(io.BytesIO(out)) as after:
+        if before.getexif().get(274,1)!=1 or getattr(before,"n_frames",1)!=1:
+            counts["trial_non_png_review"]+=1
+            return
+        before.load()
+        after.load()
+        if before.size!=after.size or before.mode!=after.mode or before.tobytes()!=after.tobytes():
+            raise ValueError("JPEG pixels differ")
+        for key in ("icc_profile","adobe","adobe_transform","dpi","jfif_density","jfif_unit"):
+            if before.info.get(key)!=after.info.get(key):raise ValueError("JPEG render metadata differs")
+        remaining=collections.Counter()
+        review_embedded(after,remaining)
+        inspect_metadata(after.info,remaining)
+        if any(remaining[k] for k in ("embedded_gps_blocks","embedded_exif_identity_or_device_fields","embedded_xmp_review_fields","embedded_xmp_parse_errors","embedded_exif_parse_errors","embedded_comment_unresolved","metadata_priority_candidates","metadata_email_candidates")):
+            counts["trial_residual_review"]+=1
+            return
+    counts["trial_jpeg_pixels_identical"]+=1
+    counts["trial_jpeg_segments_removed"]+=removed
+
 def png_metadata_trial(raw,counts):
     # Remove only textual/EXIF chunks, retaining compressed image data,
     # palette, transparency, color profile and all other chunks byte-for-byte.
     import struct
     import zlib
     if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
-        counts["trial_non_png_review"]+=1
+        non_png_trial(raw,counts)
         return
     offset=8
     out=bytearray(raw[:8])
