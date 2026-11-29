@@ -1,6 +1,6 @@
 # Remote rewrite and recovery readiness
 
-Status: preparation only. Historical reconstruction currently fails; do not execute remote rewrite until validated.
+Status: preparation only. Earlier reconstruction failure was superseded by successful isolated rehearsal 46307444101. Final candidate, protected backup, coordination, explicit final scope approval and independent verification remain pending. No remote remediation authorization or execution.
 
 ## Preconditions
 - Obtain passing exact history and source-preservation checks; validate remaining binary/data scope.
@@ -37,3 +37,10 @@ An actual isolated local Git 2.47.3 test on a synthetic repository with one trac
 
 ## Diagnostic confirmation — 2026-11-29
 Owner supplied the new diagnostic output after edbe99f: failure_category=subprocess, failure_operation=update-index, failure_return_code=128, workflow exit 2. Preparation counters remain 25 image blobs and 30 metadata chunks. Exact new run ID not supplied; this is owner-provided log evidence. Independently reproduced in the current session on a disposable synthetic repository using Git 2.47.3: read-tree exit 0, update-index --force-remove -z --stdin exit 128, fatal: this operation must be run in a work tree. Synthetic temporary files removed. This confirms the bare-index incompatibility as a strong explanation of the observed CI operation failure; the remote job's stderr remains unavailable. No algorithm fix, real backup, remote ref change, or rewrite acceptance performed. Keep P0.06.11 open and P0.06.12 conditional on successful remediation. The other three security pipelines are owner-attested successful.
+
+## V10 — Readiness review and observed synthetic recovery execution
+2026-11-29. Direct remote branch listing before this documentation change: seven visible branches, all reporting protected=false. Snapshot (not frozen): main 73df44520d7abde564d48a0964f6b14c87ba6fd7; develop de46499dd59db5dd1a8b5c1b11b530365ba45311; backend 996f89050ab07d01bf1319a7b966282f5e066107; security fccb187bd9ef8aed1821a1413f0d074a390298ab; feature/vaultflow-next b8450b7395399d600e5b696bb321bdf8ed6b7f59; claude/optimistic-hamilton-q1ldsg f3a6bfaeb32d35e0b3e9df81b00c1c66ac39f7d0; le-mie-finanze e74ea0b34fc29bbdd104f487553561bd1290413c. Pinned comparison: 184 backend-exclusive and 107 security-exclusive commits. Tag inventory, retained PR refs and administrative enforcement incomplete. These are moving heads, not a final manifest.
+
+Actual observed terminal execution in this session on disposable synthetic repository: Git 2.47.3, GnuPG 2.4.7; bundle_verify=pass; encryption=pass (AES-256); wrong_password_rejected=pass; sha256_roundtrip=pass; strict_fsck=pass; refs_exact=3; trees_exact=2; temporary_directory_removed=true. Two branches and an annotated tag. Eight checks passed. This is independently observed synthetic evidence; earlier local-execution assertions without available execution records are not relied upon. No real VaultFlow backup created or accessed.
+
+Readiness remains BLOCKED: owner-controlled protected backup and restore evidence, custodian/retention, coordinated freeze including automated writers, complete independently approved ref inventory, current candidate review, signature impact acceptance, and separate explicit final scope approval. Prior successful rehearsal does not certify moving heads. V03 individual reconciliation, V05 credential disposition, INT-18 remaining two CI runs, and final acceptance checklist remain outstanding. No new code, remote history modification, backup transfer, administrative change or production action. Obtain only sanitized owner-side evidence; never transfer backup bytes, secret values or raw findings into Git or chat.
