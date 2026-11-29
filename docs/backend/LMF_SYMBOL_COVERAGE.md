@@ -4,7 +4,7 @@ Pinned source: le-mie-finanze @ e74ea0b34fc29bbdd104f487553561bd1290413c, le_mie
 
 Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy unresolved until syntax-aware verification. Duplicate names are distinguished by line. IDs here are source locators, not new business rules. Domain is a preliminary location-based grouping, not a semantic certification. Existing rule references indicate historical extracted evidence; remaining symbols require body review, including event handlers and non-function expressions. No raw literals, personal records or source bodies copied.
 
-{"PARTIALLY_REVIEWED":275,"EXCLUDED_WITH_REASON":34,"UNREVIEWED":6}
+{"PARTIALLY_REVIEWED":275,"EXCLUDED_WITH_REASON":40,"UNREVIEWED":0}
 
 | Locator | Symbol | Line | Candidate domain | State | Existing rule |
 |---|---|---:|---|---|---|
@@ -40,9 +40,9 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-030 | tipShow | 1379 | visualization | EXCLUDED_WITH_REASON | Tooltip positioning |
 | LMF-SRC-031 | tipHide | 1385 | visualization | EXCLUDED_WITH_REASON | Tooltip visibility |
 | LMF-SRC-032 | niceStep | 1387 | visualization | EXCLUDED_WITH_REASON | Chart axis spacing |
-| LMF-SRC-033 | lineChart | 1390 | visualization | UNREVIEWED | — |
-| LMF-SRC-034 | donut | 1450 | visualization | UNREVIEWED | — |
-| LMF-SRC-035 | gauge | 1457 | visualization | UNREVIEWED | — |
+| LMF-SRC-033 | lineChart | 1390 | visualization | EXCLUDED_WITH_REASON | SVG coordinate transforms and interactive chart only; missing data gaps retained |
+| LMF-SRC-034 | donut | 1450 | visualization | EXCLUDED_WITH_REASON | Visual segment geometry only; positive-only rendering not canonical financial aggregation |
+| LMF-SRC-035 | gauge | 1457 | visualization | EXCLUDED_WITH_REASON | Drawdown presentation only; threshold policy belongs to LMF-15 |
 | LMF-SRC-036 | lines | 1476 | document/finance | PARTIALLY_REVIEWED | DOC-01 |
 | LMF-SRC-037 | clean | 1483 | document/finance | PARTIALLY_REVIEWED | DOC-05 |
 | LMF-SRC-038 | parse | 1499 | document/finance | PARTIALLY_REVIEWED | DOC-02 |
@@ -209,7 +209,7 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-199 | budgetBox | 3600 | navigation/planning | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-200 | vPac | 3631 | navigation/planning | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-201 | pacBars | 3694 | navigation/planning | PARTIALLY_REVIEWED | LMF-15 |
-| LMF-SRC-202 | barChart | 3702 | navigation/planning | UNREVIEWED | — |
+| LMF-SRC-202 | barChart | 3702 | navigation/planning | EXCLUDED_WITH_REASON | SVG bars and interactions only; suppresses nonpositive values, not canonical aggregation |
 | LMF-SRC-203 | vGoal | 3735 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
 | LMF-SRC-204 | savePanel | 3771 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
 | LMF-SRC-205 | paintGoal | 3785 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
@@ -221,7 +221,7 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-211 | routeClick | 3862 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
 | LMF-SRC-212 | bindEvents | 3868 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-07/10/15/17 |
 | LMF-SRC-213 | filterVoci | 3931 | events/provenance/persistence | EXCLUDED_WITH_REASON | Client-only filtering of visible DOM rows |
-| LMF-SRC-214 | showReceipt | 3938 | events/provenance/persistence | UNREVIEWED | — |
+| LMF-SRC-214 | showReceipt | 3938 | events/provenance/persistence | EXCLUDED_WITH_REASON | Displays supplied receipt DTO, no persistence or execution proof |
 | LMF-SRC-215 | closeReceipt | 3949 | events/provenance/persistence | EXCLUDED_WITH_REASON | Receipt overlay closure |
 | LMF-SRC-216 | receiptRata | 3953 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-217 | relBar | 4075 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
@@ -258,7 +258,7 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-248 | writeHist | 4370 | events/provenance/persistence | PARTIALLY_REVIEWED | BR-11/LMF-16 |
 | LMF-SRC-249 | saveFolder | 4376 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01/LMF-18 |
 | LMF-SRC-250 | saveFolderSoon | 4390 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
-| LMF-SRC-251 | drawIcon | 4395 | alerts/configuration | UNREVIEWED | — |
+| LMF-SRC-251 | drawIcon | 4395 | alerts/configuration | EXCLUDED_WITH_REASON | Canvas application icon rendering |
 | LMF-SRC-252 | showWin | 4407 | alerts/configuration | EXCLUDED_WITH_REASON | Desktop window focus |
 | LMF-SRC-253 | updateDesk | 4408 | alerts/configuration | PARTIALLY_REVIEWED | PL-01 |
 | LMF-SRC-254 | notify | 4417 | alerts/configuration | PARTIALLY_REVIEWED | LMF-17 |
@@ -549,3 +549,6 @@ Pinned source spans inspected with literal redaction and bounded previews. Exclu
 | boot | PL-01 | Capability discovery and startup snapshot; server scheduler requires authorization and idempotence. |
 
 LMF-OBJ-015: configuration ACT callbacks (4565–4616), provider diagnostics, explicit permission, bounded refresh settings and disable path. PL-01/LMF-14/17; server adapters use allowlisted providers, never shell commands; test outcomes separate from live quote state. No execution of historical source or personal data copying.
+
+## Residual triage closure
+Six remaining presentation bodies inspected at pinned source lines 1390–1463, 3702–3734, 3938–3948 and 4395–4406. All six excluded with explicit reasons. Declaration triage now 315/315; 275 partial and 40 excluded, zero unreviewed. This is not semantic completion: syntax-aware occurrence count reconciliation, arrow functions/object methods, exact formulas and source-rule validation remain outstanding. No application changes or test execution.
