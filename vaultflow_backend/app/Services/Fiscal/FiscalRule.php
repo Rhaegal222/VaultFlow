@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Fiscal;
 
 use App\Data\Fiscal\FiscalQuote;
+use App\Data\Fiscal\FiscalFingerprint;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
@@ -32,10 +33,12 @@ final readonly class FiscalRule
         public DateTimeImmutable $knownAt,
         public array $brackets,
         public ?array $requiredCostKeys = null,
+        public ?string $sourceDigest = null,
     ) {
         if ($id === '' || $version === '' || $sourceReference === ''
             || $effectiveFrom >= $effectiveUntil || $brackets === [] || ! array_is_list($brackets)
-            || count($brackets) > 64) {
+            || count($brackets) > 64
+            || ($sourceDigest !== null && ! preg_match('/^[a-f0-9]{64}$/D', $sourceDigest))) {
             throw new InvalidArgumentException('Invalid fiscal rule.');
         }
         if ($requiredCostKeys !== null) {
@@ -68,6 +71,26 @@ final readonly class FiscalRule
                 $lower = $upper;
             }
         }
+    }
+
+    /** Binds the declared source reference/digest and the exact assumption, not legal authority. */
+    public function fingerprint(): string
+    {
+        $keys = $this->requiredCostKeys;
+        if ($keys !== null) {
+            sort($keys, SORT_STRING);
+        }
+        $brackets = array_map(static fn (array $bracket): array => [
+            $bracket['upper'] === null ? null : (string) $bracket['upper'], $bracket['rateBps'],
+        ], $this->brackets);
+
+        return FiscalFingerprint::digest('rule', [
+            $this->id, $this->version, $this->sourceReference, $this->sourceDigest,
+            $this->jurisdiction, $this->taxYear, $this->operation, $this->instrument,
+            $this->incomeCategory, $this->regime, $this->currency, $this->scale,
+            FiscalFingerprint::instant($this->effectiveFrom), FiscalFingerprint::instant($this->effectiveUntil),
+            FiscalFingerprint::instant($this->knownAt), $brackets, $keys,
+        ]);
     }
 
     public function matchesScope(FiscalQuote $quote): bool

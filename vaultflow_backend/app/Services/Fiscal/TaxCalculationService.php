@@ -28,14 +28,19 @@ final readonly class TaxCalculationService implements FiscalQuotePort
             return $failure(FiscalStatus::Unknown, 'no_applicable_rule_at_cutoffs');
         }
         if (count($rules) !== 1) {
-            return $failure(FiscalStatus::RequiresReview, 'ambiguous_rule_versions');
+            return new FiscalResult(
+                $quote, FiscalStatus::RequiresReview, null, null, null, null, ['ambiguous_rule_versions'],
+                candidateRuleFingerprints: array_map(static fn (FiscalRule $rule): string => $rule->fingerprint(), $rules),
+            );
         }
         $rule = $rules[0];
+        $fingerprint = $rule->fingerprint();
         $costs = \App\Data\Fiscal\FiscalCostAssessment::assess($quote, $rule->requiredCostKeys);
         if ($quote->taxableBasis === null || $costs->missingKeys !== [] || $costs->unknownKeys !== []) {
             return new FiscalResult(
                 $quote, FiscalStatus::Unknown, null, $rule->id, $rule->version, $rule->sourceReference,
                 ['required_input_unknown', 'costs_not_independently_verified'], $rule->requiredCostKeys,
+                $fingerprint, $rule->sourceDigest, [$fingerprint],
             );
         }
         $tax = $this->progressive($quote->taxableBasis->minor, $rule);
@@ -44,7 +49,7 @@ final readonly class TaxCalculationService implements FiscalQuotePort
             $quote, FiscalStatus::Estimated, new MinorAmount($tax, $quote->currency, $quote->scale),
             $rule->id, $rule->version, $rule->sourceReference,
             ['scenario_assumption_only', 'half_even_estimate', 'eligibility_not_verified', 'costs_not_independently_verified'],
-            $rule->requiredCostKeys,
+            $rule->requiredCostKeys, $fingerprint, $rule->sourceDigest, [$fingerprint],
         );
     }
 

@@ -10,7 +10,7 @@ use InvalidArgumentException;
 
 final readonly class FiscalQuote
 {
-    public const CONTRACT_VERSION = '1.1.0';
+    public const CONTRACT_VERSION = '1.2.0';
 
     /** @param array<string, MinorAmount|null> $requiredCosts Explicit scenario cost inputs; null means unknown. */
     public function __construct(
@@ -51,6 +51,24 @@ final readonly class FiscalQuote
                 $this->validateAmount($cost);
             }
         }
+    }
+
+    /** Offset is retained because the current candidate year uses the supplied civil date. */
+    public function fingerprint(): string
+    {
+        $costs = $this->requiredCosts;
+        ksort($costs, SORT_STRING);
+        $ordered = [];
+        foreach ($costs as $key => $cost) {
+            $ordered[] = [$key, FiscalFingerprint::money($cost)];
+        }
+
+        return FiscalFingerprint::digest('quote', [
+            self::CONTRACT_VERSION, $this->jurisdiction, $this->taxYear, $this->operation,
+            $this->instrument, $this->incomeCategory, $this->regime,
+            $this->effectiveAt->format('Y-m-d\\TH:i:s.uP'), FiscalFingerprint::instant($this->knownAt),
+            $this->currency, $this->scale, FiscalFingerprint::money($this->taxableBasis), $ordered,
+        ]);
     }
 
     private function validateAmount(MinorAmount $amount): void

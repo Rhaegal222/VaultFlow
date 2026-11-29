@@ -107,6 +107,72 @@ final class FiscalQuoteTest extends TestCase
         self::assertFalse($legacy->usableForQualification());
     }
 
+    public function test_content_identity_binds_inputs_rule_and_result_without_claiming_authority(): void
+    {
+        $rule = $this->rule();
+        $service = new TaxCalculationService(new FiscalRuleRegistry([$rule]));
+        $first = $service->evaluate($this->quote());
+        $replay = $service->evaluate($this->quote());
+        self::assertSame($first->quote->fingerprint(), $replay->quote->fingerprint());
+        self::assertSame($first->fingerprint(), $replay->fingerprint());
+        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/D', $first->fingerprint());
+        self::assertSame($rule->fingerprint(), $first->ruleFingerprint);
+        self::assertSame([$rule->fingerprint()], $first->candidateRuleFingerprints);
+        self::assertNull($first->sourceDigest);
+        self::assertFalse($first->usableForQualification());
+        $changed = $service->evaluate($this->quote(15001));
+        self::assertNotSame($first->quote->fingerprint(), $changed->quote->fingerprint());
+        self::assertNotSame($first->fingerprint(), $changed->fingerprint());
+        $unknown = $service->evaluate($this->quote(null));
+        self::assertSame($rule->fingerprint(), $unknown->ruleFingerprint);
+        self::assertNotSame($first->fingerprint(), $unknown->fingerprint());
+        $differentRule = $this->rule(brackets: [['upper' => null, 'rateBps' => 1500]]);
+        self::assertNotSame($rule->fingerprint(), $differentRule->fingerprint());
+        $other = (new TaxCalculationService(new FiscalRuleRegistry([$differentRule])))->evaluate($this->quote());
+        self::assertSame($first->tax?->minor, $other->tax?->minor);
+        self::assertNotSame($first->fingerprint(), $other->fingerprint());
+        $differentRule = $this->rule('2');
+        $a = (new TaxCalculationService(new FiscalRuleRegistry([$rule, $differentRule])))->evaluate($this->quote());
+        $b = (new TaxCalculationService(new FiscalRuleRegistry([$differentRule, $rule])))->evaluate($this->quote());
+        self::assertSame(FiscalStatus::RequiresReview, $a->status);
+        self::assertCount(2, $a->candidateRuleFingerprints);
+        self::assertSame($a->fingerprint(), $b->fingerprint());
+        self::assertNull($a->ruleFingerprint);
+    }
+
+    public function test_fingerprint_canonicalizes_cost_order_and_known_instant_but_preserves_null_and_offset(): void
+    {
+        $quote = static fn (array $costs, string $effective = '2031-07-01T00:00:00Z', string $known = '2031-07-01T00:00:00Z'): FiscalQuote =>
+            new FiscalQuote('XZ', 2031, 'scenario', 'synthetic', 'income', 'example',
+                new DateTimeImmutable($effective), new DateTimeImmutable($known), 'EUR', 2,
+                new MinorAmount(PHP_INT_MAX, 'EUR', 2), $costs);
+        $costs = ['fee' => new MinorAmount(0, 'EUR', 2), 'custody' => null];
+        $first = $quote($costs);
+        self::assertSame($first->fingerprint(), $quote(array_reverse($costs, true), known: '2031-07-01T02:00:00+02:00')->fingerprint());
+        self::assertNotSame($first->fingerprint(), $quote(['fee' => new MinorAmount(0, 'EUR', 2)])->fingerprint());
+        self::assertNotSame($first->fingerprint(), $quote(['fee' => new MinorAmount(0, 'EUR', 2), 'custody' => new MinorAmount(0, 'EUR', 2)])->fingerprint());
+        self::assertNotSame($first->fingerprint(), $quote($costs, effective: '2031-07-01T02:00:00+02:00')->fingerprint());
+        self::assertNotSame($first->fingerprint(), $quote($costs, known: '2031-07-01T00:00:00.000001Z')->fingerprint());
+    }
+
+    public function test_declared_source_digest_changes_rule_identity_and_is_not_verification(): void
+    {
+        $make = static fn (?string $digest): FiscalRule => new FiscalRule('synthetic_rule', '1', 'synthetic scenario only', 'XZ', 2031,
+            'scenario', 'synthetic', 'income', 'example', 'EUR', 2, new DateTimeImmutable('2031-01-01T00:00:00Z'),
+            new DateTimeImmutable('2032-01-01T00:00:00Z'), new DateTimeImmutable('2031-01-02T00:00:00Z'),
+            [['upper' => null, 'rateBps' => 1000]], sourceDigest: $digest);
+        $one = $make(hash('sha256', 'synthetic source A'));
+        $two = $make(hash('sha256', 'synthetic source B'));
+        self::assertNotSame($one->fingerprint(), $two->fingerprint());
+        self::assertNotSame($one->fingerprint(), $make(null)->fingerprint());
+        $result = (new TaxCalculationService(new FiscalRuleRegistry([$one])))->evaluate($this->quote());
+        self::assertSame($one->sourceDigest, $result->sourceDigest);
+        self::assertSame(FiscalStatus::Estimated, $result->status);
+        self::assertFalse($result->usableForQualification());
+        $this->expectException(InvalidArgumentException::class);
+        $make('invalid');
+    }
+
     public function test_invalid_bracket_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
