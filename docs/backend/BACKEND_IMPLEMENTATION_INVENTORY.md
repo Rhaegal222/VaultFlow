@@ -8,24 +8,24 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Console/Commands/RecoverExpiredDocuments.php | 5947a9e13ae7bf47b02e7cbd6a9e42cda377f22e | TREE_INDEXED | Pending symbol/body review |
 | app/Console/Commands/RefreshCryptoPrices.php | e5f663647e3253badc05087510bfd0f537486b5b | TREE_INDEXED | Pending symbol/body review |
 | app/Console/Commands/SendInsightsDigest.php | e0abcccb0cc6a5d8e4601b874945e9fce2fd7060 | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/AIProviderInterface.php | f535bc571ac222c58cc0974bc52c2ee4dbef4f7b | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/Asset/AssetInterface.php | 2771253e6a7c8de0842dd4e4e2bd306a0a9c75e1 | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/Documents/DocumentParser.php | 5b3c0e4d1a29155379df16178e3ae2686ecc11f6 | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/Documents/OcrProvider.php | a1fed3e48b5d87fc6b17415f8aa67b5086215b15 | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/Documents/PdfExtractor.php | ead099dedf32ba29288fba92aca5c042b5607974 | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/Documents/StatementParser.php | f87ab75bf11a88cb61a40f5084004b2dee8926ee | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/Goal/FinancialGoalInterface.php | f0df797214c6cd88fdd8a42d63e25de53a029c9c | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/Goal/GoalScenarioInterface.php | a05c6afd5cdc730c0f7001685bf8b62f0ce4639b | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/Insight/InsightInterface.php | 0e2fcd8b342ef85af2f73e9821d7082a854e8d22 | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/NotificationProviderInterface.php | df4f2621ccecb04e898bbc8d357fef5b36e98b62 | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/Payslip/PayslipInterface.php | 1ffafa3dcd48331bc6d285651ac9f1f5bf30d27a | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/ReferenceData/ReferenceDataInterface.php | bf61127c21b5d9ffe76bc26640bf442858758cf4 | TREE_INDEXED | Pending symbol/body review |
-| app/Contracts/Transaction/TransactionInterface.php | aeb7c4a6a988ac4da3d17ad9f83106b4dda9506a | TREE_INDEXED | Pending symbol/body review |
-| app/Data/AI/SmartCaptureInputData.php | fa1a20d4c7107709e554bae2807cabef3257836b | TREE_INDEXED | Pending symbol/body review |
-| app/Data/AI/SmartCaptureResultData.php | dff6405f05d824422e06d0a6106263c73865dc50 | TREE_INDEXED | Pending symbol/body review |
-| app/Data/AppControl/CheckAppVersionData.php | 7db1b5051980ffa64f16906a7b050e513570bfda | TREE_INDEXED | Pending symbol/body review |
-| app/Data/AppControl/UpdateAppVersionData.php | d6145da77f9d8c58327fdb69470f8389c46714a9 | TREE_INDEXED | Pending symbol/body review |
-| app/Data/Assets/AssetData.php | d8fc41f383e578e1c856d66ef3063059699ba15f | TREE_INDEXED | Pending symbol/body review |
+| app/Contracts/AIProviderInterface.php | f535bc571ac222c58cc0974bc52c2ee4dbef4f7b | SYMBOL_INDEXED | AIProviderInterface; chat; isAvailable |
+| app/Contracts/Asset/AssetInterface.php | 2771253e6a7c8de0842dd4e4e2bd306a0a9c75e1 | SYMBOL_INDEXED | AssetInterface; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+| app/Contracts/Documents/DocumentParser.php | 5b3c0e4d1a29155379df16178e3ae2686ecc11f6 | SYMBOL_INDEXED | DocumentParser; id; version; type; supports; parse |
+| app/Contracts/Documents/OcrProvider.php | a1fed3e48b5d87fc6b17415f8aa67b5086215b15 | SYMBOL_INDEXED | OcrProvider; id; isLocal; recognize |
+| app/Contracts/Documents/PdfExtractor.php | ead099dedf32ba29288fba92aca5c042b5607974 | SYMBOL_INDEXED | PdfExtractor; extract |
+| app/Contracts/Documents/StatementParser.php | f87ab75bf11a88cb61a40f5084004b2dee8926ee | SYMBOL_INDEXED | StatementParser; parseStatement |
+| app/Contracts/Goal/FinancialGoalInterface.php | f0df797214c6cd88fdd8a42d63e25de53a029c9c | SYMBOL_INDEXED | FinancialGoalInterface; getAll; create; update; delete |
+| app/Contracts/Goal/GoalScenarioInterface.php | a05c6afd5cdc730c0f7001685bf8b62f0ce4639b | SYMBOL_INDEXED | GoalScenarioInterface; create; update; delete |
+| app/Contracts/Insight/InsightInterface.php | 0e2fcd8b342ef85af2f73e9821d7082a854e8d22 | SYMBOL_INDEXED | InsightInterface; list; existsByUrlHash; create; recentlyCreatedSince; chunkDigestRecipients |
+| app/Contracts/NotificationProviderInterface.php | df4f2621ccecb04e898bbc8d357fef5b36e98b62 | SYMBOL_INDEXED | NotificationProviderInterface; sendPush |
+| app/Contracts/Payslip/PayslipInterface.php | 1ffafa3dcd48331bc6d285651ac9f1f5bf30d27a | SYMBOL_INDEXED | PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+| app/Contracts/ReferenceData/ReferenceDataInterface.php | bf61127c21b5d9ffe76bc26640bf442858758cf4 | SYMBOL_INDEXED | ReferenceDataInterface; findBrackets; latestYear |
+| app/Contracts/Transaction/TransactionInterface.php | aeb7c4a6a988ac4da3d17ad9f83106b4dda9506a | SYMBOL_INDEXED | TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+| app/Data/AI/SmartCaptureInputData.php | fa1a20d4c7107709e554bae2807cabef3257836b | SYMBOL_INDEXED | SmartCaptureInputData; __construct |
+| app/Data/AI/SmartCaptureResultData.php | dff6405f05d824422e06d0a6106263c73865dc50 | SYMBOL_INDEXED | SmartCaptureResultData; __construct; fromAIResponse |
+| app/Data/AppControl/CheckAppVersionData.php | 7db1b5051980ffa64f16906a7b050e513570bfda | SYMBOL_INDEXED | CheckAppVersionData; __construct |
+| app/Data/AppControl/UpdateAppVersionData.php | d6145da77f9d8c58327fdb69470f8389c46714a9 | SYMBOL_INDEXED | UpdateAppVersionData; __construct |
+| app/Data/Assets/AssetData.php | d8fc41f383e578e1c856d66ef3063059699ba15f | SYMBOL_INDEXED | AssetData; __construct |
 | app/Data/Auth/LoginData.php | 8b70eea1f4bb2569bc975c1d587cf35599d16e5a | TREE_INDEXED | Pending symbol/body review |
 | app/Data/Auth/LoginResponseData.php | 86e5eb0de7571c8820939ca34ee230d4b98540bf | TREE_INDEXED | Pending symbol/body review |
 | app/Data/Auth/TwoFactorData.php | 10e52deba22d12a1897a4921094a1d56d0c8dcd1 | TREE_INDEXED | Pending symbol/body review |
@@ -296,3 +296,5 @@ Cycle 30 document symbol increment: 18 files; declaration names only.
 Cycle 30 service symbol increment 2: 18 files; declaration names only.
 
 Cycle 30 service/trading symbol increment 3: 14 files; declaration names only. Current inventory row counts: {"TREE_INDEXED":214,"SYMBOL_INDEXED":68}.
+
+Cycle 31 contract/data symbol increment 1: 18 files; declaration names only.
