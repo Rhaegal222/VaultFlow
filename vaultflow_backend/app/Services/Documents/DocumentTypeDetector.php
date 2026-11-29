@@ -28,6 +28,7 @@ final class DocumentTypeDetector
             'employment_contract' => ['/(contratto di lavoro|lettera di assunzione)/u', '/(mansione|inquadramento|orario di lavoro)/u'],
             'tax_certificate' => ['/(certificazione unica)/u', '/(sostituto d.imposta|redditi|ritenute)/u'],
             'tax_document' => ['/(modello 730|modello redditi|dichiarazione dei redditi)/u', '/(imposta|reddito|detrazioni)/u'],
+            'medical_certificate' => ['/(certificato (medico|di malattia)|attestato di malattia)/u', '/(prognosi|assenza|inabilità|malattia|protocollo)/u'],
             'loan_document' => ['/(contratto di finanziamento|contratto di mutuo|piano di ammortamento)/u', '/(capitale|rata|tasso)/u'],
         ];
         $matches = [];

@@ -94,3 +94,5 @@ Pinned at ecda5e66e4cc6854f101701853ae671b17a994bd. Consolidates 60 previously r
 
 ## Outstanding coverage
 UI-embedded logic and historical unique variants are not exhaustively reviewed. The canonical backlog is usable for independent P1 work; append newly verified rules rather than restart the census. P0.10 remains open until file-level coverage is established; P0.11 remains open until every mapping has reviewed behavior and acceptance evidence. Historical privacy remediation is explicitly deferred by user as a deployment gate, not erased or marked complete. No client work or personal repository access.
+
+P1 scope extension (2026-11-29): medical certificates as distinct document type under P1.13, minimal administrative absence dates only; local processing, unknown/ambiguous layouts reviewed. No clinical extraction or automatic payroll adjustment. Extensible document parser registry supports future types. See P1_PROGRESS.md for implementation evidence.

@@ -24,3 +24,5 @@ For each source function: source ref, inputs/outputs, invariants, examples using
 
 ## Definition of done
 All relevant unique files reviewed or excluded with reason; every rule has traceable implementation or explicit deferral; all critical tests and dependency/security checks pass; tenant boundaries and sensitive processing verified; no personal data copied. No frontend or mobile changes.
+
+P1 incremental scope: bank statements, payslips and medical certificates explicitly prioritized; medical adapter under P1.13. Shared PDF and parser abstractions introduced; full parser coverage and acceptance remain open. See P1_PROGRESS.md.

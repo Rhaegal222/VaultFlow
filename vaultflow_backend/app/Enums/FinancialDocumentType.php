@@ -13,5 +13,6 @@ enum FinancialDocumentType: string
     case TaxCertificate = 'tax_certificate';
     case TaxDocument = 'tax_document';
     case LoanDocument = 'loan_document';
+    case MedicalCertificate = 'medical_certificate';
     case Unknown = 'unknown';
 }
