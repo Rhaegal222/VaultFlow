@@ -52,7 +52,7 @@ final class InstrumentCatalogRepository
                 'effective_at' => $this->timestamp($metadata->effectiveAt),
                 'known_at' => $this->timestamp($metadata->knownAt),
                 'source' => $metadata->source,
-            ]);
+            ] + $metadata->metadata->storage());
 
             return true;
         }, 3);
@@ -122,6 +122,7 @@ final class InstrumentCatalogRepository
             $row->instrument_id, (int) $row->version, $row->asset_class, $row->currency,
             $row->market, $row->ticker, json_decode($row->external_identifiers, true, 512, JSON_THROW_ON_ERROR),
             $row->status, new DateTimeImmutable($row->effective_at), new DateTimeImmutable($row->known_at), $row->source,
+            InstrumentMetadata::fromStorage((array) $row),
         );
     }
 
@@ -137,6 +138,7 @@ final class InstrumentCatalogRepository
             $metadata->market, $metadata->ticker, $aliases, $metadata->status,
             $this->timestamp($metadata->effectiveAt->setTimezone($utc)),
             $this->timestamp($metadata->knownAt->setTimezone($utc)), $metadata->source,
+            $metadata->metadata->storage(),
         ];
     }
 

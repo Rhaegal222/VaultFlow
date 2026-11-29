@@ -35,6 +35,10 @@ final class InstrumentCatalogConcurrencyTest extends TestCase
             // Empty rollback and recreate must work before exercising committed history.
             DB::transaction(fn () => $migration->down());
             $migration->up();
+            $extension = require database_path('migrations/2026_11_29_204100_extend_instrument_catalog_metadata.php');
+            $extension->up();
+            DB::transaction(fn () => $extension->down());
+            $extension->up();
 
             self::assertSame(['created', 'replayed'], $this->race($schema, 1, ['ONE', 'ONE']));
             self::assertSame(['created', 'rejected'], $this->race($schema, 2, ['TWO-A', 'TWO-B']));

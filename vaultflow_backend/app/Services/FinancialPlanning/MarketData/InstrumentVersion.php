@@ -23,6 +23,7 @@ final readonly class InstrumentVersion
         public DateTimeImmutable $effectiveAt,
         public DateTimeImmutable $knownAt,
         public string $source,
+        public InstrumentMetadata $metadata = new InstrumentMetadata(),
     ) {
         if (! preg_match('/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/D', $instrumentId)
             || $version < 1 || $version > 2147483647
@@ -41,6 +42,12 @@ final readonly class InstrumentVersion
                 || ! is_string($identifier) || ! self::validIdentifier($identifier)) {
                 throw new InvalidArgumentException('Invalid scoped instrument identifier.');
             }
+        }
+        if (isset($externalIdentifiers['isin']) && ! InstrumentMetadata::validIsin($externalIdentifiers['isin'])) {
+            throw new InvalidArgumentException('Invalid ISIN checksum or syntax.');
+        }
+        if ($metadata->publishedAt !== null && $metadata->publishedAt > $knownAt) {
+            throw new InvalidArgumentException('Metadata publication cannot be later than asserted knowledge.');
         }
         // Effective metadata may be announced before becoming effective.
         // Do not infer a provider verification date from knowledge time.
