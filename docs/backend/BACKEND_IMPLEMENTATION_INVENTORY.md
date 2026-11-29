@@ -4,10 +4,10 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 
 | Path (relative to vaultflow_backend) | Blob SHA | State | Symbols / evidence |
 |---|---|---|---|
-| app/Console/Commands/FetchFinancialInsights.php | 22fd3d16cc5b1b6619945ecf6d58ecbf8faaf0fa | TREE_INDEXED | Pending symbol/body review |
-| app/Console/Commands/RecoverExpiredDocuments.php | 5947a9e13ae7bf47b02e7cbd6a9e42cda377f22e | TREE_INDEXED | Pending symbol/body review |
-| app/Console/Commands/RefreshCryptoPrices.php | e5f663647e3253badc05087510bfd0f537486b5b | TREE_INDEXED | Pending symbol/body review |
-| app/Console/Commands/SendInsightsDigest.php | e0abcccb0cc6a5d8e4601b874945e9fce2fd7060 | TREE_INDEXED | Pending symbol/body review |
+| app/Console/Commands/FetchFinancialInsights.php | 22fd3d16cc5b1b6619945ecf6d58ecbf8faaf0fa | SYMBOL_INDEXED | FetchFinancialInsights; handle |
+| app/Console/Commands/RecoverExpiredDocuments.php | 5947a9e13ae7bf47b02e7cbd6a9e42cda377f22e | SYMBOL_INDEXED | RecoverExpiredDocuments; handle |
+| app/Console/Commands/RefreshCryptoPrices.php | e5f663647e3253badc05087510bfd0f537486b5b | SYMBOL_INDEXED | RefreshCryptoPrices; __construct; handle |
+| app/Console/Commands/SendInsightsDigest.php | e0abcccb0cc6a5d8e4601b874945e9fce2fd7060 | SYMBOL_INDEXED | SendInsightsDigest; handle |
 | app/Contracts/AIProviderInterface.php | f535bc571ac222c58cc0974bc52c2ee4dbef4f7b | SYMBOL_INDEXED | AIProviderInterface; chat; isAvailable |
 | app/Contracts/Asset/AssetInterface.php | 2771253e6a7c8de0842dd4e4e2bd306a0a9c75e1 | SYMBOL_INDEXED | AssetInterface; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
 | app/Contracts/Documents/DocumentParser.php | 5b3c0e4d1a29155379df16178e3ae2686ecc11f6 | SYMBOL_INDEXED | DocumentParser; id; version; type; supports; parse |
@@ -42,11 +42,11 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Data/Payslips/PayslipData.php | 816f6a8a14418f70787e42d2b2e886fd05af59f8 | SYMBOL_INDEXED | PayslipData; __construct |
 | app/Data/Payslips/PayslipSettingsData.php | 49fe7fdaf17eaf8000c2470b808e933c9a45fb5c | SYMBOL_INDEXED | PayslipSettingsData; __construct |
 | app/Data/Transactions/TransactionData.php | f225e39aeeafb61c8dfb6bb99bc6cf52081bc10b | SYMBOL_INDEXED | TransactionData; __construct |
-| app/Enums/DocumentStatus.php | 1deffdb79f99d8dda0a515bba9bddb8911313c80 | TREE_INDEXED | Pending symbol/body review |
-| app/Enums/FinancialDocumentType.php | bbe45988943972bfa56cde690c1a3f9616cd3cd4 | TREE_INDEXED | Pending symbol/body review |
-| app/Events/NewNotificationEvent.php | 168244de9d150d0df7bb503bb176a167ea6e24c3 | TREE_INDEXED | Pending symbol/body review |
-| app/Events/TransactionCreatedEvent.php | e22cc61b0347be3c24e5fe861d0c1b7078762477 | TREE_INDEXED | Pending symbol/body review |
-| app/Exceptions/InsufficientBudgetException.php | d9166d9e41b3b802c30658551a4b35df136f30f3 | TREE_INDEXED | Pending symbol/body review |
+| app/Enums/DocumentStatus.php | 1deffdb79f99d8dda0a515bba9bddb8911313c80 | SYMBOL_INDEXED | DocumentStatus; Received; Pending; Processing; Extracted; RequiresReview; Validated; Rejected; Failed; permits |
+| app/Enums/FinancialDocumentType.php | bbe45988943972bfa56cde690c1a3f9616cd3cd4 | SYMBOL_INDEXED | FinancialDocumentType; Payslip; BankStatement; BrokerStatement; EmploymentContract; TaxCertificate; TaxDocument; LoanDocument; MedicalCertificate; Unknown |
+| app/Events/NewNotificationEvent.php | 168244de9d150d0df7bb503bb176a167ea6e24c3 | SYMBOL_INDEXED | NewNotificationEvent; __construct; broadcastOn; broadcastAs |
+| app/Events/TransactionCreatedEvent.php | e22cc61b0347be3c24e5fe861d0c1b7078762477 | SYMBOL_INDEXED | TransactionCreatedEvent; __construct; broadcastOn; broadcastAs; broadcastWith |
+| app/Exceptions/InsufficientBudgetException.php | d9166d9e41b3b802c30658551a4b35df136f30f3 | SYMBOL_INDEXED | InsufficientBudgetException; __construct |
 | app/Http/Controllers/Api/V1/AssetController.php | 256bdd31271809ea7eef4e4042186d3994231eb1 | SYMBOL_INDEXED | AssetController; __construct; index; store; show; update; cryptoHoldings; searchCryptoCoins; destroy |
 | app/Http/Controllers/Api/V1/AuthController.php | 0a3af3896722917176665bdc964857ba6c72df18 | SYMBOL_INDEXED | AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
 | app/Http/Controllers/Api/V1/CarExpenseController.php | 0b67eef114332ce4cee24f1c41598e6b16e22d2b | SYMBOL_INDEXED | CarExpenseController; store |
@@ -79,8 +79,8 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Http/Requests/Transactions/ImportTransactionsRequest.php | e53be6d9653b830ee17bdd0e33d941f8897025bf | SYMBOL_INDEXED | ImportTransactionsRequest; authorize; rules; toDtos |
 | app/Http/Requests/Transactions/StoreTransactionRequest.php | f0a029f115e507708c54ee28731d22756e3b0063 | SYMBOL_INDEXED | StoreTransactionRequest; authorize; rules |
 | app/Http/Requests/Transactions/UpdateTransactionRequest.php | 4c928c13898e367a9ff520c97caca713edbce700 | SYMBOL_INDEXED | UpdateTransactionRequest; authorize; rules |
-| app/Listeners/SendTransactionPushNotification.php | fe4671be3b39eb4bf336d33562cff5d7f3de0001 | TREE_INDEXED | Pending symbol/body review |
-| app/Mail/InsightsDigestMail.php | 5d6aaf14ea05d6db26e27f187ae44c23ec9027e0 | TREE_INDEXED | Pending symbol/body review |
+| app/Listeners/SendTransactionPushNotification.php | fe4671be3b39eb4bf336d33562cff5d7f3de0001 | SYMBOL_INDEXED | SendTransactionPushNotification; __construct; handle |
+| app/Mail/InsightsDigestMail.php | 5d6aaf14ea05d6db26e27f187ae44c23ec9027e0 | SYMBOL_INDEXED | InsightsDigestMail; __construct; envelope; content |
 | app/Models/AppConfig.php | cb2339df4f800daeea6d43df1504be9e4c733f7a | SYMBOL_INDEXED | AppConfig |
 | app/Models/Asset.php | ee568d3993e96f940dd387e54cfc31a1f17ad34b | SYMBOL_INDEXED | Asset; user |
 | app/Models/CarExpense.php | 6965bc50c16f691cb9eda107d34d74c9ff99d27e | SYMBOL_INDEXED | CarExpense |
@@ -95,13 +95,13 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Models/TaxBracket.php | b61c8a5d0e775633714684b049edbd9b0d70a30a | SYMBOL_INDEXED | TaxBracket; casts |
 | app/Models/Transaction.php | 333814ab8952890fb0ef84ef217b4fe85088f6a9 | SYMBOL_INDEXED | Transaction; user; fromAsset; toAsset; matchedTransfer |
 | app/Models/User.php | 2ea093b76c18888d7b0d5558b7a1de2514ce1334 | SYMBOL_INDEXED | User; casts; assets; transactions; goals |
-| app/Policies/AssetPolicy.php | c0b63fd114bb6158af5ecf07331284aaa6a91ac9 | TREE_INDEXED | Pending symbol/body review |
-| app/Policies/TransactionPolicy.php | 2cd4155f34cd972ce3ec29682a8e6401f0982674 | TREE_INDEXED | Pending symbol/body review |
-| app/Providers/AnthropicProvider.php | 0aa12845705b027c5c56ce1c433074ece49cf608 | TREE_INDEXED | Pending symbol/body review |
-| app/Providers/AppServiceProvider.php | 74d33d80e2d4dac91692a6c9c48b91df07718a76 | TREE_INDEXED | Pending symbol/body review |
-| app/Providers/OllamaProvider.php | 9aac268adb59f846dc60b7be2b7093d3a2a13ea3 | TREE_INDEXED | Pending symbol/body review |
-| app/Providers/OpenAIProvider.php | d0d7fefb632f840e0435a46e4d5b378d43239c21 | TREE_INDEXED | Pending symbol/body review |
-| app/Providers/RepositoryServiceProvider.php | 798c704190d58beb2cd6bd6217ed5ce2fd20e011 | TREE_INDEXED | Pending symbol/body review |
+| app/Policies/AssetPolicy.php | c0b63fd114bb6158af5ecf07331284aaa6a91ac9 | SYMBOL_INDEXED | AssetPolicy; view; update; delete |
+| app/Policies/TransactionPolicy.php | 2cd4155f34cd972ce3ec29682a8e6401f0982674 | SYMBOL_INDEXED | TransactionPolicy; view; update; delete |
+| app/Providers/AnthropicProvider.php | 0aa12845705b027c5c56ce1c433074ece49cf608 | SYMBOL_INDEXED | AnthropicProvider; __construct; chat; isAvailable |
+| app/Providers/AppServiceProvider.php | 74d33d80e2d4dac91692a6c9c48b91df07718a76 | SYMBOL_INDEXED | AppServiceProvider; register; boot |
+| app/Providers/OllamaProvider.php | 9aac268adb59f846dc60b7be2b7093d3a2a13ea3 | SYMBOL_INDEXED | OllamaProvider; __construct; chat; isAvailable |
+| app/Providers/OpenAIProvider.php | d0d7fefb632f840e0435a46e4d5b378d43239c21 | SYMBOL_INDEXED | OpenAIProvider; __construct; chat; isAvailable |
+| app/Providers/RepositoryServiceProvider.php | 798c704190d58beb2cd6bd6217ed5ce2fd20e011 | SYMBOL_INDEXED | RepositoryServiceProvider |
 | app/Repositories/AssetRepository.php | b19d5ce7764b6e2ec180d5c375ca03433f738110 | SYMBOL_INDEXED | AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
 | app/Repositories/CarExpenseRepository.php | bd2f94741727bdecee358a0c97344627b6ef5455 | SYMBOL_INDEXED | CarExpenseRepository; create; getYearlyTotal; getYearlyTotalByType |
 | app/Repositories/FinancialGoalRepository.php | 9175bb8d9bef302d09cd5791562b863a4bc53d24 | SYMBOL_INDEXED | FinancialGoalRepository; getAll; create; update; delete |
@@ -314,3 +314,5 @@ Cycle 32 HTTP symbol increment 3: 11 files; declaration names and literal route 
 Cycle 33 migration increment 1: 18 files; literal schema declarations only, including up/down operations; chained modifiers and actual database constraints not certified.
 
 Cycle 33 migration/config increment 2: 18 files. Config keys and environment variable names only; no values or credentials retained. Schema declarations are static, not applied schema evidence.
+
+Cycle 33 infrastructure increment 3: 18 files; static declarations only.
