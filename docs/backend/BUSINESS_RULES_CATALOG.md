@@ -208,6 +208,10 @@ Proposed StrategyWorkflowService distinct from StrategyRegistry analysis evaluat
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P5):**
+
+AlertRuleEvaluator: input owner, versioned rule, metric observation, operator ABOVE/BELOW, threshold/unit, evaluation period/asOf, severity; output condition TRUE/FALSE/UNKNOWN and evidence. Strict comparisons exclude equality; target reached uses explicit inclusive operator. Missing or stale evidence is UNKNOWN, not resolved. Monthly allocation uses BR-07/17 actual allocation, not checklist alone. Evaluate deterministically, sort by severity then stable ID; persist rule version and evaluation via LMF-17, no duplicate engine. Tests equality, threshold crossing, missing/stale, year boundary, period mismatch, owner isolation, repeat and producer failure.
+
 ## BR-15 — P5 — PARTIAL
 
 **Source:** docs/BUSINESS_RULES.md; features/tax/application/useTax.ts.
@@ -218,6 +222,10 @@ Proposed StrategyWorkflowService distinct from StrategyRegistry analysis evaluat
 - ReferenceDataService::taxBrackets selects country/year (latest when absent) and maps brackets; no progressive computation, credits or deadlines in inspected service. P5 dated jurisdiction calculation and boundary tests.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P5):**
+
+TaxCalculationService shared with PL-03: input jurisdiction, tax year, income type, taxable base, verified effective rule set, deductions/credits and payment evidence. Output gross tax, permitted adjustments, net liability, effective rate, deadlines and assumptions. Progressive bracket tax=sum(max(0,min(base,upper)-lower)*rate) for contiguous brackets, open top bracket explicit; apply deductions/credits only according to dated eligibility and ordering. Effective rate null for zero denominator; no current-year fallback for historical request, no universal credit assumption. Exact decimals and jurisdiction-specific rounding; unknown rules yield incomplete estimate. Persist calculation and rule version, not tax filing. Tests bracket edges, zero base, missing year, overlapping brackets, ineligible credit, duplicate payment and owner scope.
 
 ## BR-16 — P3 — PARTIAL
 
@@ -290,6 +298,10 @@ Proposed StrategyDefinitionImportExportService. Input authenticated owner, bound
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-014 loadInitial (L1284); LMF-SRC-017 persist (L1312); LMF-SRC-053 loadImpFolder (L1796); LMF-SRC-132 regLoad (L2774); LMF-SRC-244 loadFolder (L4325); LMF-SRC-247 loadObsFile (L4365).
 
+**Proposed implementation contract (P5):**
+
+SyncApplicationService: authenticated owner/device, bounded batch of typed commands with operation ID, expected aggregate version and canonical payload digest; pull via opaque owner-bound cursor. Output per-operation applied/replayed/conflict/rejected, authoritative version, next cursor and change events. Unique owner/device/operation key; changed digest conflicts; atomic command+idempotency record+outbox; serialize aggregate mutations; never silently last-write-wins financial records. Tombstones preserve deletion history; cursor expiry requires explicit scoped resnapshot. Retry transient errors only; conflict requires user or defined merge policy. No stored bearer headers; reauthorize each command. Dependencies MOB-01/05/06/08, BR-01, LMF-06. Tests duplicate, stale revision, out-of-order, changed payload, cross-owner cursor, partial batch, rollback, concurrent replay and offline deletion.
+
 ## BR-21 — P5 — ABSENT
 
 **Source:** docs/backend/SOURCE_REVIEW_INCREMENT.md; features/subscription/application/subscriptionService.ts.
@@ -300,6 +312,10 @@ Proposed StrategyDefinitionImportExportService. Input authenticated owner, bound
 - Next subscriptionService blob 81893e8a90b9c1a745376def8c2fb4183c627531 fetches status and caches tier; error/logout returns free without clearing cache and active check ignores expiry. Backend auth routes, policies, User and migration inventory lack subscription/entitlement contract. P5 authoritative owner-scoped expiry/revocation, verified provider events and fail-closed tests.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P5):**
+
+EntitlementService: input authenticated owner, requested feature, server time and verified subscription/provider event; output allowed/denied with reason, expiry and policy version. Default deny premium if missing, expired, revoked or unverifiable; distinguish provider unavailable from confirmed cancellation. Verify webhook signature and event identity, process idempotently and handle out-of-order events using provider sequence or authoritative refresh. Persist subscription versions, unique provider event ID and entitlement projection; no client-supplied tier grants. Cancellation effective date explicit; invalidate cached permission on changes/logout. Dependencies MOB-05, PL-01. Tests expiry boundary, forged/replayed event, delayed cancellation, provider failure, cross-owner and stale cache.
 
 ## DOC-01 — P1 — PARTIAL
 
@@ -651,6 +667,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-011 migrate (L1186); LMF-SRC-065 regTodo (L1965); LMF-SRC-077 salaryLate (L2057); LMF-SRC-125 newPlans (L2659); LMF-SRC-126 payday (L2662); LMF-SRC-139 todoBox (L2882); LMF-SRC-140 vAlerts (L2888); LMF-SRC-141 sheetHtml (L2901); LMF-SRC-145 ntfList (L2941); LMF-SRC-212 bindEvents (L3868); LMF-SRC-254 notify (L4417); LMF-SRC-255 checkNotify (L4418); LMF-SRC-312 startAuto (L5197); LMF-SRC-313 requestPermissions (L5210); LMF-SRC-314 deactivate (L5221).
 
+**Proposed implementation contract (P5):**
+
+AlertRegistry and DeliveryApplication: input owner, registered producer, subject/period, typed evidence, severity, evaluation time, preferences. Output occurrence OPEN/RESOLVED with independent delivery state and explanation. Stable identity owner+producer+subject+period; version condition transitions, reopen on new qualifying evidence; producer failure retains prior status and records error. Atomic upsert, delivery outbox unique occurrence revision/channel/device; provider uncertain outcome explicitly recorded, no guarantee of exactly-once external delivery. Recheck opt-out before send, bounded transient retry, minimal payload via MOB-11; no automatic financial action. Dependencies BR-14, MOB-09/10/11, P2/P3/P4 read models. Tests concurrent producers, duplicates, resolution/reopen, stale evidence, failure, opt-out race, retry and isolation.
+
 ## LMF-18 — P5 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; rpOpts, rpModel, rpMd, rpDoc, rpTables, rpJson.
@@ -661,6 +681,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 - ExportDossierService builds shared payload and PDF renderer; includes identity by default, rolling period and unverified totals, no evidenced cross-format equality or field inclusion controls. P5 typed report with redaction, evidence status, bounded periods, equivalent outputs.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-018 exportState (L1318); LMF-SRC-136 e1Months (L2813); LMF-SRC-157 reportBox (L3101); LMF-SRC-158 filesBox (L3111); LMF-SRC-159 dataBox (L3122); LMF-SRC-161 vDocs (L3140); LMF-SRC-245 listReports (L4338); LMF-SRC-249 saveFolder (L4376); LMF-SRC-268 rpOpts (L4617); LMF-SRC-269 rpKeep (L4630); LMF-SRC-270 rpPeriod (L4639); LMF-SRC-271 rpBars (L4648); LMF-SRC-272 rpLines (L4663); LMF-SRC-273 rpProg (L4676); LMF-SRC-274 goalStatus (L4685); LMF-SRC-275 rpSecPat (L4700); LMF-SRC-276 rpSecObj (L4725); LMF-SRC-277 rpSecPac (L4736); LMF-SRC-278 rpSecMkt (L4751); LMF-SRC-279 rpSecInc (L4762); LMF-SRC-280 rpSecExp (L4792); LMF-SRC-281 rpSecSav (L4835); LMF-SRC-282 rpSecCar (L4851); LMF-SRC-283 rpSecCred (L4858); LMF-SRC-284 rpSecInt (L4864); LMF-SRC-285 rpSecPay (L4871); LMF-SRC-286 rpSecMov (L4876); LMF-SRC-287 rpModel (L4885); LMF-SRC-288 rpTag (L4924); LMF-SRC-289 rpCellH (L4925); LMF-SRC-290 rpBlockH (L4926); LMF-SRC-291 rpBody (L4939); LMF-SRC-292 rpDoc (L4951); LMF-SRC-293 rpMd (L4957); LMF-SRC-294 rpTables (L4982); LMF-SRC-295 rpJson (L5000); LMF-SRC-296 crc32 (L5010); LMF-SRC-297 zipStore (L5011); LMF-SRC-298 u8b64 (L5029); LMF-SRC-299 rpFile (L5031); LMF-SRC-300 rpStep (L5052); LMF-SRC-301 rpHtml (L5055); LMF-SRC-302 rpPaint (L5103); LMF-SRC-303 rpOpen (L5108); LMF-SRC-304 rpClose (L5116); LMF-SRC-305 rpMsg (L5121); LMF-SRC-306 rpUnprint (L5122); LMF-SRC-307 rpCssOnce (L5123); LMF-SRC-308 rpDownload (L5124); LMF-SRC-309 rpFree (L5135); LMF-SRC-310 rpWrite (L5136); LMF-SRC-311 rpBind (L5175).
+
+**Proposed implementation contract (P5):**
+
+ReportSnapshotApplication: input owner, preset complete/month/status, selected sections, explicit historical period and current asOf/knownAt, format, authorized detail flags. Output immutable typed snapshot with exact money, currency, coverage, source revisions and generated time; PDF/HTML/Markdown/CSV/JSON/ZIP render same model without fresh reads. Default omit identity, raw movements, payroll and counterparties unless explicitly authorized; enforce allowlisted fields, escape HTML/Markdown, neutralize CSV formulas, bounded safe ZIP paths. Persist private snapshot/artifact manifest and digest; atomic publication, authorized expiring retrieval, retention policy and cleanup on failure. Reuse ExportDossierService renderer after adapting data model. Tests cross-format equality, source revision changes, missing vs zero, partial coverage, mixed currency, unauthorized detail, formula injection, concurrent export, failed storage and cross-owner download.
 
 ## LMF-19 — P5 — DIVERGENT
 
@@ -673,6 +697,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-096 sampleLimits (L2209); LMF-SRC-137 askTools (L2825); LMF-SRC-138 askSend (L2853); LMF-SRC-162 vChat (L3148); LMF-SRC-163 askBox (L3153).
 
+**Proposed implementation contract (P5):**
+
+ReadOnlyAssistantApplication: input owner, bounded question/history, explicit provider-processing authorization, typed allowlisted tool arguments and evidence cutoff. Output answer with source references, unknowns and tool errors; six tool families portfolio, income, expenses, movement search, payroll, projections. Server enforces owner and field scope at each query, row/time limits, redaction and no write capabilities; model text cannot authorize actions or override policy. No external processing without valid authorization; minimize transmitted fields, exclude secrets and unnecessary identifiers, separate SmartCapture draft flow. Rate limits, cancellation and bounded tool iterations; persist minimal audit metadata under retention policy, not raw sensitive prompts by default. Dependencies MOB-05/06, LMF-06/18, P3/P4 read models. Tests prompt injection, foreign ID, unbounded range, no consent, write request, cancellation, provider failure and fabricated evidence.
+
 ## MOB-01 — P5 — PARTIAL
 
 **Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
@@ -683,6 +711,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 - AuthService::createFullTokens names access and refresh by device label and sets expiry; verifyTwoFactor/refresh do not preserve explicit stable device identity. P5 device session entity and lifecycle; test multiple devices.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P5):**
+
+DeviceSessionService shared with MOB-02: input verified authentication, stable server session ID, device metadata and configured expiry; output scoped access/refresh credentials and session metadata, never raw credential in logs. Device label not identity; limited pre-2FA token cannot access financial APIs. Persist owner/session, token hashes or references, expiry/revocation, last activity; rotate session credentials through MOB-02. Explicit device list/revoke with owner policy. Tests two devices same label, expired/limited token, 2FA transition, forged device ID, owner isolation and log redaction; coordinate current AuthService changes with security session.
 
 ## MOB-02 — P5 — DEFECTIVE
 
@@ -695,6 +727,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P5):**
+
+SessionCredentialLifecycle: input valid session-bound refresh credential or authenticated revocation command; output rotated pair or revoked session state. Atomic compare-and-consume refresh, invalidate previous credential, detect replay and revoke affected session according to proposed policy; access credentials tied to session revocation. Logout server-side invalidates session, local cleanup alone not proof; distinguish revoke current/all devices. Expiry checked server-side; never store/log plaintext. Tests concurrent refresh, replay, logout then refresh, expired token, separate devices, revoke-all, rollback. Security implementation belongs to P0.06/P5 coordination; historical DEFECTIVE state not refreshed here.
+
 ## MOB-03 — P5 — ABSENT
 
 **Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
@@ -705,6 +741,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 - Pinned full untruncated backend app/routes/migration path inventory and auth controller/service/routes inspected: login, password reset, OTP, refresh, logout and me only; no desktop QR challenge or approval contract. P5 implement one-use expiring authenticated challenge and replay tests.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P5):**
+
+DesktopAuthorizationChallengeService: input desktop-generated request with ephemeral binding, server-issued high-entropy challenge, authenticated fully verified approving session and explicit approval. Output pending/approved/denied/expired/consumed; redeem once only by bound desktop, issue normal scoped session. QR contains opaque challenge not access token; short configurable expiry, rate limits, atomic consume, no simulated acceptance or approval from unverified session. Persist hashed challenge and binding, expiry and audit without secrets. Tests wrong binding, replay, expiry, cancellation, concurrent redemption and cross-owner approval. Dependencies MOB-01/02/05.
 
 ## MOB-04 — P5 — PARTIAL
 
@@ -717,6 +757,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P5):**
+
+PasswordRecoveryApplication: reuse Laravel broker with explicit request/confirmation contracts; input account identifier, bounded one-use reset proof and valid replacement password. Generic request response avoids enumeration; proof expiry, rate limits and atomic consumption; never return OTP/reset secret in API or logs. On successful reset revoke affected credentials per coordinated security policy and notify through minimal authorized channel. No changes to OTP implementation here. Tests unknown account response equivalence, expired/reused proof, throttling, password policy, session revocation and no secret disclosure.
+
 ## MOB-05 — P5 — PARTIAL
 
 **Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
@@ -727,6 +771,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 - AssetPolicy and TransactionPolicy enforce owner equality; EnsureTwoFactorVerified requires full ability; goal controllers enforce parent ownership. Permission/entitlement response contract not demonstrated. P5 maintain server-side enforcement; P0.06 security review separate.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P5):**
+
+AuthorizationPolicy contract: every resource command/query derives owner from authenticated principal, enforces full session ability, resource ownership and explicit role/entitlement where required. Input principal, action, resource and context; output allow/deny and safe reason; default deny. Client permission response is informational, never authorization. Nested resources and bulk IDs individually checked; prevent enumeration by consistent forbidden/not-found policy. Reuse existing AssetPolicy/TransactionPolicy and middleware; staff access limited to explicit support scope, no blanket financial access. Tests foreign parent/child, limited token, bulk mixed owner, expired entitlement and staff role boundary.
 
 ## MOB-06 — P5 — PARTIAL
 
@@ -739,6 +787,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P5):**
+
+Versioned API contract: retain v1 ResultResponse/ErrorResponse compatibility where possible; input validated DTO, bounded pagination/filter/sort allowlist, authenticated owner. Output typed envelope, stable error code, request correlation ID and pagination metadata; no raw exception/provider payload. Proposed 422 validation, 409 conflict, 401 unauthenticated, 403 forbidden (or consistent scoped 404), 429 rate limit. Cursor tied to owner/filter/order, deterministic tie-breaker, hard server ceiling; monetary strings/minor units and ISO dates explicit. Tests envelopes, oversized limit, invalid cursor, cross-owner, empty list, validation and redaction.
+
 ## MOB-07 — P5 — DIVERGENT
 
 **Source:** docs/backend/CLIENT_VARIANT_REVIEW.md; Flutter contracts in docs/backend/CLIENT_VARIANT_REVIEW.md.
@@ -749,6 +801,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 - SmartCaptureService::process immediately persists extracted fields and broadcasts; no explicit review step, language option not passed to prompt. P5 typed draft, validation, explicit confirmation and language contract; P1 remains document processing.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P5):**
+
+SmartCaptureDraftApplication: input authorized owner, bounded capture payload, optional supported language and explicit external processing permission; output typed draft with nullable fields, confidence, provenance and validation warnings. AI output untrusted, no default expense or confidence=1, no posting/broadcast of financial transaction before explicit confirmation. Confirmation validates owner/account/category, exact signed amount/currency/date and expected draft version, posts via BR-01 idempotently; rejected/expired draft retained only per policy. Separate from P1 document ingestion and LMF-19 read-only assistant. Tests unknown fields, malicious output, no consent, language, review rejection, duplicate confirmation and foreign account.
 
 ## MOB-08 — P5 — PARTIAL
 
@@ -761,6 +817,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P5):**
+
+OfflineSyncPolicy: local cached data and queued commands do not grant server authority. Input device session, pending typed command, version and operation key; output BR-20 result after fresh authorization. On expiry/revocation require reauthentication, do not replay stale bearer; queue owner/device bound, no credential headers, explicit conflict and retry classification. Logout clears or securely quarantines local owner data per client contract; backend only here. Tests offline expiry, account switch, revoked session, replay, conflict, transient vs permanent error and cross-owner queue.
+
 ## MOB-09 — P5 — PARTIAL
 
 **Source:** docs/backend/CANONICAL_BACKLOG.md; core/notifications/data/datasources/push_remote_datasource.dart.
@@ -771,6 +831,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 - SendTransactionPushNotification uses single user fcm_token; FcmHttpProvider sends to supplied token. Device-scoped registration and revocation not demonstrated. P5 per-device lifecycle and cross-owner tests.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P5):**
+
+PushEndpointRegistry: input owner/full session, device ID, provider token and platform; output registration/revocation receipt. Validate session-device ownership, bound token metadata, encrypted/private token storage and uniqueness policy; token reassignment must atomically invalidate former association without disclosure. Multiple devices supported, logout/revoke disables affected endpoint, invalid provider token retired. No token in logs. Dependencies MOB-01/02/10/11. Tests multi-device, rotation, duplicate registration, cross-owner, revoked device and concurrent reassignment.
 
 ## MOB-10 — P5 — PARTIAL
 
@@ -783,6 +847,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-145 ntfList (L2941).
 
+**Proposed implementation contract (P5):**
+
+NotificationPreferenceService: input owner, category/channel, enabled state, optional device/local presentation preference and expected version. Output effective server delivery preference; explicit global opt-out dominates category preference, mandatory security communications separately classified under policy. Sound/vibration local presentation not server authority. Persist versioned owner/category/channel choices; recheck immediately before delivery, queued notifications cannot bypass opt-out. Tests global/category override, missing preference default, concurrent update, opt-out race, owner isolation and security-category separation.
+
 ## MOB-11 — P5 — DEFECTIVE
 
 **Source:** docs/backend/CANONICAL_BACKLOG.md; core/notifications/security/notification_scope_validator.dart; notification_payload_sanitizer.dart.
@@ -793,6 +861,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 - SendTransactionPushNotification includes amount/category in notification body and FcmHttpProvider forwards arbitrary data; no minimal payload allowlist in inspected methods. P5 sanitized payload and ownership validation, coordinate security session.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P5):**
+
+NotificationPayloadPolicy: input authorized occurrence, owner, active device and event type; output minimal allowlisted payload (opaque event reference/type and generic message), no default amounts, categories, account identifiers, raw descriptions or nested arbitrary metadata. Verify event and endpoint owner at send boundary, never trust client scope placeholder. Reject unknown keys/types, bound sizes; provider errors sanitized; detailed data retrieved only via authenticated API. Tests nested sensitive fields, foreign token, stale session, unexpected event, payload limits and logs. Coordinate security fixes separately.
 
 ## MOB-12 — P5 — PARTIAL
 
@@ -805,6 +877,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P5):**
+
+ProfileApplication: input authenticated owner, allowlisted profile attributes and optional validated avatar upload; output own profile revision and authorized avatar reference. Reject privilege/role/tier mutation, foreign IDs, unexpected fields. Verify actual image type, size/dimensions; decode/reencode and strip metadata, private storage, no executable content or arbitrary remote URL. Atomic metadata update with cleanup on failure, optimistic version; deletion removes active reference with retention policy. Tests mass assignment, malformed/oversized image, metadata, foreign download, concurrent update and rollback.
+
 ## MOB-13 — P5 — ABSENT
 
 **Source:** docs/backend/CANONICAL_BACKLOG.md; features/support/data/datasources/support_remote_datasource.dart.
@@ -816,6 +892,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P5):**
+
+SupportTicketApplication: input owner or explicitly authorized support staff, bounded issue content/category, optional private attachment, filters/cursor and transition command. Output own ticket or staff-scoped result, status history and revision. Proposed OPEN/IN_PROGRESS/RESOLVED/CLOSED transitions with explicit permitted actor and reopen policy; no unrestricted financial access for staff. Persist tickets, messages, state events and attachment ownership; optimistic lock, audit, bounded cursor, redaction and retention. Tests foreign ticket, unauthorized staff, invalid transition, cursor tampering, attachment authorization and concurrent update.
+
 ## PL-01 — P5 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; React/Next sync, subscription, auth; Flutter domain.
@@ -826,6 +906,10 @@ Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionS
 - AuthService limited token abilities and expiry, push/digest components present; stable device session, paired revocation, conflict sync and entitlement not certified. P5 shared platform workstream.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-018 exportState (L1318); LMF-SRC-052 saveImpFolder (L1789); LMF-SRC-144 sheetBind (L2934); LMF-SRC-169 go (L3243); LMF-SRC-173 applyView (L3277); LMF-SRC-177 cfgSummary (L3312); LMF-SRC-180 render (L3329); LMF-SRC-206 syncText (L3813); LMF-SRC-207 sanitize (L3818); LMF-SRC-208 setPath (L3827); LMF-SRC-211 routeClick (L3862); LMF-SRC-228 normPerm (L4225); LMF-SRC-229 sh (L4232); LMF-SRC-230 resolveFolder (L4233); LMF-SRC-244 loadFolder (L4325); LMF-SRC-249 saveFolder (L4376); LMF-SRC-250 saveFolderSoon (L4390); LMF-SRC-253 updateDesk (L4408); LMF-SRC-256 cfgSteps (L4435); LMF-SRC-258 cfSum (L4454); LMF-SRC-260 cfTestTable (L4460); LMF-SRC-261 cfgHtml (L4471); LMF-SRC-265 cfgOpen (L4552); LMF-SRC-267 cfgClose (L4565); LMF-SRC-313 requestPermissions (L5210); LMF-SRC-314 deactivate (L5221); LMF-SRC-315 boot (L5227).
+
+**Proposed implementation contract (P5):**
+
+Platform integration contract: compose session lifecycle, policy, entitlement, sync, notifications, private backup/export and audit. Input authenticated principal, device/session, typed command, capability and policy versions; output consistent MOB-06 envelope, durable receipt and scoped events. Shared owner boundary, idempotency, exact version preconditions, transactional outbox, default-deny entitlement, no client authority. Backup restore staged with schema validation, manifest/checksum, explicit scope/dry-run and rollback; never restore credentials or silently replace newer revisions. Dependencies BR-20/21, MOB-01–13, LMF-17/18/19; no duplicate implementation. Tests end-to-end session revoke then sync/push, entitlement expiry, corrupted restore, concurrent replay, cross-owner and dual database compatibility.
 
 ## PL-02 — P4 — PARTIAL
 
@@ -853,6 +937,10 @@ Proposed OpportunityEvaluationPipeline integrates existing FinancialPlanning, Ar
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P5):**
+
+FiscalRuleRegistry shared with BR-15: input jurisdiction/year, effective date, income/instrument type, versioned official rule references, eligible evidence and annual document aggregates. Output applicable rule set, calculation eligibility, provenance and incomplete-data warnings. No latest-year substitution, personal defaults or universal tax assumption; separate realized income, estimated accrual and withholding; avoid double counting cumulative payroll/annual certificates. Persist immutable rule versions and calculation references, approval/review for updates; proposed reference adapter to ReferenceDataService, not statutory verification. Tests historical year, unsupported jurisdiction, effective date boundary, withholding vs liability, duplicated cumulative documents and unknown eligibility.
+
 ## Shared acceptance gates (proposed)
 Exact money and explicit currency, date and coverage, owner scope, immutable evidence revisions, deterministic idempotency, concurrency and rollback, missing versus zero, privacy by default. Synthetic nominal, boundary, error, regression and cross-owner tests; SQLite and PostgreSQL CI evidence at tested commit. No rule is certified complete merely by this consolidation.
 
@@ -867,3 +955,6 @@ Agree BR-01 posting and BR-02 period contracts with P2 before building import in
 
 ## P4 integration order (proposed)
 LMF-14 instrument/quote/FX contracts -> BR-09 valuation and LMF-16 shared projection kernel -> BR-12/18 scenario and goal applications -> BR-19 inert strategy definitions and BR-13 ordered workflow -> LMF-15 contribution eligibility and PL-02 integrated opportunity/risk pipeline. Dependencies on P2 provenance and P3 ledger are contracts, not permission to change their implementation in this session. Risk policy, rounding, rate convention, drawdown coverage, tie policy, budget window and approval expiry require explicit validation. All nine contracts drafted. No application changes or test execution.
+
+## P5 integration order (proposed)
+MOB-01/02/04/05/06 session and API boundaries, coordinated with security -> MOB-03/12/13 and BR-21 -> BR-20/MOB-08 sync -> MOB-09/10/11 and BR-14/LMF-17 alerts -> LMF-18 reports, MOB-07 capture drafts and LMF-19 read-only assistant; BR-15/PL-03 fiscal registry in parallel. PL-01 integrates these contracts, not a second implementation. Policy decisions remain proposed: refresh replay response, QR expiry, notification defaults, retention, support transitions, tax rounding and provider event ordering. No application or test changes. Historical parity states not refreshed.
