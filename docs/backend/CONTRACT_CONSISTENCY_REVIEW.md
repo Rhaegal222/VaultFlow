@@ -110,3 +110,17 @@ Existing P2 foundation tests and CI 46303866109 support DTO/interval subset only
 ## Cycle 51 — persistence verification of existing contracts
 
 The existing CON-01/02/03/07/09/21 and G-01/G-02/G-04 gates are unchanged. Static body and migration review confirms that legacy transaction import, match update/delete, precision and scope constraints do not provide the required P2/P3 invariants. See RULE_IMPLEMENTATION_TRACEABILITY.md C51-01–06 and ACCEPTANCE_TEST_MATRIX.md C51. No new policy approval, no confirmed security exploit, no application correction or parity promotion. P0.06 owns error/caching and security follow-up, P2/P3 own reconciliation and posting boundary. Existing P1 document security assertions pass on PostgreSQL 17.12; P2-specific persistence and atomicity are not certified.
+
+
+## Owner approval — CON-08 (2026-11-29)
+
+The owner explicitly approved the complete proposed salary reconciliation policy. This supersedes the residual OWNER_INPUT classification for CON-08 in cycle 49 and is binding for P2-C04 and P3-C10. Implementation and test acceptance remain pending.
+
+- Automatic split receipt allocation requires an exact, uniquely evidenced combination within a bounded search. Ambiguous or unproven combinations require review.
+- Automatic partial allocation requires an explicit verified link to the obligation, with remaining available amount and unpaid residual preserved.
+- No automatic monetary tolerance or adjustment of source amounts.
+- A single receipt spanning multiple obligations requires explicit reviewed allocations; total allocations must not exceed the receipt.
+- No universal temporal cutoff may prevent reconciliation of salary or payroll evidence delayed by months. Explicit competence, verified link, employer and available evidence govern eligibility; bounded search must not silently reject late evidence.
+- Payment reconciliation, payroll availability, due date and bank coverage are independent. Unknown due date is not overdue; missing payroll is not proof of missing payment.
+
+No additional policy decision is implied for other milestones.

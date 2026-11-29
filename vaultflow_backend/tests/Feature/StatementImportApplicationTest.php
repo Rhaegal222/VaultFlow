@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Asset;
+use App\Models\User;
+use App\Services\Reconciliation\StatementImportApplication;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+final class StatementImportApplicationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function asset(User $owner): Asset
+    {
+        return Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic account', 'type' => 'LIQUIDITY', 'balance' => '17.00']);
+    }
+
+    private function document(User $owner, string $start = '01/01/2040', string $end = '31/03/2040', bool $confirm = true): string
+    {
+        Sanctum::actingAs($owner, ['*']);
+        $text = "BancoPosta\nEstratto conto\nPeriodo: $start - $end\nValuta: EUR\nSaldo iniziale: 11,00\nSaldo finale: 9,00\nTotale entrate: 0,00\nTotale uscite: 2,00\n02/02/2040|02/02/2040|Synthetic repeated debit|1,00|\n02/02/2040|02/02/2040|Synthetic repeated debit|1,00|";
+        $id = $this->postJson('/api/v1/documents', ['file' => UploadedFile::fake()->createWithContent('statement.txt', $text)])->assertOk()->json('data.id');
+        $this->postJson('/api/v1/documents/'.$id.'/process')->assertOk();
+        if ($confirm) {
+            $this->postJson('/api/v1/documents/'.$id.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        }
+
+        return $id;
+    }
+
+    public function test_confirmed_quarter_is_staged_once_and_repeated_rows_are_preserved(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $id = $this->document($owner);
+        $service = new StatementImportApplication();
+        $first = $service->import($owner, $id, 1, $asset->id);
+        $again = $service->import($owner, $id, 1, $asset->id);
+        $this->assertFalse($first->replayed);
+        $this->assertTrue($again->replayed);
+        $this->assertSame($first->id, $again->id);
+        $this->assertSame(2, $first->rowCount);
+        $this->assertSame('staged', $first->status);
+        $this->assertDatabaseCount('statement_imports', 1);
+        $this->assertDatabaseCount('statement_import_rows', 2);
+        $this->assertDatabaseHas('statement_imports', ['id' => $first->id, 'period_start' => '2040-01-01', 'period_end' => '2040-03-31', 'currency_scale' => 2]);
+        $rows = DB::table('statement_import_rows')->orderBy('source_row')->get();
+        $this->assertNotSame($rows[0]->source_row, $rows[1]->source_row);
+        $this->assertSame(-100, (int) $rows[0]->amount_minor);
+        $this->assertStringNotContainsString('Synthetic repeated debit', $rows[0]->encrypted_evidence);
+        $this->assertSame('Synthetic repeated debit', json_decode(Crypt::decryptString($rows[0]->encrypted_evidence), true, 512, JSON_THROW_ON_ERROR)['description']);
+        $this->assertSame('17.00', $asset->refresh()->balance);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_overlapping_sources_are_retained_without_claiming_unique_movements(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $first = $this->document($owner);
+        $second = $this->document($owner, '01/02/2040', '15/04/2040');
+        $service = new StatementImportApplication();
+        $service->import($owner, $first, 1, $asset->id);
+        $receipt = $service->import($owner, $second, 1, $asset->id);
+        $this->assertSame('requires_review', $receipt->status);
+        $this->assertDatabaseCount('statement_imports', 2);
+        $this->assertDatabaseCount('statement_import_rows', 4);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_unconfirmed_or_stale_revision_cannot_be_staged(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $id = $this->document($owner, confirm: false);
+        $service = new StatementImportApplication();
+        foreach ([1, 2] as $revision) {
+            try {
+                $service->import($owner, $id, $revision, $asset->id);
+                $this->fail('Unconfirmed or stale import succeeded.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('statement_imports', 0);
+                $this->assertDatabaseCount('statement_import_rows', 0);
+            }
+        }
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_foreign_account_and_account_rebinding_are_rejected(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $foreign = $this->asset(User::factory()->create());
+        $id = $this->document($owner);
+        $service = new StatementImportApplication();
+        try {
+            $service->import($owner, $id, 1, $foreign->id);
+            $this->fail('Foreign account import succeeded.');
+        } catch (ModelNotFoundException) {
+            $this->assertDatabaseCount('statement_imports', 0);
+        }
+        $service->import($owner, $id, 1, $asset->id);
+        try {
+            $service->import($owner, $id, 1, $this->asset($owner)->id);
+            $this->fail('Account rebinding succeeded.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('statement_imports', 1);
+            $this->assertDatabaseCount('statement_import_rows', 2);
+        }
+        $this->assertDatabaseCount('transactions', 0);
+    }
+}

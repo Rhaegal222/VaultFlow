@@ -2,13 +2,13 @@
 
 Baseline: 924f89c8f5d2e038ed8ce43143b62afa46e80edc. Canonical scope: six packages; BR-04, BR-05, LMF-04, LMF-05, LMF-06, DOC-08, DOC-09. PostgreSQL 17 only per CON-20 and DATABASE_STANDARD.md. P1 acceptance remains scoped to supported layouts; no production approval.
 
-Owner approvals G-01, CON-02/03/04/10/21 and statement/payroll timing clarifications recorded in CONTRACT_CONSISTENCY_REVIEW.md on 2026-11-29. Policy decisions closed; technical gate verification remains open. No personal data, no ledger mutation, no client changes.
+Owner approvals G-01, CON-02/03/04/08/10/21 and statement/payroll timing clarifications recorded in CONTRACT_CONSISTENCY_REVIEW.md on 2026-11-29. Policy decisions closed; technical gate verification remains open. No personal data, no ledger mutation, no client changes.
 
 | ID | Task | Package | Status | Implementation | Test | Commit / evidence | Block |
 |---|---|---|---|---|---|---|---|
 | P2.01 | Domain foundation | P2-C01 | IN_PROGRESS | Typed date, exact amount, state, evidence, salary obligation and posting boundary | ReconciliationFoundationTest passed (4 tests) | 0c7b6c4; Backend CI 46303866109 passed (partial scope) | remaining contracts and persistence |
-| P2.02 | Statement import | P2-C01 | NOT_STARTED | — | — | — | — |
-| P2.03 | Movement identity | P2-C01 | NOT_STARTED | — | — | — | — |
+| P2.02 | Statement import | P2-C01 | IN_PROGRESS | Reviewed P1 cash statements staged atomically, encrypted row evidence, owner and lineage constraints | StatementImportApplicationTest authored | This increment; CI pending | API, concurrency, non-P1 sources and coverage integration pending |
+| P2.03 | Movement identity | P2-C01 | IN_PROGRESS | Unique source revision and row identity, idempotent replay, overlap review quarantine | StatementImportApplicationTest authored | This increment; CI pending | cross-statement identity, corrections, overlap resolution and concurrency pending |
 | P2.04 | Transfer matching | P2-C02 | NOT_STARTED | — | — | — | — |
 | P2.05 | Atomic decision/reversal | P2-C02 | NOT_STARTED | — | — | — | — |
 | P2.06 | Statement coverage | P2-C03 | IN_PROGRESS | Pure inclusive interval union and gaps | StatementCoverageServiceTest passed (4 tests) | 0c7b6c4; Backend CI 46303866109 passed (partial scope) | persistent source validity and account scope pending |
@@ -45,6 +45,15 @@ Verified foundation CI: 46303866109 / job 141474689573 at 0c7b6c41dfc9eec157f40a
 | C51-05 source lineage/retention | P2-C01/C03/C04/C05 | Exact document/extraction/review lineage, retention guard, revocation and replay; superseded evidence cannot qualify as current. |
 | C51-06 cache/error boundary | P2.18/.19 | Full-token and resource ownership, no-store on sensitive success/error/replay; sanitized errors. Coordinate shared follow-up with P0.06. |
 
-CON-08 residual owner input identified by independent QA: automatic split/partial salary matching and tolerance. Proposed for approval: automatic allocation only with an exact, uniquely evidenced, bounded combination of eligible receipts; partial receipt automatic only when explicit verified obligation linkage removes ambiguity; no silent monetary tolerance; multiple obligations per credit require explicit reviewed allocation; unknown due/coverage remain separate. This is a proposal, not approved policy. It gates affected P2-C04 behavior only, not bank staging or independent coverage work.
+CON-08 APPROVED by owner on 2026-11-29. Exact unique evidenced split combinations only; partial auto-allocation requires explicit verified linkage; no automatic tolerance; multi-obligation receipt requires reviewed allocation; no universal temporal exclusion of late receipts; separate due, coverage and payroll availability. See CONTRACT_CONSISTENCY_REVIEW.md. No remaining CON-08 owner-input gate.
 
 Next: triage applicable residual source candidates for P2-C01 and implement reviewed-statement staging and exact row identity. No personal repository access, client changes, ledger posting, security-history rewrite or production deployment.
+
+
+## Reviewed cash statement staging increment
+
+Scoped residual intake: P0_10_RESIDUAL_REGISTER.md DOC/LED/REC and P0_11_RESIDUAL_INTAKE.md C49–51 reviewed against BR-04, DOC-05 and C51-01/03/04/05. Use only current P1 reviewed normalization and correction validators, not the legacy CSV/import/float/reconciliation flags or historical mixed-data sources. P1 cash parser contract explicitly EUR with scale 2 (other currencies remain unsupported at this entry point, not coerced). Historical VAR and other unreviewed sources remain gated before reuse or package acceptance. This additive increment implements source-row staging only; it is not acceptance of all P2-C01 semantics.
+
+One current confirmed extraction revision may be staged to one explicitly selected owned asset. Row identity is extraction revision + page + row; equal legitimate rows remain separate. Existing import replay must match its original account and digest; overlapping/superseding source intervals require review (no content-only collapse). The original encrypted P1 extraction and encrypted staged row evidence are preserved; source revision and owner/account lineage have composite PostgreSQL constraints. No legacy transaction creation, balance update, external call or ledger posting. Current P1 account identity is not independently established by the parser, so the caller's explicit owned-account selection is a binding, not verified account-holder evidence. No automatic transfer or posting from these rows.
+
+Remaining: active-source revocation checks in readers, overlap resolution, external stable identity, concurrency/rollback tests, explicit API authorization/no-store, P2-C03 and downstream integration. All packages remain OPEN; task acceptance pending CI and residual gates.
