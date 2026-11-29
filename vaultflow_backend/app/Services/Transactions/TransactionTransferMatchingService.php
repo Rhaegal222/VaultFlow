@@ -54,6 +54,10 @@ readonly class TransactionTransferMatchingService
             // automatic reuse, even if the referencing row is otherwise ineligible.
             $inbound = Transaction::query()->whereIn('matched_transfer_id', $rows->pluck('id'))
                 ->pluck('matched_transfer_id')->flip();
+            // Keep quarantined legs in the candidate universe: removing them
+            // could incorrectly turn an ambiguous candidate into a unique match.
+            $quarantined = DB::table('legacy_transfer_quarantine')->where('user_id', $ownerId)
+                ->whereIn('movement_id', $rows->pluck('id'))->pluck('movement_id')->flip();
             $assetIds = $rows->flatMap(fn ($row) => [$row->from_asset_id, $row->to_asset_id])->filter()->unique()->values();
             $owned = Asset::query()->where('user_id', $ownerId)->whereIn('id', $assetIds)
                 ->orderBy('id')->lockForUpdate()->pluck('id')->flip();
@@ -99,7 +103,8 @@ readonly class TransactionTransferMatchingService
                 $a = $byId[$leg->id];
                 $b = $byId[$decision->matchedId];
                 if ($a->is_internal_transfer || $b->is_internal_transfer || $a->matched_transfer_id || $b->matched_transfer_id
-                    || isset($inbound[$a->id]) || isset($inbound[$b->id])) {
+                    || isset($inbound[$a->id]) || isset($inbound[$b->id])
+                    || isset($quarantined[$a->id]) || isset($quarantined[$b->id])) {
                     continue;
                 }
                 $other = $legById[$decision->matchedId] ?? null;

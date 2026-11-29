@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
-            if (request()->is('api/v1/documents', 'api/v1/documents/*', 'api/v1/payslips', 'api/v1/payslips/*', 'api/v1/transactions/import')) {
+            if (request()->is('api/v1/documents', 'api/v1/documents/*', 'api/v1/payslips', 'api/v1/payslips/*', 'api/v1/transactions/import', 'api/v1/transactions/*/legacy-transfer-review', 'api/v1/transactions/*/legacy-transfer-quarantine', 'api/v1/transactions/legacy-cash-flow-preview')) {
                 return \App\Http\Middleware\PrivateDocumentResponse::protect($response);
             }
             return $response;

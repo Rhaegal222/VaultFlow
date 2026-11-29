@@ -332,3 +332,23 @@ Block automatic reuse of historical inbound-only references even when their sour
 ## Correct cache protection on early authentication rejection
 
 Backend CI 46318868100/job 141522060742 on 5b9260d: 324 passed, one failed, one notice, 1878 assertions. Independent keyed replay races passed. LegacyImportApiTest failed on the limited-token 403 response (line 76): two-factor middleware returned directly before route-private middleware. Privacy run 46318868075 succeeded. Apply existing no-store response helper to both direct 401/403 responses in EnsureTwoFactorVerified; no authentication semantics or status change, no weakened tests. Re-run complete CI including new legacy integrity migration. Certification pending.
+
+
+## Legacy transfer review intake — P2.05/.18
+
+CI 46319043613/job 141522634447: 327 passed, one failed, one notice, 1899 assertions; LegacyLinkIntegrityTest and inbound-only matcher regressions passed, remaining failure was the previously corrected early 403 header. Add protected owner-scoped per-movement inspection and idempotent review request with encrypted reason and historical snapshot, bounded inbound inspection, no foreign identifiers or data, explicit non-authoritative flags. No unlink applied: removing legacy flags would change existing external cash-flow totals and could automatically rematch legs. A safe unresolved/quarantine representation and consuming P3 policy are required before actual unlink/reclassification. The snapshot reports current window, not historical matching authority; cooperative owner lock, not privileged SQL immutability. Synthetic API tests for replay, isolation, anomaly redaction and no changes. CI pending.
+
+
+## Explicit legacy transfer quarantine — P2.05/.18/.19
+
+Separate full-token private command binds an existing owner review operation to a one-time operational hold. Revalidate captured current snapshot and configured window under owner lock; for reciprocal flags recheck both directions, for flag-only hold one movement, refuse unresolved/truncated scope and competing holds. Composite PostgreSQL foreign keys bind movement and review to owner; one hold per movement, atomic insertion, idempotent historical replay. Legacy matcher retains held legs in candidate universe and refuses automatic selection, avoiding artificial uniqueness. Original flags, links, cents, balances and cash-flow totals remain unchanged. Current inspection exposes hold state separately from historical receipt. No release/unlink, no accounting classification, no direct SQL lifecycle guarantee; explicit audited release and P3 consumer coordination remain open. Synthetic API regressions cover two-leg hold, replay, owner isolation, changed window and anomalous scope. CI pending.
+
+
+## PostgreSQL quarantine lifecycle safeguards — P2.05/.19
+
+Add immutable review/hold update-delete guards (owner cascade preserved), structural hold validation, deferred group constraint requiring complete reciprocal pair or single flag-only movement, and new-inbound prevention on held movements. Existing structural violations fail migration without repair. Serialize new inbound against target row lock; no claim of complete arbitrary SQL concurrency or privileged-role protection. Encrypted review content still validated by service, not by SQL; no release/unlink authority introduced. Synthetic regressions explicitly force deferred constraint validation within RefreshDatabase transactions, exercise rejected direct writes and owner cascade. CI pending. Actual unlink requires a consuming cash-flow projection that can distinguish unresolved movements without implicit external income/expense; no flag reset implemented.
+
+
+## Explicit legacy unresolved cash-flow preview — P2.05/.18
+
+CI 46319510351/job 141524113465: 333 passed/1958 assertions, one notice, no dependency advisories; privacy 46319510317 success. Add bounded read-only current period projection, exact EUR minor-unit candidate subtotals, disjoint counts of held/linked/inbound/declared transfer, historical flag-only, unqualified money, other and external candidates. Inbound reference checks include rows outside period and reveal no identifiers. Never equate candidate subtotal with complete external cash flow: coverage unknown and complete totals null, no canonical authority. Owner lock, 10000 row cap, full-token private POST, no transaction mutation. Existing export and legacy list consumers still use original flags and are not changed; P3/P5 handoff required before actual unlink. Synthetic tests cover external exact cents, unresolved exclusion, unknown currency, outside-period link, owner isolation, empty scope and restricted token. CI pending.
