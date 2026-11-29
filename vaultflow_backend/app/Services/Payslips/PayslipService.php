@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Payslips;
 
 use App\Contracts\Payslip\PayslipInterface;
-use App\Data\Payslips\PayslipData;
 use App\Data\Payslips\PayslipSettingsData;
-use App\Models\Payslip;
+use App\Models\FinancialDocument;
+use App\Services\Documents\DocumentIngestionService;
+use Illuminate\Http\UploadedFile;
 use App\Models\PayslipSetting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -26,7 +27,7 @@ readonly class PayslipService
 {
     public function __construct(
         private PayslipInterface $repository,
-        private PayslipExtractionService $extractionService,
+        private DocumentIngestionService $ingestion,
         private PayslipAnomalyService $anomalyService,
     ) {}
 
@@ -38,17 +39,25 @@ readonly class PayslipService
         return $this->repository->getAllForUser($user);
     }
 
-    /**
-     * Extract structured data from the uploaded payslip text via AI and
-     * persist it as a Payslip row.
-     *
-     * @throws \RuntimeException if the AI response cannot be parsed or is missing required fields
-     */
-    public function store(User $user, PayslipData $data): Payslip
+    /** Submit original bytes to the registry; explicit processing and review follow. */
+    public function submit(User $user, ?UploadedFile $file, ?string $text): FinancialDocument
     {
-        return DB::transaction(
-            fn () => $this->extractionService->extractAndStore($user, $data->text, $data->source_file_name)
-        );
+        if ($file !== null) {
+            return $this->ingestion->ingest($user, $file);
+        }
+        // Use the same bounded ingestion path for text, without retaining a client filename.
+        $path = tempnam(sys_get_temp_dir(), 'vf-payslip-');
+        if ($path === false) {
+            throw new \RuntimeException('Document intake unavailable.');
+        }
+        try {
+            if ($text === null || file_put_contents($path, $text) !== strlen($text)) {
+                throw new \RuntimeException('Document intake unavailable.');
+            }
+            return $this->ingestion->ingest($user, new UploadedFile($path, 'document.txt', 'text/plain', null, true));
+        } finally {
+            @unlink($path);
+        }
     }
 
     /**
