@@ -438,4 +438,51 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+
+    public function test_decision_time_evidence_survives_alias_changes_and_reversal_without_backfill(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        [$out, $document] = $this->stage($owner, $asset, false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $service = new StagedTransferReconciliation();
+        $receipt = $service->confirmExact($owner, $out, $in);
+        $id = $receipt['id'];
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $path = '/api/v1/documents/reconciliation/transfers/'.$id.'/evidence';
+        $first = $this->getJson($path)->assertOk()->assertJsonPath('data.status', 'captured')
+            ->assertJsonPath('data.snapshot.movement_count', 2)
+            ->assertJsonPath('data.snapshot.legs.'.$out.'.source_ids', [$out])
+            ->assertJsonPath('data.current_validity', null)->assertJsonPath('data.posting_authority', false);
+        $this->assertStringContainsString('no-store', $first->headers->get('Cache-Control'));
+        $this->assertArrayNotHasKey('source_ciphertext_hashes', $first->json('data.snapshot.legs.'.$out));
+        [$alias] = $this->stage($owner, $asset, false, '30/04/2043');
+        $batch = DB::table('statement_import_rows')->where('id', $alias)->value('statement_import_id');
+        (new \App\Services\Reconciliation\StatementOverlapReview())->review($owner, $batch, [$alias => $out], 'Synthetic additional evidence');
+        $this->assertTrue($service->confirmExact($owner, $out, $in)['replayed']);
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $service->reverse($owner, $id, 'Synthetic source invalidation');
+        $this->assertSame($first->json('data'), $this->getJson($path)->assertOk()->json('data'));
+        $this->rejectSql(fn () => DB::table('staged_transfer_reconciliations')->where('id', $id)
+            ->update(['evidence_snapshot' => 'Synthetic invalid replacement']));
+        \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->getJson($path)->assertNotFound();
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['issue:2fa']);
+        $this->getJson($path)->assertForbidden();
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_rejected_candidate_captures_original_scope_without_reserving_legs(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $receipt = (new StagedTransferReconciliation())->rejectCandidate($owner, $out, $in, 'Synthetic refusal');
+        $evidence = (new \App\Services\Reconciliation\TransferDecisionEvidence())->forDecision($owner, $receipt['id']);
+        $this->assertSame('captured', $evidence['status']);
+        $this->assertSame('rejected_candidate', $evidence['snapshot']['kind']);
+        $this->assertSame(2, $evidence['snapshot']['movement_count']);
+        $this->assertDatabaseCount('staged_transfer_active_legs', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
 }

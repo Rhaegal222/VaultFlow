@@ -62,3 +62,5 @@ Multiple explicit overlap dependencies authored: authenticated dependency graph,
 Revision replacement intake authored: same-document later revisions remain unresolved, ordinary overlap cannot bypass, explicit complete proposed correspondence stored encrypted, no identity promotion. CI pending; activation, historical as-of and dependent decision reconciliation open; #6/#9 unchanged.
 
 Revision receipt owner constraints, SQL lifecycle guard and private GET/POST receipt API authored. CI pending; no source identity promotion, no historical reconstruction, privileged-role bypass and source metadata lifecycle remain open.
+
+Decision-time transfer snapshots authored for new confirmations and rejections, encrypted bounded scope, immutable UPDATE and private historical metadata API. No backfill or current/posting authority. CI pending; lifecycle reconstruction as-of and deletion safeguards still open.

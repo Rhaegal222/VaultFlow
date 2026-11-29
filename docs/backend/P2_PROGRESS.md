@@ -409,3 +409,13 @@ Add explicit owner to revision receipts, migrate existing rows only after struct
 
 
 Cycle exit: implementation 1f9c06ef4d925be115895761f5e0bded0fac4f7e; workflow state at check 46321947814 in_progress; 46321947747 completed / success. Existing #6 producer update comment 7264271012, no duplicate issue; #7 adoption and #8/#9 dependencies retained. No independent acceptance. Next: certify receipt API/SQL guards, then strengthen source evidence snapshots and historical decision inspection independently of blocked identity activation and legacy unlink. No deployment.
+
+
+## Revision guard migration CI correction
+
+Intake 0200104: protocol, AGENTS, open/recent issues #6/#7/#8/#9 and PR #5 reviewed; C76 independently verified multi-overlap and P3 source-group regressions, not package acceptance. Backend 46321947814/job 141531841538 at 1f9c06e failed: 333 passed/1915 assertions, 13 failed, one notice. First error PostgreSQL 42723 duplicate function after migrate:fresh (tables removed, standalone function retained), cascading missing user_id errors in revision API/service tests. Change to CREATE OR REPLACE FUNCTION, matching existing migration convention, no weakened constraints or removed tests. Privacy 46321947747 passed. Reverification pending. Continue only independent evidence work; #6/#9 remain open.
+
+
+## Decision-time transfer evidence capture — P2-C02
+
+New confirmation/rejection stores encrypted authenticated decision-time bounded scope (canonical roots, exact amounts, source membership and ciphertext digests, import metadata, eligibility, window/version, residual and reason digest) atomically in existing decision transaction. No raw descriptions or copied document bytes; no backfill of earlier decisions. Snapshot column pair checked, SQL UPDATE guard immutable, existing deletion lifecycle unchanged (not comprehensive retention protection). Private GET /documents/reconciliation/transfers/{id}/evidence returns owner pair metadata and original counts only, explicitly current_validity null and posting_authority false; historical rows without capture return not_captured. Replay never captures today's evidence over historical receipt. Synthetic tests cover alias changes, source invalidation, reversal, immutable update, foreign/limited tokens and rejection. CI pending. Arbitrary historical as-of state/event reconstruction, prior decision deletion, full evidence integrity at source layer and historical policy replay remain open. No P3 changes or identity activation.
