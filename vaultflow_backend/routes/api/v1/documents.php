@@ -28,6 +28,7 @@ Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResp
         Route::post('/transfers/confirm-reviewed-exact', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'confirmReviewedExact'])->middleware('throttle:10,1,p2-transfer:');
         Route::post('/transfers/reject-candidate', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'rejectCandidate'])->middleware('throttle:10,1,p2-transfer:');
         Route::post('/transfers/{id}/reopen-candidate', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reopenCandidate'])->whereUuid('id')->middleware('throttle:10,1,p2-transfer:');
+        Route::get('/transfers/{id}/timeline', \App\Http\Controllers\Api\V1\TransferDecisionTimelineController::class)->whereUuid('id');
         Route::get('/transfers/{id}/evidence', \App\Http\Controllers\Api\V1\TransferDecisionEvidenceController::class)->whereUuid('id');
         Route::get('/transfers/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'transferState'])->whereUuid('id');
         Route::post('/transfers/{id}/reverse', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reverseTransfer'])->whereUuid('id')->middleware('throttle:10,1,p2-transfer:');
