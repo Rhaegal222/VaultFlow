@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+!.env.example
+auth.json
+vendor
+node_modules
+storage/app/**
+storage/logs/**
+storage/framework/**
+database/*.sqlite*
+*.vaultflow
+*.pem
+*.key
