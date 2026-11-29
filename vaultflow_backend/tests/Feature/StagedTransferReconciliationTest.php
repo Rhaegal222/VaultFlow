@@ -214,4 +214,46 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_reviewed_exact_choice_resolves_ambiguity_without_automatic_selection(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        [$competitor] = $this->stage($owner, $this->asset($owner), true, description: 'Synthetic alternative credit');
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $base = '/api/v1/documents/reconciliation/transfers';
+        $pair = ['outflow_id' => $out, 'inflow_id' => $in];
+        $this->postJson($base.'/confirm-exact', $pair)->assertUnprocessable();
+        $this->postJson($base.'/confirm-reviewed-exact', $pair)->assertUnprocessable();
+        $payload = $pair + ['reason' => 'Synthetic explicit choice'];
+        $receipt = $this->postJson($base.'/confirm-reviewed-exact', $payload)->assertOk()->assertJsonPath('data.replayed', false);
+        $id = $receipt->json('data.id');
+        $this->postJson($base.'/confirm-reviewed-exact', $payload)->assertOk()->assertJsonPath('data.replayed', true);
+        $this->postJson($base.'/confirm-reviewed-exact', ['outflow_id' => $out, 'inflow_id' => $competitor, 'reason' => 'Synthetic competing choice'])->assertUnprocessable();
+        $this->assertDatabaseHas('staged_transfer_reconciliations', ['id' => $id, 'decision_kind' => 'reviewed_exact', 'residual_minor' => 0]);
+        $this->assertDatabaseCount('p2_active_movement_reservations', 2);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_rejected_pair_cannot_confirm_or_remove_ambiguity_implicitly(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        [$competitor] = $this->stage($owner, $this->asset($owner), true, description: 'Synthetic alternative credit');
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $base = '/api/v1/documents/reconciliation/transfers';
+        $payload = ['outflow_id' => $out, 'inflow_id' => $in, 'reason' => 'Synthetic reviewed rejection'];
+        $first = $this->postJson($base.'/reject-candidate', $payload)->assertOk()->assertJsonPath('data.replayed', false);
+        $this->assertStringContainsString('no-store', $first->headers->get('Cache-Control'));
+        $this->postJson($base.'/reject-candidate', $payload)->assertOk()->assertJsonPath('data.replayed', true);
+        $this->postJson($base.'/confirm-reviewed-exact', $payload)->assertUnprocessable();
+        $this->postJson($base.'/confirm-exact', ['outflow_id' => $out, 'inflow_id' => $competitor])->assertUnprocessable();
+        $this->assertDatabaseCount('p2_active_movement_reservations', 0);
+        $this->assertDatabaseCount('staged_transfer_rejections', 1);
+        $this->postJson($base.'/confirm-reviewed-exact', ['outflow_id' => $out, 'inflow_id' => $competitor, 'reason' => 'Synthetic alternate choice'])->assertOk();
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
 }

@@ -94,6 +94,29 @@ final class ReconciliationController extends Controller
             $input['classification'], $input['reason']));
     }
 
+    public function confirmReviewedExact(Request $request, StagedTransferReconciliation $service): ResultResponse
+    {
+        $i = $this->reviewedPair($request);
+
+        return new ResultResponse($service->confirmReviewedExact($request->user(), $i['outflow_id'], $i['inflow_id'], $i['reason']));
+    }
+
+    public function rejectCandidate(Request $request, StagedTransferReconciliation $service): ResultResponse
+    {
+        $i = $this->reviewedPair($request);
+
+        return new ResultResponse($service->rejectCandidate($request->user(), $i['outflow_id'], $i['inflow_id'], $i['reason']));
+    }
+
+    private function reviewedPair(Request $request): array
+    {
+        return $request->validate([
+            'outflow_id' => ['required', 'uuid'], 'inflow_id' => ['required', 'uuid', 'different:outflow_id'],
+            'reason' => ['required', 'string', 'max:1000'], 'window_days' => ['prohibited'],
+            'residual_minor' => ['prohibited'],
+        ]);
+    }
+
     public function reverseTransfer(Request $request, string $id, StagedTransferReconciliation $service): ResultResponse
     {
         $input = $request->validate(['reason' => ['required', 'string', 'max:1000']]);

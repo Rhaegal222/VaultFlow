@@ -31,7 +31,27 @@ final class StagedTransferReconciliation
         return $this->confirm($owner, $outflowId, $inflowId, 3, $classification, trim($reason));
     }
 
-    private function confirm(User $owner, string $outflowId, string $inflowId, int $windowDays, ?string $classification, ?string $reason): array
+    /** Explicit selection of an exact pair, including ambiguous candidates. */
+    public function confirmReviewedExact(User $owner, string $outflowId, string $inflowId, string $reason): array
+    {
+        if (trim($reason) === '' || mb_strlen($reason) > 1000) {
+            $this->fail();
+        }
+
+        return $this->confirm($owner, $outflowId, $inflowId, 3, null, trim($reason));
+    }
+
+    /** Reject a specific eligible pair, without suppressing ambiguity in the automatic policy. */
+    public function rejectCandidate(User $owner, string $outflowId, string $inflowId, string $reason): array
+    {
+        if (trim($reason) === '' || mb_strlen($reason) > 1000) {
+            $this->fail();
+        }
+
+        return $this->confirm($owner, $outflowId, $inflowId, 3, null, trim($reason), true);
+    }
+
+    private function confirm(User $owner, string $outflowId, string $inflowId, int $windowDays, ?string $classification, ?string $reason, bool $reject = false): array
     {
         $outflowId = strtolower($outflowId);
         $inflowId = strtolower($inflowId);
@@ -40,7 +60,7 @@ final class StagedTransferReconciliation
             $this->fail();
         }
 
-        return DB::transaction(function () use ($owner, $outflowId, $inflowId, $windowDays, $classification, $reason): array {
+        return DB::transaction(function () use ($owner, $outflowId, $inflowId, $windowDays, $classification, $reason, $reject): array {
             $ownerId = (int) $owner->getKey();
             // The import writer locks document -> owner. Lock the complete existing
             // source scope before owner, then reject if a new import expanded it.
@@ -66,13 +86,15 @@ final class StagedTransferReconciliation
             $out = $legs[$outflowId];
             $in = $legs[$inflowId];
             $residual = $out->amount->minor + $in->amount->minor;
-            $reviewed = $classification !== null;
+            $reviewed = $reason !== null;
+            $kind = $reviewed ? ($classification === null ? 'reviewed_exact' : 'reviewed_residual') : 'exact';
             $digest = $reviewed ? hash('sha256', json_encode([$classification, $reason], JSON_THROW_ON_ERROR)) : null;
             if ($reviewed) {
                 if (! $out->eligible || ! $in->eligible || $out->accountId === $in->accountId
                     || ! $out->amount->compatibleWith($in->amount)
                     || \App\Data\Reconciliation\DateRange::date($out->bookedOn)->diff(\App\Data\Reconciliation\DateRange::date($in->bookedOn))->days > $windowDays
-                    || abs($residual) !== 1 || ($classification === 'fee' && $residual >= 0)) {
+                    || ($reject ? abs($residual) > 1 : abs($residual) !== ($classification === null ? 0 : 1))
+                    || ($classification === 'fee' && $residual >= 0)) {
                     $this->fail();
                 }
             } else {
@@ -84,6 +106,16 @@ final class StagedTransferReconciliation
                 }
             }
 
+            $rejections = DB::table('staged_transfer_rejections')->where('user_id', $ownerId)
+                ->where('outflow_row_id', $outflowId)->where('inflow_row_id', $inflowId);
+            $rejected = $rejections->first();
+            if ($rejected !== null) {
+                if ($reject && hash_equals($rejected->review_digest, $digest)) {
+                    return ['id' => $rejected->id, 'replayed' => true];
+                }
+                $this->fail();
+            }
+
             if (DB::table('salary_receipt_active')->whereIn('movement_id', [$outflowId, $inflowId])->exists()) {
                 $this->fail();
             }
@@ -91,8 +123,11 @@ final class StagedTransferReconciliation
             $existing = (clone $pairs)->where('outflow_row_id', $outflowId)->where('inflow_row_id', $inflowId)->first();
             $active = DB::table('staged_transfer_active_legs')->whereIn('statement_import_row_id', [$outflowId, $inflowId])->get();
             if ($existing !== null) {
+                if ($reject) {
+                    $this->fail();
+                }
                 if ((int) $existing->window_days !== $windowDays || $existing->policy_version !== TransferMatchingPolicy::VERSION
-                    || $existing->decision_kind !== ($reviewed ? 'reviewed_residual' : 'exact')
+                    || $existing->decision_kind !== $kind
                     || (int) $existing->residual_minor !== $residual || $existing->review_digest !== $digest
                     || $active->count() !== 2 || $active->contains(fn ($row) => $row->reconciliation_id !== $existing->id)) {
                     $this->fail();
@@ -106,11 +141,22 @@ final class StagedTransferReconciliation
                 $this->fail();
             }
             $id = (string) Str::uuid();
+            if ($reject) {
+                DB::table('staged_transfer_rejections')->insert([
+                    'id' => $id, 'user_id' => $ownerId,
+                    'outflow_row_id' => $outflowId, 'inflow_row_id' => $inflowId,
+                    'policy_version' => TransferMatchingPolicy::VERSION, 'window_days' => $windowDays,
+                    'residual_minor' => $residual, 'review_digest' => $digest,
+                    'encrypted_review_reason' => Crypt::encryptString($reason), 'decided_at' => now(),
+                ]);
+
+                return ['id' => $id, 'replayed' => false];
+            }
             DB::table('staged_transfer_reconciliations')->insert([
                 'id' => $id, 'user_id' => $ownerId,
                 'outflow_row_id' => $outflowId, 'inflow_row_id' => $inflowId,
                 'policy_version' => TransferMatchingPolicy::VERSION, 'window_days' => $windowDays, 'decided_at' => now(),
-                'decision_kind' => $reviewed ? 'reviewed_residual' : 'exact', 'residual_minor' => $residual,
+                'decision_kind' => $kind, 'residual_minor' => $residual,
                 'residual_classification' => $classification, 'review_digest' => $digest,
                 'encrypted_review_reason' => $reason === null ? null : Crypt::encryptString($reason),
             ]);
@@ -171,6 +217,6 @@ final class StagedTransferReconciliation
 
     private function fail(): never
     {
-        throw ValidationException::withMessages(['transfer' => 'Current unique exact transfer evidence or a consistent reversal is required.']);
+        throw ValidationException::withMessages(['transfer' => 'Current eligible transfer evidence and a consistent review or reversal are required.']);
     }
 }
