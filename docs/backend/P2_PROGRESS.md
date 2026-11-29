@@ -11,7 +11,7 @@ Owner approvals G-01, CON-02/03/04/08/10/21 and statement/payroll timing clarifi
 | P2.03 | Movement identity | P2-C01 | IN_PROGRESS | Unique source revision and row identity, idempotent replay, overlap review quarantine | StatementImportApplicationTest authored | This increment; CI pending | cross-statement identity, corrections, overlap resolution and concurrency pending |
 | P2.04 | Transfer matching | P2-C02 | NOT_STARTED | — | — | — | — |
 | P2.05 | Atomic decision/reversal | P2-C02 | NOT_STARTED | — | — | — | — |
-| P2.06 | Statement coverage | P2-C03 | IN_PROGRESS | Pure inclusive interval union and gaps | StatementCoverageServiceTest passed (4 tests) | 0c7b6c4; Backend CI 46303866109 passed (partial scope) | persistent source validity and account scope pending |
+| P2.06 | Statement coverage | P2-C03 | IN_PROGRESS | Inclusive interval union, current owner/account-scoped revision coverage and separate staged/review coverage | StatementCoverageServiceTest passed; StatementImportApiTest authored | This increment; CI pending | unbound account evidence, historical as-of and accepted/posted coverage pending |
 | P2.07 | Completeness | P2-C03 | NOT_STARTED | — | — | — | — |
 | P2.08 | Salary obligations | P2-C04 | IN_PROGRESS | Shared expected salary obligation DTO | ReconciliationFoundationTest passed (4 tests) | 0c7b6c4; Backend CI 46303866109 passed (partial scope) | persistence and employment identity integration pending |
 | P2.09 | Salary reconciliation | P2-C04 | NOT_STARTED | — | — | — | — |
@@ -23,7 +23,7 @@ Owner approvals G-01, CON-02/03/04/08/10/21 and statement/payroll timing clarifi
 | P2.15 | Discrepancy/override | P2-C05 | NOT_STARTED | — | — | — | — |
 | P2.16 | Evidence valuation | P2-C06 | NOT_STARTED | — | — | — | — |
 | P2.17 | Orchestration | Cross-cutting | NOT_STARTED | — | — | — | — |
-| P2.18 | API/authorization | Cross-cutting | NOT_STARTED | — | — | — | — |
+| P2.18 | API/authorization | Cross-cutting | IN_PROGRESS | Authenticated bounded document import and coverage routes, inherited full-token/no-store safeguards | StatementImportApiTest authored | This increment; CI pending | remaining reconciliation APIs and isolation tests |
 | P2.19 | Integration/concurrency | Cross-cutting | NOT_STARTED | — | — | — | — |
 | P2.20 | Final acceptance | Cross-cutting | NOT_STARTED | — | — | — | — |
 
@@ -57,3 +57,14 @@ Scoped residual intake: P0_10_RESIDUAL_REGISTER.md DOC/LED/REC and P0_11_RESIDUA
 One current confirmed extraction revision may be staged to one explicitly selected owned asset. Row identity is extraction revision + page + row; equal legitimate rows remain separate. Existing import replay must match its original account and digest; overlapping/superseding source intervals require review (no content-only collapse). The original encrypted P1 extraction and encrypted staged row evidence are preserved; source revision and owner/account lineage have composite PostgreSQL constraints. No legacy transaction creation, balance update, external call or ledger posting. Current P1 account identity is not independently established by the parser, so the caller's explicit owned-account selection is a binding, not verified account-holder evidence. No automatic transfer or posting from these rows.
 
 Remaining: active-source revocation checks in readers, overlap resolution, external stable identity, concurrency/rollback tests, explicit API authorization/no-store, P2-C03 and downstream integration. All packages remain OPEN; task acceptance pending CI and residual gates.
+
+
+## Owner-scoped current coverage and API increment
+
+Current cash evidence coverage queries use explicit owned asset binding, current validated document revision and confirmed review. Separate inclusive unions for all current linked sources, non-overlap staged batches, overlap-review batches; posted coverage is explicitly unknown until the P3 ledger contract is implemented. An unbound document does not establish coverage for a particular account. A reprocessed/rejected source is excluded from current coverage; historical reconstruction and final accepted movement coverage remain separate tasks. Bounded query (10,000 interval rows; exceedance requires narrowed range). No assumption about monthly cadence.
+
+Endpoints under the existing private document route group:
+- POST /api/v1/documents/{id}/import-statement (revision, asset_id); returns staging receipt only.
+- GET /api/v1/documents/statement-coverage/{assetId}?start=YYYY-MM-DD&end=YYYY-MM-DD; returns current linked source, staged and review-required interval coverage; posted is null.
+
+Reuses current full-token middleware and document no-store response/error policy, no client changes. Test cases authored for replay, foreign account, limited token, nonmonthly range and invalidated source. No package acceptance claimed. P2.07 still pending complete missing-data classification.
