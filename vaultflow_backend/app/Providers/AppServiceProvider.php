@@ -15,6 +15,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(NotificationProviderInterface::class, FcmHttpProvider::class);
+        $this->app->bind(\App\Contracts\Reconciliation\FinancialPostingPort::class, \App\Services\Accounting\ReconciledLedgerPostingService::class);
 
         $this->app->tag([
             \App\Services\Documents\BancoPostaStatementParser::class,

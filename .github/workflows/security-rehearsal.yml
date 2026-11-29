@@ -1,0 +1,50 @@
+name: Security independent verification and rehearsal
+on:
+  workflow_dispatch:
+  push:
+    branches: [features/security-remediation]
+    paths:
+      - 'scripts/security/security_rehearsal.py'
+      - 'scripts/security/summarize_gitleaks.py'
+      - '.github/workflows/security-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          submodules: false
+          persist-credentials: true
+      - name: Fetch PR refs and disconnect authentication
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin '+refs/pull/*/head:refs/audit/pull/*/head' '+refs/pull/*/merge:refs/audit/pull/*/merge' >/dev/null 2>&1
+          git config --local --unset-all http.https://github.com/.extraheader || true
+      - name: Independent binary identification
+        run: python3 scripts/security/security_rehearsal.py binary
+      - name: Isolated clean-root migration rehearsal
+        run: python3 scripts/security/security_rehearsal.py rehearsal
+      - name: Install independent secret scanner
+        if: always()
+        run: |
+          set -euo pipefail
+          if ! GOBIN="$RUNNER_TEMP/security-bin" go install github.com/zricethezav/gitleaks/v8@v8.24.3 > /dev/null 2>&1; then
+            echo 'independent_scanner_install_failed=1'
+            exit 2
+          fi
+      - name: Independent redacted secret scan
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          report=$(mktemp)
+          trap 'rm -f "$report"' EXIT
+          rc=0
+          "$RUNNER_TEMP/security-bin/gitleaks" git --log-opts="--all" --redact=100 --report-format=json --report-path="$report" --no-banner . >/dev/null 2>&1 || rc=$?
+          if [ "$rc" -gt 1 ]; then echo 'independent_scan_error=1'; exit 2; fi
+          python3 scripts/security/summarize_gitleaks.py "$report"
