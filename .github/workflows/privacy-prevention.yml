@@ -2,7 +2,7 @@ name: Prevent new historical privacy exposures
 on:
   pull_request:
   push:
-    branches: [features/security-remediation, features/backend-development, develop, main]
+    branches: [main, develop, 'feature/**', 'features/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
       - name: Synthetic policy tests
         run: python3 scripts/security/prevent_private_paths.py selftest
-      - name: Reject new or changed risky paths
+      - name: Reject new or changed risky paths and content
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
