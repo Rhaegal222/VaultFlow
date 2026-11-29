@@ -20,8 +20,9 @@ class StorePayslipRequest extends FormRequest
         return [
             // Either the original PDF (extracted to text server-side, see
             // PdfTextExtractionService) or already-extracted plain text.
+            'authorize_ai_processing' => ['required', 'accepted'],
             'file' => ['required_without:text', 'nullable', 'file', 'mimes:pdf', 'max:10240'],
-            'text' => ['required_without:file', 'nullable', 'string', 'min:20'],
+            'text' => ['required_without:file', 'nullable', 'string', 'min:20', 'max:100000'],
             'source_file_name' => ['nullable', 'string', 'max:255'],
         ];
     }

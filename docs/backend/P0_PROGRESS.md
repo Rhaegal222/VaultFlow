@@ -9,7 +9,7 @@
 | P0.04 lock | verified | 8ef14bd, resolver 46284061425 |
 | P0.05 test regression | verified | 46285911933 and 46285980597 succeeded on both databases |
 | P0.06 privacy | partial, deployment blocker | remove legacy gitlink; historical exposure remains; incident review and coordinated history remediation required |
-| P0.07 authorization | partial | b3c0e6c, fe055da, 514bc8d; further review of auth, ownership, export, logs and AI required |
+| P0.07 authorization | verified for current API access-control scope | f505ee6; dual database run 46287656336 passed; ongoing security audit under P0.06 |
 | P0.08 architecture | backend standards documented | BACKEND_STANDARDS.md; legacy client-first workflow superseded for this branch |
 | P0.09 branch tree inventory | complete at pinned heads | BRANCH_INVENTORY.md |
 | P0.10 semantic census | partial | 37 rule families; remaining source variants and functions need review |
@@ -25,3 +25,5 @@ Document parser and payroll/provenance audit: DOCUMENT_SOURCE_AUDIT.md (DOC-01â€
 Security increment: 2835130 restricts OTP operations, removes OTP disclosure and redacts provider errors. Added OTP regression tests and removed raw SmartCapture error payloads/logs. Dual database CI pending. Remaining: full authorization and external processing consent review, historical exposure and semantic parity. React comparison at 2d54e26: 298 TS/TSX files, 108 identical to Next.js corresponding paths; 25 differing application/domain/context/service paths need review. Counts are structural, not semantic acceptance.
 
 Client variant review: CLIENT_VARIANT_REVIEW.md. Compared all 25 identified React/Next application-layer differences and five Flutter source files (auth files partial). No full semantic certification yet.
+
+Privacy increment: explicit per-request AI processing authorization, bounded text payload, allowlisted stored AI payroll fields, negative tests. API contract change: callers must explicitly send authorize_ai_processing=true after informing the user of processing destination; no client changes. This is a technical gate, not a legal compliance certification. Historical exposure review remains open.

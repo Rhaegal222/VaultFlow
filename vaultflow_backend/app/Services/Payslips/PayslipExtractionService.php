@@ -35,7 +35,7 @@ Dal testo fornito (estratto da un PDF di busta paga), estrai i seguenti campi:
 - worked_hours: ore lavorate/retribuite nel mese (numero decimale, o null se non presente)
 - inps_contribution: totale contributi INPS trattenuti al dipendente (numero decimale, o null se non presente)
 - irpef_withholding: totale ritenute IRPEF trattenute (numero decimale, o null se non presente)
-- extra: oggetto JSON con qualsiasi altro dato rilevante trovato nel testo (es. TFR maturato, ferie/permessi residui, bonus, straordinari, ente previdenziale, codice fiscale azienda, ecc.) o {} se nulla di rilevante
+- extra: oggetto JSON con qualsiasi altro dato rilevante trovato nel testo (es. TFR maturato, ferie/permessi residui, bonus, straordinari, ente previdenziale, ecc. Escludi identificativi fiscali, IBAN, indirizzi e dati non necessari) o {} se nulla di rilevante
 
 REGOLE:
 1. Rispondi SOLO con JSON valido, nessun testo aggiuntivo, nessun blocco markdown.
@@ -86,7 +86,7 @@ PROMPT;
             'worked_hours' => isset($parsed['worked_hours']) ? (float) $parsed['worked_hours'] : null,
             'inps_contribution' => isset($parsed['inps_contribution']) ? (float) $parsed['inps_contribution'] : null,
             'irpef_withholding' => isset($parsed['irpef_withholding']) ? (float) $parsed['irpef_withholding'] : null,
-            'raw_extracted_json' => $parsed,
+            'raw_extracted_json' => array_intersect_key($parsed, array_flip(['month', 'employer', 'gross_amount', 'net_amount', 'worked_hours', 'inps_contribution', 'irpef_withholding'])),
             'source_file_name' => $sourceFileName,
         ]);
 

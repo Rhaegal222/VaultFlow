@@ -14,6 +14,7 @@ class SmartCaptureRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'authorize_ai_processing' => ['required', 'accepted'],
             'text' => ['required', 'string', 'min:3', 'max:500'],
             'language' => ['sometimes', 'string', 'in:it,en'],
         ];

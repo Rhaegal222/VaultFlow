@@ -61,7 +61,7 @@ JSON;
         );
         $file = new UploadedFile($pdfPath, 'payslip.pdf', 'application/pdf', null, true);
 
-        $response = $this->postJson('/api/v1/payslips', ['file' => $file]);
+        $response = $this->postJson('/api/v1/payslips', ['file' => $file, 'authorize_ai_processing' => true]);
 
         unlink($pdfPath);
 
@@ -84,6 +84,7 @@ JSON;
         Sanctum::actingAs(User::factory()->create(), ['*']);
 
         $response = $this->postJson('/api/v1/payslips', [
+            'authorize_ai_processing' => true,
             'text' => 'Busta paga di marzo 2026, netto 2103.45 euro, lordo 2800 euro.',
         ]);
 
@@ -108,7 +109,7 @@ JSON;
         file_put_contents($pdfPath, Pdf::loadHTML('<html><body></body></html>')->output());
         $file = new UploadedFile($pdfPath, 'empty.pdf', 'application/pdf', null, true);
 
-        $response = $this->postJson('/api/v1/payslips', ['file' => $file]);
+        $response = $this->postJson('/api/v1/payslips', ['file' => $file, 'authorize_ai_processing' => true]);
 
         unlink($pdfPath);
 
