@@ -677,7 +677,7 @@ Catalog: BUSINESS_RULES_CATALOG.md#doc-06; authoritative detailed requirement an
 
 **Gap to verify:** Greedy vs unique match, currency/tolerance, atomic locks and reuse; Canonical coverage-aware analytics, liabilities and classification
 
-## DOC-07 — P1 — historical DEFECTIVE
+## DOC-07 — P1 — historical PARTIAL
 
 Catalog: BUSINESS_RULES_CATALOG.md#doc-07; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
 
@@ -838,7 +838,7 @@ Catalog: BUSINESS_RULES_CATALOG.md#lmf-02; authoritative detailed requirement an
 
 **Gap to verify:** Native layout representative evidence, required totals and custody/MMF completeness; Layout ambiguity, OCR integration and full isolation
 
-## LMF-03 — P1 — historical DEFECTIVE
+## LMF-03 — P1 — historical PARTIAL
 
 Catalog: BUSINESS_RULES_CATALOG.md#lmf-03; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
 
@@ -1699,3 +1699,7 @@ Catalog: BUSINESS_RULES_CATALOG.md#pl-03; authoritative detailed requirement and
 
 ## Validation
 65 rule rows; 61 with indexed component candidates, 4 without dedicated candidates; 35 with direct candidate test links. Unresolved named components: []. Next: exact per-rule method/body, schema constraints, route middleware, assertions and current HEAD delta.
+
+
+## Cycle 43 — classification reconciliation
+DOC-07 and LMF-03 headings aligned to the latest reviewed classification PARTIAL in FUNCTIONAL_PARITY_MATRIX.md cycle 36. Historical defective behavior/evidence retained as history, not current implementation. This heading update does not reverify source bodies or certify parity. Current backend delta still pending.
