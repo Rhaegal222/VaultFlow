@@ -13,3 +13,5 @@ Priorities are provisional, not verified credential compromise or breach determi
 
 ## Content scan increment
 Run 46290400013: historical object counts: private key marker 1, provider token 1, credential URL 1, credential assignments 331, IBAN 1, tax ID 10, email 296, financial context 69. Current tree: private key/token/IBAN/tax ID zero, URL 1 (scanner source synthetic fixture independently identified; rerun required), assignments 63, email 27, financial context 13. Categories overlap and are heuristic. No live credential confirmation. Binary review 194 historical objects / 34 current. Prioritize confidential classification of marker/token and personal-data candidates; do not retain values in Git.
+
+Run 46290804201: historical structural triage found one plausible PEM body, one unresolved provider token, one checksum-valid IBAN object and ten checksum-valid Italian tax-ID objects. Treat the first two as critical investigation priorities; identifiers high. Neither authenticity nor current validity is established. Current-tree high-signal gate passed. No raw values recorded.

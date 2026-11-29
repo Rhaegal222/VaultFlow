@@ -61,6 +61,7 @@ def git(*args):
     return subprocess.check_output(["git",*args],stderr=subprocess.DEVNULL)
 def audit(mode):
     counts=collections.Counter()
+    priority_objects={}
     if mode=="history":
         ids=git("rev-list","--objects","--all","--no-object-names").splitlines()
     else:
@@ -91,10 +92,31 @@ def audit(mode):
                     if b"\0" in data:counts["binary_review_required"]+=1
                     flags=classify(data)
                     for flag in flags | triage(data, flags):counts[flag]+=1
+                    priority=flags & {"private_key","provider_token","iban_candidate","tax_id_candidate"}
+                    if priority: priority_objects[oid]=priority
+                    if kind==b"blob" and b"\0" in data:
+                        binary_type=("pdf" if data.startswith(b"%PDF-") else "zip" if data.startswith(b"PK\x03\x04") else "image" if data.startswith((b"\x89PNG",b"\xff\xd8",b"GIF8",b"RIFF")) else "sqlite" if data.startswith(b"SQLite format 3") else "other")
+                        counts["binary_format_"+binary_type]+=1
                     if kind==b"blob" and data.startswith(b"version https://git-lfs.github.com/spec/v1"):counts["lfs_pointer_review_required"]+=1
             if p.stdout.read(1)!=b"\n":raise RuntimeError("object framing")
         p.stdin.close()
         if p.wait()!=0:raise RuntimeError("git failed")
+    if mode=="history":
+        refs=git("for-each-ref","--format=%(refname)").splitlines()
+        for ref in refs:
+            # Only known branch names and numeric PR references are allowed in logs.
+            name=ref.decode("utf-8","replace")
+            allowed=re.fullmatch(r"refs/(?:heads|remotes/origin)/(?:main|develop|claude/optimistic-hamilton-q1ldsg|feature/vaultflow-next|features/backend-development|features/security-remediation|le-mie-finanze)",name)
+            pr=re.fullmatch(r"refs/audit/pull/[0-9]+/(?:head|merge)",name)
+            label=name if allowed or pr else "other_ref"
+            reachable=set(git("rev-list","--objects","--no-object-names",name,"--").splitlines())
+            for category in ("private_key","provider_token","iban_candidate","tax_id_candidate"):
+                total=sum(category in flags and oid in reachable for oid,flags in priority_objects.items())
+                if total: print(f"priority_ref={label} category={category} objects={total}")
+        # A local path-based purge rehearsal would miss embedded values: quantify
+        # candidate blobs that remain in HEAD versus historical-only objects.
+        current=set(git("rev-list","--objects","--no-object-names","HEAD","--").splitlines())
+        counts["priority_objects_in_head_ancestry"]=sum(oid in current for oid in priority_objects)
     for k in sorted(set(counts)|set(RULES)|{"credential_assignment_candidate","oversize_blobs","oversize_metadata","binary_review_required","lfs_pointer_review_required","blobs_scanned","content_objects_scanned"}):
         print(f"{k}={counts[k]}")
     if counts["oversize_blobs"] or counts["oversize_metadata"]:return 2
