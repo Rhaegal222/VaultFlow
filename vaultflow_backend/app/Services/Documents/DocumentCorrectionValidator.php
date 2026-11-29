@@ -13,6 +13,9 @@ final class DocumentCorrectionValidator
     public function validate(array $payload, array $corrections): array
     {
         $type = $payload['type'];
+        if (in_array($type, ['bank_statement', 'broker_statement'], true)) {
+            return (new StatementCorrectionValidator())->validate($payload, $corrections);
+        }
         $fields = $payload['fields'];
         $allowed = match ($type) {
             'medical_certificate' => ['absence_start', 'absence_end'],

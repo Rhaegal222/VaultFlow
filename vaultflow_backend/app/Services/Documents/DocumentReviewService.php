@@ -55,6 +55,10 @@ final class DocumentReviewService
                 $changes['period_start'] = $resolved['period'].'-01';
                 $changes['period_end'] = (new \DateTimeImmutable($changes['period_start']))->format('Y-m-t');
             }
+            if ($resolved !== null && in_array($extraction->payload['type'], ['bank_statement', 'broker_statement'], true)) {
+                $changes['period_start'] = $resolved['statement']['periodStart'];
+                $changes['period_end'] = $resolved['statement']['periodEnd'];
+            }
             if ((clone $query)->where('revision', $revision)->where('status', 'requires_review')
                 ->update($changes) !== 1) {
                 throw ValidationException::withMessages(['revision' => 'Stale review revision.']);
