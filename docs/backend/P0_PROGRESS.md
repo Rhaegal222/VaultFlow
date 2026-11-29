@@ -31,3 +31,5 @@ Privacy increment: explicit per-request AI processing authorization, bounded tex
 P0.06: AI privacy tests passed (46288290311); all six branch heads checked for risky path classes. Historical exposure inventory workflow and incident review added. Historical remediation remains blocked on confidential assessment and coordinated authorization; no force pushes.
 
 User authorized progress on nonblocked work while historical privacy remediation remains a deployment blocker. Proceed with independent P1 foundations after preserving source mapping; no claim that outstanding P0 gates passed.
+
+Security branch increment: P0.06 still partial/deployment blocker. Historical candidate reachability mapped across seven branches and five PR refs. Independent Gitleaks run 46291160433 found 22 candidates; local clean-root rehearsal preserved backend tree and removed historical high-signal candidates. Legacy parity, binary review, independent clean-candidate scan, rotation and remote remediation remain open. Owner authorized remediation; no remote rewrite performed.

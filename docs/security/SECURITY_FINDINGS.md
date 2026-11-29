@@ -17,3 +17,5 @@ Run 46290400013: historical object counts: private key marker 1, provider token 
 Run 46290804201: historical structural triage found one plausible PEM body, one unresolved provider token, one checksum-valid IBAN object and ten checksum-valid Italian tax-ID objects. Treat the first two as critical investigation priorities; identifiers high. Neither authenticity nor current validity is established. Current-tree high-signal gate passed. No raw values recorded.
 
 Run 46290965123: all seven branch ancestries and five PR refs contain the same one key, one token and ten tax-ID candidate objects; IBAN candidate only in le-mie-finanze. 181 image-signature and 13 other binary objects; current 26/8. No actual key/token validity established.
+
+Independent Gitleaks scan of original history produced 22 findings (run 46291160433), not necessarily unique active credentials. Clean-root heuristic scan returned zero high-signal keys/tokens/URLs/IBAN/tax-ID patterns; 63 assignment and 34 binary candidates remain. No raw results persisted.
