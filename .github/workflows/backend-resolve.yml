@@ -2,7 +2,7 @@ name: Resolve backend dependencies
 on:
   push:
     branches: ['features/backend-development']
-    paths: ['.github/workflows/backend-resolve.yml']
+    paths: ['.github/workflows/backend-resolve.yml', 'vaultflow_backend/composer.json']
   workflow_dispatch:
 permissions:
   contents: read
