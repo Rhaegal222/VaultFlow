@@ -202,3 +202,7 @@ C63-01 (P2-C06/P4-C01): FX now explicit directional revision with dual cutoffs, 
 ### C63 concurrent publication checkpoint
 
 Prepared QA commit 3b9bbeb07332f89686dd8c62d2fd130ee3d54b66, evidence pin e0560241e8eeaf4542478bb1c30a092486bbf59f; publication parent 45aa16e9fd4467e3815cadc6053f8d05b6da5e06. Current inventory 381 exact path/blob pairs, {"SYMBOL_INDEXED":210,"BODY_REVIEWED":164,"TREE_INDEXED":7}; 1 changed and 3 added since prepared inventory, indexed only. Historical tested versions and 16 scoped rule chains retained; new versions not semantically or runtime certified. No other session documents overwritten.
+
+## Cycle 64 — P3 accounting authority and concurrent P2 API checkpoint
+
+See [C64_P3_AUTHORITY_REVIEW.md](C64_P3_AUTHORITY_REVIEW.md), published in 722d82c457757b5a08420b152024ae89e3ac159a, for scoped P3 associations across 14 packages, five findings and delegated acceptance. Primary evidence pin a00922af5ae783c80374dd784f12ac25be8e4fed; salary controller pin 4adafac249d3af7f730ea667adfc182f15928ba2. Backend CI 46315044875 success, 293 passed / 1428 assertions / one notice. Prior CI 46314839142: 291 passed / 1381 assertions; eight named repository/vehicle tests reviewed, not ledger certification. No parity promotion. BASELINE PARTIAL, CONTINUOUS active. No application changes or new execution by QA. Inventory delta, traceability, acceptance and contract register reconciliation remain; latest P2 APIs not yet certified. No historical gate removed.
