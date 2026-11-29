@@ -133,6 +133,10 @@ Proposed VehicleCostPlanService extends existing CarExpenseService without remov
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-009 catFromName (L1175); LMF-SRC-010 cleanAsset (L1176); LMF-SRC-207 sanitize (L3818); LMF-SRC-208 setPath (L3827); LMF-SRC-209 onBind (L3834).
 
+**Proposed implementation contract (P4):**
+
+Proposed AssetValuationService, consuming DOC-08 and LMF-14, not a second balance ledger. Input owner, owned instrument/account, quantity and cost basis observations, quote and FX revisions, asOf/knownAt, yield convention, currency and precision. Output market value, cost basis, unrealized gain/loss, return percentage, estimated interest and provenance; unknown inputs remain unknown. Value=quantity*price*explicit FX conversion; gain=value-cost basis; return=100*gain/basis only for positive known basis. For simple annual interest estimate use balance*annual decimal rate/12 monthly and balance*rate yearly, labelled simple estimate, not compounded or realized income. Separate cash, custody, receivable and liabilities; do not aggregate currencies without FX. Use decimal arithmetic with instrument-specific scale, round at output boundary; no receipt timestamp substituted for provider time. Persist valuation snapshot/evidence references only, no mutation of ledger balances. Dependencies LMF-06/14, DOC-08, BR-11, LMF-12. Tests fractional quantity, zero basis, missing price/quantity/FX, stale quote, signed liability, tax unknown, owner isolation, historical replay and precision. Existing AssetCryptoPriceService and PortfolioSnapshotService are reusable adapters, subject to gap verification.
+
 ## BR-10 — P3 — PARTIAL
 
 **Source:** docs/BUSINESS_RULES.md; features/debt/application/useDebt.ts.
@@ -174,6 +178,10 @@ Proposed FinancialAnalyticsService with immutable dated AnalyticsSnapshot. Input
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P4):**
+
+Proposed ScenarioProjectionService using shared LMF-16 projection kernel and existing GoalProjectionService after reconciliation. Input owner, immutable opening valuation, explicit target direction (at least/at most), target amount, bounded horizon, dated signed cash flows, rate convention, recurrence, scenario assumptions and asOf. Output month-zero and subsequent balances, first crossing, optional sustained crossing separately defined, fund completion/debt payoff dates and unreachable state. Apply month-zero adjustments before target check; define monthly ordering explicitly; never infer direction from opening value. Historical trend must report sample period, coverage and method; deterministic scenarios not statistical confidence intervals. Unknown necessary inputs invalidate affected result, no silent zero. Persist scenario version/input digest, not actual postings. Reject invalid rate/horizon/currency; proposed maximum configurable with hard server ceiling. Dependencies BR-18, LMF-16, BR-03/10/11, DOC-08. Tests immediate cost at target, downward target, zero rate, crossing then falling below, unreachable, signed expense, invalid horizon, reproducibility and owner scope.
+
 ## BR-13 — P4 — PARTIAL
 
 **Source:** docs/BUSINESS_RULES.md; features/strategy/domain/logic.ts.
@@ -184,6 +192,10 @@ Proposed FinancialAnalyticsService with immutable dated AnalyticsSnapshot. Input
 - StrategyRegistry::evaluate dispatches typed registered financial strategies with duplicate-key rejection; no ordered budget steps or period progress in registry. P4 distinguish analysis strategy from allocation workflow; no automatic execution.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P4):**
+
+Proposed StrategyWorkflowService distinct from StrategyRegistry analysis evaluation. Input owner, versioned strategy definition, ordered stable step IDs, period, amount source (income/funds/lifestyle/surplus/custom), owned resource references, canonical actual and forecast data. Output suggested amounts, step applicability, completion evidence, monthly and annual progress keyed by step/period. Resolve amount source from explicitly scoped snapshots; unknown not zero, negative surplus no automatic allocation. Evaluate ordered dependencies deterministically; distinguish suggested, approved, recorded and externally confirmed states. Checklist completion cannot imply actual trade or transfer. Persist strategy_versions, strategy_steps, strategy_period_progress and evidence links; unique owner/strategy version/step/period, optimistic concurrency and idempotent commands. No arbitrary executable code or automatic order. Dependencies BR-19, LMF-10, BR-11/17, PL-02 risk gate. Tests ordering, missing amount source, version change, annual rollup, duplicate completion, insufficient available balance, owner isolation and reversal. Existing StrategyRegistry remains typed evaluator, not workflow persistence.
 
 ## BR-14 — P5 — PARTIAL
 
@@ -248,6 +260,10 @@ Proposed FundAllocationService command shared with BR-07. Input owner, fund, per
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P4):**
+
+Proposed GoalScenarioApplication extends existing FinancialGoalService/GoalScenarioService and controllers. Input owner, goal, explicit asset/liability inclusion scope, asOf/knownAt, opening snapshot or explicitly labelled manual assumption, target/direction, bounded horizon and scenario version. Output suggested starting balance with evidence, validated scenario and projection reference. Canonical net worth supplied by BR-11/DOC-08; no float sum of all tracked assets or inclusion of protected reserve by default. Manual opening assumption does not overwrite observed balances; missing evidence remains unknown. Validate goal parent ownership and every linked resource; bound dates, rates and horizon at API and domain boundaries. Persist goal/scenario versions, opening snapshot reference and input digest; update with expected version, archive not destructive delete when referenced. Dependencies BR-11/12, LMF-06/16, DOC-08. Tests scoped reserve exclusion, liabilities, foreign goal/asset, stale opening, zero target, excessive horizon, manual assumption and concurrent update.
+
 ## BR-19 — P4 — PARTIAL
 
 **Source:** docs/backend/SOURCE_REVIEW_INCREMENT.md; features/strategy/domain/strategyImport.ts.
@@ -258,6 +274,10 @@ Proposed FundAllocationService command shared with BR-07. Input owner, fund, per
 - StrategyRegistry provides keyed evaluation, not versioned import/export, ID remapping or ownership checks. P4 validate bounded import and inert state; test unsupported versions and unknown assets.
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
+
+**Proposed implementation contract (P4):**
+
+Proposed StrategyDefinitionImportExportService. Input authenticated owner, bounded JSON document, supported schema version, ordered allowlisted step types and amount sources, explicit mapping of imported resource aliases to owned accounts/funds. Output validation errors or inert draft with fresh internal IDs and preserved order. Reject unsupported schema, unknown keys/types, excessive depth/count/bytes, missing resource mapping, cross-owner references and executable expressions; do not import completion flags, credentials, permissions or execution history. Export portable logical aliases and version, omit private identifiers by default. Validate all before atomic create, unique owner/request key+payload digest, no partial write, no automatic activation or trade. Persist definition revision and import audit; activation separate explicit command and risk evaluation. Dependencies BR-13, PL-02, PL-01 authorization. Tests unsupported version, malicious payload, duplicate logical IDs, unknown account, replay, same key changed payload, ordering, rollback and export/import round trip without completed state.
 
 ## BR-20 — P5 — ABSENT
 
@@ -586,6 +606,10 @@ Proposed EmploymentBalanceService. Input owner/employer, confirmed payroll revis
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-015 saveMkt (L1303); LMF-SRC-024 liveDD (L1349); LMF-SRC-059 quoteEur (L1881); LMF-SRC-061 qtyOf (L1933); LMF-SRC-191 xetraState (L3506); LMF-SRC-192 srcLine (L3514); LMF-SRC-194 vMkt (L3525); LMF-SRC-195 etfCard (L3545); LMF-SRC-196 ddBlock (L3572); LMF-SRC-197 sparkChart (L3577); LMF-SRC-222 voceDetail (L4113); LMF-SRC-231 curlErr (L4243); LMF-SRC-232 curlJSON (L4244); LMF-SRC-233 cached (L4252); LMF-SRC-234 tgNum (L4259); LMF-SRC-235 fetchYahoo (L4261); LMF-SRC-236 fetchTradegate (L4274); LMF-SRC-237 fetchTwelve (L4282); LMF-SRC-238 fetchFx (L4289); LMF-SRC-239 toEur (L4290); LMF-SRC-240 getQuote (L4291); LMF-SRC-241 applyQuotes (L4303); LMF-SRC-242 refreshMarket (L4304); LMF-SRC-312 startAuto (L5197).
 
+**Proposed implementation contract (P4):**
+
+Proposed InstrumentRegistry, MarketQuoteProvider and FxRateProvider contracts with MarketDataService orchestration. Input canonical instrument/venue/quote currency, provider policy, asOf, requested interval and freshness threshold. Output quote, provider observation timestamp, received timestamp, source, currency, market session, stale/error status, compatible FX and historical series. Validate instrument mapping, positive prices/rates where appropriate, chronological series and provider response bounds. Preserve last valid observation when refresh fails; do not advance quote timestamp on failure. FX conversion states quote convention explicitly (e.g. EUR/USD quoted USD per EUR: USD amount/rate); missing or stale incompatible FX follows explicit policy, no invented parity. Drawdown=100*(price/high52-1), high from comparable adjusted observations over defined trailing 52-week window, unknown if coverage insufficient; no mixed adjusted/unadjusted series. Provider fallback and cache keyed by instrument/venue/currency, bounded HTTP, retry only transient, quota and allowlisted destinations, no shell execution. Persist immutable quote/FX observations and refresh diagnostics separately; use exchange timezone and holiday calendar, not weekday heuristic. Dependencies LMF-06, DOC-08; consumers BR-09, LMF-15, PL-02. Tests missing provider timestamp, stale cache, partial refresh failure, missing FX, inverse convention, drawdown boundary, corporate action, rate limit, concurrent refresh and historical asOf.
+
 ## LMF-15 — P4 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; pacStats, nextPac, next15, triggerState, effDD.
@@ -597,6 +621,10 @@ Proposed EmploymentBalanceService. Input owner/employer, confirmed payroll revis
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-021 pacStats (L1335); LMF-SRC-022 nextPac (L1343); LMF-SRC-023 next15 (L1348); LMF-SRC-025 effDD (L1350); LMF-SRC-026 triggerState (L1352); LMF-SRC-188 nextPacHtml (L3478); LMF-SRC-193 vInv (L3520); LMF-SRC-198 trigBox (L3588); LMF-SRC-199 budgetBox (L3600); LMF-SRC-200 vPac (L3631); LMF-SRC-201 pacBars (L3694); LMF-SRC-212 bindEvents (L3868); LMF-SRC-216 receiptRata (L3953).
 
+**Proposed implementation contract (P4):**
+
+Proposed ContributionPlanService and OpportunisticContributionPolicy. Input owner, versioned schedule of planned contributions, instrument allocations, observed/confirmed contribution evidence, evaluation date, drawdown threshold, budget cap, per-period frequency, eligible instruments and available unreserved liquidity. Output next due, overdue, planned/recorded/confirmed totals, remaining budget, eligibility reasons and proposed extra amount. Budget remaining=cap minus active committed extras in configured budget window; proposed extra <= min(configured amount, remaining budget, eligible available liquidity). Drawdown threshold comparison inclusive when configured; require fresh comparable market evidence, explicit eligible instrument and risk approval; deterministic tie policy proposed, ambiguity remains review. Historical one-extra-per-month represented as configurable policy, not hardcoded date or amount. Distinguish recorded plan from broker execution; no automatic orders. Atomic lock budget/period, unique active frequency slot and idempotency key, explicit cancellation/reversal preserves history. Allocation by market value vs invested cost labelled separately, no fallback as equivalent measure. Dependencies LMF-14, BR-09/11/13, BR-17, PL-02. Tests threshold equality, stale/unknown high, exhausted budget, reserve breach, competing candidates, concurrent extras, future vs overdue, cancellation, replay and unconfirmed receipt.
+
 ## LMF-16 — P4 — DIVERGENT
 
 **Source:** docs/backend/FEATURE_MATRIX.md; simulate, projectAll, goalStatus, carFund, totals.
@@ -607,6 +635,10 @@ Proposed EmploymentBalanceService. Input owner/employer, confirmed payroll revis
 - WealthProjectionService::project uses nominal annual rate /12, opening balance interest, end-month contributions, explicit reserve and bounded horizon; historical effective monthly rate differs. GoalProjectionService handles signed costs but uses floats; PortfolioSnapshotService separates cash/investments and monthly PAC. P4: distinguish effective vs nominal, explicit dated cash flows and inclusion scope, precise arithmetic; test zero rate, reserve breach, month-zero costs, rate conversions. WealthProjectionServiceTest and PortfolioSnapshotServiceTest paths exist; execution unverified.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-016 snap (L1305); LMF-SRC-019 totals (L1323); LMF-SRC-027 carIdx (L1358); LMF-SRC-028 simulate (L1359); LMF-SRC-029 projectAll (L1364); LMF-SRC-121 carFund (L2624); LMF-SRC-150 carBox (L2996); LMF-SRC-183 crossDate (L3359); LMF-SRC-184 vHome (L3360); LMF-SRC-185 roadNotes (L3424); LMF-SRC-186 drawRoad (L3430); LMF-SRC-187 goalsHtml (L3454); LMF-SRC-203 vGoal (L3735); LMF-SRC-204 savePanel (L3771); LMF-SRC-205 paintGoal (L3785); LMF-SRC-209 onBind (L3834); LMF-SRC-210 onSlider (L3855); LMF-SRC-248 writeHist (L4370); LMF-SRC-274 goalStatus (L4685).
+
+**Proposed implementation contract (P4):**
+
+Proposed shared ProjectionKernel for WealthProjectionService and GoalProjectionService. Input scoped opening assets/liabilities and reserve, dated signed contributions/expenses, rate value and convention, compounding frequency, taxes/cost assumptions, horizon and scenario label. Output balances by period, reserve breach, target crossing and assumptions; no guarantee or probability implied. Effective annual decimal r maps to monthly (1+r)^(1/12)-1; nominal annual convertible monthly maps to r/12; effective r must exceed -1; reject unsupported convention. Proposed default timing only when explicitly selected: month-zero signed flows first, then opening balance return, then end-month signed flows: B0=opening+F0; Bt=B(t-1)*(1+rm)+Ft. Explicit dated flows or alternative timing require declared convention, not silent approximation. Protected reserve excluded from investable base unless explicitly modelled as separate account; signed scheduled costs included exactly once. Use high precision decimal intermediate arithmetic, documented rounding at currency output, no false precision in forecasts. Persist immutable inputs and engine version; no actual ledger changes. Dependencies BR-11/12/18, DOC-08, BR-03, LMF-12. Tests effective versus nominal at 12 months, zero/negative rate, immediate cost, reserve breach, unreachable, multiple costs, monthly contribution timing, invalid rate and cross-service equality. Existing divergence must be resolved through explicit convention rather than replacing one formula silently.
 
 ## LMF-17 — P5 — PARTIAL
 
@@ -806,6 +838,10 @@ Proposed EmploymentBalanceService. Input owner/employer, confirmed payroll revis
 
 **Additional historical source locators (partial evidence only):** None linked in declaration register.
 
+**Proposed implementation contract (P4):**
+
+Proposed OpportunityEvaluationPipeline integrates existing FinancialPlanning, Arbitrage, MarketData, Strategies and Trading services. Input owner-approved risk profile and constraints, dated verified instrument/loan offer revisions, currency, cash-flow schedule, taxes/fees, liquidity and liabilities, benchmark/discount convention, scenario assumptions and strategy version. Output candidate opportunity with evidence, eligibility, gross/net dated flows, NPV, coverage, stress outcomes, risk reasons, decision state and expiry. Compare baseline and alternative on identical horizon/currency/scope; incremental NPV=sum(delta cashflow_t/(1+d)^tau_t) with explicit day-count and effective discount convention, include terminal debt/asset value and all fees/taxes, no double count principal or coupons. Positive NPV alone is not arbitrage proof; distinguish expected return, cash-flow affordability, capital risk and binding offer eligibility. Reject stale, unverified, nonbinding or incompatible offers as executable candidates; missing assumptions yield insufficient evidence. Apply reserve, concentration, leverage, research/thesis, cooling-off and affordability gates; stress rates, prices, costs, income and liquidity with explicit scenarios. Reuse BondCashFlowBuilder, LoanCashFlowBuilder, CostAndTaxEngine, DatedArbitrageComparator, DiscountedCashFlow, StressTestEngine, DebtCarryCoverageService, OpportunityMonitor, DecisionDisciplineGate and StrategyRegistry only after method/test verification; no claim of current integration. Backtest uses point-in-time data, fees/slippage, no lookahead, explicit execution assumptions and reproducible strategy/data versions; paper execution separated from real transactions. Persist evaluation snapshot, evidence revisions, risk decision and expiry; user approval bound to exact version, re-evaluate if evidence changes; no live orders or automatic financing. Dependencies BR-09/11/12/13/19, LMF-06/14/15/16, PL-03 fiscal interface and debt ledger. Tests positive NPV with negative affordability, unmatched horizon, stale offer, tax/fee sensitivity, reserve breach, concentration, cooling-off, terminal liability, missing evidence, replay, expired approval, lookahead and paper/live isolation. Proposed architecture, not implemented or executable certification.
+
 ## PL-03 — P5 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; Next useTax; Laravel TaxBracket, ReferenceDataService.
@@ -828,3 +864,6 @@ BR-04 validated import/source links -> LMF-05 coverage and LMF-06 observation re
 
 ## P3 integration order (proposed)
 Agree BR-01 posting and BR-02 period contracts with P2 before building import integration. BR-03 normalization and BR-01/02 ledger foundation -> DOC-06/LMF-07 classification and BR-10/LMF-12 debt/receivable contracts -> BR-07/17 funds, BR-06/08 budgets/vehicle schedules -> BR-16/LMF-09 income and LMF-13 employment -> BR-11/LMF-08 analytics and LMF-11 recurrence detection -> LMF-10 protocol. Dependency cycles are interface-level, not a requirement to implement later phases first. Proposed policy choices: rounding, restatement, cash vs virtual reservation, catch-up, week boundary, overpayment, day-count, tolerance and reserve eligibility. All 18 contracts drafted; no application or test changes.
+
+## P4 integration order (proposed)
+LMF-14 instrument/quote/FX contracts -> BR-09 valuation and LMF-16 shared projection kernel -> BR-12/18 scenario and goal applications -> BR-19 inert strategy definitions and BR-13 ordered workflow -> LMF-15 contribution eligibility and PL-02 integrated opportunity/risk pipeline. Dependencies on P2 provenance and P3 ledger are contracts, not permission to change their implementation in this session. Risk policy, rounding, rate convention, drawdown coverage, tie policy, budget window and approval expiry require explicit validation. All nine contracts drafted. No application changes or test execution.
