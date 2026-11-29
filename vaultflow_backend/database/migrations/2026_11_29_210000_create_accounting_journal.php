@@ -130,8 +130,36 @@ return new class extends Migration
                             OR (p.provenance = 'p2_standalone' AND c.id = p.canonical_movement_id))
                         AND i.asset_id = ci.asset_id AND r.amount_minor = c.amount_minor
                         AND r.booking_date = c.booking_date AND i.currency = ci.currency AND i.currency_scale = ci.currency_scale
-                        AND (r.id = c.id OR EXISTS (SELECT 1 FROM statement_overlap_lineage l
-                            WHERE l.source_row_id = r.id AND l.target_row_id = c.id))
+                        AND (r.id = c.id OR EXISTS (
+                            WITH RECURSIVE lineage(row_id, visited, depth) AS (
+                                SELECT r.id, ARRAY[r.id]::uuid[], 0
+                                UNION ALL
+                                SELECT edge.target_row_id, array_append(w.visited, edge.target_row_id), w.depth + 1
+                                FROM lineage w
+                                JOIN statement_overlap_lineage edge ON edge.source_row_id = w.row_id
+                                JOIN statement_overlap_reviews rev ON rev.id = edge.review_id
+                                    AND rev.statement_import_id = edge.statement_import_id
+                                    AND rev.lineage_recorded_at IS NOT NULL
+                                JOIN statement_import_rows parent_row ON parent_row.id = edge.target_row_id
+                                JOIN statement_imports parent_import ON parent_import.id = parent_row.statement_import_id
+                                JOIN financial_documents parent_doc ON parent_doc.id = parent_import.financial_document_id
+                                JOIN document_extractions parent_extraction ON parent_extraction.id = parent_import.document_extraction_id
+                                WHERE w.row_id <> c.id AND w.depth < 9999
+                                    AND NOT (edge.target_row_id = ANY(w.visited))
+                                    AND parent_import.user_id = NEW.user_id AND parent_doc.user_id = NEW.user_id
+                                    AND parent_import.asset_id = ci.asset_id
+                                    AND parent_import.currency = ci.currency AND parent_import.currency_scale = ci.currency_scale
+                                    AND parent_row.booking_date = c.booking_date AND parent_row.amount_minor = c.amount_minor
+                                    AND parent_extraction.financial_document_id = parent_doc.id
+                                    AND parent_extraction.revision = parent_doc.revision
+                                    AND parent_doc.status = 'validated' AND parent_doc.validation_status = 'validated'
+                                    AND EXISTS (SELECT 1 FROM document_reviews rv
+                                        WHERE rv.document_extraction_id = parent_extraction.id AND rv.decision = 'confirm')
+                            )
+                            SELECT 1 FROM lineage w WHERE w.row_id = c.id
+                                AND NOT EXISTS (SELECT 1 FROM statement_overlap_lineage next_edge
+                                    WHERE next_edge.source_row_id = c.id AND next_edge.target_row_id IS NOT NULL)
+                        ))
                 ) THEN
                     RAISE EXCEPTION 'Invalid ledger source relationship' USING ERRCODE = '23514';
                 END IF;

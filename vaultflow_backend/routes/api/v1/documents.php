@@ -17,6 +17,8 @@ Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResp
         Route::get('/imports', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'imports']);
         Route::get('/imports/{id}/rows', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'rows'])->whereUuid('id');
         Route::post('/imports/{id}/review-overlap', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reviewOverlap'])->whereUuid('id')->middleware('throttle:10,1,p2-overlap:');
+        Route::post('/imports/{id}/review-revision', [\App\Http\Controllers\Api\V1\StatementRevisionReviewController::class, 'store'])->whereUuid('id')->middleware('throttle:10,1,p2-revision-review:');
+        Route::get('/imports/{id}/review-revision', [\App\Http\Controllers\Api\V1\StatementRevisionReviewController::class, 'show'])->whereUuid('id');
         Route::post('/runs', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'submit'])->middleware('throttle:10,1,p2-run:');
         Route::get('/runs/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'runStatus'])->whereUuid('id');
         Route::get('/transfer-window', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'transferWindow']);

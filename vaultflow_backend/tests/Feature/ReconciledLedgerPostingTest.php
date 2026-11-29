@@ -282,4 +282,71 @@ final class ReconciledLedgerPostingTest extends TestCase
         $this->assertDatabaseCount('ledger_posting_sources', 2);
         $this->assertDatabaseCount('ledger_postings', 3);
     }
+
+    public function test_transitive_overlap_sources_post_once_and_invalidated_ancestors_never_promote_aliases(): void
+    {
+        [$owner, $a, $b, $out, $in, $rootDocument] = $this->setupPair('13/02/2024');
+        $review = new StatementOverlapReview();
+        [$middle, $middleDocument, $middleImport] = $this->stage($owner, $a, false, '30/04/2024');
+        $review->review($owner, $middleImport, [$middle => $out], 'Synthetic middle lineage');
+        [$last, , $lastImport] = $this->stage($owner, $a, false, '31/05/2024');
+        $review->review($owner, $lastImport, [$last => $middle], 'Synthetic transitive lineage');
+        $projection = new \App\Services\Reconciliation\CanonicalStatementMovements();
+        $current = $projection->forOwner($owner);
+        self::assertSame([], $current['unresolved_import_ids']);
+        self::assertCount(2, $current['movements']);
+        self::assertEqualsCanonicalizing([$out, $middle, $last], $current['movements'][$out]['source_ids']);
+        $journal = app(LedgerJournal::class);
+        $port = app(FinancialPostingPort::class);
+        $request = $journal->prepareReconciledTransfer($owner, $out, 'post-chain');
+        $posted = $port->post($request);
+        self::assertTrue($port->post($request)->replayed);
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+        foreach ([$out, $middle, $last] as $source) {
+            $this->assertDatabaseHas('ledger_posting_sources', ['posting_id' => $posted->postingId,
+                'source_row_id' => $source, 'canonical_row_id' => $out]);
+        }
+        $this->assertDatabaseHas('ledger_posting_sources', ['posting_id' => $posted->postingId,
+            'source_row_id' => $in, 'canonical_row_id' => $in]);
+        $service = app(\App\Services\Accounting\CashFlowClassificationService::class);
+        $range = new \App\Data\Reconciliation\DateRange('2024-02-01', '2024-02-29');
+        $flow = $service->forAccount($owner, $a->id, $range);
+        self::assertSame(['confirmed_internal_transfer'], array_keys($flow['denominations'][0]['buckets']));
+        self::assertSame('-109', $flow['denominations'][0]['buckets']['confirmed_internal_transfer']['net_minor']);
+        self::assertSame('complete', $flow['coverage']['resolved_evidence']['status']);
+        self::assertNull($flow['coverage']['posted']);
+        // Additional alias on the debit account must also invalidate the original posting basis.
+        [$later, , $laterImport] = $this->stage($owner, $a, false, '30/06/2024');
+        $review->review($owner, $laterImport, [$later => $last], 'Synthetic additional alias');
+        foreach ([$a, $b] as $asset) {
+            $observed = $service->forAccount($owner, $asset->id, $range);
+            self::assertSame(['review_required_posted'], array_keys($observed['denominations'][0]['buckets']));
+            self::assertNull($observed['complete_external_totals']);
+        }
+        DB::table('financial_documents')->where('id', $middleDocument)->update(['status' => 'pending']);
+        $current = $projection->forOwner($owner);
+        self::assertEqualsCanonicalizing([$lastImport, $laterImport], $current['unresolved_import_ids']);
+        self::assertSame([$out], $current['movements'][$out]['source_ids']);
+        self::assertCount(2, $current['movements']);
+        DB::table('financial_documents')->where('id', $rootDocument)->update(['status' => 'pending']);
+        $current = $projection->forOwner($owner);
+        self::assertArrayNotHasKey($out, $current['movements']);
+        self::assertArrayNotHasKey($last, $current['movements']);
+        self::assertArrayNotHasKey($later, $current['movements']);
+        $flow = $service->forAccount($owner, $a->id, $range);
+        self::assertSame('complete', $flow['coverage']['source']['status']);
+        self::assertSame('unobserved', $flow['coverage']['resolved_evidence']['status']);
+        self::assertSame('complete', $flow['coverage']['review_required']['status']);
+        self::assertNull($flow['coverage']['posted']);
+        self::assertSame(['review_required_posted'], array_keys($flow['denominations'][0]['buckets']));
+        self::assertSame('-109', $flow['denominations'][0]['buckets']['review_required_posted']['net_minor']);
+        self::assertSame(601, $journal->balance($owner, $a->id)->minor);
+        self::assertSame(819, $journal->balance($owner, $b->id)->minor);
+        self::assertSame(109, $journal->cashInTransit($owner, '2024-02-12', 'EUR', 2)->minor);
+        $this->assertDatabaseCount('ledger_postings', 3);
+        $this->assertDatabaseCount('ledger_posting_sources', 4);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->expectException(ValidationException::class);
+        $port->post($request);
+    }
 }

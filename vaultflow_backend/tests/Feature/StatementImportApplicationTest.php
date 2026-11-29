@@ -353,4 +353,64 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+
+    public function test_reprocessed_statement_requires_explicit_revision_review_without_identity_promotion(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $document = $this->document($owner);
+        $import = new StatementImportApplication();
+        $first = $import->import($owner, $document, 1, $asset->id);
+        $old = DB::table('statement_import_rows')->where('statement_import_id', $first->id)->orderBy('source_row')->pluck('id')->all();
+        // Simulate the permitted validated -> pending transition; use actual P1
+        // extraction and confirmation services for the next revision.
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        app(\App\Services\Documents\DocumentProcessingService::class)->process($owner, $document);
+        app(\App\Services\Documents\DocumentReviewService::class)->decide($owner, $document, 2, 'confirm');
+        $next = $import->import($owner, $document, 2, $asset->id);
+        $this->assertSame('requires_review', $next->status);
+        $new = DB::table('statement_import_rows')->where('statement_import_id', $next->id)->orderBy('source_row')->pluck('id')->all();
+        $projection = new \App\Services\Reconciliation\CanonicalStatementMovements();
+        $current = $projection->forOwner($owner);
+        $this->assertSame([$next->id], $current['unresolved_import_ids']);
+        $this->assertTrue($current['imports'][$next->id]['requires_revision_review']);
+        $this->assertSame([], $current['movements']);
+        try {
+            (new \App\Services\Reconciliation\StatementOverlapReview())->review($owner, $next->id,
+                [$new[0] => null, $new[1] => null], 'Synthetic incorrect ordinary overlap');
+            $this->fail('Revision bypassed through ordinary overlap.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('statement_overlap_reviews', 0);
+        }
+        $service = new \App\Services\Reconciliation\StatementRevisionReview();
+        $mapping = [$new[0] => $old[0], $new[1] => $old[1]];
+        foreach ([
+            [$new[0] => $old[0], $new[1] => $old[0]],
+            [$new[0] => $old[0]],
+            [$new[0] => $old[0], $new[1] => null],
+        ] as $invalid) {
+            try {
+                $service->record($owner, $next->id, $first->id, $invalid, [], 'Synthetic incomplete mapping');
+                $this->fail('Invalid revision correspondence accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('statement_revision_reviews', 0);
+            }
+        }
+        $receipt = $service->record($owner, $next->id, $first->id, $mapping, [], 'Synthetic reviewed correspondence');
+        $this->assertFalse($receipt['identity_promoted']);
+        $this->assertFalse($receipt['posting_authority']);
+        $this->assertFalse($receipt['replayed']);
+        $again = $service->record($owner, $next->id, $first->id, array_reverse($mapping, true), [], 'Synthetic reviewed correspondence');
+        $this->assertSame($receipt['id'], $again['id']);
+        $this->assertTrue($again['replayed']);
+        $this->assertDatabaseCount('statement_revision_reviews', 1);
+        $this->assertDatabaseCount('statement_import_rows', 4);
+        $this->assertDatabaseCount('statement_balance_observations', 2);
+        $this->assertSame([$next->id], $projection->forOwner($owner)['unresolved_import_ids']);
+        $this->assertSame([], $projection->forOwner($owner)['movements']);
+        $this->assertSame('17.00', $asset->refresh()->balance);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->expectException(ValidationException::class);
+        $service->record(User::factory()->create(), $next->id, $first->id, $mapping, [], 'Synthetic foreign review');
+    }
 }
