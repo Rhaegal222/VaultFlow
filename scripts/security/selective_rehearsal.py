@@ -14,7 +14,7 @@ from git_content_audit import classify
 PRIORITY={"private_key","provider_token","iban_candidate","tax_id_candidate"}
 def obsolete(path,mode):
     low=path.lower()
-    return mode==b"160000" and low==b"personal" or low.rsplit(b"/",1)[-1]==b".env" or low.endswith((b".vaultflow",b".p12",b".pfx"))
+    return (mode==b"160000" and low==b"personal" or low.rsplit(b"/",1)[-1]==b".env" or low.endswith((b".vaultflow",b".p12",b".pfx")) or low.startswith(b"le_mie_finanze/verifica/img/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp",b".pdf")) or low.startswith(b"le_mie_finanze/screenshots/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp")))
 def history_inventory(root):
     paths=set()
     counts=collections.Counter()
@@ -25,7 +25,7 @@ def history_inventory(root):
             mode=meta.split()[0]
             if obsolete(path,mode):paths.add(path)
     for path in paths:
-        kind="export" if path.lower().endswith(b".vaultflow") else "certificate" if path.lower().endswith((b".p12",b".pfx")) else "env" if path.rsplit(b"/",1)[-1]==b".env" else "gitlink"
+        kind="export" if path.lower().endswith(b".vaultflow") else "certificate" if path.lower().endswith((b".p12",b".pfx")) else "env" if path.rsplit(b"/",1)[-1]==b".env" else "gitlink" if path.lower()==b"personal" else "privacy_image"
         counts[kind]+=1
     return paths,counts
 
