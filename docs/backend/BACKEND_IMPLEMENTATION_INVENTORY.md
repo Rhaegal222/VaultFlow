@@ -168,20 +168,20 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/GoalScenarioService.php | bfa6a5a5c3581551d0b8986df66427ce067632d1 | SYMBOL_INDEXED | GoalScenarioService; __construct; create; update; delete |
 | app/Services/Insight/InsightFeedFetcherService.php | 120da8536a6a0cc4bb2983d714eb8b68644aa29a | SYMBOL_INDEXED | InsightFeedFetcherService; fetchAll; fetchFeed |
 | app/Services/Insight/InsightService.php | 127faaa5908a60f00c6f44e6f86cbdfe042d8ac5 | SYMBOL_INDEXED | InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
-| app/Services/Insight/InsightSummarizerService.php | dd53bec01588f3f65333aab5c722cce5111619d4 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Notifications/FcmHttpProvider.php | 0dc5938609f43045b001dfb711995a8202be6bbb | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Payslips/PayslipAnomalyService.php | eaf0ea574110d4bffe6caa2457f94d531b487cde | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Payslips/PayslipExtractionService.php | a865e96b71693d262bfd1ee7b97d4b0ae4e97e9e | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Payslips/PayslipService.php | c712cf08d296097ab9e16ceb1bb549704886fc5d | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Payslips/PdfTextExtractionService.php | d994e211029abf6a95b16351dec8984b5065f9ad | TREE_INDEXED | Pending symbol/body review |
-| app/Services/ReferenceData/ReferenceDataService.php | 00da08c224a65a15de48ddd454ea90c28dfc3b59 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/TransactionService.php | 9d70108e19c9efdf5eb1631f64f074f89d43257c | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Transactions/TransactionTransferMatchingService.php | 0ef42f270248860a8287f9fcdeeadf56b89a8cbb | TREE_INDEXED | Pending symbol/body review |
-| app/Services/TwoFactorService.php | 4a096783029be54e51181be24045fc1b78b013e7 | TREE_INDEXED | Pending symbol/body review |
-| app/Trading/Application/Backtesting/DailyBarBacktester.php | f7020069156dcb6626e736e0e2c50a83090bbb58 | TREE_INDEXED | Pending symbol/body review |
-| app/Trading/Domain/Risk/DecisionDisciplineGate.php | ddb048c960f9f81d190acfa75e33c5ea568e7392 | TREE_INDEXED | Pending symbol/body review |
-| app/Trading/Domain/Risk/RiskGate.php | 2a149f5acf6f9f6024388268a86da9d321b5b159 | TREE_INDEXED | Pending symbol/body review |
-| app/Trading/Domain/Strategies/MovingAverageTrendStrategy.php | 6dcde2fe9990e09f0cc3a70dbae4d73d6375aa4c | TREE_INDEXED | Pending symbol/body review |
+| app/Services/Insight/InsightSummarizerService.php | dd53bec01588f3f65333aab5c722cce5111619d4 | SYMBOL_INDEXED | InsightSummarizerService; __construct; summarize; systemPrompt; buildPrompt; parseModelResponse; naiveSummary |
+| app/Services/Notifications/FcmHttpProvider.php | 0dc5938609f43045b001dfb711995a8202be6bbb | SYMBOL_INDEXED | FcmHttpProvider; __construct; sendPush; getAccessToken |
+| app/Services/Payslips/PayslipAnomalyService.php | eaf0ea574110d4bffe6caa2457f94d531b487cde | SYMBOL_INDEXED | PayslipAnomalyService; __construct; detect; detectFlatNet; isConsecutiveMonth; flushFlatRun; detectDeviationFromAverage; detectTargetShortfall |
+| app/Services/Payslips/PayslipExtractionService.php | a865e96b71693d262bfd1ee7b97d4b0ae4e97e9e | SYMBOL_INDEXED | PayslipExtractionService; __construct; extractAndStore; parseAIResponse; resolveMonth |
+| app/Services/Payslips/PayslipService.php | c712cf08d296097ab9e16ceb1bb549704886fc5d | SYMBOL_INDEXED | PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+| app/Services/Payslips/PdfTextExtractionService.php | d994e211029abf6a95b16351dec8984b5065f9ad | SYMBOL_INDEXED | PdfTextExtractionService; extractText |
+| app/Services/ReferenceData/ReferenceDataService.php | 00da08c224a65a15de48ddd454ea90c28dfc3b59 | SYMBOL_INDEXED | ReferenceDataService; __construct; taxBrackets; bankProfiles |
+| app/Services/TransactionService.php | 9d70108e19c9efdf5eb1631f64f074f89d43257c | SYMBOL_INDEXED | TransactionService; __construct; getPaginated; create; importBatch; update; delete |
+| app/Services/Transactions/TransactionTransferMatchingService.php | 0ef42f270248860a8287f9fcdeeadf56b89a8cbb | SYMBOL_INDEXED | TransactionTransferMatchingService; __construct; matchForUser; match; findBestInflow; sameAmount |
+| app/Services/TwoFactorService.php | 4a096783029be54e51181be24045fc1b78b013e7 | SYMBOL_INDEXED | TwoFactorService; generateCode; verifyCode; sendCode; getCacheKey; isEnabled |
+| app/Trading/Application/Backtesting/DailyBarBacktester.php | f7020069156dcb6626e736e0e2c50a83090bbb58 | SYMBOL_INDEXED | DailyBarBacktester; run |
+| app/Trading/Domain/Risk/DecisionDisciplineGate.php | ddb048c960f9f81d190acfa75e33c5ea568e7392 | SYMBOL_INDEXED | DecisionDisciplineGate; assess; date |
+| app/Trading/Domain/Risk/RiskGate.php | 2a149f5acf6f9f6024388268a86da9d321b5b159 | SYMBOL_INDEXED | RiskGate; assess |
+| app/Trading/Domain/Strategies/MovingAverageTrendStrategy.php | 6dcde2fe9990e09f0cc3a70dbae4d73d6375aa4c | SYMBOL_INDEXED | MovingAverageTrendStrategy; generate |
 | config/app.php | 423eed59f1d47b91b5fd08f3b794e8ad1c8126ff | TREE_INDEXED | Pending symbol/body review |
 | config/auth.php | 7d1eb0de5f7b4f549eb75c2db00945d89904808e | TREE_INDEXED | Pending symbol/body review |
 | config/bank_profiles.php | d617203e9f4104743450a7d4ddba09423ff51fea | TREE_INDEXED | Pending symbol/body review |
@@ -294,3 +294,5 @@ Cycle 29 symbol increment: 18 FinancialPlanning files indexed; declaration names
 Cycle 30 document symbol increment: 18 files; declaration names only.
 
 Cycle 30 service symbol increment 2: 18 files; declaration names only.
+
+Cycle 30 service/trading symbol increment 3: 14 files; declaration names only. Current inventory row counts: {"TREE_INDEXED":214,"SYMBOL_INDEXED":68}.
