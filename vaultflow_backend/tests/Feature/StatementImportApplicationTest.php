@@ -259,4 +259,61 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertSame('17.00', $asset->refresh()->balance);
     }
 
+    public function test_durable_run_replays_and_keeps_historical_result_without_posting(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $document = $this->document($owner);
+        $operation = (string) \Illuminate\Support\Str::uuid();
+        $runs = new \App\Services\Reconciliation\StatementProcessingRuns();
+        $first = $runs->submit($owner, $document, 1, $asset->id, $operation);
+        $again = $runs->submit($owner, $document, 1, $asset->id, $operation);
+        $this->assertSame($first, $again);
+        $this->assertDatabaseCount('statement_processing_runs', 1);
+        $this->assertSame('queued', $runs->status($owner, $first)['status']);
+        $job = new \App\Jobs\ProcessStatementReconciliation($first);
+        $job->handle($runs);
+        $job->handle($runs);
+        $result = $runs->status($owner, $first);
+        $this->assertSame('succeeded', $result['status']);
+        $this->assertSame(1, $result['attempts']);
+        $this->assertSame('evaluated', $result['historical_result']['status']);
+        $this->assertFalse($result['historical_result']['posting_authority']);
+        $this->assertDatabaseCount('statement_imports', 1);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->expectException(ModelNotFoundException::class);
+        $runs->status(User::factory()->create(), $first);
+    }
+
+    public function test_expired_claim_can_resume_and_stale_document_is_permanent(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $document = $this->document($owner);
+        $runs = new \App\Services\Reconciliation\StatementProcessingRuns();
+        $run = $runs->submit($owner, $document, 1, $asset->id, (string) \Illuminate\Support\Str::uuid());
+        DB::table('statement_processing_runs')->where('id', $run)->update([
+            'status' => 'running', 'attempts' => 1, 'attempt_token' => (string) \Illuminate\Support\Str::uuid(),
+            'lease_until' => now()->subSeconds(5),
+        ]);
+        (new \App\Jobs\ProcessStatementReconciliation($run))->handle($runs);
+        $this->assertSame('succeeded', $runs->status($owner, $run)['status']);
+        $this->assertSame(2, $runs->status($owner, $run)['attempts']);
+        $stale = $runs->submit($owner, $document, 1, $asset->id, (string) \Illuminate\Support\Str::uuid());
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        (new \App\Jobs\ProcessStatementReconciliation($stale))->handle($runs);
+        $this->assertSame('blocked', $runs->status($owner, $stale)['status']);
+        $this->assertNull($runs->status($owner, $stale)['historical_result']);
+        $exhausted = $runs->submit($owner, $document, 1, $asset->id, (string) \Illuminate\Support\Str::uuid());
+        DB::table('statement_processing_runs')->where('id', $exhausted)->update([
+            'status' => 'running', 'attempts' => 3, 'attempt_token' => (string) \Illuminate\Support\Str::uuid(),
+            'lease_until' => now()->subSeconds(5),
+        ]);
+        (new \App\Jobs\ProcessStatementReconciliation($exhausted))->handle($runs);
+        $this->assertSame('failed', $runs->status($owner, $exhausted)['status']);
+        $this->assertDatabaseCount('statement_imports', 1);
+    }
+
 }
