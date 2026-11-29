@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Disposable selective rewrite rehearsal. Never modifies the source or a remote."""
+import collections
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+from git_content_audit import classify
+
+PRIORITY={"private_key","provider_token","iban_candidate","tax_id_candidate"}
+def git(*args,cwd=None,data=None):
+    return subprocess.check_output(["git",*args],cwd=cwd,input=data,stderr=subprocess.DEVNULL)
+def scan(root):
+    selected=set()
+    counts=collections.Counter()
+    for oid in dict.fromkeys(git("rev-list","--objects","--all","--no-object-names",cwd=root).splitlines()):
+        kind=git("cat-file","-t",oid.decode(),cwd=root).strip()
+        if kind not in {b"blob",b"commit",b"tag"}:continue
+        size=int(git("cat-file","-s",oid.decode(),cwd=root))
+        if size>8*1024*1024:raise RuntimeError("oversized object")
+        flags=classify(git("cat-file",kind.decode(),oid.decode(),cwd=root))&PRIORITY
+        if flags:
+            for flag in flags:counts[flag]+=1
+            if kind==b"blob":selected.add(oid)
+            else:counts["metadata_review_required"]+=1
+    return selected,counts
+def trees(root):
+    result={}
+    for ref in git("for-each-ref","--format=%(refname)","refs/heads","refs/audit","refs/tags",cwd=root).splitlines():
+        rows=git("ls-tree","-r","-z",ref.decode(),cwd=root).split(b"\0")
+        result[ref]={row.split(b"\t",1)[1]:tuple(row.split(b"\t",1)[0].split()) for row in rows if row}
+    return result
+def main():
+    source=git("rev-parse","--show-toplevel").strip().decode()
+    with tempfile.TemporaryDirectory() as temp:
+        root=pathlib.Path(temp)/"mirror.git"
+        git("clone","--mirror","--no-hardlinks",source,str(root))
+        git("remote","remove","origin",cwd=root)
+        # Promote fetched branch refs locally; preserve PR refs as local audit refs.
+        for ref in git("for-each-ref","--format=%(refname)","refs/remotes/origin",cwd=root).splitlines():
+            suffix=ref.removeprefix(b"refs/remotes/origin/")
+            if suffix==b"HEAD":continue
+            git("update-ref","refs/heads/"+suffix.decode(),git("rev-parse",ref.decode(),cwd=root).strip().decode(),cwd=root)
+        # Mirror clone remote removal may remove remote-tracking refs; explicitly
+        # import all source branch refs by object ID without contacting GitHub.
+        for ref in git("for-each-ref","--format=%(refname)","refs/remotes/origin",cwd=source).splitlines():
+            suffix=ref.removeprefix(b"refs/remotes/origin/")
+            if suffix==b"HEAD":continue
+            oid=git("rev-parse",ref.decode(),cwd=source).strip().decode()
+            git("update-ref","refs/heads/"+suffix.decode(),oid,cwd=root)
+        before=trees(root)
+        if b"refs/heads/features/backend-development" not in before:raise RuntimeError("backend ref missing")
+        if len([r for r in before if r.startswith(b"refs/heads/")])!=7:raise RuntimeError("unexpected branch scope")
+        if len([r for r in before if r.startswith(b"refs/audit/")])<5:raise RuntimeError("PR scope missing")
+        selected,counts=scan(root)
+        for k,v in sorted(counts.items()):print("before_"+k+"="+str(v))
+        # Remove whole candidate blobs only in this rehearsal. This is intentionally
+        # conservative and measures potential loss; it is NOT an approved final policy.
+        path=pathlib.Path(temp)/"blob-ids"
+        path.write_bytes(b"\n".join(sorted(selected))+b"\n")
+        if not selected:raise RuntimeError("no candidates")
+        subprocess.check_call(["git","filter-repo","--force","--strip-blobs-with-ids",str(path)],cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        after=trees(root)
+        if set(before)!=set(after):raise RuntimeError("ref loss")
+        diff=collections.Counter()
+        for ref,old in before.items():
+            new=after[ref]
+            for p,entry in old.items():
+                if p not in new:
+                    diff["removed_paths"]+=1
+                    if entry[2] not in selected:diff["unexpected_removed_paths"]+=1
+                    if entry[0]==b"160000":diff["gitlinks_removed"]+=1
+                    if p.lower().endswith((b".php",b".ts",b".tsx",b".js",b".dart",b".py")):diff["source_paths_removed"]+=1
+                    if ref==b"refs/heads/features/backend-development":diff["backend_paths_removed"]+=1
+                elif new[p]!=entry:diff["modified_paths"]+=1
+            diff["added_paths"]+=len(set(new)-set(old))
+        for k in ("removed_paths","unexpected_removed_paths","source_paths_removed","backend_paths_removed","modified_paths","added_paths","gitlinks_removed"):print(k+"="+str(diff[k]))
+        print("refs_preserved="+str(len(after)))
+        residual,remaining=scan(root)
+        for k in sorted(PRIORITY|{"metadata_review_required"}):print("after_"+k+"="+str(remaining[k]))
+        print("residual_candidate_blobs="+str(len(residual)))
+        print("rehearsal_only=1")
+        if diff["unexpected_removed_paths"] or diff["modified_paths"] or diff["added_paths"]:raise RuntimeError("unexpected tree changes")
+        if residual or remaining["metadata_review_required"]:raise RuntimeError("residual candidates")
+        # No claim of business parity: every removed source path requires review.
+if __name__=="__main__":
+    try:main()
+    except Exception:
+        print("selective_rehearsal_error=1")
+        sys.exit(2)
