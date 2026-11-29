@@ -66,4 +66,20 @@ final class DocumentApiTest extends TestCase
         $this->deleteJson('/api/v1/documents/'.$id)->assertOk();
         $this->getJson('/api/v1/documents/'.$id)->assertNotFound();
     }
+    public function test_processing_limit_is_separate_from_upload_and_reads(): void
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $id = $this->postJson('/api/v1/documents', ['file' => $this->upload()])
+            ->assertOk()->json('data.id');
+        $url = '/api/v1/documents/'.$id;
+        for ($i = 0; $i < 5; $i++) {
+            $this->getJson($url)->assertOk();
+        }
+        for ($i = 0; $i < 3; $i++) {
+            $this->postJson($url.'/process')->assertOk();
+        }
+        $this->postJson($url.'/reprocess')->assertStatus(429);
+        $this->getJson($url)->assertOk();
+        $this->postJson('/api/v1/documents', ['file' => $this->upload()])->assertOk();
+    }
 }

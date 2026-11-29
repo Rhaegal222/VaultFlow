@@ -42,3 +42,5 @@ P1.13: four schema-specific labelled-text adapters use exact minor units, explic
 P1.14 initial API documented in P1_DOCUMENT_API.md. Existing endpoints unchanged. Processing synchronous; validated/processing deletion blocked. No external AI or financial posting. CI for preceding adapters 46293733660 passed.
 
 P1.15: closure gates are enumerated in P1_ACCEPTANCE.md. End-to-end PDF tests exercise the authenticated API and assert no financial posting. Native bank layout compatibility is explicitly not claimed. Existing API CI was pending at initial verification.
+
+CI remediation: runs 46294042627 and 46294199736 failed in both database jobs; SQLite logs show HTTP 429 in normal document workflows (2 and 7 failing cases respectively). Numeric Laravel throttle middleware shared request signatures across nested limits. Explicit distinct key prefixes separate general, upload and process/reprocess counters; regression test verifies the processing quota is shared only by process/reprocess and leaves reads/uploads available. Remediation CI pending.
