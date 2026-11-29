@@ -23,3 +23,5 @@ Semantic review extended: Next.js income, funds, goals, strategy import, sync an
 Document parser and payroll/provenance audit: DOCUMENT_SOURCE_AUDIT.md (DOC-01–09). P0.10/11 remain partial; no claim of full parity.
 
 Security increment: 2835130 restricts OTP operations, removes OTP disclosure and redacts provider errors. Added OTP regression tests and removed raw SmartCapture error payloads/logs. Dual database CI pending. Remaining: full authorization and external processing consent review, historical exposure and semantic parity. React comparison at 2d54e26: 298 TS/TSX files, 108 identical to Next.js corresponding paths; 25 differing application/domain/context/service paths need review. Counts are structural, not semantic acceptance.
+
+Client variant review: CLIENT_VARIANT_REVIEW.md. Compared all 25 identified React/Next application-layer differences and five Flutter source files (auth files partial). No full semantic certification yet.
