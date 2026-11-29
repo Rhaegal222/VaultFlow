@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+// Test-only worker. Never use an application database.
+require __DIR__.'/../../vendor/autoload.php';
+$app = require __DIR__.'/../../bootstrap/app.php';
+$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+if (! $app->environment('testing') || config('database.default') !== 'pgsql'
+    || config('database.connections.pgsql.database') !== 'vaultflow_test'
+    || config('database.connections.pgsql.url')) {
+    exit(2);
+}
+try {
+    $owner = \App\Models\User::findOrFail((int) $argv[1]);
+    $lock = (int) $argv[2];
+    $command = $argv[3];
+    $args = json_decode($argv[4], true, 512, JSON_THROW_ON_ERROR);
+    fwrite(STDOUT, "READY\n");
+    fflush(STDOUT);
+    \Illuminate\Support\Facades\DB::select('SELECT pg_advisory_lock_shared(?)', [$lock]);
+    try {
+        $result = match ($command) {
+            'transfer' => (new \App\Services\Reconciliation\StagedTransferReconciliation())->confirmExact($owner, ...$args),
+            'reverse' => (new \App\Services\Reconciliation\StagedTransferReconciliation())->reverse($owner, ...$args),
+            'salary' => (new \App\Services\Reconciliation\SalaryReceiptAllocation())->allocate($owner, ...$args),
+            'observation' => (new \App\Services\Reconciliation\ObservationRegistry())->record($owner, ...$args),
+            'run' => ['executed' => (new \App\Services\Reconciliation\StatementProcessingRuns())->execute(...$args)],
+            default => throw new \LogicException('Unsupported test command.'),
+        };
+        $output = ['outcome' => 'ok', 'id' => $result['id'] ?? $result['revision_id'] ?? null,
+            'replayed' => $result['replayed'] ?? null, 'executed' => $result['executed'] ?? null];
+    } catch (\Illuminate\Validation\ValidationException) {
+        $output = ['outcome' => 'rejected'];
+    } finally {
+        \Illuminate\Support\Facades\DB::select('SELECT pg_advisory_unlock_shared(?)', [$lock]);
+    }
+    fwrite(STDOUT, 'RESULT='.json_encode($output, JSON_THROW_ON_ERROR)."\n");
+} catch (\Throwable) {
+    fwrite(STDERR, "Independent reconciliation worker failed.\n");
+    exit(1);
+}

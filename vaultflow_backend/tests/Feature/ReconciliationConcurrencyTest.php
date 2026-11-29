@@ -1,0 +1,208 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Asset;
+use App\Models\User;
+use App\Services\Documents\DocumentIngestionService;
+use App\Services\Documents\DocumentProcessingService;
+use App\Services\Documents\DocumentReviewService;
+use App\Services\Reconciliation\ReviewedSalaryPayrollLink;
+use App\Services\Reconciliation\SalaryObligationRegistry;
+use App\Services\Reconciliation\StatementImportApplication;
+use App\Services\Reconciliation\StatementProcessingRuns;
+use App\Services\Reconciliation\ObservationRegistry;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+use Symfony\Component\Process\Process;
+use Tests\TestCase;
+
+final class ReconciliationConcurrencyTest extends TestCase
+{
+    use DatabaseMigrations;
+
+    private function payroll(User $owner): array
+    {
+        $registry = new SalaryObligationRegistry();
+        $employment = (string) Str::uuid();
+        $registry->declareEmployment($owner, $employment, (string) Str::uuid());
+        $obligation = $registry->record($owner, $employment, '2022-01', 'regular', 8700, null, '2022-01-01', 0, 'Synthetic declaration');
+        Sanctum::actingAs($owner, ['*']);
+        $text = "Busta paga\nCompetenza: 01/2022\nDatore di lavoro: Synthetic Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 113,00\nNetto a pagare: 85,00";
+        $doc = $this->postJson('/api/v1/payslips', ['text' => $text])->assertStatus(202)->json('data.id');
+        $this->postJson('/api/v1/documents/'.$doc.'/process')->assertOk();
+        $this->postJson('/api/v1/documents/'.$doc.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        $link = (new ReviewedSalaryPayrollLink())->link($owner, $obligation['obligation_id'], $doc, 1, 0, 'EUR', 'Synthetic reviewed link');
+        return [$obligation['obligation_id'], $obligation['revision_id'], $link['id']];
+    }
+
+    private function stage(User $owner, string $amount, bool $credit, string $label): string
+    {
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic bank', 'type' => 'LIQUIDITY']);
+        $closing = $credit ? $amount : '0,00';
+        $opening = $credit ? '0,00' : $amount;
+        $income = $credit ? $amount : '0,00';
+        $expense = $credit ? '0,00' : $amount;
+        $row = $credit ? '|'.$amount : $amount.'|';
+        $text = "BancoPosta\nEstratto conto\nPeriodo: 01/06/2022 - 30/06/2022\nValuta: EUR\nSaldo iniziale: $opening\nSaldo finale: $closing\nTotale entrate: $income\nTotale uscite: $expense\n10/06/2022|10/06/2022|$label|$row";
+        $doc = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('salary.txt', $text));
+        app(DocumentProcessingService::class)->process($owner, $doc->id);
+        app(DocumentReviewService::class)->decide($owner, $doc->id, 1, 'confirm');
+        $batch = app(StatementImportApplication::class)->import($owner, $doc->id, 1, $asset->id);
+        return DB::table('statement_import_rows')->where('statement_import_id', $batch->id)->value('id');
+    }
+
+    /** @param list<array{0:string,1:array}> $commands */
+    private function race(User $owner, array $commands): array
+    {
+        $this->assertSame('pgsql', config('database.default'));
+        $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        $lock = random_int(100000, 2000000000);
+        $workers = [];
+        $held = false;
+        try {
+            DB::select('SELECT pg_advisory_lock(?)', [$lock]);
+            $held = true;
+            foreach ($commands as [$command, $args]) {
+                $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_reconciliation.php'),
+                    (string) $owner->id, (string) $lock, $command, json_encode($args, JSON_THROW_ON_ERROR)], base_path(), [
+                    'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
+                    'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
+                    'DB_PORT' => (string) config('database.connections.pgsql.port'),
+                    'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
+                    'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
+                    'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
+                ]);
+                $worker->setTimeout(25);
+                $workers[] = $worker;
+                $worker->start();
+                $this->assertTrue($worker->waitUntil(static fn ($type, $output) => str_contains($output, 'READY')));
+            }
+            DB::select('SELECT pg_advisory_unlock(?)', [$lock]);
+            $held = false;
+            $results = [];
+            foreach ($workers as $worker) {
+                $worker->wait();
+                $this->assertTrue($worker->isSuccessful(), 'Independent reconciliation worker failed.');
+                $this->assertSame(1, preg_match('/RESULT=(\{[^\r\n]+\})/', $worker->getOutput(), $match));
+                $results[] = json_decode($match[1], true, 512, JSON_THROW_ON_ERROR);
+            }
+            return $results;
+        } finally {
+            if ($held) {
+                DB::select('SELECT pg_advisory_unlock(?)', [$lock]);
+            }
+            foreach ($workers as $worker) {
+                $worker->stop(1);
+            }
+        }
+    }
+
+    private function outcomes(array $results): array
+    {
+        $outcomes = array_column($results, 'outcome');
+        sort($outcomes);
+        return $outcomes;
+    }
+
+    public function test_transfer_confirmation_and_reversal_are_serialized_across_processes(): void
+    {
+        $owner = User::factory()->create();
+        $out = $this->stage($owner, '17,00', false, 'Synthetic debit');
+        $in = $this->stage($owner, '17,00', true, 'Synthetic credit');
+        $results = $this->race($owner, [['transfer', [$out, $in]], ['transfer', [$out, $in]]]);
+        $this->assertSame(['ok', 'ok'], $this->outcomes($results));
+        $this->assertSame($results[0]['id'], $results[1]['id']);
+        $this->assertNotSame($results[0]['replayed'], $results[1]['replayed']);
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+        $this->assertDatabaseCount('staged_transfer_active_legs', 2);
+        $args = [$results[0]['id'], 'Synthetic correction'];
+        $reverse = $this->race($owner, [['reverse', $args], ['reverse', $args]]);
+        $this->assertSame(['ok', 'ok'], $this->outcomes($reverse));
+        $this->assertSame($reverse[0]['id'], $reverse[1]['id']);
+        $this->assertNotSame($reverse[0]['replayed'], $reverse[1]['replayed']);
+        $this->assertDatabaseCount('staged_transfer_active_legs', 0);
+        $this->assertDatabaseCount('staged_transfer_reversals', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_transfer_and_salary_compete_for_one_credit(): void
+    {
+        $owner = User::factory()->create();
+        [$obligation, $revision, $payroll] = $this->payroll($owner);
+        $out = $this->stage($owner, '19,00', false, 'Synthetic debit');
+        $in = $this->stage($owner, '19,00', true, 'Synthetic credit');
+        $results = $this->race($owner, [
+            ['transfer', [$out, $in]],
+            ['salary', [$obligation, $revision, $payroll, (string) Str::uuid(), [$in], 'Synthetic reviewed credit']],
+        ]);
+        $this->assertSame(['ok', 'rejected'], $this->outcomes($results));
+        $transfer = DB::table('staged_transfer_active_legs')->where('statement_import_row_id', $in)->count();
+        $salary = DB::table('salary_receipt_active')->where('movement_id', $in)->count();
+        $this->assertSame(1, $transfer + $salary);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_concurrent_salary_allocations_cannot_exceed_payroll(): void
+    {
+        $owner = User::factory()->create();
+        [$obligation, $revision, $payroll] = $this->payroll($owner);
+        $a = $this->stage($owner, '53,00', true, 'Synthetic credit A');
+        $b = $this->stage($owner, '57,00', true, 'Synthetic credit B');
+        $results = $this->race($owner, [
+            ['salary', [$obligation, $revision, $payroll, (string) Str::uuid(), [$a], 'Synthetic reviewed A']],
+            ['salary', [$obligation, $revision, $payroll, (string) Str::uuid(), [$b], 'Synthetic reviewed B']],
+        ]);
+        $this->assertSame(['ok', 'rejected'], $this->outcomes($results));
+        $this->assertDatabaseCount('salary_receipt_decisions', 1);
+        $this->assertDatabaseCount('salary_receipt_allocations', 1);
+        $this->assertDatabaseCount('salary_receipt_active', 1);
+        $this->assertContains((int) DB::table('salary_receipt_allocations')->sum('amount_minor'), [5300, 5700]);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_conflicting_observation_versions_are_not_lost_updates(): void
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic race asset', 'type' => 'LIQUIDITY']);
+        $source = (string) Str::uuid();
+        (new ObservationRegistry())->record($owner, $asset->id, $source, 'quantity', 'manual', null, '2042-01-01', '1', 0, 'Synthetic initial');
+        $args = [$asset->id, $source, 'quantity', 'manual', null, '2042-01-01'];
+        $results = $this->race($owner, [
+            ['observation', [...$args, '2', 1, 'Synthetic correction A']],
+            ['observation', [...$args, '3', 1, 'Synthetic correction B']],
+        ]);
+        $this->assertSame(['ok', 'rejected'], $this->outcomes($results));
+        $this->assertDatabaseCount('observation_streams', 1);
+        $this->assertDatabaseCount('observation_revisions', 2);
+        $this->assertContains(DB::table('observation_revisions')->where('version', 2)->value('exact_value'), ['2', '3']);
+        $this->assertDatabaseHas('observation_revisions', ['version' => 1, 'exact_value' => '1']);
+    }
+
+    public function test_concurrent_run_claim_produces_one_durable_receipt(): void
+    {
+        Queue::fake();
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic job account', 'type' => 'LIQUIDITY']);
+        $text = "BancoPosta\nEstratto conto\nPeriodo: 01/06/2022 - 30/06/2022\nValuta: EUR\nSaldo iniziale: 12,00\nSaldo finale: 9,00\nTotale entrate: 0,00\nTotale uscite: 3,00\n10/06/2022|10/06/2022|Synthetic job debit|3,00|";
+        $doc = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('job.txt', $text));
+        app(DocumentProcessingService::class)->process($owner, $doc->id);
+        app(DocumentReviewService::class)->decide($owner, $doc->id, 1, 'confirm');
+        $runs = new StatementProcessingRuns();
+        $id = $runs->submit($owner, $doc->id, 1, $asset->id, (string) Str::uuid());
+        $results = $this->race($owner, [['run', [$id]], ['run', [$id]]]);
+        $this->assertSame(['ok', 'ok'], $this->outcomes($results));
+        $this->assertSame('succeeded', $runs->status($owner, $id)['status']);
+        $this->assertSame(1, $runs->status($owner, $id)['attempts']);
+        $this->assertDatabaseCount('statement_processing_runs', 1);
+        $this->assertDatabaseCount('statement_imports', 1);
+        $this->assertDatabaseCount('statement_import_rows', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+}
