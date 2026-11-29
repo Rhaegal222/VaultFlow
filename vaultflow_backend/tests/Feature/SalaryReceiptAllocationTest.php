@@ -68,9 +68,19 @@ final class SalaryReceiptAllocationTest extends TestCase
         $operation = (string) Str::uuid();
         $first = $service->allocate($owner, $obligation, $revision, $payroll, $operation, [$a], 'Synthetic reviewed partial');
         $this->assertSame(3100, $first['allocated_minor']);
+        $projection = new \App\Services\Reconciliation\CurrentSalaryReconciliation();
+        $partial = $projection->forObligation($owner, $obligation);
+        $this->assertSame('partial', $partial['matching_status']);
+        $this->assertSame(3100, $partial['allocated_minor']);
+        $this->assertSame(5400, $partial['residual_minor']);
+        $this->assertSame(-200, $partial['payroll_expected_difference_minor']);
+        $this->assertSame('unknown', $partial['coverage_status']);
+        $this->assertFalse($partial['overdue']);
         $this->assertTrue($service->allocate($owner, $obligation, $revision, $payroll, $operation, [$a], 'Synthetic reviewed partial')['replayed']);
         $second = $service->allocate($owner, $obligation, $revision, $payroll, (string) Str::uuid(), [$b], 'Synthetic reviewed remainder');
         $this->assertSame(5400, $second['allocated_minor']);
+        $this->assertSame('matched', $projection->forObligation($owner, $obligation)['matching_status']);
+        $this->assertSame(0, $projection->forObligation($owner, $obligation)['residual_minor']);
         foreach ([$a, $c] as $invalid) {
             try {
                 $service->allocate($owner, $obligation, $revision, $payroll, (string) Str::uuid(), [$invalid], 'Synthetic invalid allocation');
@@ -83,6 +93,15 @@ final class SalaryReceiptAllocationTest extends TestCase
         $this->assertFalse($reversal['replayed']);
         $this->assertTrue($service->reverse($owner, $first['id'], 'Synthetic correction')['replayed']);
         $this->assertDatabaseCount('salary_receipt_active', 1);
+        $this->assertSame(5400, $projection->forObligation($owner, $obligation)['allocated_minor']);
+        $this->assertSame(3100, $projection->forObligation($owner, $obligation)['residual_minor']);
+        $document = DB::table('statement_import_rows as r')->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
+            ->where('r.id', $b)->value('i.financial_document_id');
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $stale = $projection->forObligation($owner, $obligation);
+        $this->assertSame('requires_review', $stale['matching_status']);
+        $this->assertNull($stale['allocated_minor']);
+        $this->assertNull($stale['residual_minor']);
         $this->assertDatabaseCount('salary_receipt_allocations', 2);
         $this->assertDatabaseCount('salary_receipt_reversals', 1);
         $this->assertDatabaseCount('transactions', 0);
