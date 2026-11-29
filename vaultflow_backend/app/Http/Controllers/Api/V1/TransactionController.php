@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Data\Transactions\TransactionData;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\PrivateDocumentResponse;
 use App\Http\Requests\Transactions\ImportTransactionsRequest;
 use App\Http\Requests\Transactions\StoreTransactionRequest;
 use App\Http\Requests\Transactions\UpdateTransactionRequest;
@@ -26,7 +27,7 @@ class TransactionController extends Controller
      *     tags={"Transactions"},
      *     summary="List all transactions",
      *     @OA\Parameter(name="type", in="query", @OA\Schema(type="string"), description="Filter by INCOME, EXPENSE, TRANSFER, SET"),
-     *     @OA\Parameter(name="exclude_transfers", in="query", @OA\Schema(type="boolean"), description="Exclude transactions auto-matched as internal transfers between the user's own accounts"),
+     *     @OA\Parameter(name="exclude_transfers", in="query", @OA\Schema(type="boolean"), description="Exclude held, linked, inbound-referenced, declared and flagged legacy transfers; remaining rows are not certified external flows"),
      *     @OA\Response(response=200, description="List of transactions")
      * )
      */
@@ -39,7 +40,7 @@ class TransactionController extends Controller
             $request->boolean('exclude_transfers')
         );
 
-        return new ResultResponse($transactions, 'Transactions retrieved successfully');
+        return PrivateDocumentResponse::protect(new ResultResponse($transactions, 'Transactions retrieved successfully'));
     }
 
     /**

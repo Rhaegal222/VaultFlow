@@ -8,6 +8,7 @@ use App\Contracts\Transaction\TransactionInterface;
 use App\Models\Asset;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Transactions\LegacyCashFlowState;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -22,14 +23,16 @@ class TransactionRepository implements TransactionInterface
         ?string $type = null,
         bool $excludeTransfers = false
     ): LengthAwarePaginator {
-        $query = $user->transactions()->latest('date');
+        $query = $user->transactions()->select('transactions.*')
+            ->selectRaw(LegacyCashFlowState::expression().' AS legacy_cash_flow_state')
+            ->latest('date')->orderBy('id');
 
         if ($type) {
             $query->where('type', $type);
         }
 
         if ($excludeTransfers) {
-            $query->where('is_internal_transfer', false);
+            $query->whereRaw('NOT '.LegacyCashFlowState::TRANSFER_EVIDENCE);
         }
 
         return $query->paginate($perPage);
