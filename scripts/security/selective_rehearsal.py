@@ -45,6 +45,34 @@ def scan(root):
             if kind==b"blob":selected.add(oid)
             else:counts["metadata_review_required"]+=1
     return selected,counts
+def commit_tree(root,commit):
+    rows=git("ls-tree","-r","-z",commit,cwd=root).split(b"\0")
+    return {row.split(b"\t",1)[1]:tuple(row.split(b"\t",1)[0].split()) for row in rows if row}
+def verify_history(source,root,original_commits,selected,obsolete_paths):
+    mapping={}
+    for line in (root/"filter-repo"/"commit-map").read_bytes().splitlines()[1:]:
+        old,new=line.split()
+        mapping[old]=new
+    counts=collections.Counter()
+    for old in original_commits:
+        new=mapping.get(old)
+        if not new or not new.strip(b"0"):
+            counts["unmapped_commits"]+=1
+            continue
+        prior=commit_tree(source,old.decode())
+        actual=commit_tree(root,new.decode())
+        expected={p:e for p,e in prior.items() if p not in obsolete_paths and e[2] not in selected}
+        counts["verified_commits"]+=1
+        counts["historical_expected_removals"]+=len(prior)-len(expected)
+        counts["historical_unexpected_changes"]+=sum(actual.get(p)!=e for p,e in expected.items())+len(set(actual)-set(expected))
+        for p in set(prior)-set(expected):
+            if p.lower().endswith((b".php",b".ts",b".tsx",b".js",b".dart",b".py",b".java",b".kt",b".sql",b".vue",b".go",b".rs",b".cs",b".sh")):
+                counts["historical_source_removals"]+=1
+    for k in ("verified_commits","unmapped_commits","historical_expected_removals","historical_unexpected_changes","historical_source_removals"):
+        print(k+"="+str(counts[k]))
+    if counts["unmapped_commits"] or counts["historical_unexpected_changes"] or counts["historical_source_removals"]:
+        raise RuntimeError("historical preservation gate failed")
+
 def trees(root):
     result={}
     for ref in git("for-each-ref","--format=%(refname)","refs/heads","refs/audit","refs/tags",cwd=root).splitlines():
@@ -81,7 +109,8 @@ def main():
         path.write_bytes(b"\n".join(sorted(selected))+b"\n")
         obsolete_paths,inventory=history_inventory(root)
         for k,v in sorted(inventory.items()):print("obsolete_history_paths_"+k+"="+str(v))
-        args=["git","filter-repo","--force"]
+        original_commits=git("rev-list","--all",cwd=root).splitlines()
+        args=["git","filter-repo","--force","--prune-empty","never","--prune-degenerate","never"]
         if selected:args+=["--strip-blobs-with-ids",str(path)]
         if obsolete_paths:
             args+=["--invert-paths"]
@@ -89,6 +118,7 @@ def main():
                 args+=["--path",os.fsdecode(name)]
         if not selected and not obsolete_paths:raise RuntimeError("no candidates")
         subprocess.check_call(args,cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        verify_history(source,root,original_commits,selected,obsolete_paths)
         residual_paths,_=history_inventory(root)
         print("obsolete_history_paths_remaining="+str(len(residual_paths)))
         if residual_paths:raise RuntimeError("obsolete paths remain")
