@@ -438,4 +438,139 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+
+    public function test_decision_time_evidence_survives_alias_changes_and_reversal_without_backfill(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        [$out, $document] = $this->stage($owner, $asset, false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $service = new StagedTransferReconciliation();
+        $receipt = $service->confirmExact($owner, $out, $in);
+        $id = $receipt['id'];
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $path = '/api/v1/documents/reconciliation/transfers/'.$id.'/evidence';
+        $first = $this->getJson($path)->assertOk()->assertJsonPath('data.status', 'captured')
+            ->assertJsonPath('data.snapshot.movement_count', 2)
+            ->assertJsonPath('data.snapshot.legs.'.$out.'.source_ids', [$out])
+            ->assertJsonPath('data.current_validity', null)->assertJsonPath('data.posting_authority', false);
+        $this->assertStringContainsString('no-store', $first->headers->get('Cache-Control'));
+        $this->assertArrayNotHasKey('source_ciphertext_hashes', $first->json('data.snapshot.legs.'.$out));
+        [$alias] = $this->stage($owner, $asset, false, '30/04/2043');
+        $batch = DB::table('statement_import_rows')->where('id', $alias)->value('statement_import_id');
+        (new \App\Services\Reconciliation\StatementOverlapReview())->review($owner, $batch, [$alias => $out], 'Synthetic additional evidence');
+        $this->assertTrue($service->confirmExact($owner, $out, $in)['replayed']);
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $service->reverse($owner, $id, 'Synthetic source invalidation');
+        $this->assertSame($first->json('data'), $this->getJson($path)->assertOk()->json('data'));
+        $this->rejectSql(fn () => DB::table('staged_transfer_reconciliations')->where('id', $id)
+            ->update(['evidence_snapshot' => 'Synthetic invalid replacement']));
+        \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->getJson($path)->assertNotFound();
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['issue:2fa']);
+        $this->getJson($path)->assertForbidden();
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_rejected_candidate_captures_original_scope_without_reserving_legs(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $receipt = (new StagedTransferReconciliation())->rejectCandidate($owner, $out, $in, 'Synthetic refusal');
+        $evidence = (new \App\Services\Reconciliation\TransferDecisionEvidence())->forDecision($owner, $receipt['id']);
+        $this->assertSame('captured', $evidence['status']);
+        $this->assertSame('rejected_candidate', $evidence['snapshot']['kind']);
+        $this->assertSame(2, $evidence['snapshot']['movement_count']);
+        $this->assertDatabaseCount('staged_transfer_active_legs', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_timeline_cutoff_excludes_later_events_and_does_not_infer_source_validity(): void
+    {
+        $owner = User::factory()->create();
+        [$out, $document] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $service = new StagedTransferReconciliation();
+        $t = now()->subMinutes(30)->startOfSecond();
+        $this->travelTo($t);
+        $rejection = $service->rejectCandidate($owner, $out, $in, 'Synthetic rejection')['id'];
+        $this->travelTo($t->copy()->addMinutes(1));
+        $reopen = $service->reopenCandidate($owner, $rejection, 'Synthetic reopening')['id'];
+        $this->travelTo($t->copy()->addMinutes(2));
+        $pair = $service->confirmReviewedExact($owner, $out, $in, 'Synthetic confirmed pair')['id'];
+        $this->travelTo($t->copy()->addMinutes(3));
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $this->travelTo($t->copy()->addMinutes(4));
+        $reverse = $service->reverse($owner, $pair, 'Synthetic reversal')['id'];
+        $this->travelBack();
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $path = fn ($id, $time) => '/api/v1/documents/reconciliation/transfers/'.$id.'/timeline?'.http_build_query(['as_of' => $time]);
+        $at = fn (int $minutes) => $t->copy()->addMinutes($minutes)->utc()->format('Y-m-d\TH:i:s\Z');
+        $this->getJson($path($rejection, $at(-1)))->assertOk()->assertJsonPath('data.status', 'not_recorded')
+            ->assertJsonCount(0, 'data.events')->assertJsonPath('data.evidence_status', null);
+        $initial = $this->getJson($path($rejection, $at(0)))->assertOk()->assertJsonPath('data.status', 'rejected')
+            ->assertJsonCount(1, 'data.events')->assertJsonPath('data.evidence_status', 'captured');
+        $this->assertStringContainsString('no-store', $initial->headers->get('Cache-Control'));
+        $this->getJson($path($rejection, $at(1)))->assertOk()->assertJsonPath('data.status', 'reopened')
+            ->assertJsonCount(2, 'data.events')->assertJsonPath('data.events.1.id', $reopen);
+        $this->getJson($path($rejection, $at(2)))->assertOk()->assertJsonPath('data.status', 'superseded')
+            ->assertJsonCount(3, 'data.events')->assertJsonPath('data.events.2.id', $pair);
+        $this->getJson($path($pair, $at(1)))->assertOk()->assertJsonPath('data.status', 'not_recorded');
+        $this->getJson($path($pair, $at(3)))->assertOk()->assertJsonPath('data.status', 'confirmed')
+            ->assertJsonPath('data.source_validity_as_of', null)->assertJsonPath('data.coverage_as_of', null)
+            ->assertJsonPath('data.posting_authority', false)->assertJsonCount(1, 'data.events');
+        $this->getJson($path($pair, $at(4)))->assertOk()->assertJsonPath('data.status', 'reversed')
+            ->assertJsonPath('data.events.1.id', $reverse);
+        foreach (['2020-02-30T12:00:00Z', '2020-01-01', now()->addDay()->toIso8601String()] as $bad) {
+            $this->getJson($path($pair, $bad))->assertUnprocessable();
+        }
+        \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->getJson($path($pair, $at(4)))->assertNotFound();
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['issue:2fa']);
+        $this->getJson($path($pair, $at(4)))->assertForbidden();
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+        $this->assertDatabaseCount('staged_transfer_rejections', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_transfer_history_rejects_rewrites_deletion_and_backdated_events_but_allows_owner_cascade(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $service = new StagedTransferReconciliation();
+        $rejection = $service->rejectCandidate($owner, $out, $in, 'Synthetic rejection')['id'];
+        $this->rejectSql(fn () => DB::table('staged_transfer_reopenings')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(), 'rejection_id' => $rejection,
+            'reason_digest' => str_repeat('a', 64), 'encrypted_reason' => 'Synthetic invalid event',
+            'reopened_at' => now()->subDay(),
+        ]));
+        $reopening = $service->reopenCandidate($owner, $rejection, 'Synthetic reopening')['id'];
+        $pair = $service->confirmReviewedExact($owner, $out, $in, 'Synthetic confirmation')['id'];
+        $this->rejectSql(fn () => DB::table('staged_transfer_reversals')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(), 'reconciliation_id' => $pair,
+            'reason_digest' => str_repeat('a', 64), 'encrypted_reason' => 'Synthetic invalid event',
+            'reversed_at' => now()->subDay(),
+        ]));
+        $reversal = $service->reverse($owner, $pair, 'Synthetic reversal')['id'];
+        foreach ([
+            ['staged_transfer_rejections', $rejection, 'decided_at'],
+            ['staged_transfer_reopenings', $reopening, 'reopened_at'],
+            ['staged_transfer_reconciliations', $pair, 'decided_at'],
+            ['staged_transfer_reversals', $reversal, 'reversed_at'],
+        ] as [$table, $id, $column]) {
+            $this->rejectSql(fn () => DB::table($table)->where('id', $id)->update([$column => now()->subDay()]));
+            $this->rejectSql(fn () => DB::table($table)->where('id', $id)->delete());
+            $this->assertDatabaseHas($table, ['id' => $id]);
+        }
+        $this->assertDatabaseCount('transactions', 0);
+        // Actual database cascade on a synthetic owner only; this does not
+        // exercise product-wide storage/file erasure.
+        $owner->delete();
+        foreach (['staged_transfer_rejections', 'staged_transfer_reopenings', 'staged_transfer_reconciliations',
+            'staged_transfer_reversals', 'staged_transfer_active_legs', 'p2_transfer_pair_decisions'] as $table) {
+            $this->assertDatabaseCount($table, 0);
+        }
+    }
 }

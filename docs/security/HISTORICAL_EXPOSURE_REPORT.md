@@ -1,0 +1,3 @@
+# Historical exposure report
+
+2026-11-29 snapshot before security branch creation: six branches, eleven visible Git refs (including five pull refs), four pull requests, four issue API entries (may include PRs), 25 Actions runs, zero releases. No tag refs returned by matching-refs; dedicated tags endpoint unavailable. Repository private. Path audit run 46288528526, job 141426588090: 195 commits, 110 tracked-env commits, 71 gitlink commits, 166 document commits, six keylike-file commits. Overlapping categories; not a current exhaustive content scan. Artifact collection endpoint unavailable; individual run artifacts, logs, LFS, wiki, caches, clones, forks and unreachable objects not comprehensively reviewed. No personal repository access.

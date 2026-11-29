@@ -62,3 +62,15 @@ Multiple explicit overlap dependencies authored: authenticated dependency graph,
 Revision replacement intake authored: same-document later revisions remain unresolved, ordinary overlap cannot bypass, explicit complete proposed correspondence stored encrypted, no identity promotion. CI pending; activation, historical as-of and dependent decision reconciliation open; #6/#9 unchanged.
 
 Revision receipt owner constraints, SQL lifecycle guard and private GET/POST receipt API authored. CI pending; no source identity promotion, no historical reconstruction, privileged-role bypass and source metadata lifecycle remain open.
+
+Decision-time transfer snapshots authored for new confirmations and rejections, encrypted bounded scope, immutable UPDATE and private historical metadata API. No backfill or current/posting authority. CI pending; lifecycle reconstruction as-of and deletion safeguards still open.
+
+Temporal lifecycle read authored, inclusive timestamp cutoff, no future events, explicit null source/coverage validity and no posting authority. Snapshot CI tests passed individually but guarded rollback caused two concurrency failures; scoped synthetic fixture cleanup authored. CI pending. Complete historical source reconstruction and retention remain open.
+
+Transfer decision/event history UPDATE/DELETE and causal chronology safeguards authored, existing history validation and synthetic owner cascade regression; full CI pending. Recorded timeline remains non-authoritative; no full source validity reconstruction or privileged SQL guarantees. #13 producer correction verified at 1ad5130, independent QA pending.
+
+C73 P2 synthetic historical acquisition scenario authored: clean financial tables, two owner scopes/order permutations, exact movement oracle, gap and overlap resolution, transfer replay and later source invalidation. CI pending. Full P2-C04 salary and correction scenarios remain separate; no release acceptance.
+
+C73 historical statement test verified 619bb1c CI 46323229430 (351/2399). P2-C04 historical salary subset authored: missing competence evidence, out-of-order receipts/payroll, split late receipts, replay, correction/reversal/reallocation, exact cents and no posting. CI pending; overdue/coverage policy remains separate, no independent acceptance.
+
+C73 payroll subset verified at 83c6567 CI 46323540019 (352/2502). Explicit #10/#13 migration lifecycle tests authored, actual migration methods on isolated synthetic transaction: populated refusal, non-destructive guard reapply, retained function, empty down/up. CI pending; no full migration-batch rollback or release acceptance.

@@ -114,39 +114,55 @@ final class ReconciliationConcurrencyTest extends TestCase
     public function test_transfer_confirmation_and_reversal_are_serialized_across_processes(): void
     {
         $owner = User::factory()->create();
-        $out = $this->stage($owner, '17,00', false, 'Synthetic debit');
-        $in = $this->stage($owner, '17,00', true, 'Synthetic credit');
-        $results = $this->race($owner, [['transfer', [$out, $in]], ['transfer', [$out, $in]]]);
-        $this->assertSame(['ok', 'ok'], $this->outcomes($results));
-        $this->assertSame($results[0]['id'], $results[1]['id']);
-        $this->assertNotSame($results[0]['replayed'], $results[1]['replayed']);
-        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
-        $this->assertDatabaseCount('staged_transfer_active_legs', 2);
-        $args = [$results[0]['id'], 'Synthetic correction'];
-        $reverse = $this->race($owner, [['reverse', $args], ['reverse', $args]]);
-        $this->assertSame(['ok', 'ok'], $this->outcomes($reverse));
-        $this->assertSame($reverse[0]['id'], $reverse[1]['id']);
-        $this->assertNotSame($reverse[0]['replayed'], $reverse[1]['replayed']);
-        $this->assertDatabaseCount('staged_transfer_active_legs', 0);
-        $this->assertDatabaseCount('staged_transfer_reversals', 1);
-        $this->assertDatabaseCount('transactions', 0);
+        try {
+            $out = $this->stage($owner, '17,00', false, 'Synthetic debit');
+            $in = $this->stage($owner, '17,00', true, 'Synthetic credit');
+            $results = $this->race($owner, [['transfer', [$out, $in]], ['transfer', [$out, $in]]]);
+            $this->assertSame(['ok', 'ok'], $this->outcomes($results));
+            $this->assertSame($results[0]['id'], $results[1]['id']);
+            $this->assertNotSame($results[0]['replayed'], $results[1]['replayed']);
+            $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+            $this->assertDatabaseCount('staged_transfer_active_legs', 2);
+            $args = [$results[0]['id'], 'Synthetic correction'];
+            $reverse = $this->race($owner, [['reverse', $args], ['reverse', $args]]);
+            $this->assertSame(['ok', 'ok'], $this->outcomes($reverse));
+            $this->assertSame($reverse[0]['id'], $reverse[1]['id']);
+            $this->assertNotSame($reverse[0]['replayed'], $reverse[1]['replayed']);
+            $this->assertDatabaseCount('staged_transfer_active_legs', 0);
+            $this->assertDatabaseCount('staged_transfer_reversals', 1);
+            $this->assertDatabaseCount('transactions', 0);
+        } finally {
+            // Remove only committed synthetic decisions before guarded rollback.
+            $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+            if (DB::table('staged_transfer_reconciliations')->where('user_id', $owner->id)->exists()) {
+                $owner->delete();
+            }
+        }
     }
 
     public function test_transfer_and_salary_compete_for_one_credit(): void
     {
         $owner = User::factory()->create();
-        [$obligation, $revision, $payroll] = $this->payroll($owner);
-        $out = $this->stage($owner, '19,00', false, 'Synthetic debit');
-        $in = $this->stage($owner, '19,00', true, 'Synthetic credit');
-        $results = $this->race($owner, [
-            ['transfer', [$out, $in]],
-            ['salary', [$obligation, $revision, $payroll, (string) Str::uuid(), [$in], 'Synthetic reviewed credit']],
-        ]);
-        $this->assertSame(['ok', 'rejected'], $this->outcomes($results));
-        $transfer = DB::table('staged_transfer_active_legs')->where('statement_import_row_id', $in)->count();
-        $salary = DB::table('salary_receipt_active')->where('movement_id', $in)->count();
-        $this->assertSame(1, $transfer + $salary);
-        $this->assertDatabaseCount('transactions', 0);
+        try {
+            [$obligation, $revision, $payroll] = $this->payroll($owner);
+            $out = $this->stage($owner, '19,00', false, 'Synthetic debit');
+            $in = $this->stage($owner, '19,00', true, 'Synthetic credit');
+            $results = $this->race($owner, [
+                ['transfer', [$out, $in]],
+                ['salary', [$obligation, $revision, $payroll, (string) Str::uuid(), [$in], 'Synthetic reviewed credit']],
+            ]);
+            $this->assertSame(['ok', 'rejected'], $this->outcomes($results));
+            $transfer = DB::table('staged_transfer_active_legs')->where('statement_import_row_id', $in)->count();
+            $salary = DB::table('salary_receipt_active')->where('movement_id', $in)->count();
+            $this->assertSame(1, $transfer + $salary);
+            $this->assertDatabaseCount('transactions', 0);
+        } finally {
+            // Remove only committed synthetic decisions before guarded rollback.
+            $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+            if (DB::table('staged_transfer_reconciliations')->where('user_id', $owner->id)->exists()) {
+                $owner->delete();
+            }
+        }
     }
 
     public function test_concurrent_salary_allocations_cannot_exceed_payroll(): void
@@ -298,8 +314,7 @@ final class ReconciliationConcurrencyTest extends TestCase
             // Committed fixtures must be removed before DatabaseMigrations rolls back.
             // Never relax the production migration's historical-data guard.
             $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
-            DB::table('staged_transfer_rejections')->where('user_id', $owner->id)->delete();
-            DB::table('staged_transfer_reconciliations')->where('user_id', $owner->id)->delete();
+            $owner->delete();
         }
     }
 
