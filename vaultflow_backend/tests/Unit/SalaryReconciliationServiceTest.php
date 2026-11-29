@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Data\Reconciliation\EvidenceReference;
+use App\Data\Reconciliation\ExpectedSalaryObligation;
+use App\Data\Reconciliation\MinorAmount;
+use App\Data\Reconciliation\SalaryReceiptCandidate;
+use App\Data\Reconciliation\SalaryReconciliationInput;
+use App\Services\Reconciliation\SalaryReconciliationService;
+use DateTimeImmutable;
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
+
+final class SalaryReconciliationServiceTest extends TestCase
+{
+    private function obligation(string $id = 'a', ?int $payroll = 12300, string $coverage = 'unknown', ?string $due = '2045-02-15'): SalaryReconciliationInput
+    {
+        return new SalaryReconciliationInput($id,
+            new ExpectedSalaryObligation(1, 'employment-'.$id, 'employer-'.$id, '2045-01', 'regular',
+                new MinorAmount(12700, 'EUR', 2), $due,
+                new EvidenceReference(1, 'synthetic-source', 'revision-'.$id, new DateTimeImmutable('2045-01-01'), new DateTimeImmutable('2045-04-01'))),
+            $payroll === null ? null : new MinorAmount($payroll, 'EUR', 2), $coverage);
+    }
+
+    private function receipt(string $id, int $minor, array $eligible = ['a'], ?string $explicit = null, string $date = '2045-06-01', int $owner = 1): SalaryReceiptCandidate
+    {
+        return new SalaryReceiptCandidate($owner, $id, new MinorAmount($minor, 'EUR', 2), $date, $eligible, $explicit);
+    }
+
+    public function test_late_unique_exact_split_and_expected_difference_are_independent(): void
+    {
+        $result = (new SalaryReconciliationService())->evaluate(1, '2045-06-30', [$this->obligation()], [
+            $this->receipt('x', 4100), $this->receipt('y', 8200),
+        ])['a'];
+        self::assertSame('matched', $result['matching_status']);
+        self::assertSame(['x' => 4100, 'y' => 8200], $result['allocations_minor']);
+        self::assertSame(0, $result['residual_minor']);
+        self::assertSame(-400, $result['payroll_expected_difference_minor']);
+        self::assertSame('unknown', $result['coverage_status']);
+        self::assertFalse($result['overdue']);
+    }
+
+    public function test_competing_subsets_and_cross_obligation_credit_remain_ambiguous(): void
+    {
+        $service = new SalaryReconciliationService();
+        $result = $service->evaluate(1, '2045-06-30', [$this->obligation()], [
+            $this->receipt('x', 4100), $this->receipt('y', 8200), $this->receipt('z', 12300),
+        ])['a'];
+        self::assertSame('ambiguous', $result['matching_status']);
+        self::assertSame([], $result['allocations_minor']);
+        $both = $service->evaluate(1, '2045-06-30', [$this->obligation(), $this->obligation('b')], [
+            $this->receipt('x', 12300, ['a', 'b']),
+        ]);
+        self::assertSame('ambiguous', $both['a']['matching_status']);
+        self::assertSame('ambiguous', $both['b']['matching_status']);
+        self::assertSame([], $both['b']['allocations_minor']);
+        $explicit = $service->evaluate(1, '2045-06-30', [$this->obligation(), $this->obligation('b')], [
+            $this->receipt('x', 12300, ['a', 'b'], 'a'),
+        ]);
+        self::assertSame('matched', $explicit['a']['matching_status']);
+        self::assertSame('unmatched', $explicit['b']['matching_status']);
+    }
+
+    public function test_only_explicit_partial_is_allocated_and_overdue_requires_coverage(): void
+    {
+        $service = new SalaryReconciliationService();
+        $result = $service->evaluate(1, '2045-06-30', [$this->obligation()], [$this->receipt('x', 4100, explicit: 'a')])['a'];
+        self::assertSame('partial', $result['matching_status']);
+        self::assertSame(8200, $result['residual_minor']);
+        self::assertFalse($result['overdue']);
+        $covered = $service->evaluate(1, '2045-06-30', [$this->obligation(coverage: 'complete')], [$this->receipt('x', 4100, explicit: 'a')])['a'];
+        self::assertTrue($covered['overdue']);
+        $unlinked = $service->evaluate(1, '2045-06-30', [$this->obligation()], [$this->receipt('x', 12299)])['a'];
+        self::assertSame('requires_review', $unlinked['matching_status']);
+        self::assertSame([], $unlinked['allocations_minor']);
+    }
+
+    public function test_missing_payroll_does_not_erase_receipt_or_invent_due_or_residual(): void
+    {
+        $result = (new SalaryReconciliationService())->evaluate(1, '2045-06-30', [$this->obligation(payroll: null, due: null)], [
+            $this->receipt('x', 4100, explicit: 'a'),
+        ])['a'];
+        self::assertSame('linked_receipt', $result['matching_status']);
+        self::assertFalse($result['payroll_available']);
+        self::assertSame(4100, $result['allocated_minor']);
+        self::assertSame('unknown', $result['due_status']);
+        self::assertNull($result['residual_minor']);
+        self::assertFalse($result['overdue']);
+    }
+
+    public function test_overallocation_is_mismatch_and_future_credit_not_used(): void
+    {
+        $service = new SalaryReconciliationService();
+        $result = $service->evaluate(1, '2045-06-30', [$this->obligation()], [
+            $this->receipt('x', 12301, explicit: 'a'), $this->receipt('future', 12300, date: '2045-07-01'),
+        ])['a'];
+        self::assertSame('mismatch', $result['matching_status']);
+        self::assertSame([], $result['allocations_minor']);
+    }
+
+    public function test_duplicate_receipts_are_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        (new SalaryReconciliationService())->evaluate(1, '2045-06-30', [$this->obligation()], [
+            $this->receipt('x', 12300), $this->receipt('x', 12300),
+        ]);
+    }
+
+    public function test_foreign_receipt_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        (new SalaryReconciliationService())->evaluate(1, '2045-06-30', [$this->obligation()], [$this->receipt('x', 12300, owner: 2)]);
+    }
+}
