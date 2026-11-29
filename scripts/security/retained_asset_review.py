@@ -79,14 +79,16 @@ def review_embedded(im,counts):
             except ET.ParseError:counts["embedded_xmp_parse_errors"]+=1
 
 def non_png_trial(raw,counts):
-    # JPEG metadata-only trial: remove APP1 (EXIF/XMP) and COM segments
-    # before the first scan; preserve compressed scan data verbatim.
+    # Walk all marker segments, including between progressive scans.
+    # Preserve entropy-coded bytes, stuffed FF bytes and restart markers.
     if not raw.startswith(b"\xff\xd8"):
         counts["trial_non_png_review"]+=1
         return
     offset=2
     out=bytearray(raw[:2])
     removed=0
+    scans=0
+    ended=False
     while offset<len(raw):
         start=offset
         if raw[offset]!=255:raise ValueError("invalid JPEG marker")
@@ -94,12 +96,12 @@ def non_png_trial(raw,counts):
         if offset>=len(raw):raise ValueError("truncated JPEG")
         marker=raw[offset]
         offset+=1
-        if marker==0xda:
-            out.extend(raw[start:])
+        if marker==0xd9:
+            out.extend(raw[start:offset])
+            ended=True
             break
-        if marker==0xd9 or marker==0 or marker==0xd8 or 0xd0<=marker<=0xd7:
-            counts["trial_non_png_review"]+=1
-            return
+        if marker in (0,0xd8,1) or 0xd0<=marker<=0xd7:
+            raise ValueError("unsupported standalone JPEG marker")
         if offset+2>len(raw):raise ValueError("invalid JPEG segment")
         length=int.from_bytes(raw[offset:offset+2],"big")
         end=offset+length
@@ -109,7 +111,26 @@ def non_png_trial(raw,counts):
             removed+=1
         else:out.extend(raw[start:end])
         offset=end
-    else:raise ValueError("JPEG scan missing")
+        if marker==0xda:
+            scans+=1
+            scan_start=offset
+            while offset<len(raw):
+                if raw[offset]!=255:
+                    offset+=1
+                    continue
+                boundary=offset
+                while offset<len(raw) and raw[offset]==255:offset+=1
+                if offset>=len(raw):raise ValueError("truncated JPEG scan")
+                code=raw[offset]
+                if code==0 or 0xd0<=code<=0xd7:
+                    offset+=1
+                    continue
+                offset=boundary
+                break
+            out.extend(raw[scan_start:offset])
+    if not ended or not scans or offset!=len(raw):
+        raise ValueError("JPEG missing scan/EOI or trailing data")
+    counts["trial_jpeg_scans_checked"]+=scans
     with Image.open(io.BytesIO(raw)) as before,Image.open(io.BytesIO(out)) as after:
         if before.getexif().get(274,1)!=1 or getattr(before,"n_frames",1)!=1:
             counts["trial_non_png_review"]+=1
