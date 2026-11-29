@@ -16,6 +16,9 @@ final class DocumentCorrectionValidator
         if (in_array($type, ['bank_statement', 'broker_statement'], true)) {
             return (new StatementCorrectionValidator())->validate($payload, $corrections);
         }
+        if (in_array($type, ['employment_contract', 'tax_certificate', 'tax_document', 'loan_document'], true)) {
+            return (new LabelledCorrectionValidator())->validate($payload, $corrections);
+        }
         $fields = $payload['fields'];
         $allowed = match ($type) {
             'medical_certificate' => ['absence_start', 'absence_end'],

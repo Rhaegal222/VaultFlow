@@ -34,7 +34,7 @@ final class LabelledFinancialDocumentParser implements DocumentParser
     }
 
     /** @return array<string,array{string,string,bool}> label, normalization, required */
-    private function schema(): array
+    public function schema(): array
     {
         return match ($this->type()) {
             FinancialDocumentType::EmploymentContract => [

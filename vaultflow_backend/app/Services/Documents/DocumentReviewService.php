@@ -32,7 +32,7 @@ final class DocumentReviewService
                     throw ValidationException::withMessages(['corrections' => 'Corrections require recognized evidence and confirmation.']);
                 }
                 $resolved = (new DocumentCorrectionValidator())->validate($extraction->payload, $corrections);
-                if ($extraction->payload['ocr_used']) {
+                if ($extraction->payload['ocr_used'] && in_array($extraction->payload['type'], ['medical_certificate', 'payslip'], true)) {
                     $required = $extraction->payload['type'] === 'medical_certificate' ? ['absence_start', 'absence_end'] : ['period', 'employer', 'payment_kind', 'gross_minor', 'net_minor'];
                     if (array_diff($required, array_keys($corrections)) !== []) {
                         throw ValidationException::withMessages(['corrections' => 'OCR requires explicit confirmation of all core fields.']);
