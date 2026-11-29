@@ -33,9 +33,9 @@ final class LedgerJournal
         return $this->persist($owner, $command, $command->digest());
     }
 
-    private function persist(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null, ?string $canonicalId = null, ?string $sourceKind = null, ?string $counterBookedOn = null): PostingReceipt
+    private function persist(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null, ?string $canonicalId = null, ?string $sourceKind = null, ?string $counterBookedOn = null, ?string $salaryDecisionId = null): PostingReceipt
     {
-        return DB::transaction(function () use ($owner, $command, $digest, $reconciliationId, $canonicalId, $sourceKind, $counterBookedOn): PostingReceipt {
+        return DB::transaction(function () use ($owner, $command, $digest, $reconciliationId, $canonicalId, $sourceKind, $counterBookedOn, $salaryDecisionId): PostingReceipt {
             $ownerId = (int) $owner->getKey();
             User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
             $ids = [$command->assetId];
@@ -102,7 +102,7 @@ final class LedgerJournal
                 'currency' => $amount->currency, 'currency_scale' => $amount->scale,
                 'booked_on' => $command->bookedOn, 'effective_on' => $command->bookedOn, 'counter_booked_on' => $counterBookedOn,
                 'provenance' => $canonicalId !== null ? 'p2_standalone' : ($reconciliationId === null ? 'manual_declared' : 'p2_reconciled'), 'contract_version' => 1,
-                'reconciliation_id' => $reconciliationId, 'canonical_movement_id' => $canonicalId, 'source_kind' => $sourceKind,
+                'reconciliation_id' => $reconciliationId, 'canonical_movement_id' => $canonicalId, 'source_kind' => $sourceKind, 'salary_decision_id' => $salaryDecisionId,
             ]);
 
             return new PostingReceipt($id, false);
@@ -157,7 +157,7 @@ final class LedgerJournal
                 }
             }
             $receipt = $this->persist($owner, $basis['command'], $basis['digest'], $basis['pair'],
-                $basis['pair'] === null ? $request->stagedMovementId : null, $basis['source_kind'], $basis['counter_booked_on']);
+                $basis['pair'] === null ? $request->stagedMovementId : null, $basis['source_kind'], $basis['counter_booked_on'], $basis['salary_decision_id']);
             if ($receipt->replayed) {
                 if ($existing === null || DB::table('ledger_posting_sources')->where('posting_id', $receipt->postingId)->count() !== count($sources)) {
                     $this->fail('Posting source set requires review.');
@@ -194,13 +194,19 @@ final class LedgerJournal
         $decision = null;
         $sourceKind = null;
         $counterBookedOn = null;
+        $salary = null;
         if ($pair === null) {
             if (! $allowStandalone || ! isset($projection['movements'][$movementId])) {
                 $this->fail('A current canonical movement is required.');
             }
             $leg = $projection['movements'][$movementId];
-            $sourceKind = $this->standaloneKind($leg);
-            $this->assertNoReconciliationHistory($ownerId, $leg['source_ids']);
+            $salary = (new SalaryPostingBasis())->forMovement($owner, $leg);
+            if ($salary === null) {
+                $sourceKind = $this->standaloneKind($leg);
+                $this->assertNoReconciliationHistory($ownerId, $leg['source_ids']);
+            } else {
+                $sourceKind = 'salary_receipt';
+            }
             $legs = [$leg];
             $command = new ManualLedgerCommand($operationKey,
                 $leg['amount_minor'] > 0 ? LedgerOperation::Deposit : LedgerOperation::Withdrawal,
@@ -266,18 +272,23 @@ final class LedgerJournal
             ? [1, 'p2_standalone', $ownerId, $movementId, $revision, $sourceKind, $command->digest(), $sources]
             : [1, 'p2_reconciled', $ownerId, $movementId, $revision, $pair, $decision['policy_version'],
                 $decision['transfer_window_id'], $command->digest(), $sources];
+        if ($salary !== null) {
+            $payload[] = $salary;
+        }
         if ($counterBookedOn !== null) {
             $payload[] = ['counter_booked_on' => $counterBookedOn];
         }
         $digest = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
 
         return ['revision' => $revision, 'digest' => $digest, 'pair' => $pair, 'command' => $command,
-            'sources' => $sources, 'source_kind' => $sourceKind, 'counter_booked_on' => $counterBookedOn];
+            'sources' => $sources, 'source_kind' => $sourceKind, 'counter_booked_on' => $counterBookedOn, 'salary_decision_id' => $salary['decision_id'] ?? null];
     }
 
     private function lockEvidenceScope(int $ownerId): void
     {
-        $scope = DB::table('statement_imports')->where('user_id', $ownerId)->distinct()->orderBy('financial_document_id');
+        $bank = DB::table('statement_imports')->where('user_id', $ownerId)->select('financial_document_id');
+        $payroll = DB::table('salary_payroll_links')->where('user_id', $ownerId)->select('financial_document_id');
+        $scope = DB::query()->fromSub($bank->union($payroll), 'sources')->orderBy('financial_document_id');
         $docs = (clone $scope)->limit(10001)->pluck('financial_document_id')->all();
         if (count($docs) > 10000) {
             $this->fail('Evidence scope exceeds the supported bound.');

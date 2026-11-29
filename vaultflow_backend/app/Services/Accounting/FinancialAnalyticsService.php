@@ -69,6 +69,10 @@ final class FinancialAnalyticsService
                             $observedExpense = bcadd($observedExpense, $bucket['debits_minor'], 0);
                             $observedCount += $bucket['count'];
                             $accountBlockers[] = 'manual_economic_evidence_not_verified';
+                        } elseif ($kind === 'accepted_documentary_salary_income') {
+                            $acceptedIncome = bcadd($acceptedIncome, $bucket['credits_minor'], 0);
+                            $observedIncome = bcadd($observedIncome, $bucket['credits_minor'], 0);
+                            $observedCount += $bucket['count'];
                         } elseif ($kind === 'accepted_documentary_cash_expense') {
                             $acceptedExpense = bcadd($acceptedExpense, $bucket['debits_minor'], 0);
                             $observedExpense = bcadd($observedExpense, $bucket['debits_minor'], 0);
@@ -148,7 +152,9 @@ final class FinancialAnalyticsService
 
         return DB::transaction(function () use ($owner, $assetIds, $read): mixed {
             $ownerId = (int) $owner->getKey();
-            $scope = DB::table('statement_imports')->where('user_id', $ownerId)->distinct()->orderBy('financial_document_id');
+            $bank = DB::table('statement_imports')->where('user_id', $ownerId)->select('financial_document_id');
+        $payroll = DB::table('salary_payroll_links')->where('user_id', $ownerId)->select('financial_document_id');
+        $scope = DB::query()->fromSub($bank->union($payroll), 'sources')->orderBy('financial_document_id');
             $docs = (clone $scope)->limit(10001)->pluck('financial_document_id')->all();
             if (count($docs) > 10000) {
                 throw ValidationException::withMessages(['accounts' => 'Evidence scope exceeds supported limit.']);

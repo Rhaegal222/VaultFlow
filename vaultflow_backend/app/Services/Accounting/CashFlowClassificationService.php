@@ -22,7 +22,9 @@ final class CashFlowClassificationService
     {
         return DB::transaction(function () use ($owner, $assetId, $range): array {
             $ownerId = (int) $owner->getKey();
-            $scope = DB::table('statement_imports')->where('user_id', $ownerId)->distinct()->orderBy('financial_document_id');
+            $bank = DB::table('statement_imports')->where('user_id', $ownerId)->select('financial_document_id');
+        $payroll = DB::table('salary_payroll_links')->where('user_id', $ownerId)->select('financial_document_id');
+        $scope = DB::query()->fromSub($bank->union($payroll), 'sources')->orderBy('financial_document_id');
             $docs = (clone $scope)->limit(10001)->pluck('financial_document_id')->all();
             if (count($docs) > 10000) {
                 $this->fail();
@@ -101,6 +103,8 @@ final class CashFlowClassificationService
                             'card_payment' => 'card_payment_observed',
                             'tax' => 'tax_observed',
                             'refund' => 'refund_unallocated',
+                            'salary_receipt' => (new SalaryPostingBasis())->matches($owner, $e)
+                                ? 'accepted_documentary_salary_income' : 'review_required_posted',
                             default => 'unclassified_posted',
                         };
                     } else {
