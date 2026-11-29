@@ -344,22 +344,30 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Reconciliation/CanonicalStatementMovements.php | e7a5b1442836ec8da7ffde93c7248d3353ea8a69 | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
 | app/Services/Reconciliation/ReviewedSalaryPayrollLink.php | 7a8f08f2681cfc3285d4bd0a9d66b5660822e343 | BODY_REVIEWED | C58 static current confirmed payroll link; migration/tests not independently reviewed |
 | app/Services/Reconciliation/SalaryObligationRegistry.php | 83f36619fd557b190d7c0c0815ded54f5d8422d2 | BODY_REVIEWED | C58 owner-declared employment, immutable expectation revisions and replay |
-| app/Services/Reconciliation/SalaryReceiptAllocation.php | cfa44d759ed11084a4fcc94856caab44041f49ca | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
+| app/Services/Reconciliation/SalaryReceiptAllocation.php | cfa44d759ed11084a4fcc94856caab44041f49ca | BODY_REVIEWED | C59 explicit whole-credit allocation and reversal, capacity and mutual role guard |
 | app/Services/Reconciliation/SalaryReconciliationService.php | a23d04b5c8092f3fb3cdb9949f8e266e10599d1f | BODY_REVIEWED | C58 pure bounded CON-08 proposal kernel; prequalified inputs only |
 | app/Services/Reconciliation/StatementCompletenessService.php | a43c9cdc42acdcba05109f5f08cae75b3c02d712 | BODY_REVIEWED | C57 required owner accounts separately evaluated, unknown scope and unresolved overlap |
 | database/migrations/2026_11_29_200300_create_statement_overlap_lineage.php | fbb31189ad8c930c253b77579f9bee785d04ff7a | BODY_REVIEWED | C56 relational source/review and target references |
 | database/migrations/2026_11_29_200400_add_declared_currency_to_legacy_transactions.php | d763fba73d067654af687dbd8aaa9611c7e88d02 | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
 | database/migrations/2026_11_29_200500_create_salary_obligation_registry.php | 7b183e9c0b7970059f2897956ea1888e1810b885 | BODY_REVIEWED | C58 composite owner FK, stable obligation key and version uniqueness |
-| database/migrations/2026_11_29_200600_create_salary_payroll_links.php | e475ee14103055b8237cb7849bd01cf002552026 | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
-| database/migrations/2026_11_29_200700_create_salary_receipt_allocations.php | 4c6020dca0a8a7fd3037f59b3a96219dfed486eb | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
+| database/migrations/2026_11_29_200600_create_salary_payroll_links.php | e475ee14103055b8237cb7849bd01cf002552026 | BODY_REVIEWED | C59 payroll link composite owner/document/extraction FKs |
+| database/migrations/2026_11_29_200700_create_salary_receipt_allocations.php | 4c6020dca0a8a7fd3037f59b3a96219dfed486eb | BODY_REVIEWED | C59 allocation schema; simple revision/link/movement FKs, active uniqueness |
 | tests/Feature/ReverbAuthorizationTest.php | e98b9e56b483f466fcbe3d92508a9a3cfe9dac41 | BODY_REVIEWED | C58 callback authorization test bodies reviewed and CI PASS |
 | tests/Feature/ReverbHttpAuthorizationTest.php | e24e717920ee2fd6ded648e9c5ded78ed3f40276 | BODY_REVIEWED | C58 HTTP bearer channel authorization tests PASS |
-| tests/Feature/ReviewedSalaryPayrollLinkTest.php | f531fbbccd55c4aba827c7268afccce6ee079ba3 | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
+| tests/Feature/ReviewedSalaryPayrollLinkTest.php | f531fbbccd55c4aba827c7268afccce6ee079ba3 | BODY_REVIEWED | C59 two payroll link tests reviewed and PASS |
 | tests/Feature/SalaryObligationRegistryTest.php | d8eab511ec799e9987ea6dbea782f7c4d8748d4b | BODY_REVIEWED | C58 two registry tests PASS at tested pin |
-| tests/Feature/SalaryReceiptAllocationTest.php | 98d2c1499fcd618c42dd434c24ceeee1da3ce38c | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
+| tests/Feature/SalaryReceiptAllocationTest.php | b89ee0936fcdbdee0d5a623f81a5993abfa386f4 | BODY_REVIEWED | C59 two receipt allocation/projection tests reviewed and PASS |
 | tests/Feature/StatementCompletenessServiceTest.php | 815ab26bb58aa6bce0913199ac728c7ccb5f2fbc | BODY_REVIEWED | C57 three completeness tests PASS |
 | tests/Unit/ReverbConfigurationTest.php | 78190cd008d248c34288c57f90f3f4d728c52b71 | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
 | tests/Unit/SalaryReconciliationServiceTest.php | cf99adcc587ae144a7b0446fe79af9cb3b29f593 | BODY_REVIEWED | C58 seven pure matcher tests PASS at tested pin |
+| app/Services/Reconciliation/CurrentSalaryReconciliation.php | 23ec30aafad11c6d2923f562e8598cff24603356 | BODY_REVIEWED | C59 current salary projection; invalidation null, unknown coverage |
+| app/Services/Reconciliation/ObservationRegistry.php | 1f7c1cb870ef688213e5a317935184520775aee2 | BODY_REVIEWED | C59 declared observation revision and dual-cutoff candidates |
+| app/Services/Reconciliation/ObservationSelection.php | edf5d3c2da9db0db54dc49c9976c1cf24e8ba05e | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
+| app/Services/Reconciliation/ObservationSelectionPolicyRegistry.php | 6cf76dbededf4867b7427f1e2e74120da40307bc | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
+| database/migrations/2026_11_29_200800_create_observation_registry.php | 046029fa667fa5036e6efc8f4b99ba586b6bc966 | BODY_REVIEWED | C59 observation schema and ownership constraints |
+| database/migrations/2026_11_29_200900_create_observation_selection_policies.php | fe777f051ccafa0f0de748673d9693e7551d5b81 | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
+| tests/Feature/ObservationRegistryTest.php | bd4b9fc4b12205c95a38eb6c82aa33f96710d996 | BODY_REVIEWED | C59 two observation registry tests reviewed and PASS |
+| tests/Feature/ObservationSelectionTest.php | 0d59b2cec322f68160a386b427f783fbf4ffcd40 | TREE_INDEXED | Exact current identity only; independent current body/CI evidence pending. |
 
 Total: 282 files. Initial tree inventory only.
 
@@ -496,3 +504,7 @@ Code/test pin 4edb723b04d025c791ab3c3f90d4f42c4d9b22d4; publication parent 4edb7
 ## Cycle 58 — current canonical inventory
 
 Exact current scope pinned f0c9443e573b88c82aa9b9fcacd5c2a681b3a0a6: 356 paths, 13 changed, 21 added since C55, no removal. 16 changed/new paths indexed only, 23 entries refreshed with matching-blob scoped evidence from C46/C56–58. Runtime test pin 854ea4c3bdc6b3e0a2ea28b30985994c12cb1a5d, CI 46309652931. Later concurrent bodies not certified merely by indexing. Outside scope: bootstrap/app.php 9e509c53993c8d5df82ac2124d91742df633b360 reviewed at tested pin (broadcast middleware); security scripts/workflows and runtime config changes remain owner review obligations. No full semantic acceptance or historical privacy certification.
+
+## Cycle 59 — salary and observation registry inventory
+
+Exact path/blob scope at 65e729243f6da8af4dfb3fd500982b982fa4879e: 364 paths, 1 changed and 8 added since prior main inventory, 9 entries refreshed with C59 reviewed blob evidence, 4 concurrent delta entries path-only. Test pin 3a32c9b3cb8d049cca109288a7214598a292bc73, CI 46310500476 job 141495571052: 270 passed, 1190 assertions, one notice, PostgreSQL 17.12. Reviewed nine source/test/migration bodies, plus unchanged retention guard; reviewed bodies that have subsequently changed do not transfer their evidence to new SHA. Current path-level indexing not full parity.
