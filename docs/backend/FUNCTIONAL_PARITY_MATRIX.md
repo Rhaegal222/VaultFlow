@@ -177,3 +177,18 @@ Pinned backend e8352c0dfefac5ddaf3c18373f5ac998aba41b1c; Next source b8450b73953
 - LMF-05 — PARTIAL. NormalizedStatement exposes period bounds and StatementValidator checks booking dates within bounds; no persisted coverage interval union or coverage-aware missing receipt status in inspected contracts. P2 union inclusive intervals, gaps and unknown vs zero.
 - LMF-10 — PARTIAL. CarExpenseService enforces one yearly cap; financial scenario inputs support planned expenses, but no verified configurable allocation/checklist/residual transfer protocol. P3 explicit plan vs actual, tolerance, owned accounts and no personal defaults.
 - LMF-11 — ABSENT. TransactionInterface offers CRUD, date filters, unmatched transfer candidates only; no recurring merchant/instalment detector contract in app/routes/migrations. P3 normalize merchant, configurable gap/amount tolerance, coverage-aware cessation, annualization and ambiguous grouping review.
+
+## CI and concurrent P1 evidence refresh
+Pinned 78a9baa9873b6e8fbc78b71f51f183b36f7a67f8. Backend CI run 46292482906 succeeded at e8352c0dfefac5ddaf3c18373f5ac998aba41b1c; runs 46292461869 (bank adapters) and 46292093415 (statement validator) succeeded. These are historical workflow outcomes, not a certificate of complete rule parity. Current P1 work adds delimited bank adapters and local labelled payroll extraction; see P1_PROGRESS.md. LMF-02/DOC-02/03/04 remain PARTIAL because native positioned layout support is missing; LMF-03/DOC-07 legacy persistence remains DEFECTIVE despite the new separate review-only parser. No changes to P1 task numbering.
+
+| Rules | Inspected test methods / files | Remaining acceptance |
+|---|---|---|
+| LMF-01 DOC-05 | DocumentIngestionTest: identical owner-scoped replay, changed content, empty rejection; DocumentLifecycleTest: audited stale-state rejection, cross-owner rejection, blocked validation | Overlap, reprocessing, concurrent upload and posting |
+| LMF-02 DOC-02 DOC-03 | StatementValidatorTest: exact balancing, legitimate repeated rows, wrong declared/running totals, missing opening, invalid dates/currency; DelimitedStatementParserTest: repeated rows and unsupported layout | Native layouts, positioned extraction, completeness and review integration |
+| DOC-04 | DelimitedStatementParserTest: fractional trade not ordinary expense | Custody/MMF and native layout |
+| LMF-03 DOC-07 | PayslipDocumentParserTest: explicit vs computed net, missing/conflicting fields, explicit zero | Legacy path integration, extra salary, actual layouts, employer and leave |
+| LMF-16 BR-12 | WealthProjectionServiceTest: independent monthly formula, tax/cost, opening floor, zero rate, invalid tax | Effective vs nominal, dated costs, cross-service agreement |
+| BR-09 LMF-15 LMF-16 | PortfolioSnapshotServiceTest: liquidity/PAC separation, reserve, mixed currency rejection | Freshness, FX evidence, schedules and drawdown |
+| MOB-05 MOB-06 BR-04 BR-18 | FinancialAuthorizationTest: limited token, foreign asset/goal/transaction, OTP restrictions, document/export restriction | Complete API envelope, bounded pagination and role matrix |
+
+Test method names inspected; assertions and per-rule coverage are not exhaustively audited. New payroll CI was pending at time of review. No rule promoted to IMPLEMENTED_TESTED.
