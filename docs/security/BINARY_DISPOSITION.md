@@ -16,3 +16,5 @@
 | Unlocalized image | 1 | Review; no blanket removal |
 
 Additional candidate paths: valueflow_app/ios/fastlane/screenshots/it/ (images only), valueflow_app/ios/Y8278V7FXX.cer, valueflow_app/ios/AppStore_it.kernel.kmsmobile.mobileprovision, le_mie_finanze/patch_v11/__pycache__/lib.cpython-313.pyc. Signing files localized at 156c286; screenshots at 156c286 and 65105de. These additions are proposed, not applied to the rewrite script while reconstruction is deferred. 130 objects would be excluded if the 13 additional candidates are approved and applied, leaving 64. 193/194 localized or policy-associated; not a semantic certification. The image contents have not been independently visually reviewed. No external credentials or personal repository accessed. No remote rewrite.
+
+Follow-up: historical alias classification added to read-only inventory. Target image lookup limited to safe application asset path patterns; other paths are flagged for local review. Direct API exhaustive lookup exceeded tool-call budget; CI result pending. No rewrite change.

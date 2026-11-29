@@ -45,6 +45,29 @@ def main():
             if not remove:
                 # Object IDs permit authorized local examination without exposing names.
                 print("retained_binary="+oid.decode()+" type="+kind+" bytes="+str(size))
+                # Classify every historical alias, not only paths at branch tips.
+                groups=set()
+                for path,mode in locations:
+                    low=path.lower()
+                    if b"/fastlane/screenshots/" in low:group="store_screenshot"
+                    elif low.endswith((b".cer",b".mobileprovision",b".p12",b".pfx")):group="signing"
+                    elif low.endswith(b".pyc"):group="bytecode"
+                    elif b"/riferimenti/figma/" in low:group="design_reference"
+                    elif b"/assets/fonts/" in low or low.endswith((b".ttf",b".woff",b".woff2",b".otf")):group="font_asset"
+                    elif b"/appicon.appiconset/" in low or b"/launchimage.imageset/" in low or b"/mipmap-" in low or b"/assets/logo/" in low:group="app_asset"
+                    else:group="other_path"
+                    groups.add(group)
+                print("retained_alias_classes="+oid.decode()+" "+",".join(sorted(groups)))
+                if oid==b"e6a6e18bd9ae9f4d3fe045d196454cd021da2182":
+                    for path,mode in sorted(locations):
+                        # Only disclose known application path prefixes and ordinary
+                        # asset filenames, otherwise report a local-review marker.
+                        if path.startswith((b"valueflow_app/",b"vaultflow_app/",b"vaultflow_next/",b"vaultflow_frontend/",b"le_mie_finanze/")):
+                            import re
+                            if re.fullmatch(rb"[A-Za-z0-9_./@-]{1,200}",path) and any(x in path.lower() for x in (b"/assets/",b"/screenshots/",b"/riferimenti/")):
+                                print("target_asset_path="+path.decode())
+                                continue
+                        print("target_other_path_review=1")
     for k,v in sorted(counts.items()):print("binary_scope_"+k+"="+str(v))
     print("binary_scope_semantic_certification=0")
 if __name__=="__main__":
