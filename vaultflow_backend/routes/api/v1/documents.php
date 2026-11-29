@@ -20,6 +20,7 @@ Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResp
         Route::post('/runs', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'submit'])->middleware('throttle:10,1,p2-run:');
         Route::get('/runs/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'runStatus'])->whereUuid('id');
         Route::post('/transfers/confirm-exact', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'confirmTransfer'])->middleware('throttle:10,1,p2-transfer:');
+        Route::post('/transfers/confirm-residual', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'confirmResidual'])->middleware('throttle:10,1,p2-transfer:');
         Route::post('/transfers/{id}/reverse', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reverseTransfer'])->whereUuid('id')->middleware('throttle:10,1,p2-transfer:');
         Route::post('/coverage', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'completeness']);
         Route::post('/salary/employments', [\App\Http\Controllers\Api\V1\SalaryReconciliationController::class, 'declareEmployment'])->middleware('throttle:10,1,p2-salary:');

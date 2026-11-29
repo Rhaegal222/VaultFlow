@@ -18,12 +18,29 @@ final class StagedTransferReconciliation
     /** @return array{id:string,replayed:bool} */
     public function confirmExact(User $owner, string $outflowId, string $inflowId, int $windowDays = 3): array
     {
+        return $this->confirm($owner, $outflowId, $inflowId, $windowDays, null, null);
+    }
+
+    /** Explicit review of a one-minor-unit difference; never adjusts or posts money. */
+    public function confirmResidual(User $owner, string $outflowId, string $inflowId, string $classification, string $reason): array
+    {
+        if (! in_array($classification, ['fee', 'other'], true) || trim($reason) === '' || mb_strlen($reason) > 1000) {
+            $this->fail();
+        }
+
+        return $this->confirm($owner, $outflowId, $inflowId, 3, $classification, trim($reason));
+    }
+
+    private function confirm(User $owner, string $outflowId, string $inflowId, int $windowDays, ?string $classification, ?string $reason): array
+    {
+        $outflowId = strtolower($outflowId);
+        $inflowId = strtolower($inflowId);
         if (! Str::isUuid($outflowId) || ! Str::isUuid($inflowId) || $outflowId === $inflowId
             || $windowDays < 0 || $windowDays > TransferMatchingPolicy::MAX_WINDOW_DAYS) {
             $this->fail();
         }
 
-        return DB::transaction(function () use ($owner, $outflowId, $inflowId, $windowDays): array {
+        return DB::transaction(function () use ($owner, $outflowId, $inflowId, $windowDays, $classification, $reason): array {
             $ownerId = (int) $owner->getKey();
             // The import writer locks document -> owner. Lock the complete existing
             // source scope before owner, then reject if a new import expanded it.
@@ -46,11 +63,25 @@ final class StagedTransferReconciliation
                 || $legs[$inflowId]->amount->minor <= 0) {
                 $this->fail();
             }
-            $decisions = (new TransferMatchingPolicy($windowDays))->evaluate($ownerId, array_values($legs));
-            if ($decisions[$outflowId]->status !== ReconciliationStatus::Reconciled
-                || $decisions[$outflowId]->matchedId !== $inflowId
-                || $decisions[$inflowId]->matchedId !== $outflowId) {
-                $this->fail();
+            $out = $legs[$outflowId];
+            $in = $legs[$inflowId];
+            $residual = $out->amount->minor + $in->amount->minor;
+            $reviewed = $classification !== null;
+            $digest = $reviewed ? hash('sha256', json_encode([$classification, $reason], JSON_THROW_ON_ERROR)) : null;
+            if ($reviewed) {
+                if (! $out->eligible || ! $in->eligible || $out->accountId === $in->accountId
+                    || ! $out->amount->compatibleWith($in->amount)
+                    || \App\Data\Reconciliation\DateRange::date($out->bookedOn)->diff(\App\Data\Reconciliation\DateRange::date($in->bookedOn))->days > $windowDays
+                    || abs($residual) !== 1 || ($classification === 'fee' && $residual >= 0)) {
+                    $this->fail();
+                }
+            } else {
+                $decisions = (new TransferMatchingPolicy($windowDays))->evaluate($ownerId, array_values($legs));
+                if ($decisions[$outflowId]->status !== ReconciliationStatus::Reconciled
+                    || $decisions[$outflowId]->matchedId !== $inflowId
+                    || $decisions[$inflowId]->matchedId !== $outflowId) {
+                    $this->fail();
+                }
             }
 
             if (DB::table('salary_receipt_active')->whereIn('movement_id', [$outflowId, $inflowId])->exists()) {
@@ -61,6 +92,8 @@ final class StagedTransferReconciliation
             $active = DB::table('staged_transfer_active_legs')->whereIn('statement_import_row_id', [$outflowId, $inflowId])->get();
             if ($existing !== null) {
                 if ((int) $existing->window_days !== $windowDays || $existing->policy_version !== TransferMatchingPolicy::VERSION
+                    || $existing->decision_kind !== ($reviewed ? 'reviewed_residual' : 'exact')
+                    || (int) $existing->residual_minor !== $residual || $existing->review_digest !== $digest
                     || $active->count() !== 2 || $active->contains(fn ($row) => $row->reconciliation_id !== $existing->id)) {
                     $this->fail();
                 }
@@ -77,6 +110,9 @@ final class StagedTransferReconciliation
                 'id' => $id, 'user_id' => $ownerId,
                 'outflow_row_id' => $outflowId, 'inflow_row_id' => $inflowId,
                 'policy_version' => TransferMatchingPolicy::VERSION, 'window_days' => $windowDays, 'decided_at' => now(),
+                'decision_kind' => $reviewed ? 'reviewed_residual' : 'exact', 'residual_minor' => $residual,
+                'residual_classification' => $classification, 'review_digest' => $digest,
+                'encrypted_review_reason' => $reason === null ? null : Crypt::encryptString($reason),
             ]);
             DB::table('staged_transfer_active_legs')->insert([
                 ['statement_import_row_id' => $outflowId, 'reconciliation_id' => $id],

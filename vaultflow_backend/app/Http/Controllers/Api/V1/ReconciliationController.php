@@ -82,6 +82,18 @@ final class ReconciliationController extends Controller
         return new ResultResponse($service->confirmExact($request->user(), $input['outflow_id'], $input['inflow_id']));
     }
 
+    public function confirmResidual(Request $request, StagedTransferReconciliation $service): ResultResponse
+    {
+        $input = $request->validate([
+            'outflow_id' => ['required', 'uuid'], 'inflow_id' => ['required', 'uuid', 'different:outflow_id'],
+            'classification' => ['required', 'in:fee,other'], 'reason' => ['required', 'string', 'max:1000'],
+            'window_days' => ['prohibited'], 'residual_minor' => ['prohibited'],
+        ]);
+
+        return new ResultResponse($service->confirmResidual($request->user(), $input['outflow_id'], $input['inflow_id'],
+            $input['classification'], $input['reason']));
+    }
+
     public function reverseTransfer(Request $request, string $id, StagedTransferReconciliation $service): ResultResponse
     {
         $input = $request->validate(['reason' => ['required', 'string', 'max:1000']]);

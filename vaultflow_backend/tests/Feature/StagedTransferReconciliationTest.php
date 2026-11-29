@@ -21,12 +21,13 @@ final class StagedTransferReconciliationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function stage(User $owner, Asset $asset, bool $credit, string $end = '31/03/2043', string $description = 'Synthetic transfer'): array
+    private function stage(User $owner, Asset $asset, bool $credit, string $end = '31/03/2043', string $description = 'Synthetic transfer', int $minor = 700): array
     {
-        $closing = $credit ? '37,00' : '23,00';
-        $credits = $credit ? '7,00' : '0,00';
-        $debits = $credit ? '0,00' : '7,00';
-        $movement = $credit ? '|7,00' : '7,00|';
+        $format = static fn (int $cents): string => intdiv($cents, 100).','.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+        $closing = $format($credit ? 3000 + $minor : 3000 - $minor);
+        $credits = $credit ? $format($minor) : '0,00';
+        $debits = $credit ? '0,00' : $format($minor);
+        $movement = $credit ? '|'.$format($minor) : $format($minor).'|';
         $text = "BancoPosta\nEstratto conto\nPeriodo: 01/01/2043 - $end\nValuta: EUR\nSaldo iniziale: 30,00\nSaldo finale: $closing\nTotale entrate: $credits\nTotale uscite: $debits\n12/02/2043|12/02/2043|$description|$movement";
         $doc = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('transfer.txt', $text));
         app(DocumentProcessingService::class)->process($owner, $doc->id);
@@ -179,6 +180,38 @@ final class StagedTransferReconciliationTest extends TestCase
         } catch (\Illuminate\Database\QueryException $e) {
             $this->assertSame('23514', $e->errorInfo[0]);
         }
+    }
+
+
+    public function test_reviewed_residual_preserves_source_and_requires_explicit_classification(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true, minor: 699);
+        $service = new StagedTransferReconciliation();
+        try {
+            $service->confirmExact($owner, $out, $in);
+            $this->fail('Nonexact transfer automatically confirmed.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('staged_transfer_reconciliations', 0);
+        }
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $base = '/api/v1/documents/reconciliation/transfers';
+        $payload = ['outflow_id' => $out, 'inflow_id' => $in, 'classification' => 'fee', 'reason' => 'Synthetic reviewed difference'];
+        $this->postJson($base.'/confirm-residual', $payload + ['residual_minor' => 0])->assertUnprocessable();
+        $response = $this->postJson($base.'/confirm-residual', $payload)->assertOk()->assertJsonPath('data.replayed', false);
+        $id = $response->json('data.id');
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->postJson($base.'/confirm-residual', $payload)->assertOk()->assertJsonPath('data.replayed', true);
+        $this->postJson($base.'/confirm-residual', array_replace($payload, ['reason' => 'Changed synthetic reason']))->assertUnprocessable();
+        $this->assertDatabaseHas('staged_transfer_reconciliations', ['id' => $id, 'decision_kind' => 'reviewed_residual',
+            'residual_minor' => -1, 'residual_classification' => 'fee']);
+        $this->assertDatabaseHas('statement_import_rows', ['id' => $out, 'amount_minor' => -700]);
+        $this->assertDatabaseHas('statement_import_rows', ['id' => $in, 'amount_minor' => 699]);
+        $this->assertDatabaseCount('p2_active_movement_reservations', 2);
+        $this->postJson($base.'/'.$id.'/reverse', ['reason' => 'Synthetic review reversal'])->assertOk();
+        $this->assertDatabaseCount('p2_active_movement_reservations', 0);
+        $this->assertDatabaseCount('transactions', 0);
     }
 
 }
