@@ -5,7 +5,7 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | Rule ID | Source audit | Phase | Current parity | Source locator / domain |
 |---|---|---|---|---|
 | BR-01 | docs/BUSINESS_RULES.md | P3 | PARTIAL | services/finance/balanceEngine.ts |
-| BR-02 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | context/FinanceContext.tsx; services/financeService.ts |
+| BR-02 | docs/BUSINESS_RULES.md | P3 | PARTIAL | context/FinanceContext.tsx; services/financeService.ts |
 | BR-03 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | shared/utils/index.ts |
 | BR-04 | docs/BUSINESS_RULES.md | P2 | PARTIAL | features/transactions/application/importService.ts |
 | BR-05 | docs/BUSINESS_RULES.md | P2 | DIVERGENT | features/transactions/application/transferMatching.ts |
@@ -28,9 +28,9 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | DOC-01 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | BP.lines, BP.pages |
 | DOC-02 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | BP.parse |
 | DOC-03 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | TR.isTR, TR.parse |
-| DOC-04 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | UNREVIEWED | TR.trade, TR.cat |
+| DOC-04 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | TR.trade, TR.cat |
 | DOC-05 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | PARTIAL | BP.clean, BP.hash, mergeStmts, importBP, importTR |
-| DOC-06 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P3 | UNREVIEWED | BP.categorize, BP.plans |
+| DOC-06 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P3 | PARTIAL | BP.categorize, BP.plans |
 | DOC-07 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P1 | DEFECTIVE | importBusta, renderPdfImages, validateBusta, docPeriod |
 | DOC-08 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | PARTIAL | reg, incObs, reliab |
 | DOC-09 | docs/backend/DOCUMENT_SOURCE_AUDIT.md | P2 | UNREVIEWED | payMatch, reconRow, reconAll |
@@ -55,17 +55,17 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | LMF-19 | docs/backend/FEATURE_MATRIX.md | P5 | DIVERGENT | P5 |
 | MOB-01 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | PARTIAL | Device-scoped session identity and expiry |
 | MOB-02 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | DEFECTIVE | Revoke access and associated refresh credentials; local logout cannot guarantee server revocation |
-| MOB-03 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Desktop QR authorization currently mocked; one-use expiring server challenge, explicit authenticated approval, anti-replay; no simulated token acceptance |
+| MOB-03 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | ABSENT | Desktop QR authorization currently mocked; one-use expiring server challenge, explicit authenticated approval, anti-replay; no simulated token acceptance |
 | MOB-04 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | PARTIAL | Password recovery contract, verify reset code if supported; never disclose OTP |
 | MOB-05 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | PARTIAL | Server-side authorization, permission response contract |
 | MOB-06 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | PARTIAL | Consistent response envelopes, versioned paths, bounded pagination and owner scope |
 | MOB-07 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | DIVERGENT | Smart capture language option, structured validation and review |
-| MOB-08 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | UNREVIEWED | Offline access is local only, never grants server privileges; sync conflict and replay controls |
+| MOB-08 | docs/backend/CLIENT_VARIANT_REVIEW.md | P5 | PARTIAL | Offline access is local only, never grants server privileges; sync conflict and replay controls |
 | MOB-09 | docs/backend/CANONICAL_BACKLOG.md | P5 | PARTIAL | core/notifications/data/datasources/push_remote_datasource.dart |
 | MOB-10 | docs/backend/CANONICAL_BACKLOG.md | P5 | PARTIAL | core/notifications/domain/models/notification_preferences.dart |
 | MOB-11 | docs/backend/CANONICAL_BACKLOG.md | P5 | DEFECTIVE | core/notifications/security/notification_scope_validator.dart; notification_payload_sanitizer.dart |
-| MOB-12 | docs/backend/CANONICAL_BACKLOG.md | P5 | UNREVIEWED | features/profile/data/datasources/profile_remote_datasource.dart |
-| MOB-13 | docs/backend/CANONICAL_BACKLOG.md | P5 | UNREVIEWED | features/support/data/datasources/support_remote_datasource.dart |
+| MOB-12 | docs/backend/CANONICAL_BACKLOG.md | P5 | PARTIAL | features/profile/data/datasources/profile_remote_datasource.dart |
+| MOB-13 | docs/backend/CANONICAL_BACKLOG.md | P5 | ABSENT | features/support/data/datasources/support_remote_datasource.dart |
 | PL-01 | docs/backend/FEATURE_MATRIX.md | P5 | PARTIAL | P5 |
 | PL-02 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
 | PL-03 | docs/backend/FEATURE_MATRIX.md | P5 | PARTIAL | P5 |
@@ -140,3 +140,25 @@ Pinned backend 19354839feb8b81652eea9a38fa4bcda34026e71. Static inspection only.
 - DOC-08 — PARTIAL. PortfolioSnapshotService::summarize and FinancialScenarioService::snapshot aggregate supplied values; no observation version selection, freshness or source pinning in these methods. P2 observation registry, explicit effective date and ingestion time, discrepancy review.
 - LMF-06 — PARTIAL. Same evidence as DOC-08; no verified versioned observations in inspected valuation services. P2 shared registry and reproducible as-of queries.
 - BR-16 — PARTIAL. PayslipService and PayslipAnomalyService provide monthly records/anomalies; no verified separation of competence/payment calendar, multi-employer or forecast schedule. P3 explicit zero versus unknown; P2 reconciliation dependency.
+
+## Residual contract inventory and targeted review
+Pinned backend bb31b5a791332bb744ca512670cd83f3509f5c0f. Full untruncated tree: 209 app/routes/migration/config blobs. ABSENT is limited to the required exposed contract and persistence at this snapshot; UNREVIEWED retains explicit negative-evidence leads without claiming exhaustive body inspection.
+
+- BR-02 — PARTIAL. Asset/Transaction models and migrations persist current balances and dates; no accounting period entity or period service found in reviewed backend inventory; FinanceContext historical requirement remains. P3 period closing, prior-year carry, corrections, idempotent interest.
+- BR-03 — UNREVIEWED. No dedicated general recurrence engine identified by path; selected services use monthly-only schedules. Need inspect shared helpers/config and all relevant bodies before ABSENT; P3 frequency normalization.
+- BR-06 — UNREVIEWED. CarExpenseService has yearly cap; general planned vs actual budget engine not established by reviewed sources. Need examine remaining helpers before ABSENT.
+- BR-07 — UNREVIEWED. No fund allocation entity/service in app and migration inventory; confirm remaining generic transaction/asset contract and config before ABSENT.
+- BR-17 — UNREVIEWED. No fund ledger or allocation workflow found by path; generic asset transactions do not establish atomic fund allocation. P3 verify before ABSENT.
+- BR-20 — UNREVIEWED. No sync route/controller or versioned conflict service identified in route/app inventory; broadcast is not evidence of durable sync. Confirm remaining code before ABSENT.
+- BR-21 — UNREVIEWED. No subscription/entitlement route or entity identified; full access token is not premium entitlement. Confirm remaining policy and integration code before ABSENT.
+- DOC-04 — PARTIAL. StatementMovement DTO exposes kind, instrumentId, quantity string and reference; StatementValidator checks currency/amount/dates, not trade quantity semantics. No institution trade parser verified. P1 distinguish cash/custody and trade categories.
+- DOC-06 — PARTIAL. Transaction model and requests accept category ID; transfer matcher exists. No verified category precedence or installment grouping; P3 extend transaction categorization with stable recurring plan and unknown balances.
+- DOC-09 — UNREVIEWED. PayslipRepository stores owner-scoped records; PayslipAnomalyService not bank matching. No dedicated salary matching path identified. Verify remaining generic reconciliation code before ABSENT.
+- LMF-04 — UNREVIEWED. Same as DOC-09; need evidence of unique competence matching, split payments, employer scope and preserved review decisions.
+- LMF-05 — UNREVIEWED. NormalizedStatement has period start/end but coverage union and missing receipt distinction not established. Verify remaining document/reconciliation code.
+- LMF-10 — UNREVIEWED. CarExpenseService cap does not establish generic budget protocol. Verify other generic helpers before ABSENT.
+- LMF-11 — UNREVIEWED. No verified recurring expense detector in inspected services; verify remaining generic analytics before ABSENT.
+- MOB-03 — ABSENT. Pinned full untruncated backend app/routes/migration path inventory and auth controller/service/routes inspected: login, password reset, OTP, refresh, logout and me only; no desktop QR challenge or approval contract. P5 implement one-use expiring authenticated challenge and replay tests.
+- MOB-08 — PARTIAL. EnsureTwoFactorVerified and Sanctum route groups require authenticated full token; no verified durable offline sync conflict/replay contract. P5 sync integration.
+- MOB-12 — PARTIAL. AuthController::me returns current user; no profile/avatar update endpoint in inspected auth route/controller; P5 explicit owner update, private upload and validation.
+- MOB-13 — ABSENT. Pinned full untruncated app/routes/migration inventory and API route registration show no support ticket model/controller/API or staff workflow; P5 owner/staff access and bounded cursor, state transitions.
