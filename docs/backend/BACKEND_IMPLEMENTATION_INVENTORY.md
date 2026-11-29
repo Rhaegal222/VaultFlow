@@ -307,6 +307,17 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Support/document-resource-probe.c | 3c343da49d84b724c1a42fbd2df16da4e8e258c5 | SYMBOL_INDEXED | No named declaration matched; structural review required |
 | tests/Unit/LabelledCorrectionValidatorTest.php | d04fc888ae8987d4254c644c37e5c6bc31304411 | SYMBOL_INDEXED | LabelledCorrectionValidatorTest; test_ocr_loan_requires_explicit_confirmation_of_present_fields; test_tax_year_requires_integer_and_valid_range; Assertion calls: assertSame, expectException |
 | tests/Unit/TradeRepublicCustodyLayoutTest.php | 3cbebf6dd4c9f7fa18bb911767a8ac2caa6caa45 | SYMBOL_INDEXED | TradeRepublicCustodyLayoutTest; pdf; test_generated_pdf_keeps_custody_separate_from_cash; test_inconsistent_custody_total_fails_closed; Assertion calls: assertTrue, assertSame, assertCount, assertContains, expectException |
+| app/Contracts/Reconciliation/FinancialPostingPort.php | bb5dc984b54ad0de6179597bfc1e11c19b25448a | BODY_REVIEWED | FinancialPostingPort::post; G-01 interface only, P3 implementation pending (cycles 47–49, scoped evidence; not full contract acceptance) |
+| app/Data/Reconciliation/DateRange.php | bb60c7bb13d36116df60f838eb2f8cd9c46a635d | BODY_REVIEWED | DateRange::__construct/date; exact calendar and ordered inclusive endpoints (cycles 47–49, scoped evidence; not full contract acceptance) |
+| app/Data/Reconciliation/EvidenceReference.php | 90a54b6d3d32dd83a9fe1541c74bfb32c664983d | BODY_REVIEWED | EvidenceReference::__construct/availableAt/verifiedAtCutoff; effective/known/verified cutoffs (cycles 47–49, scoped evidence; not full contract acceptance) |
+| app/Data/Reconciliation/ExpectedSalaryObligation.php | 8e8ff1256a5f72e6506f378d81ef81926512a2fd | BODY_REVIEWED | ExpectedSalaryObligation::__construct; nullable expected net and due date, evidence-owner validation (cycles 47–49, scoped evidence; not full contract acceptance) |
+| app/Data/Reconciliation/MinorAmount.php | 231fb19e39785b59bdcb2093faff3b9f250bdf4f | BODY_REVIEWED | MinorAmount::__construct/compatibleWith; integer amount, currency and scale (cycles 47–49, scoped evidence; not full contract acceptance) |
+| app/Data/Reconciliation/PostingReceipt.php | 43082e823cb035be9305247cda2e5a06bcd38bd4 | BODY_REVIEWED | PostingReceipt::__construct; identity/replayed flag, not authorization (cycles 47–49, scoped evidence; not full contract acceptance) |
+| app/Data/Reconciliation/PostingRequest.php | 06ef51c40e7e8cf4d8cb1bfa3a9811fb8d0cd5e0 | BODY_REVIEWED | PostingRequest::__construct; owner, stage/revision, operation key and digest shape (cycles 47–49, scoped evidence; not full contract acceptance) |
+| app/Enums/ReconciliationStatus.php | 1bc85aa57d44aaa1a8ee10ee6c2c7a5cb55d75f4 | BODY_REVIEWED | ReconciliationStatus; reconciliation lifecycle enum, not due/coverage axes (cycles 47–49, scoped evidence; not full contract acceptance) |
+| app/Services/Reconciliation/StatementCoverageService.php | 4026e4e6b75a0667e2ce4d80b4fa63e087e99f45 | BODY_REVIEWED | StatementCoverageService::calculate; inclusive interval union/gaps, caller scopes evidence (cycles 47–49, scoped evidence; not full contract acceptance) |
+| tests/Unit/ReconciliationFoundationTest.php | bba8af12375f8c9f77f2b4d18b3334df4fc66db6 | BODY_REVIEWED | Four DTO-level tests: late evidence cutoff, exact amount and zero, foreign evidence, digest; observed passing CI (cycles 47–49, scoped evidence; not full contract acceptance) |
+| tests/Unit/StatementCoverageServiceTest.php | d075f900f2b85cc61cea5c2f84e9f4f7c34a29ad | BODY_REVIEWED | Four interval tests: quarter/arbitrary overlap, inclusive gaps, absent source, invalid date; observed passing CI (cycles 47–49, scoped evidence; not full contract acceptance) |
 
 Total: 282 files. Initial tree inventory only.
 
@@ -411,3 +422,7 @@ Cycle 45 delta increment at 15021df003a3a9bbf2f941dd5825790ecab0d920: 16 paths u
 Cycle 45 third delta batch at 15021df003a3a9bbf2f941dd5825790ecab0d920: 16 paths updated; static declarations, route fragments and assertion call names only.
 
 Cycle 45 final delta batch at 15021df003a3a9bbf2f941dd5825790ecab0d920: 9 paths updated. Validation: 303/303 exact path/blob matches (subject to residual count 0), 0 extra paths, 0 duplicate rows. Structural inventory complete for pinned tree. Assertion call names are not verified behavior. Earlier snapshot references are historical; candidate test associations need refreshing independently.
+
+## Cycle 49 — current backend delta
+
+At 77ab7b6163f3e1c84c39777ffd58a4a1290eab77, 314 scoped files, 303 unchanged, 11 added, none removed or modified since cycle 46. Exact path/blob set validated against untruncated tree. Added P2 symbols reviewed in cycles 47–49; test logs 46303866109 and 46304534153 observed; no posting/persistence/authorization/completeness certification. See P0_11_RESIDUAL_INTAKE.md for source gates.

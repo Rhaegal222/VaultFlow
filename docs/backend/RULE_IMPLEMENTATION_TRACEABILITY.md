@@ -1703,3 +1703,18 @@ Catalog: BUSINESS_RULES_CATALOG.md#pl-03; authoritative detailed requirement and
 
 ## Cycle 43 — classification reconciliation
 DOC-07 and LMF-03 headings aligned to the latest reviewed classification PARTIAL in FUNCTIONAL_PARITY_MATRIX.md cycle 36. Historical defective behavior/evidence retained as history, not current implementation. This heading update does not reverify source bodies or certify parity. Current backend delta still pending.
+
+## Cycle 49 — P2 exact incremental evidence and source obligations
+
+Pinned backend 46cdc001b207cc703c0abb3397b737205a5c834e; 11 new foundation blobs identical at publication pin 77ab7b6. [P0_11_RESIDUAL_INTAKE.md](P0_11_RESIDUAL_INTAKE.md) overlays original residual IDs, not semantic closure. See P0_PROGRESS cycles 47–49 for immutable blob and CI details. Existing rule headings and parity states preserved.
+
+| Rule | Exact reviewed implementation / source | Remaining contract or dependency |
+|---|---|---|
+| BR-04 | FinancialPostingPort::post, PostingRequest::__construct, PostingReceipt::__construct; legacy importService.ts 1b4997cab002e68fb6b9e731bc04d15fcf271969 parseCSV/parseDate/parseAmount | P2 stage only, P3 authoritative posting; stable account/revision/row identity, quoted CSV, strict parse, overlap, transactional import, authorization and replay; never copy legacy weak dedup. |
+| BR-05 | TransactionTransferMatchingService::match/findBestInflow/sameAmount (0ef42f270248860a8287f9fcdeeadf56b89a8cbb); StatementReconciliationService::reconcile (20c05d69ffbc70e19a5bf59b89d7b81a1a411c48); historical client transferMatching.ts cac70e9c67bba743b06d6070a576e78c2a74bba3 detectTransferMatches/applyTransferMatches | DIVERGENT: closest-match and reciprocal uniqueness opposing tests both pass; legacy tolerance confirmation and single-sided rewrite unsafe to reuse. CON-02 canonical matching/review, owner, currency, lock/recheck/reversal and no duplicate posting. |
+| LMF-04 / DOC-09 | ExpectedSalaryObligation::__construct; EvidenceReference::availableAt/verifiedAtCutoff; ReviewedPayslipImportService::import at b08c9e339bde242b4d3c7ac55cc8035236a1de32 | DTO and approved document lineage only, canonical salary matching remains ABSENT; stable employment key, documented vs expected vs received, allocation, independent status axes and CON-08 owner decision. |
+| LMF-05 | DateRange::__construct/date; StatementCoverageService::calculate (4026e4e6b75a0667e2ce4d80b4fa63e087e99f45) | PARTIAL: inclusive kernel; per-owner/account/document revision validity, four coverage dimensions and unknown scope remain; no inference of zero or completeness. |
+| LMF-06 | EvidenceReference::__construct/availableAt/verifiedAtCutoff (90a54b6d3d32dd83a9fe1541c74bfb32c664983d); historical currencyService.ts bd86ece9bd3eb17e4e587e8959ae2959d4274513 fetchExchangeRates/convertCurrency | PARTIAL: cutoffs only; source selection, verification/freshness/discrepancies, overrides, provider time and base-keyed FX cache. Historical fallback rate and timestamp are not authoritative. |
+| DOC-08 | MinorAmount::__construct/compatibleWith (231fb19e39785b59bdcb2093faff3b9f250bdf4f); historical FX source above; StatementReconciliationService::reconcile mixed-currency defect | PARTIAL: DTO only, no direct valuation assertion; exact rate/quantity, dated conversion, unknown/stale, nonduplicated exposure, per-currency aggregation, no ledger mutation. |
+
+No P2 schema, API or policy certification from DTOs or pure kernels. The remaining cross-domain body reviews, P2-relevant VAR, DOC/LED/INC/REPORT/AUTH gates remain open before affected package acceptance. No new standalone canonical IDs.
