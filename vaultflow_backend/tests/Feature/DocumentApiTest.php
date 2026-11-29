@@ -82,4 +82,18 @@ final class DocumentApiTest extends TestCase
         $this->getJson($url)->assertOk();
         $this->postJson('/api/v1/documents', ['file' => $this->upload()])->assertOk();
     }
+    public function test_document_and_payroll_responses_are_not_cacheable(): void
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $id = $this->postJson('/api/v1/documents', ['file' => $this->upload()])
+            ->assertOk()->json('data.id');
+        $url = '/api/v1/documents/'.$id;
+        $this->postJson($url.'/process')->assertOk();
+        foreach (['/api/v1/documents', $url, $url.'/history', $url.'/extractions/1', '/api/v1/payslips'] as $path) {
+            $response = $this->getJson($path)->assertOk();
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+            $this->assertStringContainsString('private', $response->headers->get('Cache-Control'));
+            $response->assertHeader('Pragma', 'no-cache');
+        }
+    }
 }

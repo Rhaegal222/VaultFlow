@@ -3,7 +3,7 @@
 use App\Http\Controllers\Api\V1\DocumentController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('documents')->middleware(['auth:sanctum', 'two-factor', 'throttle:60,1,documents-general:'])->group(function () {
+Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResponse::class, 'auth:sanctum', 'two-factor', 'throttle:60,1,documents-general:'])->group(function () {
     Route::get('/', [DocumentController::class, 'index']);
     Route::post('/', [DocumentController::class, 'store'])->middleware('throttle:10,1,documents-upload:');
     Route::get('/{id}', [DocumentController::class, 'show'])->whereUuid('id');
