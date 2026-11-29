@@ -40,7 +40,7 @@ final class CashFlowClassificationService
                 ->where('e.user_id', $ownerId)->where('e.asset_id', $assetId)
                 ->whereBetween('e.booked_on', [$range->start, $range->end])
                 ->where('e.kind', '<>', 'opening')->orderBy('e.posting_id')->limit(10001)
-                ->get(['e.*', 'p.provenance', 'p.source_kind', 'p.reconciliation_id']);
+                ->get(['e.*', 'p.provenance', 'p.source_kind', 'p.reconciliation_id', 'p.canonical_movement_id', 'p.operation_key', 'p.payload_digest']);
             if ($entries->count() > 10000) {
                 $this->fail();
             }
@@ -120,6 +120,18 @@ final class CashFlowClassificationService
                                 'expense' => 'accepted_manual_cash_expense',
                                 default => 'unclassified_posted',
                             };
+                    }
+                }
+                if (in_array($bucket, ['card_payment_observed', 'tax_observed'], true)) {
+                    $classification = DB::table('ledger_classification_revisions')->where('user_id', $ownerId)
+                        ->where('posting_id', $e->posting_id)->whereIn('decision_kind', ['manual', 'accepted_ai'])
+                        ->orderByDesc('version')->first();
+                    if ($classification !== null) {
+                        $bucket = $classification->evidence_digest !== $e->payload_digest
+                            || ! (new DocumentaryClassificationBasis())->matches($owner, $e)
+                            ? 'review_required_posted'
+                            : ($classification->economic_kind === 'expense'
+                                ? 'accepted_documentary_cash_expense' : 'documentary_cash_unclassified');
                     }
                 }
                 $this->add($groups, $e->currency, (int) $e->currency_scale, $bucket, (string) $e->delta_minor);

@@ -7,6 +7,9 @@ namespace Tests\Feature;
 use App\Contracts\Reconciliation\FinancialPostingPort;
 use App\Data\Accounting\ManualLedgerCommand;
 use App\Data\Reconciliation\MinorAmount;
+use App\Data\Reconciliation\DateRange;
+use App\Services\Accounting\EconomicClassificationRegistry;
+use App\Services\Accounting\CashFlowClassificationService;
 use App\Enums\LedgerOperation;
 use App\Models\Asset;
 use App\Models\User;
@@ -120,5 +123,74 @@ final class StandaloneLedgerPostingTest extends TestCase
             self::assertSame('23514', $error->errorInfo[0]);
         }
         $this->assertDatabaseCount('ledger_postings', 1);
+    }
+
+    public function test_documented_debit_requires_explicit_acceptance_and_retains_source_basis(): void
+    {
+        $owner = User::factory()->create();
+        [$asset, $id] = $this->stage($owner, 'card_payment', false);
+        $journal = app(LedgerJournal::class);
+        $request = $journal->prepareStatementMovement($owner, $id, 'post');
+        $posting = app(FinancialPostingPort::class)->post($request);
+        $r = app(EconomicClassificationRegistry::class);
+        $flow = app(CashFlowClassificationService::class);
+        $range = new DateRange('2024-01-01', '2024-01-31');
+        $draft = $r->draft($owner, $posting->postingId, 0, 'draft', 'expense', 'Synthetic draft');
+        self::assertSame($request->payloadDigest, $draft['evidence_digest']);
+        self::assertNull($r->current($owner, $posting->postingId)['accepted']);
+        self::assertSame(['card_payment_observed'], array_keys($flow->forAccount($owner, $asset->id, $range)['denominations'][0]['buckets']));
+        $accepted = $r->acceptDraft($owner, $posting->postingId, 1, 'accept', $draft['id'], 'Synthetic acceptance');
+        self::assertSame($request->payloadDigest, $accepted['evidence_digest']);
+        $observed = $flow->forAccount($owner, $asset->id, $range);
+        self::assertSame('-109', $observed['denominations'][0]['buckets']['accepted_documentary_cash_expense']['net_minor']);
+        self::assertNull($observed['complete_external_totals']);
+        $r->manual($owner, $posting->postingId, 2, 'override', 'unclassified', 'Synthetic override');
+        self::assertSame(['documentary_cash_unclassified'], array_keys($flow->forAccount($owner, $asset->id, $range)['denominations'][0]['buckets']));
+        self::assertSame(601, $journal->balance($owner, $asset->id)->minor);
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('ledger_classification_revisions', 3);
+    }
+
+    public function test_stale_documentary_classification_becomes_inactive_without_rewriting_history(): void
+    {
+        $owner = User::factory()->create();
+        [$asset, $id] = $this->stage($owner, 'tax', false);
+        $journal = app(LedgerJournal::class);
+        $posting = app(FinancialPostingPort::class)->post($journal->prepareStatementMovement($owner, $id, 'post'));
+        $r = app(EconomicClassificationRegistry::class);
+        $decision = $r->manual($owner, $posting->postingId, 0, 'manual', 'expense', 'Synthetic declaration');
+        $document = DB::table('statement_import_rows as r')->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
+            ->where('r.id', $id)->value('i.financial_document_id');
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $current = $r->current($owner, $posting->postingId);
+        self::assertFalse($current['active']);
+        self::assertSame($decision['id'], $current['accepted']['id']);
+        self::assertTrue($r->manual($owner, $posting->postingId, 0, 'manual', 'expense', 'Synthetic declaration')['replayed']);
+        $flow = app(CashFlowClassificationService::class)->forAccount($owner, $asset->id, new DateRange('2024-01-01', '2024-01-31'));
+        self::assertSame(['review_required_posted'], array_keys($flow['denominations'][0]['buckets']));
+        self::assertNull($flow['complete_external_totals']);
+        try {
+            $r->manual($owner, $posting->postingId, 1, 'later', 'unclassified', 'Synthetic revision');
+            self::fail('Stale evidence accepted.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('ledger_classification_revisions', 1);
+        }
+    }
+
+    public function test_documentary_refund_cannot_be_classified_as_income(): void
+    {
+        $owner = User::factory()->create();
+        [$asset, $id] = $this->stage($owner, 'refund', true);
+        $journal = app(LedgerJournal::class);
+        $posting = app(FinancialPostingPort::class)->post($journal->prepareStatementMovement($owner, $id, 'post'));
+        try {
+            app(EconomicClassificationRegistry::class)->manual($owner, $posting->postingId, 0, 'income', 'income', 'Synthetic invalid classification');
+            self::fail('Refund treated as ordinary income.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('ledger_classification_revisions', 0);
+        }
+        $flow = app(CashFlowClassificationService::class)->forAccount($owner, $asset->id, new DateRange('2024-01-01', '2024-01-31'));
+        self::assertSame(['refund_unallocated'], array_keys($flow['denominations'][0]['buckets']));
+        self::assertNull($flow['complete_external_totals']);
     }
 }
