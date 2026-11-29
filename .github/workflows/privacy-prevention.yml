@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   prevention:
+    if: github.event.deleted != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -21,11 +22,36 @@ jobs:
         run: python3 -m unittest discover -s scripts/security -p test_prevent_private_paths.py
       - name: Reject new or changed risky paths and content
         env:
+          EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          HEAD_SHA: ${{ github.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+          if [[ "$EVENT" == pull_request ]]; then
+            # The default checkout is the synthetic merge commit. Verify that
+            # its parents are the event's exact base and proposed head.
+            if [[ "$(git show -s --format=%P "$HEAD_SHA")" != "$BASE $PR_HEAD" ]]; then
+              echo 'prevention_pr_parent_mismatch=1'
+              exit 2
+            fi
+            echo 'prevention_scope=pr_merge_candidate'
+          elif [[ "$EVENT" == push && "$BASE" =~ ^0+$ ]]; then
+            # New branch: use the common ancestor with the default branch.
+            # Do not silently downgrade an introduced-history check to a snapshot.
+            if ! BASE=$(git merge-base "$HEAD_SHA" "refs/remotes/origin/$DEFAULT_BRANCH"); then
+              echo 'prevention_baseline_unavailable=1'
+              exit 2
+            fi
+            echo 'prevention_scope=new_branch_relative_to_default'
+          elif [[ "$EVENT" == workflow_dispatch ]]; then
             BASE=$(git hash-object -t tree -w --stdin </dev/null)
+            echo 'prevention_scope=manual_snapshot'
+          elif [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+            echo 'prevention_baseline_unavailable=1'
+            exit 2
+          else
+            echo 'prevention_scope=push_range'
           fi
           python3 scripts/security/prevent_private_paths.py "$BASE" "$HEAD_SHA"
