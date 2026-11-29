@@ -206,7 +206,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Payslips/PayslipService.php | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED | submit; bounded document registry, anomalies delegate (C52 scoped body/assertion evidence, not full acceptance) |
 | app/Services/Payslips/PdfTextExtractionService.php | d994e211029abf6a95b16351dec8984b5065f9ad | SYMBOL_INDEXED | PdfTextExtractionService; extractText |
 | app/Services/Payslips/ReviewedPayslipImportService.php | b08c9e339bde242b4d3c7ac55cc8035236a1de32 | BODY_REVIEWED | import; owner lock, current review, exact net, duplicate guard, no transaction posting (C52 scoped body/assertion evidence, not full acceptance) |
-| app/Services/Reconciliation/CanonicalStatementMovements.php | 4755c3a1890b00274cd5746677494964cb32c691 | TREE_INDEXED | C75 concurrent delta; semantic/runtime review pending |
+| app/Services/Reconciliation/CanonicalStatementMovements.php | 6c2df1c4a2ea21b70cdaa7a1d79d21daae4e0999 | TREE_INDEXED | C76 concurrent delta; semantic/runtime review pending |
 | app/Services/Reconciliation/CanonicalTransferLegs.php | e0c58f02a1917c211886d7db737dbbef21c9e977 | TREE_INDEXED | Concurrent delta; independent current body/CI evidence pending. |
 | app/Services/Reconciliation/CurrentSalaryReconciliation.php | 23ec30aafad11c6d2923f562e8598cff24603356 | BODY_REVIEWED | forObligation; current reviewed allocation, unknown coverage (C71) |
 | app/Services/Reconciliation/CurrentStatementCoverage.php | bde7f3e981638369e74ae466ba939787ba7e428f | BODY_REVIEWED | C61 CurrentStatementCoverage::forAccount/fromProjection; source revision IDs and separate current interval unions, posted null |
@@ -227,11 +227,12 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Reconciliation/StagedTransferReconciliation.php | acc61c1934ee4d332fe8fb08ad1d6e1e20f74343 | BODY_REVIEWED | confirm owner-configured window sections reviewed C71 |
 | app/Services/Reconciliation/StatementCompletenessService.php | a43c9cdc42acdcba05109f5f08cae75b3c02d712 | BODY_REVIEWED | C57 required owner accounts separately evaluated, unknown scope and unresolved overlap |
 | app/Services/Reconciliation/StatementCoverageService.php | 4026e4e6b75a0667e2ce4d80b4fa63e087e99f45 | BODY_REVIEWED | StatementCoverageService::calculate; inclusive interval union/gaps, caller scopes evidence (cycles 47–49, scoped evidence; not full contract acceptance) |
-| app/Services/Reconciliation/StatementImportApplication.php | 5124c2f00546ecc08173bd5cde3b0f68d6ffdf00 | BODY_REVIEWED | C62 import/recordClosingBalance; atomic staging and closing snapshot, replay and owner/revision locks |
-| app/Services/Reconciliation/StatementLineageIntegrity.php | 14c327cafd0eeb1dfb60b32e975a51b704ce81b1 | TREE_INDEXED | C75 concurrent delta; semantic/runtime review pending |
-| app/Services/Reconciliation/StatementOverlapReview.php | ad1f4babd1ca968bb0c4bc4691bea3fb87eadc1f | TREE_INDEXED | C75 concurrent delta; semantic/runtime review pending |
+| app/Services/Reconciliation/StatementImportApplication.php | ae11b7e8eb164b4dec890c6b3402177cb5d5ef43 | TREE_INDEXED | C76 concurrent delta; semantic/runtime review pending |
+| app/Services/Reconciliation/StatementLineageIntegrity.php | 14c327cafd0eeb1dfb60b32e975a51b704ce81b1 | BODY_REVIEWED | matches; authenticated review digest and exact relational index C76 |
+| app/Services/Reconciliation/StatementOverlapReview.php | 40174e66847d7098b6ecba323d4f8e96a87883c3 | TREE_INDEXED | C76 concurrent delta; semantic/runtime review pending |
 | app/Services/Reconciliation/StatementProcessingRuns.php | d54d9e7ae6569df045303677c7b56cc095753d54 | BODY_REVIEWED | submit/status/execute/finish; owner/document locks, lease and conditional completion (C64/C65) |
 | app/Services/Reconciliation/StatementReconciliationOrchestrator.php | eef7a5b959a7fa8d16e2c06409f8e400c586ba3d | BODY_REVIEWED | run window integration section reviewed C71 |
+| app/Services/Reconciliation/StatementRevisionReview.php | 880bf6167fd1bb3b53888079f2e226d05b0d4ad7 | TREE_INDEXED | C76 concurrent delta; semantic/runtime review pending |
 | app/Services/Reconciliation/TransferMatchingPolicy.php | 3cd76941784efa04cfb2bd524c93ef067c033ae1 | TREE_INDEXED | C71 concurrent delta; semantic/runtime review pending |
 | app/Services/Reconciliation/TransferWindowRegistry.php | 1bc4be8f98e87e4f33bc9ad667207e6df4b2e869 | BODY_REVIEWED | current/record; versioned owner window, optimistic digest replay (C71) |
 | app/Services/ReferenceData/ReferenceDataService.php | 00da08c224a65a15de48ddd454ea90c28dfc3b59 | BODY_REVIEWED | taxBrackets; latest-year fallback, reference only C72 |
@@ -310,6 +311,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | database/migrations/2026_11_29_202200_create_legacy_transfer_review_requests.php | 47867e719bc25be2a56a95c6e1ccc66149e0f73e | BODY_REVIEWED | up/down encrypted review receipt owner/op PK and rollback guard C73 |
 | database/migrations/2026_11_29_202300_create_legacy_transfer_quarantine.php | ba31e8d6a0c5bb836aa78bfda5d4075eb71d57bf | BODY_REVIEWED | up/down composite owned FKs, deferred review FK, guarded rollback C74 |
 | database/migrations/2026_11_29_202400_guard_legacy_quarantine_lifecycle.php | 56911f7bc89e5a056eeb0426f22c9396c37c1cc9 | BODY_REVIEWED | up/down immutable holds, deferred group shape, inbound guard C74 |
+| database/migrations/2026_11_29_202500_create_statement_revision_reviews.php | b4f038975cbf73e054611ae2e99ca8c444fb2917 | TREE_INDEXED | C76 concurrent delta; semantic/runtime review pending |
 | routes/api.php | d87482ff1dc652332caf164e7d4593bf3eff43f0 | BODY_REVIEWED | v1 aggregator includes documents; child groups own middleware (C51 scoped static/assertion review, not complete acceptance) |
 | routes/api/v1/ai.php | cd1dc851c81eb3fc0adb1e73121d59952714a884 | SYMBOL_INDEXED | post smart-capture |
 | routes/api/v1/assets.php | 10138711aee002b4822dca583f9d2971e57d9524 | BODY_REVIEWED | auth/two-factor asset CRUD/crypto read (C70) |
@@ -373,9 +375,9 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Feature/StatementCompletenessServiceTest.php | 815ab26bb58aa6bce0913199ac728c7ccb5f2fbc | BODY_REVIEWED | C57 three completeness tests PASS |
 | tests/Feature/StatementCorrectionReviewTest.php | 25204041bfd1552b281a599c14df438d59bcffd1 | SYMBOL_INDEXED | StatementCorrectionReviewTest; test_statement_corrections_require_full_reconciliation_and_preserve_original; Assertion calls: assertOk, assertUnprocessable, assertJsonPath, assertSame, assertDatabaseCount |
 | tests/Feature/StatementImportApiTest.php | ba84eea4cf6ff6aaff4249252a24372c1463e1af | BODY_REVIEWED | test_private_import_replay_and_current_revision_coverage; test_reconciliation_run_and_history_api_is_private_bounded_and_replayable; C65 named PASS |
-| tests/Feature/StatementImportApplicationTest.php | c04080e7592fcd5381b7b5198db128f9a3b4ef04 | BODY_REVIEWED | test_durable_run_replays_and_keeps_historical_result_without_posting; test_recovery_sweep_redispatches_abandoned_runs_only_and_enforces_cooldown; C66 named PASS |
+| tests/Feature/StatementImportApplicationTest.php | 54019e56ab69532f38377d9bef1981fc4a5e54e7 | TREE_INDEXED | C76 concurrent delta; semantic/runtime review pending |
 | tests/Feature/StatementImportConcurrencyTest.php | 7a724f3182fc49fd773d62d0a0fb5f2f0d89e512 | BODY_REVIEWED | independent PostgreSQL workers replay and overlap, cleanup; PASS at f79b1a2 (C53 scoped evidence) |
-| tests/Feature/StatementOverlapReviewTest.php | 403f0972fbc5324c484c8b1e525ce28add22fe6e | TREE_INDEXED | C75 concurrent delta; semantic/runtime review pending |
+| tests/Feature/StatementOverlapReviewTest.php | 71dd41b2102a429c769630758282b89d7e6cb47e | BODY_REVIEWED | four named lineage substitution/encrypted mismatch/multi-overlap/cycle tests observed PASS C76 |
 | tests/Feature/SystemSecurityTest.php | 5fec8bc5949028653d654a05a31ab391862505db | BODY_REVIEWED | two route removal tests PASS C72 |
 | tests/Feature/TransactionRepositoryTest.php | 927952da78a1e4e2c231e3d2ca7d422b8436e6e8 | TREE_INDEXED | C72 concurrent delta; semantic/runtime review pending |
 | tests/Feature/TransactionTransferMatchingServiceTest.php | ed20b0b89edd367ad72707791d0eacd73a429e0d | BODY_REVIEWED | test_inbound_only_historical_link_prevents_automatic_reuse PASS C73 |
@@ -655,3 +657,8 @@ Pinned ce8c2da51f4324b6c54bff05d5a37850a218dd9f; untruncated tree, 411 unique ex
 ## Cycle 75 — shared legacy state and cross-branch accounting verification
 
 Pinned 053e65a8ca060ff4d16f044e912e1c196e1ee519; untruncated shared branch tree, 415 unique exact path/blob pairs; 4 added, 10 changed, 0 removed relative to C74. {"SYMBOL_INDEXED":158,"BODY_REVIEWED":244,"TREE_INDEXED":13}; 6 matching exact scoped bodies refreshed. CI 46320650061/job 141527742712 at 0646b5848a16180656d8e1f89930401a6a72eaa5 passed 340/2059/one notice. P3 separate branch 7b687ceb3b453bcd61fbb5915f8ef465dc15de11 CI 46320609879/job 141527611117 passed 381/2276/one notice; its accounting verification evidence is separate, not included in shared path totals. Newer versions indexed only. No parity promotion.
+
+
+## Cycle 76 — authenticated lineage and cross-branch cash-flow observation
+
+Pinned 7eae417679d6ff72905bf2c7a728efea65d90290; untruncated shared branch tree, 417 unique exact path/blob pairs; 2 added, 5 changed, 0 removed relative to C75. {"SYMBOL_INDEXED":158,"BODY_REVIEWED":244,"TREE_INDEXED":15}; 2 matching exact scoped bodies refreshed. Shared tested pin ddce5481c3768d04ddc215525e6891dcf337ce8e CI 46321278670/job 141529731501 344 passed/2092 assertions/one notice. Separate P3 pin 2c715a7025616ecd4458f14f3d1ff08372dde208 CI 46321384908/job 141530051462 392 passed/2404 assertions/one notice. P3 uses prior lineage projection blob 4755c3a1890b00274cd5746677494964cb32c691, not the latest reviewed P2 DAG; no joint acceptance. P3 files excluded from shared inventory. Newer unreviewed versions indexed only. No parity promotion.
