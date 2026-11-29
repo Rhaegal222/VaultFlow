@@ -84,4 +84,29 @@ final class ObservationSelectionTest extends TestCase
         $this->expectException(ValidationException::class);
         (new ObservationSelection())->select($owner, $asset->id, 'quote', 'EUR', '2047-04-01', new DateTimeImmutable('2048-01-01T00:00:00Z'), $policy['id']);
     }
+
+    public function test_latest_withdrawn_stream_does_not_resurrect_older_source_values(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $source = (string) Str::uuid();
+        $registry = new ObservationRegistry();
+        $this->travelTo(new DateTimeImmutable('2047-07-01T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 3, 1, 30, false, 0, 'Synthetic policy')['id'];
+        $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null, '2047-06-01', '8', 0, 'Synthetic older');
+        $latest = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null, '2047-06-30', '9', 0, 'Synthetic latest');
+        $this->travelTo(new DateTimeImmutable('2047-07-02T10:00:00Z'));
+        $withdrawn = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null, '2047-06-30', null, 1, 'Synthetic withdrawal', true);
+        $selector = new ObservationSelection();
+        $prior = $selector->select($owner, $asset->id, 'quantity', null, '2047-07-02', new DateTimeImmutable('2047-07-01T23:00:00Z'), $policy);
+        $this->assertSame($latest['revision_id'], $prior['selected']['revision_id']);
+        $after = $selector->select($owner, $asset->id, 'quantity', null, '2047-07-02', new DateTimeImmutable('2047-07-02T23:00:00Z'), $policy);
+        $this->assertSame('unknown', $after['status']);
+        $this->assertSame('withdrawn', $after['selected']['state']);
+        $this->assertSame($withdrawn['revision_id'], $after['selected']['revision_id']);
+        $this->assertNull($after['selected']['value']);
+        $this->assertCount(1, $after['candidates']);
+        $this->travelBack();
+    }
+
 }

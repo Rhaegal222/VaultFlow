@@ -8,11 +8,23 @@ use App\Data\Reconciliation\DateRange;
 use App\Models\User;
 use DateTimeImmutable;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
 
 /** Reproducible selection of declared evidence; never a posting or verified valuation authority. */
 final class ObservationSelection
 {
     public function select(User $owner, string $assetId, string $metric, ?string $currency, string $effectiveCutoff,
+        DateTimeImmutable $knowledgeCutoff, string $policyId): array
+    {
+        // All observation, policy and review writers serialize on the same owner.
+        return DB::transaction(function () use ($owner, $assetId, $metric, $currency, $effectiveCutoff, $knowledgeCutoff, $policyId): array {
+            User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
+
+            return $this->selectLocked($owner, $assetId, $metric, $currency, $effectiveCutoff, $knowledgeCutoff, $policyId);
+        }, 3);
+    }
+
+    private function selectLocked(User $owner, string $assetId, string $metric, ?string $currency, string $effectiveCutoff,
         DateTimeImmutable $knowledgeCutoff, string $policyId): array
     {
         $asOf = DateRange::date($effectiveCutoff);
@@ -21,7 +33,7 @@ final class ObservationSelection
             throw ValidationException::withMessages(['scope' => 'An explicit compatible observation scope is required.']);
         }
         $policy = (new ObservationSelectionPolicyRegistry())->knownPolicy($owner, $metric, $policyId, $knowledgeCutoff);
-        $candidates = (new ObservationRegistry())->candidates($owner, $assetId, $metric, $effectiveCutoff, $knowledgeCutoff);
+        $candidates = (new ObservationRegistry())->candidates($owner, $assetId, $metric, $effectiveCutoff, $knowledgeCutoff, true);
         $bySource = [];
         foreach ($candidates as $candidate) {
             if ($candidate['currency'] !== $currency) {
@@ -36,6 +48,10 @@ final class ObservationSelection
             $candidate['freshness'] = $age <= (int) $policy->max_age_days ? 'fresh' : 'stale';
             $candidate['rank'] = (int) ($candidate['provenance'] === 'manual' ? $policy->manual_rank : $policy->estimate_rank);
             $candidate['qualified'] = false;
+            // Preserve a withdrawn latest source as a tombstone; never resurrect its older values.
+            if ($candidate['state'] === 'withdrawn') {
+                $candidate['value'] = null;
+            }
             $bySource[$candidate['source_id']] = $candidate;
         }
         $ranked = array_values($bySource);

@@ -81,7 +81,7 @@ final class ObservationRegistry
     }
 
     /** Candidate history, not a financial selection or verification result. */
-    public function candidates(User $owner, string $assetId, string $metric, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff): array
+    public function candidates(User $owner, string $assetId, string $metric, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, bool $includeWithdrawn = false): array
     {
         $assetId = $this->uuid($assetId);
         DateRange::date($effectiveCutoff);
@@ -95,8 +95,11 @@ final class ObservationRegistry
             ->select(['s.id as stream_id', 's.source_id', 's.metric', 's.provenance', 's.unit', 's.currency',
                 's.effective_on', 'r.id as revision_id', 'r.version', 'r.exact_value', 'r.state', 'r.known_at'])
             ->selectRaw('row_number() over (partition by s.id order by r.version desc) as revision_rank');
-        $rows = DB::query()->fromSub($ranked, 'ranked')->where('revision_rank', 1)->where('state', 'recorded')
-            ->orderByDesc('effective_on')->orderByDesc('known_at')->orderBy('revision_id')->limit(10001)->get();
+        $current = DB::query()->fromSub($ranked, 'ranked')->where('revision_rank', 1);
+        if (! $includeWithdrawn) {
+            $current->where('state', 'recorded');
+        }
+        $rows = $current->orderByDesc('effective_on')->orderByDesc('known_at')->orderBy('revision_id')->limit(10001)->get();
         if ($rows->count() > 10000) {
             $this->fail();
         }
@@ -104,7 +107,7 @@ final class ObservationRegistry
             'stream_id' => $row->stream_id, 'revision_id' => $row->revision_id, 'version' => (int) $row->version,
             'source_id' => $row->source_id, 'metric' => $row->metric, 'provenance' => $row->provenance,
             'unit' => $row->unit, 'currency' => $row->currency, 'effective_on' => $row->effective_on,
-            'known_at' => $row->known_at, 'value' => $row->exact_value, 'verified_at' => null,
+            'known_at' => $row->known_at, 'value' => $row->exact_value, 'verified_at' => null, 'state' => $row->state,
         ])->all();
     }
 
