@@ -1,0 +1,280 @@
+# P0.11 baseline readiness and current reference reconciliation — C56/C57
+
+Evidence pin d8bfd8d9ab32cd332e70e62f63314b8bbba7c841. This publishes the previously uncommitted C56 assessment and C57 structural overlay. Historical candidate sections remain immutable chronology; current path/SHA mapping is not semantic equivalence or full acceptance. No official parity or milestone state changed.
+
+## Readiness checks
+
+65 unique IDs match phase/state in four registers; 49 PARTIAL, 10 ABSENT, 4 DIVERGENT, 2 DEFECTIVE. 9 P1 and 56 P2–P5 IDs assigned to 38 packages; package DAG acyclic. Acceptance matrix retains 325 original scenario groups and legacy evidence labels: 29 ASSERTIONS_REVIEWED_PARTIAL, 14 CANDIDATE_ONLY, 22 NO_DIRECT_CANDIDATE. C46–C57 appendices supersede obsolete evidence summaries; labels need focused consolidation. Residual ledger checkpoint C55: 1726 original IDs, 715 X/VAR overlay, 78/660 X body reviews and 55 VAR bodies pending. No body-count change in C57. Current scoped tree 341 paths, previous inventory 335; 19 added/changed, 0 removed. 651 historical candidate associations, 123 superseded SHA references, 0 missing paths. Exact current SHA overlay below; not a claim that original association is semantically valid.
+
+| Task | Readiness | Gate |
+|---|---|---|
+| P0.11.01 | structural pass/body open | exact tree overlay, scoped body proof |
+| P0.11.02 | partial | direct/supporting link and relevant method/schema/route/policy proof |
+| P0.11.03 | known scope pass | discover further rules continuously |
+| P0.11.04 | partial | close or assign divergences and residual consumer gates |
+| P0.11.05 | partial | domain body and consumer verification |
+| P0.11.06 | planning pass/evidence open | explicit current assertions and owner-specific gaps |
+| P0.11.07 | partial | unresolved owner policies/technical gates |
+| P0.11.08 | completed (existing) | known scope assignments and DAG |
+| P0.11.09 | routing pass/policy open | 22 findings, seven policy approvals at C53 |
+| P0.11.10 | structural pass/links open | reconcile current links and material applicability |
+
+Baseline remains PARTIAL. Future implementations, tests and nonapplicable variants can be assigned to continuous QA, not silently waived. Critical security, conservation, precision, authority and privacy gaps block affected reuse/design/implementation/exposure/release. Historical monolith raw body remains blocked pending sanitized evidence; no personal repository access. Do not equate complete structural indexing with complete semantic review.
+
+## Per-rule readiness (all known 65)
+
+| Rule | Owner package | Recorded parity | Historical candidate refs | Current body-reviewed inventory refs | Superseded refs | Recorded evidence class | Historical gap (see recent cycles for updates) |
+|---|---|---|---:|---:|---:|---|---|
+| BR-01 | P3-C01 | PARTIAL | 10 | 7 | 2 | ASSERTIONS_REVIEWED_PARTIAL | Atomic ledger, revision and closing contracts not established |
+| BR-02 | P3-C02 | PARTIAL | 10 | 7 | 2 | NO_DIRECT_CANDIDATE | Atomic ledger, revision and closing contracts not established |
+| BR-03 | P3-C03 | ABSENT | 0 | 0 | 0 | NO_DIRECT_CANDIDATE | Dedicated implementation not identified; confirm actual contract absence and acceptance tests. |
+| BR-04 | P2-C01 | PARTIAL | 10 | 9 | 2 | ASSERTIONS_REVIEWED_PARTIAL | Account-scoped posting idempotency, source links and overlap review |
+| BR-05 | P2-C02 | DIVERGENT | 5 | 3 | 3 | ASSERTIONS_REVIEWED_PARTIAL | Greedy vs unique match, currency/tolerance, atomic locks and reuse |
+| BR-06 | P3-C05 | PARTIAL | 13 | 4 | 2 | NO_DIRECT_CANDIDATE | General recurrence, fund linkage and budget plan not established; Canonical coverage-aware analytics, liabilities and classification |
+| BR-07 | P3-C06 | ABSENT | 0 | 0 | 0 | NO_DIRECT_CANDIDATE | Dedicated implementation not identified; confirm actual contract absence and acceptance tests. |
+| BR-08 | P3-C07 | PARTIAL | 6 | 0 | 0 | ASSERTIONS_REVIEWED_PARTIAL | General recurrence, fund linkage and budget plan not established |
+| BR-09 | P4-C01 | PARTIAL | 8 | 4 | 0 | CANDIDATE_ONLY | Dated provenance, exact precision, FX and scoped valuation |
+| BR-10 | P3-C08 | PARTIAL | 4 | 2 | 0 | ASSERTIONS_REVIEWED_PARTIAL | Persistent debt/receivable ledger and payment allocation not established |
+| BR-11 | P3-C09 | PARTIAL | 7 | 4 | 2 | ASSERTIONS_REVIEWED_PARTIAL | Canonical coverage-aware analytics, liabilities and classification |
+| BR-12 | P4-C02 | PARTIAL | 14 | 0 | 0 | CANDIDATE_ONLY | Shared exact projection kernel, scope and rate convention |
+| BR-13 | P4-C03 | PARTIAL | 6 | 1 | 0 | ASSERTIONS_REVIEWED_PARTIAL | Ordered workflow, versioned import and progress persistence not established |
+| BR-14 | P5-C07 | PARTIAL | 14 | 4 | 3 | NO_DIRECT_CANDIDATE | Device registry, preferences, allowlist and durable alert delivery; Competence/payment separation, employer scope and salary matching |
+| BR-15 | P5-C12 | PARTIAL | 6 | 6 | 0 | CANDIDATE_ONLY | Dated statutory calculation and eligibility registry |
+| BR-16 | P3-C10 | PARTIAL | 7 | 4 | 3 | NO_DIRECT_CANDIDATE | Competence/payment separation, employer scope and salary matching |
+| BR-17 | P3-C06 | ABSENT | 0 | 0 | 0 | NO_DIRECT_CANDIDATE | Dedicated implementation not identified; confirm actual contract absence and acceptance tests. |
+| BR-18 | P4-C02 | PARTIAL | 22 | 4 | 0 | ASSERTIONS_REVIEWED_PARTIAL | Shared exact projection kernel, scope and rate convention; Dated provenance, exact precision, FX and scoped valuation |
+| BR-19 | P4-C03 | PARTIAL | 6 | 1 | 0 | NO_DIRECT_CANDIDATE | Ordered workflow, versioned import and progress persistence not established |
+| BR-20 | P5-C05 | ABSENT | 8 | 3 | 0 | NO_DIRECT_CANDIDATE | Sync, entitlement and device lifecycle integration |
+| BR-21 | P5-C04 | ABSENT | 9 | 6 | 1 | NO_DIRECT_CANDIDATE | Full owner/role/entitlement matrix and bounded API contract |
+| DOC-01 | P1.05/11 | PARTIAL | 9 | 0 | 4 | CANDIDATE_ONLY | Layout ambiguity, OCR integration and full isolation |
+| DOC-02 | P1.08 | PARTIAL | 11 | 4 | 5 | CANDIDATE_ONLY | Native layout representative evidence, required totals and custody/MMF completeness |
+| DOC-03 | P1.09 | PARTIAL | 11 | 4 | 5 | CANDIDATE_ONLY | Native layout representative evidence, required totals and custody/MMF completeness |
+| DOC-04 | P1.09 | PARTIAL | 11 | 4 | 5 | CANDIDATE_ONLY | Native layout representative evidence, required totals and custody/MMF completeness |
+| DOC-05 | P1.04 | PARTIAL | 24 | 16 | 7 | ASSERTIONS_REVIEWED_PARTIAL | Full end-to-end typed review and current acceptance per P1 ledger; Account-scoped posting idempotency, source links and overlap review |
+| DOC-06 | P3-C04 | PARTIAL | 9 | 5 | 3 | NO_DIRECT_CANDIDATE | Greedy vs unique match, currency/tolerance, atomic locks and reuse; Canonical coverage-aware analytics, liabilities and classification |
+| DOC-07 | P1.10/11/12/13 | PARTIAL | 21 | 3 | 11 | ASSERTIONS_REVIEWED_PARTIAL | Legacy direct persistence, nullable typed review and full employment fields; Layout ambiguity, OCR integration and full isolation |
+| DOC-08 | P2-C06 | PARTIAL | 13 | 9 | 1 | ASSERTIONS_REVIEWED_PARTIAL | No established coverage union or observation registry; Dated provenance, exact precision, FX and scoped valuation |
+| DOC-09 | P2-C04 | ABSENT | 11 | 6 | 5 | ASSERTIONS_REVIEWED_PARTIAL | Competence/payment separation, employer scope and salary matching; Greedy vs unique match, currency/tolerance, atomic locks and reuse |
+| LMF-01 | P1.01/02/03/06/12/14 | PARTIAL | 16 | 9 | 5 | ASSERTIONS_REVIEWED_PARTIAL | Full end-to-end typed review and current acceptance per P1 ledger |
+| LMF-02 | P1.07/08/09/12/15 | PARTIAL | 20 | 4 | 9 | CANDIDATE_ONLY | Native layout representative evidence, required totals and custody/MMF completeness; Layout ambiguity, OCR integration and full isolation |
+| LMF-03 | P1.10/12/15 | PARTIAL | 12 | 3 | 7 | ASSERTIONS_REVIEWED_PARTIAL | Legacy direct persistence, nullable typed review and full employment fields |
+| LMF-04 | P2-C04 | ABSENT | 11 | 6 | 5 | ASSERTIONS_REVIEWED_PARTIAL | Competence/payment separation, employer scope and salary matching; Greedy vs unique match, currency/tolerance, atomic locks and reuse |
+| LMF-05 | P2-C03 | PARTIAL | 5 | 5 | 1 | ASSERTIONS_REVIEWED_PARTIAL | No established coverage union or observation registry |
+| LMF-06 | P2-C05 | PARTIAL | 13 | 9 | 1 | ASSERTIONS_REVIEWED_PARTIAL | No established coverage union or observation registry; Dated provenance, exact precision, FX and scoped valuation |
+| LMF-07 | P3-C04 | PARTIAL | 9 | 5 | 3 | ASSERTIONS_REVIEWED_PARTIAL | Greedy vs unique match, currency/tolerance, atomic locks and reuse; Canonical coverage-aware analytics, liabilities and classification |
+| LMF-08 | P3-C11 | PARTIAL | 7 | 4 | 2 | ASSERTIONS_REVIEWED_PARTIAL | Canonical coverage-aware analytics, liabilities and classification |
+| LMF-09 | P3-C10 | PARTIAL | 7 | 4 | 3 | NO_DIRECT_CANDIDATE | Competence/payment separation, employer scope and salary matching |
+| LMF-10 | P3-C12 | PARTIAL | 13 | 4 | 2 | ASSERTIONS_REVIEWED_PARTIAL | General recurrence, fund linkage and budget plan not established; Canonical coverage-aware analytics, liabilities and classification |
+| LMF-11 | P3-C13 | ABSENT | 7 | 4 | 2 | NO_DIRECT_CANDIDATE | Canonical coverage-aware analytics, liabilities and classification |
+| LMF-12 | P3-C08 | PARTIAL | 4 | 2 | 0 | ASSERTIONS_REVIEWED_PARTIAL | Persistent debt/receivable ledger and payment allocation not established |
+| LMF-13 | P3-C14 | PARTIAL | 12 | 3 | 7 | ASSERTIONS_REVIEWED_PARTIAL | Legacy direct persistence, nullable typed review and full employment fields |
+| LMF-14 | P4-C01 | PARTIAL | 8 | 4 | 0 | CANDIDATE_ONLY | Dated provenance, exact precision, FX and scoped valuation |
+| LMF-15 | P4-C04 | PARTIAL | 14 | 5 | 0 | CANDIDATE_ONLY | Dated provenance, exact precision, FX and scoped valuation; Ordered workflow, versioned import and progress persistence not established |
+| LMF-16 | P4-C02 | DIVERGENT | 22 | 4 | 0 | CANDIDATE_ONLY | Shared exact projection kernel, scope and rate convention; Dated provenance, exact precision, FX and scoped valuation |
+| LMF-17 | P5-C07 | PARTIAL | 7 | 0 | 0 | NO_DIRECT_CANDIDATE | Device registry, preferences, allowlist and durable alert delivery |
+| LMF-18 | P5-C08 | PARTIAL | 4 | 1 | 0 | NO_DIRECT_CANDIDATE | Immutable report snapshot, privacy and cross-format equality |
+| LMF-19 | P5-C10 | DIVERGENT | 8 | 0 | 0 | ASSERTIONS_REVIEWED_PARTIAL | Read-only assistant and review-first draft boundaries |
+| MOB-01 | P5-C01 | PARTIAL | 11 | 1 | 0 | ASSERTIONS_REVIEWED_PARTIAL | Stable device binding, rotation and revocation verification |
+| MOB-02 | P5-C01 | DEFECTIVE | 11 | 1 | 0 | ASSERTIONS_REVIEWED_PARTIAL | Stable device binding, rotation and revocation verification |
+| MOB-03 | P5-C03 | ABSENT | 11 | 1 | 0 | NO_DIRECT_CANDIDATE | Stable device binding, rotation and revocation verification |
+| MOB-04 | P5-C01 | PARTIAL | 11 | 1 | 0 | CANDIDATE_ONLY | Stable device binding, rotation and revocation verification |
+| MOB-05 | P5-C02 | PARTIAL | 9 | 6 | 1 | ASSERTIONS_REVIEWED_PARTIAL | Full owner/role/entitlement matrix and bounded API contract |
+| MOB-06 | P5-C02 | PARTIAL | 9 | 6 | 1 | ASSERTIONS_REVIEWED_PARTIAL | Full owner/role/entitlement matrix and bounded API contract |
+| MOB-07 | P5-C09 | DIVERGENT | 8 | 0 | 0 | ASSERTIONS_REVIEWED_PARTIAL | Read-only assistant and review-first draft boundaries |
+| MOB-08 | P5-C05 | PARTIAL | 8 | 3 | 0 | NO_DIRECT_CANDIDATE | Sync, entitlement and device lifecycle integration |
+| MOB-09 | P5-C06 | PARTIAL | 7 | 0 | 0 | NO_DIRECT_CANDIDATE | Device registry, preferences, allowlist and durable alert delivery |
+| MOB-10 | P5-C06 | PARTIAL | 7 | 0 | 0 | NO_DIRECT_CANDIDATE | Device registry, preferences, allowlist and durable alert delivery |
+| MOB-11 | P5-C06 | DEFECTIVE | 7 | 0 | 0 | NO_DIRECT_CANDIDATE | Device registry, preferences, allowlist and durable alert delivery |
+| MOB-12 | P5-C11 | PARTIAL | 11 | 1 | 0 | NO_DIRECT_CANDIDATE | Stable device binding, rotation and revocation verification |
+| MOB-13 | P5-C11 | ABSENT | 0 | 0 | 0 | NO_DIRECT_CANDIDATE | Dedicated implementation not identified; confirm actual contract absence and acceptance tests. |
+| PL-01 | P5-C13 | PARTIAL | 20 | 6 | 1 | CANDIDATE_ONLY | Sync, entitlement and device lifecycle integration; Full owner/role/entitlement matrix and bounded API contract; Device registry, preferences, allowlist and durable alert delivery |
+| PL-02 | P4-C05 | PARTIAL | 19 | 6 | 0 | ASSERTIONS_REVIEWED_PARTIAL | Integrated evidence, risk, paper execution, persistent evaluation/API acceptance |
+| PL-03 | P5-C12 | PARTIAL | 18 | 9 | 7 | CANDIDATE_ONLY | Dated statutory calculation and eligibility registry; Legacy direct persistence, nullable typed review and full employment fields |
+
+## Priority P1/P2 direct vs supporting association overlay
+
+Exact path/SHA is from pinned current tree; direct means implements a scoped part of the rule, not whole-rule certification. Supporting means does not establish direct implementation. Prior C46–C56 body/test evidence remains pinned to tested versions; C57 does not reread every P1 body. No automatic transfer of old test evidence to changed blobs.
+
+| Rule | Scoped direct component or explicit supporting only | Test evidence path | Scope / remaining gate |
+|---|---|---|---|
+| DOC-01 | `app/Services/Documents/PopplerPdfExtractor.php` @ `620297cadff090b0f1f3002a6df42a3346c8a7ab`; `app/Services/Documents/LocalPdfOcrFallback.php` @ `568ff181f64139af3cb1f01224e2ce86199b4e5c`; `app/Services/Documents/BoundedDocumentProcess.php` @ `3dff88e0b9c7dea7c5a6408d2f4232c040be29b7` | `tests/Feature/DocumentOcrIntegrationTest.php` @ `9e8f72ba1204dc711293dea61b57a3fbccc754df` | C46 geometry/units and bounded OCR; full issuer geometry and sandbox verification open |
+| DOC-02 | `app/Services/Documents/BancoPostaPositionedLayout.php` @ `a1cada476885d4897cba30051a73a26cd7df0ef9`; `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a071b6a932885aed6e5e82b6fb80b3` | `tests/Unit/BancoPostaPositionedTest.php` @ `ba89746c67202cb4f38e9c98f5dcfb422d5eb3c4`; `tests/Unit/StatementValidatorTest.php` @ `c9496a8ae2e0f1f2402dc675cd67149d442e875d` | C46 wrapped rows/printed totals; layout boundaries open |
+| DOC-03 | `app/Services/Documents/TradeRepublicPositionedLayout.php` @ `cae886819b34c412758914ad9baacede37f247ea`; `app/Services/Documents/TradeRepublicStatementParser.php` @ `eba07db2658f9ce276a1ceaec7548ee81f2058be`; `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a071b6a932885aed6e5e82b6fb80b3` | `tests/Unit/TradeRepublicPositionedTest.php` @ `311039db384dbee43ece1add7602b167bf39b0da` | C46 running balance/cash custody separation; supported layouts only |
+| DOC-04 | `app/Services/Documents/TradeRepublicStatementParser.php` @ `eba07db2658f9ce276a1ceaec7548ee81f2058be`; `app/Data/Documents/StatementMovement.php` @ `4332a4583f65b60115c58d98fdbe8526d8656755` | `tests/Unit/TradeRepublicPositionedTest.php` @ `311039db384dbee43ece1add7602b167bf39b0da` | C46 signed fractional/PAC metadata; all categories, custody/MMF boundaries remain |
+| DOC-05 | `app/Services/Documents/DocumentIngestionService.php` @ `447b68d7c16fe1705b42d21574d318c3c4e34fa1`; `app/Services/Documents/DocumentReviewService.php` @ `b79d543e24094dd9fa770c322ada71bdb790aa52`; `app/Services/Reconciliation/StatementOverlapReview.php` @ `3bdc9bc6e81641234936e88ff219fe867557488e`; `app/Services/Reconciliation/CanonicalStatementMovements.php` @ `e7a5b1442836ec8da7ffde93c7248d3353ea8a69` | `tests/Feature/DocumentDeduplicationConcurrencyTest.php` @ `bf4f08a9e2edf5b3f75b260c6913fd308c166d9b`; `tests/Feature/StatementOverlapReviewTest.php` @ `d298db36036785eb2665a7cb171cad14dc4284bd` | C46/C51/C56 scoped document identity and current movement lineage; P2 revision/retention/history remaining |
+| DOC-07 | `app/Services/Documents/PayslipDocumentParser.php` @ `5bd1240f290d5a2b80a1dbdb3c8213f3d715790a`; `app/Services/Payslips/ReviewedPayslipImportService.php` @ `b08c9e339bde242b4d3c7ac55cc8035236a1de32`; `app/Services/Documents/DocumentReviewService.php` @ `b79d543e24094dd9fa770c322ada71bdb790aa52` | `tests/Feature/ReviewedPayslipImportTest.php` @ `f151ef8480cb165d91368f6186a82730b75d4553` | C46/C52 explicit review/import; optional fields and layout boundaries |
+| LMF-01 | `app/Services/Documents/DocumentIngestionService.php` @ `447b68d7c16fe1705b42d21574d318c3c4e34fa1`; `app/Services/Documents/DocumentLifecycleService.php` @ `5fc6cdf7591759724571ccf5f0f5c2b91bec9373`; `app/Services/Documents/DocumentProcessingService.php` @ `59aefb67f138587845d11f505c22834b2104d62d`; `app/Services/Documents/DocumentParserRegistry.php` @ `15b32613145c50b62c335ee4e188a3214ad17e01`; `app/Http/Controllers/Api/V1/DocumentController.php` @ `4caf3e9f1bbc325d6033b31fcd13441e024e6b31` | `tests/Feature/DocumentDeduplicationConcurrencyTest.php` @ `bf4f08a9e2edf5b3f75b260c6913fd308c166d9b`; `tests/Feature/DocumentApiTest.php` @ `34d1d0c50c1c2ecc977ae794f3db4316ed7075b2` | C46/C51 owner/digest/CAS/no-store; unknown layouts, downstream retention |
+| LMF-02 | `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a071b6a932885aed6e5e82b6fb80b3`; `app/Services/Documents/BancoPostaPositionedLayout.php` @ `a1cada476885d4897cba30051a73a26cd7df0ef9`; `app/Services/Documents/TradeRepublicStatementParser.php` @ `eba07db2658f9ce276a1ceaec7548ee81f2058be` | `tests/Unit/StatementValidatorTest.php` @ `c9496a8ae2e0f1f2402dc675cd67149d442e875d`; `tests/Unit/BancoPostaPositionedTest.php` @ `ba89746c67202cb4f38e9c98f5dcfb422d5eb3c4`; `tests/Unit/TradeRepublicPositionedTest.php` @ `311039db384dbee43ece1add7602b167bf39b0da` | C46/C50 exact balances and source rows; adapter/scale completeness |
+| LMF-03 | `app/Services/Documents/PayslipDocumentParser.php` @ `5bd1240f290d5a2b80a1dbdb3c8213f3d715790a`; `app/Services/Payslips/ReviewedPayslipImportService.php` @ `b08c9e339bde242b4d3c7ac55cc8035236a1de32` | `tests/Feature/ReviewedPayslipImportTest.php` @ `f151ef8480cb165d91368f6186a82730b75d4553` | C46/C52 confirmation and exact source; optional fields/extra pay; no bank receipt |
+| BR-04 | `app/Services/Reconciliation/StatementImportApplication.php` @ `59ed878e28c89cac5ae670bad3fa3c9902fcdda7`; `app/Services/Reconciliation/StatementOverlapReview.php` @ `3bdc9bc6e81641234936e88ff219fe867557488e`; `app/Services/Reconciliation/CanonicalStatementMovements.php` @ `e7a5b1442836ec8da7ffde93c7248d3353ea8a69`; `app/Http/Controllers/Api/V1/StatementImportController.php` @ `d7781702b20d5d122444821bc2d65106ad24c789` | `tests/Feature/StatementImportApplicationTest.php` @ `4be801a69269a6451d82c522812e940147fdc666`; `tests/Feature/StatementImportConcurrencyTest.php` @ `7a724f3182fc49fd773d62d0a0fb5f2f0d89e512`; `tests/Feature/StatementOverlapReviewTest.php` @ `d298db36036785eb2665a7cb171cad14dc4284bd` | C53–56 staging/replay/rollback/canonical identity; historical supersession and P3 posting remain |
+| BR-05 | `app/Services/Reconciliation/TransferMatchingPolicy.php` @ `20e1e00df135128cbb7e4fc3af529a8ba4f23e96`; `app/Services/Reconciliation/StagedTransferReconciliation.php` @ `8cf04e434945a5f5e958f87564801d17c0efbd72`; `app/Services/Transactions/TransactionTransferMatchingService.php` @ `c61561f20d7a1653632f0d93161cb7fa0e42ee9f` | `tests/Unit/TransferMatchingPolicyTest.php` @ `963646c6c0b17a7a2260e071efc10fd7e1a52511`; `tests/Feature/StagedTransferReconciliationTest.php` @ `04556dfca03da5172363b25316ee9cd2abc5d65c`; `tests/Feature/TransactionTransferMatchingServiceTest.php` @ `99aa0d965fbdde59afe6ae9b3d70eb745e5e0552` | C57 legacy nearest-wins replaced; exact reciprocal/unknown currency/partial collection passed; old links/stale pair/reversal and concurrent legacy writers remain |
+| LMF-05 | `app/Services/Reconciliation/StatementCoverageService.php` @ `4026e4e6b75a0667e2ce4d80b4fa63e087e99f45`; `app/Services/Reconciliation/CurrentStatementCoverage.php` @ `bde7f3e981638369e74ae466ba939787ba7e428f`; `app/Services/Reconciliation/StatementCompletenessService.php` @ `a43c9cdc42acdcba05109f5f08cae75b3c02d712` | `tests/Unit/StatementCoverageServiceTest.php` @ `d075f900f2b85cc61cea5c2f84e9f4f7c34a29ad`; `tests/Feature/StatementCompletenessServiceTest.php` @ `815ab26bb58aa6bce0913199ac728c7ccb5f2fbc` | C57 evaluate requires unique owned accounts, one projection, unknown scope and unresolved overlap; tests PASS. Missing independent extraction/posted/historical and authoritative required account policy |
+| LMF-04 | `app/Data/Reconciliation/ExpectedSalaryObligation.php` @ `8e8ff1256a5f72e6506f378d81ef81926512a2fd`; `app/Data/Reconciliation/EvidenceReference.php` @ `90a54b6d3d32dd83a9fe1541c74bfb32c664983d` | `tests/Unit/ReconciliationFoundationTest.php` @ `bba8af12375f8c9f77f2b4d18b3334df4fc66db6`; `tests/Feature/ReviewedPayslipImportTest.php` @ `f151ef8480cb165d91368f6186a82730b75d4553` | SUPPORT ONLY; no matcher certified; CON-08 approved, allocation/replay/coverage still required |
+| DOC-09 | `app/Data/Reconciliation/ExpectedSalaryObligation.php` @ `8e8ff1256a5f72e6506f378d81ef81926512a2fd`; `app/Data/Reconciliation/EvidenceReference.php` @ `90a54b6d3d32dd83a9fe1541c74bfb32c664983d`; `app/Services/Payslips/ReviewedPayslipImportService.php` @ `b08c9e339bde242b4d3c7ac55cc8035236a1de32` | `tests/Unit/ReconciliationFoundationTest.php` @ `bba8af12375f8c9f77f2b4d18b3334df4fc66db6`; `tests/Feature/ReviewedPayslipImportTest.php` @ `f151ef8480cb165d91368f6186a82730b75d4553` | SUPPORT ONLY; documented net != receipt; actual salary matcher remains open |
+| LMF-06 | `app/Data/Reconciliation/EvidenceReference.php` @ `90a54b6d3d32dd83a9fe1541c74bfb32c664983d` | `tests/Unit/ReconciliationFoundationTest.php` @ `bba8af12375f8c9f77f2b4d18b3334df4fc66db6` | SUPPORT ONLY; registry/ranking/discrepancies/freshness/override open |
+| DOC-08 | `app/Services/Asset/AssetCryptoPriceService.php` @ `965c24aed5fcfc7be6cddb3d384788f39489af79`; `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780a0adc828c6ffd67dc6404ea5b947`; `app/Data/Reconciliation/EvidenceReference.php` @ `90a54b6d3d32dd83a9fe1541c74bfb32c664983d` | `tests/Unit/AssetCryptoPriceServiceTest.php` @ `71712b52f704319c0d98c22b38b32e75770d9dd9`; `tests/Unit/PortfolioSnapshotServiceTest.php` @ `77da4e9700a2d98a10cbe5e6e3865645b4986a77` | SUPPORT ONLY; C53 market helpers not qualified valuation; exact FX/quantity/selection and reliability remain |
+
+## Superseded SHA reference overlay
+
+Current identities are resolved for all listed paths; historical association remains candidate until method relevance independently checked. BODY_REVIEWED means previous scoped inspection of matching blob, not certification for this rule. CURRENT_PATH_ONLY means changed since inventory.
+
+| Rule | Path | Historical prefix | Current SHA | Current evidence |
+|---|---|---|---|---|
+| BR-01 | app/Data/Transactions/TransactionData.php | f225e39aeeaf | 63fd3a3163998f81e14d84615cc9784b0c920e32 | CURRENT_PATH_ONLY |
+| BR-01 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| BR-02 | app/Data/Transactions/TransactionData.php | f225e39aeeaf | 63fd3a3163998f81e14d84615cc9784b0c920e32 | CURRENT_PATH_ONLY |
+| BR-02 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| BR-04 | app/Http/Requests/Transactions/ImportTransactionsRequest.php | e53be6d9653b | 3dc2553bdb88e0a82fed6bc2af773ba6cae9087e | CURRENT_PATH_ONLY |
+| BR-04 | app/Data/Documents/StatementMovement.php | 6124eab19299 | 4332a4583f65b60115c58d98fdbe8526d8656755 | BODY_REVIEWED |
+| BR-05 | app/Services/Transactions/TransactionTransferMatchingService.php | 0ef42f270248 | c61561f20d7a1653632f0d93161cb7fa0e42ee9f | CURRENT_PATH_ONLY |
+| BR-05 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| BR-05 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| BR-06 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| BR-06 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| BR-11 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| BR-11 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| BR-14 | app/Services/Payslips/PayslipService.php | c712cf08d296 | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED |
+| BR-14 | app/Models/Payslip.php | bab74fb7e8ce | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED |
+| BR-14 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| BR-16 | app/Services/Payslips/PayslipService.php | c712cf08d296 | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED |
+| BR-16 | app/Models/Payslip.php | bab74fb7e8ce | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED |
+| BR-16 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| BR-21 | app/Http/Controllers/Api/V1/DocumentController.php | fe8d81269946 | 4caf3e9f1bbc325d6033b31fcd13441e024e6b31 | BODY_REVIEWED |
+| DOC-01 | app/Data/Documents/PdfExtraction.php | 795fb9fedf3c | 4ba0f8a96e8a8de3fff8129071e6a1d42c11ae88 | SYMBOL_INDEXED |
+| DOC-01 | app/Services/Documents/BoundedDocumentProcess.php | c658920acfc1 | 3dff88e0b9c7dea7c5a6408d2f4232c040be29b7 | SYMBOL_INDEXED |
+| DOC-01 | app/Services/Documents/TesseractOcrProvider.php | 59d808d8d5bd | 04273686c9ec1903a13cbcd55af82c7e42b0c53e | SYMBOL_INDEXED |
+| DOC-01 | app/Services/Documents/LocalPdfOcrFallback.php | f359eda06555 | 568ff181f64139af3cb1f01224e2ce86199b4e5c | SYMBOL_INDEXED |
+| DOC-02 | app/Services/Documents/BancoPostaPositionedLayout.php | 9f95da1f2b1b | a1cada476885d4897cba30051a73a26cd7df0ef9 | SYMBOL_INDEXED |
+| DOC-02 | app/Services/Documents/TradeRepublicStatementParser.php | aa3f0921be8d | eba07db2658f9ce276a1ceaec7548ee81f2058be | SYMBOL_INDEXED |
+| DOC-02 | app/Services/Documents/TradeRepublicPositionedLayout.php | fda4ee7f2a24 | cae886819b34c412758914ad9baacede37f247ea | SYMBOL_INDEXED |
+| DOC-02 | app/Services/Documents/DelimitedStatementParser.php | f6c5d5b675e4 | df2f548e318e6fc7217e3155f7a5c754d1739641 | SYMBOL_INDEXED |
+| DOC-02 | app/Data/Documents/StatementMovement.php | 6124eab19299 | 4332a4583f65b60115c58d98fdbe8526d8656755 | BODY_REVIEWED |
+| DOC-03 | app/Services/Documents/BancoPostaPositionedLayout.php | 9f95da1f2b1b | a1cada476885d4897cba30051a73a26cd7df0ef9 | SYMBOL_INDEXED |
+| DOC-03 | app/Services/Documents/TradeRepublicStatementParser.php | aa3f0921be8d | eba07db2658f9ce276a1ceaec7548ee81f2058be | SYMBOL_INDEXED |
+| DOC-03 | app/Services/Documents/TradeRepublicPositionedLayout.php | fda4ee7f2a24 | cae886819b34c412758914ad9baacede37f247ea | SYMBOL_INDEXED |
+| DOC-03 | app/Services/Documents/DelimitedStatementParser.php | f6c5d5b675e4 | df2f548e318e6fc7217e3155f7a5c754d1739641 | SYMBOL_INDEXED |
+| DOC-03 | app/Data/Documents/StatementMovement.php | 6124eab19299 | 4332a4583f65b60115c58d98fdbe8526d8656755 | BODY_REVIEWED |
+| DOC-04 | app/Services/Documents/BancoPostaPositionedLayout.php | 9f95da1f2b1b | a1cada476885d4897cba30051a73a26cd7df0ef9 | SYMBOL_INDEXED |
+| DOC-04 | app/Services/Documents/TradeRepublicStatementParser.php | aa3f0921be8d | eba07db2658f9ce276a1ceaec7548ee81f2058be | SYMBOL_INDEXED |
+| DOC-04 | app/Services/Documents/TradeRepublicPositionedLayout.php | fda4ee7f2a24 | cae886819b34c412758914ad9baacede37f247ea | SYMBOL_INDEXED |
+| DOC-04 | app/Services/Documents/DelimitedStatementParser.php | f6c5d5b675e4 | df2f548e318e6fc7217e3155f7a5c754d1739641 | SYMBOL_INDEXED |
+| DOC-04 | app/Data/Documents/StatementMovement.php | 6124eab19299 | 4332a4583f65b60115c58d98fdbe8526d8656755 | BODY_REVIEWED |
+| DOC-05 | app/Services/Documents/DocumentLifecycleService.php | 95e5ae43ac5b | 5fc6cdf7591759724571ccf5f0f5c2b91bec9373 | BODY_REVIEWED |
+| DOC-05 | app/Services/Documents/DocumentTypeDetector.php | feccedbdedab | 2482f739b233ad4159917e8f4ac437cfe72b2503 | SYMBOL_INDEXED |
+| DOC-05 | app/Services/Documents/DocumentProcessingService.php | 5c9d4dc8633b | 59aefb67f138587845d11f505c22834b2104d62d | BODY_REVIEWED |
+| DOC-05 | app/Services/Documents/DocumentReviewService.php | 4c01b62cdce0 | b79d543e24094dd9fa770c322ada71bdb790aa52 | BODY_REVIEWED |
+| DOC-05 | app/Http/Controllers/Api/V1/DocumentController.php | fe8d81269946 | 4caf3e9f1bbc325d6033b31fcd13441e024e6b31 | BODY_REVIEWED |
+| DOC-05 | app/Http/Requests/Transactions/ImportTransactionsRequest.php | e53be6d9653b | 3dc2553bdb88e0a82fed6bc2af773ba6cae9087e | CURRENT_PATH_ONLY |
+| DOC-05 | app/Data/Documents/StatementMovement.php | 6124eab19299 | 4332a4583f65b60115c58d98fdbe8526d8656755 | BODY_REVIEWED |
+| DOC-06 | app/Services/Transactions/TransactionTransferMatchingService.php | 0ef42f270248 | c61561f20d7a1653632f0d93161cb7fa0e42ee9f | CURRENT_PATH_ONLY |
+| DOC-06 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| DOC-06 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| DOC-07 | app/Services/Documents/PayslipDocumentParser.php | c4cffe85c7e9 | 5bd1240f290d5a2b80a1dbdb3c8213f3d715790a | SYMBOL_INDEXED |
+| DOC-07 | app/Services/Payslips/PayslipExtractionService.php | a865e96b7169 | 5a320252e59baf9746ed5d47fc56d2294511532a | SYMBOL_INDEXED |
+| DOC-07 | app/Services/Payslips/PayslipService.php | c712cf08d296 | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED |
+| DOC-07 | app/Models/Payslip.php | bab74fb7e8ce | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED |
+| DOC-07 | app/Http/Controllers/Api/V1/PayslipController.php | 3da18fc9fb48 | 2dda105793be9f439fb400527213ac1cda3aefd9 | SYMBOL_INDEXED |
+| DOC-07 | app/Services/Documents/DocumentReviewService.php | 4c01b62cdce0 | b79d543e24094dd9fa770c322ada71bdb790aa52 | BODY_REVIEWED |
+| DOC-07 | app/Services/Documents/LabelledFinancialDocumentParser.php | 5fbfe07a10eb | b93faaeda112cc84e98dba6054f7bb05d6d4668c | SYMBOL_INDEXED |
+| DOC-07 | app/Data/Documents/PdfExtraction.php | 795fb9fedf3c | 4ba0f8a96e8a8de3fff8129071e6a1d42c11ae88 | SYMBOL_INDEXED |
+| DOC-07 | app/Services/Documents/BoundedDocumentProcess.php | c658920acfc1 | 3dff88e0b9c7dea7c5a6408d2f4232c040be29b7 | SYMBOL_INDEXED |
+| DOC-07 | app/Services/Documents/TesseractOcrProvider.php | 59d808d8d5bd | 04273686c9ec1903a13cbcd55af82c7e42b0c53e | SYMBOL_INDEXED |
+| DOC-07 | app/Services/Documents/LocalPdfOcrFallback.php | f359eda06555 | 568ff181f64139af3cb1f01224e2ce86199b4e5c | SYMBOL_INDEXED |
+| DOC-08 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| DOC-09 | app/Services/Payslips/PayslipService.php | c712cf08d296 | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED |
+| DOC-09 | app/Models/Payslip.php | bab74fb7e8ce | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED |
+| DOC-09 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| DOC-09 | app/Services/Transactions/TransactionTransferMatchingService.php | 0ef42f270248 | c61561f20d7a1653632f0d93161cb7fa0e42ee9f | CURRENT_PATH_ONLY |
+| DOC-09 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| LMF-01 | app/Services/Documents/DocumentLifecycleService.php | 95e5ae43ac5b | 5fc6cdf7591759724571ccf5f0f5c2b91bec9373 | BODY_REVIEWED |
+| LMF-01 | app/Services/Documents/DocumentTypeDetector.php | feccedbdedab | 2482f739b233ad4159917e8f4ac437cfe72b2503 | SYMBOL_INDEXED |
+| LMF-01 | app/Services/Documents/DocumentProcessingService.php | 5c9d4dc8633b | 59aefb67f138587845d11f505c22834b2104d62d | BODY_REVIEWED |
+| LMF-01 | app/Services/Documents/DocumentReviewService.php | 4c01b62cdce0 | b79d543e24094dd9fa770c322ada71bdb790aa52 | BODY_REVIEWED |
+| LMF-01 | app/Http/Controllers/Api/V1/DocumentController.php | fe8d81269946 | 4caf3e9f1bbc325d6033b31fcd13441e024e6b31 | BODY_REVIEWED |
+| LMF-02 | app/Services/Documents/BancoPostaPositionedLayout.php | 9f95da1f2b1b | a1cada476885d4897cba30051a73a26cd7df0ef9 | SYMBOL_INDEXED |
+| LMF-02 | app/Services/Documents/TradeRepublicStatementParser.php | aa3f0921be8d | eba07db2658f9ce276a1ceaec7548ee81f2058be | SYMBOL_INDEXED |
+| LMF-02 | app/Services/Documents/TradeRepublicPositionedLayout.php | fda4ee7f2a24 | cae886819b34c412758914ad9baacede37f247ea | SYMBOL_INDEXED |
+| LMF-02 | app/Services/Documents/DelimitedStatementParser.php | f6c5d5b675e4 | df2f548e318e6fc7217e3155f7a5c754d1739641 | SYMBOL_INDEXED |
+| LMF-02 | app/Data/Documents/StatementMovement.php | 6124eab19299 | 4332a4583f65b60115c58d98fdbe8526d8656755 | BODY_REVIEWED |
+| LMF-02 | app/Data/Documents/PdfExtraction.php | 795fb9fedf3c | 4ba0f8a96e8a8de3fff8129071e6a1d42c11ae88 | SYMBOL_INDEXED |
+| LMF-02 | app/Services/Documents/BoundedDocumentProcess.php | c658920acfc1 | 3dff88e0b9c7dea7c5a6408d2f4232c040be29b7 | SYMBOL_INDEXED |
+| LMF-02 | app/Services/Documents/TesseractOcrProvider.php | 59d808d8d5bd | 04273686c9ec1903a13cbcd55af82c7e42b0c53e | SYMBOL_INDEXED |
+| LMF-02 | app/Services/Documents/LocalPdfOcrFallback.php | f359eda06555 | 568ff181f64139af3cb1f01224e2ce86199b4e5c | SYMBOL_INDEXED |
+| LMF-03 | app/Services/Documents/PayslipDocumentParser.php | c4cffe85c7e9 | 5bd1240f290d5a2b80a1dbdb3c8213f3d715790a | SYMBOL_INDEXED |
+| LMF-03 | app/Services/Payslips/PayslipExtractionService.php | a865e96b7169 | 5a320252e59baf9746ed5d47fc56d2294511532a | SYMBOL_INDEXED |
+| LMF-03 | app/Services/Payslips/PayslipService.php | c712cf08d296 | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED |
+| LMF-03 | app/Models/Payslip.php | bab74fb7e8ce | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED |
+| LMF-03 | app/Http/Controllers/Api/V1/PayslipController.php | 3da18fc9fb48 | 2dda105793be9f439fb400527213ac1cda3aefd9 | SYMBOL_INDEXED |
+| LMF-03 | app/Services/Documents/DocumentReviewService.php | 4c01b62cdce0 | b79d543e24094dd9fa770c322ada71bdb790aa52 | BODY_REVIEWED |
+| LMF-03 | app/Services/Documents/LabelledFinancialDocumentParser.php | 5fbfe07a10eb | b93faaeda112cc84e98dba6054f7bb05d6d4668c | SYMBOL_INDEXED |
+| LMF-04 | app/Services/Payslips/PayslipService.php | c712cf08d296 | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED |
+| LMF-04 | app/Models/Payslip.php | bab74fb7e8ce | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED |
+| LMF-04 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| LMF-04 | app/Services/Transactions/TransactionTransferMatchingService.php | 0ef42f270248 | c61561f20d7a1653632f0d93161cb7fa0e42ee9f | CURRENT_PATH_ONLY |
+| LMF-04 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| LMF-05 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| LMF-06 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| LMF-07 | app/Services/Transactions/TransactionTransferMatchingService.php | 0ef42f270248 | c61561f20d7a1653632f0d93161cb7fa0e42ee9f | CURRENT_PATH_ONLY |
+| LMF-07 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| LMF-07 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| LMF-08 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| LMF-08 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| LMF-09 | app/Services/Payslips/PayslipService.php | c712cf08d296 | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED |
+| LMF-09 | app/Models/Payslip.php | bab74fb7e8ce | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED |
+| LMF-09 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| LMF-10 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| LMF-10 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| LMF-11 | app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED |
+| LMF-11 | app/Models/Transaction.php | 333814ab8952 | eb4c051818894440abdb50b02b57500d18314d7d | CURRENT_PATH_ONLY |
+| LMF-13 | app/Services/Documents/PayslipDocumentParser.php | c4cffe85c7e9 | 5bd1240f290d5a2b80a1dbdb3c8213f3d715790a | SYMBOL_INDEXED |
+| LMF-13 | app/Services/Payslips/PayslipExtractionService.php | a865e96b7169 | 5a320252e59baf9746ed5d47fc56d2294511532a | SYMBOL_INDEXED |
+| LMF-13 | app/Services/Payslips/PayslipService.php | c712cf08d296 | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED |
+| LMF-13 | app/Models/Payslip.php | bab74fb7e8ce | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED |
+| LMF-13 | app/Http/Controllers/Api/V1/PayslipController.php | 3da18fc9fb48 | 2dda105793be9f439fb400527213ac1cda3aefd9 | SYMBOL_INDEXED |
+| LMF-13 | app/Services/Documents/DocumentReviewService.php | 4c01b62cdce0 | b79d543e24094dd9fa770c322ada71bdb790aa52 | BODY_REVIEWED |
+| LMF-13 | app/Services/Documents/LabelledFinancialDocumentParser.php | 5fbfe07a10eb | b93faaeda112cc84e98dba6054f7bb05d6d4668c | SYMBOL_INDEXED |
+| MOB-05 | app/Http/Controllers/Api/V1/DocumentController.php | fe8d81269946 | 4caf3e9f1bbc325d6033b31fcd13441e024e6b31 | BODY_REVIEWED |
+| MOB-06 | app/Http/Controllers/Api/V1/DocumentController.php | fe8d81269946 | 4caf3e9f1bbc325d6033b31fcd13441e024e6b31 | BODY_REVIEWED |
+| PL-01 | app/Http/Controllers/Api/V1/DocumentController.php | fe8d81269946 | 4caf3e9f1bbc325d6033b31fcd13441e024e6b31 | BODY_REVIEWED |
+| PL-03 | app/Services/Documents/PayslipDocumentParser.php | c4cffe85c7e9 | 5bd1240f290d5a2b80a1dbdb3c8213f3d715790a | SYMBOL_INDEXED |
+| PL-03 | app/Services/Payslips/PayslipExtractionService.php | a865e96b7169 | 5a320252e59baf9746ed5d47fc56d2294511532a | SYMBOL_INDEXED |
+| PL-03 | app/Services/Payslips/PayslipService.php | c712cf08d296 | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED |
+| PL-03 | app/Models/Payslip.php | bab74fb7e8ce | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED |
+| PL-03 | app/Http/Controllers/Api/V1/PayslipController.php | 3da18fc9fb48 | 2dda105793be9f439fb400527213ac1cda3aefd9 | SYMBOL_INDEXED |
+| PL-03 | app/Services/Documents/DocumentReviewService.php | 4c01b62cdce0 | b79d543e24094dd9fa770c322ada71bdb790aa52 | BODY_REVIEWED |
+| PL-03 | app/Services/Documents/LabelledFinancialDocumentParser.php | 5fbfe07a10eb | b93faaeda112cc84e98dba6054f7bb05d6d4668c | SYMBOL_INDEXED |
+
+## Current inventory delta from C55
+
+| Path | Previous SHA | Current SHA | Evidence |
+|---|---|---|---|
+| app/Data/Transactions/TransactionData.php | f225e39aeeafb61c8dfb6bb99bc6cf52081bc10b | 63fd3a3163998f81e14d84615cc9784b0c920e32 | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| app/Http/Requests/Transactions/ImportTransactionsRequest.php | e53be6d9653b830ee17bdd0e33d941f8897025bf | 3dc2553bdb88e0a82fed6bc2af773ba6cae9087e | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| app/Http/Requests/Transactions/StoreTransactionRequest.php | f0a029f115e507708c54ee28731d22756e3b0063 | a52f3629a117f606cba2f5c0d0276aab3b916c3b | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| app/Http/Requests/Transactions/UpdateTransactionRequest.php | 4c928c13898e367a9ff520c97caca713edbce700 | 82eb9e5e1d557d577b12908e51e14833c854652c | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| app/Models/Transaction.php | 333814ab8952890fb0ef84ef217b4fe85088f6a9 | eb4c051818894440abdb50b02b57500d18314d7d | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| app/Services/Reconciliation/CanonicalStatementMovements.php | NEW | e7a5b1442836ec8da7ffde93c7248d3353ea8a69 | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| app/Services/Reconciliation/CurrentStatementCoverage.php | 4e9d104951fd74165919861df782476c504e0035 | bde7f3e981638369e74ae466ba939787ba7e428f | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| app/Services/Reconciliation/StagedTransferReconciliation.php | 706233800237b18ea20e3a18de32884399d9f313 | 8cf04e434945a5f5e958f87564801d17c0efbd72 | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| app/Services/Reconciliation/StatementCompletenessService.php | NEW | a43c9cdc42acdcba05109f5f08cae75b3c02d712 | C57 body reviewed |
+| app/Services/Reconciliation/StatementOverlapReview.php | 27eb4f623cc76af2fd49b6b72a747eaf90eb2dfa | 3bdc9bc6e81641234936e88ff219fe867557488e | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| app/Services/Transactions/TransactionTransferMatchingService.php | 0ef42f270248860a8287f9fcdeeadf56b89a8cbb | c61561f20d7a1653632f0d93161cb7fa0e42ee9f | C57 body reviewed |
+| config/reverb.php | d7fc88e0866e6f2a51ca7208d18eb6239489f22e | 805cb2e1787227a2e84bd7ae01bf55207a54577c | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| database/migrations/2026_11_29_200300_create_statement_overlap_lineage.php | NEW | fbb31189ad8c930c253b77579f9bee785d04ff7a | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| database/migrations/2026_11_29_200400_add_declared_currency_to_legacy_transactions.php | NEW | d763fba73d067654af687dbd8aaa9611c7e88d02 | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| tests/Feature/StagedTransferReconciliationTest.php | 306605a1c83cb64c1502ee51cba24fba01091b23 | 04556dfca03da5172363b25316ee9cd2abc5d65c | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| tests/Feature/StatementCompletenessServiceTest.php | NEW | 815ab26bb58aa6bce0913199ac728c7ccb5f2fbc | C57 body reviewed |
+| tests/Feature/StatementOverlapReviewTest.php | 713ea4f083841e8069d7ef2387a18cb009af8036 | d298db36036785eb2665a7cb171cad14dc4284bd | Path indexed; exact current body/runtime evidence pending or prior pin only |
+| tests/Feature/TransactionTransferMatchingServiceTest.php | 5525f2cc503695d4d0a2708c15dc98b88be80c48 | 99aa0d965fbdde59afe6ae9b3d70eb745e5e0552 | C57 body reviewed |
+| tests/Unit/ReverbConfigurationTest.php | NEW | 78190cd008d248c34288c57f90f3f4d728c52b71 | Path indexed; exact current body/runtime evidence pending or prior pin only |
+
+
+## Independent implementation evidence
+
+C56 tested pin 8824c90b04e99c4d666205631156109dc4ad02eb: CI 46308770280 job 141490109093, 238 passed/1038 assertions/one notice, PostgreSQL 17.12. Canonical alias excluded from extra transfer candidate; current coverage distinguishes source/staged/resolved/review/posted null; invalid target quarantine and validated legacy replay. No posting. C55-02 substantially addressed for bounded current scope, historical/reversal/integrity/retention gaps remain.
+
+C57 tested pin d8bfd8d9ab32cd332e70e62f63314b8bbba7c841, [CI 46309301114](https://github.com/Rhaegal222/VaultFlow/actions/runs/46309301114) job 141491801101, 244 passed/1067 assertions/one notice, PostgreSQL 17.12. Reviewed exact current bodies TransactionTransferMatchingService::matchForUser/match/uncertain and StatementCompletenessService::evaluate/aggregate, plus both feature test classes. Observed PASS test_it_leaves_all_competing_candidates_for_review, test_unknown_currency_or_one_minor_residual_cannot_auto_match, test_partial_collection_cannot_hide_a_competing_candidate, test_unknown_and_missing_scope_never_imply_zero_or_complete, test_every_required_account_must_cover_the_entire_interval, test_foreign_account_is_rejected. Former nearest-wins regression changed; C48 behavior corrected for new legacy matching, historical flags and mutable writers remain nonauthoritative. Legacy match(Collection) derives owner from persisted model collection; direct caller authorization still must be enforced; locks only protect cooperative writers. Unknown currencies conservatively block competing candidates; no real FX conversion. Completeness is current, explicit caller-owned scope only; no bank receipt absence proof, historical cutoff or posted completeness. Remaining delta includes currency DTO/requests/migration, Reverb config and tests, and current projection changes; do not certify bodies not independently read. P0.06 coordinates security/config review.
+
+Next C58: consolidate this overlay into canonical traceability and acceptance rows, verify remaining delta and P1/P2 direct method associations, then assign critical X/VAR applicability gates. No new test execution by QA, no state promotion, no code or deployment changes.
+
+Publication check observed HEAD 3c35f280e4c2872eac599c08cf5fbeb2353ab4d9. Report intentionally pinned to reviewed d8bfd8d9ab32cd332e70e62f63314b8bbba7c841; later concurrent changes not certified. New QA-only file; no existing register overwritten.
