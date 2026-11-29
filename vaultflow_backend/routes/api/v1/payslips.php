@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 | settings.
 */
 
-Route::prefix('payslips')->middleware(['auth:sanctum'])->group(function () {
+Route::prefix('payslips')->middleware(['auth:sanctum', 'two-factor'])->group(function () {
     Route::get('/', [PayslipController::class, 'index'])->name('api.v1.payslips.index');
     Route::post('/', [PayslipController::class, 'store'])->name('api.v1.payslips.store');
     Route::get('/anomalies', [PayslipController::class, 'anomalies'])->name('api.v1.payslips.anomalies');

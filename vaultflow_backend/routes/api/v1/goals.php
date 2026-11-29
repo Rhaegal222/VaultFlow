@@ -4,7 +4,7 @@ use App\Http\Controllers\Api\V1\FinancialGoalController;
 use App\Http\Controllers\Api\V1\GoalScenarioController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum'])->group(function () {
+Route::middleware(['auth:sanctum', 'two-factor'])->group(function () {
     // Specific routes must be registered before the apiResource below so
     // "suggested-starting-balance" isn't swallowed by the {goal} wildcard.
     Route::get('goals/suggested-starting-balance', [FinancialGoalController::class, 'suggestedStartingBalance']);

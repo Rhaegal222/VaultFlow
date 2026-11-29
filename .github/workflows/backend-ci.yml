@@ -9,7 +9,21 @@ permissions:
   contents: read
 jobs:
   verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, pgsql]
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: vaultflow_test
+          POSTGRES_USER: vaultflow_test
+          POSTGRES_PASSWORD: synthetic-ci-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
     timeout-minutes: 20
     defaults:
       run:
@@ -42,8 +56,12 @@ jobs:
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'
-          DB_CONNECTION: sqlite
-          DB_DATABASE: ':memory:'
+          DB_CONNECTION: ${{ matrix.database }}
+          DB_DATABASE: ${{ matrix.database == 'sqlite' && ':memory:' || 'vaultflow_test' }}
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_USERNAME: vaultflow_test
+          DB_PASSWORD: synthetic-ci-password
           CACHE_STORE: array
           SESSION_DRIVER: array
           QUEUE_CONNECTION: sync

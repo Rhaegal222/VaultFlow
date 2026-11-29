@@ -34,8 +34,8 @@ class ImportTransactionsRequest extends FormRequest
             'transactions.*.description' => ['required', 'string', 'max:255'],
             'transactions.*.category_id' => ['nullable', 'string', 'max:100'],
 
-            'transactions.*.from_asset_id' => ['nullable', 'uuid', 'exists:assets,id'],
-            'transactions.*.to_asset_id' => ['nullable', 'uuid', 'exists:assets,id'],
+            'transactions.*.from_asset_id' => ['nullable', 'uuid', Rule::exists('assets', 'id')->where('user_id', $this->user()->id)],
+            'transactions.*.to_asset_id' => ['nullable', 'uuid', Rule::exists('assets', 'id')->where('user_id', $this->user()->id)],
 
             'transactions.*.is_reconciled' => ['boolean'],
             'transactions.*.import_source' => ['nullable', 'string'],

@@ -118,7 +118,7 @@ class AuthService
     public function refresh(User $user): LoginResponseData
     {
         // Verify this is a refresh token
-        if (!$user->tokenCan('issue-access-token')) {
+        if (!$user->tokenCan('issue-access-token') || $user->tokenCan('*')) {
             throw new AuthenticationException(__('auth.token_invalid'));
         }
 
