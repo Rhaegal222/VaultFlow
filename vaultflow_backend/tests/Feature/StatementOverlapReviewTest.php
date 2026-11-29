@@ -167,4 +167,53 @@ final class StatementOverlapReviewTest extends TestCase
         $this->assertNull($stale['posted']);
     }
 
+
+    public function test_equal_amount_index_substitution_is_not_reviewed_evidence(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        [, $baseline] = $this->stage($owner, $asset, '01/01/2042', '31/03/2042');
+        [$id, $rows] = $this->stage($owner, $asset, '01/02/2042', '20/04/2042');
+        $mapping = [$rows[0] => $baseline[0], $rows[1] => null];
+        $service = new StatementOverlapReview();
+        $service->review($owner, $id, $mapping, 'Synthetic immutable mapping');
+        $projection = new \App\Services\Reconciliation\CanonicalStatementMovements();
+        $this->assertCount(3, $projection->forOwner($owner)['movements']);
+        // The substitute has identical date/amount/account. Structural validation alone
+        // cannot distinguish it from the exact row explicitly selected by the reviewer.
+        DB::table('statement_overlap_lineage')->where('source_row_id', $rows[0])
+            ->update(['target_row_id' => $baseline[1]]);
+        $current = $projection->forOwner($owner);
+        $this->assertSame([$id], $current['unresolved_import_ids']);
+        $this->assertCount(2, $current['movements']);
+        $this->assertSame([$baseline[1]], $current['movements'][$baseline[1]]['source_ids']);
+        $this->assertArrayNotHasKey($rows[1], $current['movements']);
+        try {
+            $service->review($owner, $id, $mapping, 'Synthetic immutable mapping');
+            $this->fail('Inconsistent reviewed index accepted on replay.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('statement_overlap_reviews', 1);
+            $this->assertDatabaseCount('statement_import_rows', 4);
+        }
+        $this->assertDatabaseHas('statement_overlap_lineage', ['source_row_id' => $rows[0], 'target_row_id' => $baseline[1]]);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_invalid_encrypted_review_fails_closed_without_rebuilding_index(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        [, $baseline] = $this->stage($owner, $asset, '01/01/2042', '31/03/2042');
+        [$id, $rows] = $this->stage($owner, $asset, '01/02/2042', '20/04/2042');
+        $mapping = [$rows[0] => $baseline[0], $rows[1] => null];
+        $service = new StatementOverlapReview();
+        $receipt = $service->review($owner, $id, $mapping, 'Synthetic encrypted review');
+        DB::table('statement_overlap_reviews')->where('id', $receipt['id'])
+            ->update(['encrypted_decisions' => Crypt::encryptString('{"mapping":{},"reason":"Synthetic unrelated review"}')]);
+        $current = (new \App\Services\Reconciliation\CanonicalStatementMovements())->forOwner($owner);
+        $this->assertSame([$id], $current['unresolved_import_ids']);
+        $this->assertCount(2, $current['movements']);
+        $this->expectException(ValidationException::class);
+        $service->review($owner, $id, $mapping, 'Synthetic encrypted review');
+    }
 }

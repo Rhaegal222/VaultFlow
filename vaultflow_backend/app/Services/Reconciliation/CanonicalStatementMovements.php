@@ -38,7 +38,7 @@ final class CanonicalStatementMovements
         $records = $query->orderBy('i.id')->orderBy('r.id')->limit(self::MAX_RECORDS + 1)->get([
             'i.id as import_id', 'i.document_extraction_id', 'i.asset_id', 'i.currency', 'i.currency_scale', 'i.period_start', 'i.period_end',
             'i.status', 'i.row_count', 'r.id as row_id', 'r.booking_date', 'r.amount_minor', 'r.encrypted_evidence',
-            'o.lineage_recorded_at', 'l.source_row_id as linked_source_id', 'l.target_row_id',
+            'o.lineage_recorded_at', 'o.encrypted_decisions', 'o.payload_digest', 'l.source_row_id as linked_source_id', 'l.target_row_id',
         ]);
         if ($records->count() > self::MAX_RECORDS) {
             throw ValidationException::withMessages(['statements' => 'Current evidence scope exceeds the supported projection limit.']);
@@ -76,11 +76,13 @@ final class CanonicalStatementMovements
             // Validate every row before publishing any movement from the reviewed batch.
             $valid = true;
             $usedTargets = [];
+            $index = [];
             foreach ($rows as $row) {
                 if ($row->linked_source_id !== $row->row_id) {
                     $valid = false;
                     break;
                 }
+                $index[$row->row_id] = $row->target_row_id;
                 if ($row->target_row_id === null) {
                     continue;
                 }
@@ -94,7 +96,9 @@ final class CanonicalStatementMovements
                 }
                 $usedTargets[$target->row_id] = true;
             }
-            if (! $valid) {
+            if (! $valid || ! (new StatementLineageIntegrity())->matches(
+                (string) $batch->encrypted_decisions, (string) $batch->payload_digest, $index
+            )) {
                 $unresolved[] = $id;
                 continue;
             }

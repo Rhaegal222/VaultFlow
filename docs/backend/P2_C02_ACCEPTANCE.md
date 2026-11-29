@@ -54,3 +54,5 @@ Legacy dossier now consumes the same bounded candidate projection, exact categor
 Shared current legacy state expression authored for paginated list and period preview. List transfer exclusion is broader than legacy flag-only filter, with unknown currency preserved and explicitly labeled. CI pending; client-side adoption, direct detail/import semantics and actual unlink remain open.
 
 Current detail/write/import response state alignment authored; fix HTTP query limit TypeError observed in CI 46320338538. CI pending. Cross-session dependencies #6 (P3 canonical consumer) and #9 (P5 web/mobile integration) explicitly gate actual unlink/reclassification; independent P2 lineage/decision evidence tasks remain actionable.
+
+Mandatory protocol intake recorded in #7 (comment 7264101815), dependencies #6/#8/#9 checked. Exact encrypted-reviewed mapping versus relational index validation authored for current movement projection and replay; equal-value target substitution and encrypted mismatch regressions added. CI pending. No new authority, repair, chain inference or acceptance claim.
