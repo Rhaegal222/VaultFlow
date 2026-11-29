@@ -236,24 +236,24 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | routes/channels.php | dd06eeeb041a1a5125e333bef1b2753d7696dc15 | SYMBOL_INDEXED | channel App.Models.User.{id} |
 | routes/console.php | 6647981095de9270f38bec195837c4531ca38500 | SYMBOL_INDEXED | command inspire; command insights:fetch; command insights:digest; command crypto:refresh-prices; command documents:recover-expired |
 | routes/web.php | 64b2b1a53daa5883de35c7bbc579d3368d48ec14 | SYMBOL_INDEXED | get / |
-| tests/Feature/AIPrivacyTest.php | 41e1482a8ccc64e28bad359ceef4b52750312183 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/AssetCryptoSearchTest.php | 750b82958cc5ce45f27e4adb7fb2ad19bf22e1b5 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/AuthTest.php | 572ebc9648042e2526c682f942d4c68535ab6273 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/CarExpenseTest.php | 46fae3646df4873217de30eabe013e262d5ad197 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentApiTest.php | 7b0e13531bca7e28ae9a9300c4182f00076fd0e2 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentClassificationTest.php | 600bd50329d1196fbc91a1a6111d17b1dd664b29 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentDeduplicationConcurrencyTest.php | c14331abd2367f07562e9841a428ef578a3364ea | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentIngestionTest.php | 482b1bcc217d6bc0aff6be65b60c68a01a7fb9f2 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentIntakeAcceptanceTest.php | 3a197d79140d0fa33f773cbecdeaf2162f69fa69 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentLifecycleTest.php | 99fa7a0ef0dd4131537e012dde49bd02d4bb3abb | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentParserRegistryIntegrationTest.php | 28ce680efa54bbb61d894aa977af62a1c50e9d21 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentPdfIntegrationTest.php | 074b9602149af22800a4266b3362d01ee5831498 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentRecoveryCommandTest.php | 99551d9204fda75d86ac762a02d4892102bd58fb | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentRegistryAcceptanceTest.php | 3239d4f9fa4003a98d539fc27d31116e16a2aad0 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/DocumentReviewWorkflowTest.php | ddcb95bd3c8ffcb1f49968a9e0e3efa367c437ca | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/ExampleTest.php | 8364a84e2b7eea9f007e99a5d3333273fe30bf8a | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/FinancialAuthorizationTest.php | faf7bb193f70a42020847ed1c4bd43d5e22466a4 | TREE_INDEXED | Pending symbol/body review |
-| tests/Feature/PayslipUploadTest.php | d1d9752586851456d7e8424b54de88cb049f84c3 | TREE_INDEXED | Pending symbol/body review |
+| tests/Feature/AIPrivacyTest.php | 41e1482a8ccc64e28bad359ceef4b52750312183 | SYMBOL_INDEXED | AIPrivacyTest; test_financial_ai_requires_explicit_processing_authorization |
+| tests/Feature/AssetCryptoSearchTest.php | 750b82958cc5ce45f27e4adb7fb2ad19bf22e1b5 | SYMBOL_INDEXED | AssetCryptoSearchTest; test_it_returns_matching_coins_for_an_authenticated_user; test_it_requires_authentication |
+| tests/Feature/AuthTest.php | 572ebc9648042e2526c682f942d4c68535ab6273 | SYMBOL_INDEXED | AuthTest; test_user_can_login_without_2fa; test_user_login_with_2fa_returns_pending; test_login_fails_with_invalid_credentials; test_protected_route_requires_auth; test_user_can_access_protected_route_after_login; test_user_can_logout; test_user_can_refresh_token |
+| tests/Feature/CarExpenseTest.php | 46fae3646df4873217de30eabe013e262d5ad197 | SYMBOL_INDEXED | CarExpenseTest; test_it_stores_car_expense_via_api_v1; test_it_prevents_budget_overflow; test_other_users_and_unassigned_legacy_expenses_do_not_consume_budget |
+| tests/Feature/DocumentApiTest.php | 7b0e13531bca7e28ae9a9300c4182f00076fd0e2 | SYMBOL_INDEXED | DocumentApiTest; upload; test_authenticated_owner_can_ingest_process_and_review; test_foreign_document_is_not_visible_or_mutable; test_unauthenticated_cannot_list; test_temporary_token_cannot_list; test_owner_can_delete_unvalidated_document; test_processing_limit_is_separate_from_upload_and_reads |
+| tests/Feature/DocumentClassificationTest.php | 600bd50329d1196fbc91a1a6111d17b1dd664b29 | SYMBOL_INDEXED | DocumentClassificationTest; unknown; test_manual_classification_preserves_evidence_and_requires_reprocessing; test_foreign_owner_cannot_classify |
+| tests/Feature/DocumentDeduplicationConcurrencyTest.php | c14331abd2367f07562e9841a428ef578a3364ea | SYMBOL_INDEXED | DocumentDeduplicationConcurrencyTest; test_simultaneous_uploads_return_one_document_per_owner; test_replay_does_not_reset_revision_and_reprocess_preserves_original |
+| tests/Feature/DocumentIngestionTest.php | 482b1bcc217d6bc0aff6be65b60c68a01a7fb9f2 | SYMBOL_INDEXED | DocumentIngestionTest; test_identical_uploads_are_idempotent_and_owner_scoped; test_changed_content_is_a_distinct_document; test_empty_upload_is_rejected |
+| tests/Feature/DocumentIntakeAcceptanceTest.php | 3a197d79140d0fa33f773cbecdeaf2162f69fa69 | SYMBOL_INDEXED | DocumentIntakeAcceptanceTest; authenticate; test_content_mime_not_filename_controls_intake; test_csv_intake_preserves_original_bytes; test_png_intake_uses_actual_image_header; test_jpeg_intake_preserves_original_bytes; invalidFiles; test_invalid_content_is_not_persisted; test_upload_size_limit_is_enforced |
+| tests/Feature/DocumentLifecycleTest.php | 99fa7a0ef0dd4131537e012dde49bd02d4bb3abb | SYMBOL_INDEXED | DocumentLifecycleTest; test_transition_is_audited_and_stale_state_is_rejected; test_cross_owner_transition_is_rejected; test_unverified_document_cannot_be_validated_by_processing_service |
+| tests/Feature/DocumentParserRegistryIntegrationTest.php | 28ce680efa54bbb61d894aa977af62a1c50e9d21 | SYMBOL_INDEXED | DocumentParserRegistryIntegrationTest; test_container_registry_contains_all_builtin_types; test_tagged_extension_is_discovered_without_processing_service_changes; id; version; type; supports; parse; id; version; type; supports; parse |
+| tests/Feature/DocumentPdfIntegrationTest.php | 074b9602149af22800a4266b3362d01ee5831498 | SYMBOL_INDEXED | DocumentPdfIntegrationTest; pdf; documents; test_pdf_reaches_review_without_posting; test_corrupt_pdf_fails_without_extraction_or_posting; test_original_and_extraction_are_encrypted_at_rest |
+| tests/Feature/DocumentRecoveryCommandTest.php | 99551d9204fda75d86ac762a02d4892102bd58fb | SYMBOL_INDEXED | DocumentRecoveryCommandTest; test_command_expires_only_stale_attempts_and_is_idempotent |
+| tests/Feature/DocumentRegistryAcceptanceTest.php | 3239d4f9fa4003a98d539fc27d31116e16a2aad0 | SYMBOL_INDEXED | DocumentRegistryAcceptanceTest; intake; test_competence_is_stored_as_unverified_metadata; test_expired_attempt_is_owner_and_revision_scoped_and_reprocessable |
+| tests/Feature/DocumentReviewWorkflowTest.php | ddcb95bd3c8ffcb1f49968a9e0e3efa367c437ca | SYMBOL_INDEXED | DocumentReviewWorkflowTest; intake; test_medical_evidence_can_be_reviewed_without_financial_posting; test_unknown_evidence_cannot_be_confirmed_and_reprocessing_keeps_history; test_other_owner_cannot_read_evidence |
+| tests/Feature/ExampleTest.php | 8364a84e2b7eea9f007e99a5d3333273fe30bf8a | SYMBOL_INDEXED | ExampleTest; test_the_application_returns_a_successful_response |
+| tests/Feature/FinancialAuthorizationTest.php | faf7bb193f70a42020847ed1c4bd43d5e22466a4 | SYMBOL_INDEXED | FinancialAuthorizationTest; test_limited_tokens_cannot_read_financial_resources; test_foreign_asset_cannot_be_read_or_used_in_transaction; test_refresh_token_cannot_request_or_verify_otp; test_otp_resend_does_not_disclose_code; test_foreign_goals_and_transactions_are_not_accessible; test_limited_tokens_cannot_export_or_process_documents |
+| tests/Feature/PayslipUploadTest.php | d1d9752586851456d7e8424b54de88cb049f84c3 | SYMBOL_INDEXED | PayslipUploadTest; fakeAiProvider; __construct; chat; isAvailable; aiResponse; test_it_extracts_and_stores_a_payslip_uploaded_as_a_pdf_file; test_it_extracts_and_stores_a_payslip_uploaded_as_plain_text; test_it_rejects_an_upload_with_neither_file_nor_text; test_it_returns_422_when_the_uploaded_pdf_has_no_extractable_text |
 | tests/Feature/SystemSecurityTest.php | 5fec8bc5949028653d654a05a31ab391862505db | TREE_INDEXED | Pending symbol/body review |
 | tests/Feature/TransactionRepositoryTest.php | fbc130b40be48cde241b1ffae8e8e1b1fb1dceac | TREE_INDEXED | Pending symbol/body review |
 | tests/Feature/TransactionTransferMatchingServiceTest.php | 5525f2cc503695d4d0a2708c15dc98b88be80c48 | TREE_INDEXED | Pending symbol/body review |
@@ -318,3 +318,5 @@ Cycle 33 migration/config increment 2: 18 files. Config keys and environment var
 Cycle 33 infrastructure increment 3: 18 files; static declarations only.
 
 Cycle 33 final increment: 5 files. All 232 non-test files indexed at original pinned snapshot; remaining 50 test/support files. Counts: {"SYMBOL_INDEXED":232,"TREE_INDEXED":50}. Static extraction does not establish applied schema, chained constraints, config values or effective authorization.
+
+Cycle 34 test increment 1: 18 files; declaration names only, not assertion verification or execution.
