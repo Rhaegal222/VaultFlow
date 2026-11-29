@@ -109,7 +109,31 @@ final class LedgerConcurrencyTest extends TestCase
         } finally {
             // Only committed synthetic rows in the isolated test database.
             // Production rollback remains guarded and no trigger is disabled.
-            DB::statement('TRUNCATE TABLE ledger_posting_sources, ledger_postings, ledger_accounts');
+            DB::statement('TRUNCATE TABLE ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
+        }
+    }
+
+    public function test_close_and_post_share_the_owner_lock_across_processes(): void
+    {
+        $this->assertSame('testing', app()->environment());
+        $this->assertSame('pgsql', config('database.default'));
+        $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        $this->assertEmpty(config('database.connections.pgsql.url'));
+        try {
+            $owner = User::factory()->create();
+            $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic period race', 'type' => 'LIQUIDITY']);
+            $journal = app(LedgerJournal::class);
+            $journal->post($owner, new ManualLedgerCommand('open', LedgerOperation::Opening, $asset->id, new MinorAmount(43, 'EUR', 2), '2025-01-01'));
+            $results = $this->race($owner, [['close', [$asset->id]], ['post', ['deposit', 'deposit', $asset->id, 17, null]]]);
+            $this->assertSame('ok', $results[0]['outcome']);
+            $this->assertContains($results[1]['outcome'], ['ok', 'rejected']);
+            $snapshot = app(\App\Services\Accounting\AccountingPeriodService::class)->snapshot($owner, $asset->id, '2025-01');
+            $expected = $results[1]['outcome'] === 'ok' ? 60 : 43;
+            $this->assertSame($expected, $snapshot['closing_minor']);
+            $this->assertSame($expected, $journal->balance($owner, $asset->id)->minor);
+            $this->assertDatabaseCount('ledger_period_closures', 1);
+        } finally {
+            DB::statement('TRUNCATE TABLE ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
         }
     }
 }

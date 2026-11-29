@@ -60,6 +60,7 @@ final class LedgerJournal
             if ($command->bookedOn > gmdate('Y-m-d')) {
                 $this->fail('Future posting dates are not supported.');
             }
+            $this->assertOpenBooking($ownerId, $ids, $command->bookedOn);
             $counterDelta = null;
             $amount = $command->amount;
             if ($command->kind === LedgerOperation::Opening) {
@@ -282,6 +283,7 @@ final class LedgerJournal
                 || DB::table('ledger_postings')->where('user_id', $ownerId)->where('reversal_of', $postingId)->exists()) {
                 $this->fail('Posting cannot be reversed under the current journal contract.');
             }
+            $this->assertOpenBooking($ownerId, $ids, $bookedOn);
             $delta = $this->math->reverse(new MinorAmount((int) $original->delta_minor, $original->currency, (int) $original->currency_scale));
             $current = $this->currentForWrite($ownerId, $original->asset_id, $delta, $bookedOn);
             $this->math->apply($current, $delta);
@@ -329,6 +331,16 @@ final class LedgerJournal
 
             return $this->project($account, $bookedThrough, $knownThrough);
         }, 3);
+    }
+
+    /** Called under the same owner lock as period closure; replay is checked first. */
+    private function assertOpenBooking(int $ownerId, array $assetIds, string $bookedOn): void
+    {
+        $month = substr($bookedOn, 0, 7).'-01';
+        if (DB::table('ledger_period_closures')->where('user_id', $ownerId)
+            ->whereIn('asset_id', $assetIds)->where('month_start', '>=', $month)->exists()) {
+            $this->fail('Journal period is closed.');
+        }
     }
 
     private function account(int $ownerId, string $assetId): ?object

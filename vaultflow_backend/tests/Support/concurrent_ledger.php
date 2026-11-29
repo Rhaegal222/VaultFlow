@@ -30,6 +30,10 @@ try {
     try {
         $receipt = match ($command) {
             'post' => $journal->post($owner, new ManualLedgerCommand($args[0], LedgerOperation::from($args[1]), $args[2], new MinorAmount($args[3], 'EUR', 2), '2025-01-02', null, $args[4])),
+            'close' => (function () use ($owner, $args) {
+                $result = app(\App\Services\Accounting\AccountingPeriodService::class)->closeJournalMonth($owner, $args[0], '2025-01', 'close-jan', 'Synthetic race closure');
+                return new \App\Data\Reconciliation\PostingReceipt($result['id'], $result['replayed']);
+            })(),
             'reverse' => $journal->reverse($owner, $args[0], $args[1], '2025-01-03', 'Synthetic race correction'),
             default => throw new LogicException('Unsupported test command.'),
         };
