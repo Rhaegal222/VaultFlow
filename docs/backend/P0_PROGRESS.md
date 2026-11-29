@@ -46,7 +46,7 @@ Evidence: fd4df5639cb6bc61251af1862d7f0b957ab3db99 (classification), 3a751022bc0
 | P0.10.06 | PARTIAL | 315/315 declaration occurrences triaged: 275 partial, 40 excluded; syntax-aware count and full semantic validation pending |
 | P0.10.07 | PARTIAL | Unique historical variants |
 | P0.10.08 | PARTIAL | Domain completeness |
-| P0.10.09 | PARTIAL | BUSINESS_RULES_CATALOG.md consolidates 65 IDs, source requirements, static parity and 325 declaration links; exact per-rule contracts pending |
+| P0.10.09 | PARTIAL | 65/65 canonical contract drafts, validated unique IDs and phase-aligned contract markers; source/formula validation and proposed policy decisions pending |
 | P0.10.10 | OPEN | Final coverage gate |
 | P0.11.01 | PARTIAL | Complete backend body inventory and tests |
 | P0.11.02 | PARTIAL | All 65 IDs mapped at contract level; full source-method-schema trace pending |
@@ -63,3 +63,6 @@ No new task certified complete yet. The initial coverage register marks 12 blobs
 
 ## Cycle 22 consolidation
 BUSINESS_RULES_CATALOG.md: a88532a76682c5f7640def389b8c0f009fd8b9b8 and d93366dd5610c75f3db2892898d37ee74cd39bbe. Validated 65 distinct rule headings; 34 rules have 325 declaration associations. LMF declaration triage: 315/315, 275 partial, 40 excluded. No new implementation, test execution or P0 gate completion. Existing parity states are historical snapshots, not fresh verification of concurrent changes.
+
+## Cycle 27 — canonical contract draft coverage
+Catalog commit 3f6af5ace87aa31a87cf00c8fe164d05ba317290: validated 65 unique IDs, exactly one phase-aligned contract marker each (P1 9, P2 7, P3 18, P4 9, P5 22). Draft coverage complete, not semantic acceptance. P1 progress consulted; no changes to P1 task states or implementation. PostgreSQL 17-only user-approved architecture in P1_PROGRESS.md supersedes future dual-database acceptance references; previous SQLite CI retained as historical evidence. Next: validate catalog policy conflicts, dependency/interface ordering, source-to-rule and actual method/schema/API/test traceability. No new test execution. P0.10/11 remain partial.
