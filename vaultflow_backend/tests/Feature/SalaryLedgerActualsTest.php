@@ -160,6 +160,36 @@ final class SalaryLedgerActualsTest extends TestCase
         $this->assertDatabaseCount('ledger_postings', 6);
         $this->assertDatabaseCount('ledger_period_verifications', 4);
         $this->assertDatabaseCount('transactions', 0);
+        // Test-only hard invalidation of the previously posted bank evidence.
+        // This is distinct from merely revoking the salary allocation above.
+        $bankDocument = DB::table('statement_import_rows as r')
+            ->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
+            ->where('r.id', $first)->value('i.financial_document_id');
+        DB::table('financial_documents')->where('id', $bankDocument)->update(['status' => 'pending']);
+        self::assertSame(['status' => 'requires_correction', 'correction_id' => null, 'basis' => 'source_invalidated'],
+            $journal->correctionStatus($owner, $receipt->postingId));
+        try {
+            $journal->reverseInvalidated($owner, $receipt->postingId, 'closed-correction', '2021-02-28', 'Synthetic source correction');
+            self::fail('Closed month accepted correction.');
+        } catch (ValidationException) {
+            self::assertSame(1433, $journal->balance($owner, $account->id)->minor);
+        }
+        $historical = $verify->snapshot($owner, $account->id, '2021-02');
+        $correction = $journal->reverseInvalidated($owner, $receipt->postingId, 'source-correction', '2021-04-01', 'Synthetic source correction');
+        self::assertTrue($journal->reverseInvalidated($owner, $receipt->postingId, 'source-correction', '2021-04-01', 'Synthetic source correction')->replayed);
+        $this->assertDatabaseHas('ledger_postings', ['id' => $correction->postingId,
+            'reversal_of' => $receipt->postingId, 'correction_basis' => 'source_invalidated',
+            'correction_source_id' => $first, 'delta_minor' => -481, 'booked_on' => '2021-04-01',
+            'effective_on' => '2021-02-12']);
+        self::assertSame(['status' => 'corrected', 'correction_id' => $correction->postingId, 'basis' => 'source_invalidated'],
+            $journal->correctionStatus($owner, $receipt->postingId));
+        self::assertSame(694, $journal->balance($owner, $account->id, '2021-02-28')->minor);
+        self::assertSame(1433, $journal->balance($owner, $account->id, '2021-03-31')->minor);
+        self::assertSame(952, $journal->balance($owner, $account->id, '2021-04-01')->minor);
+        self::assertSame($historical, $verify->snapshot($owner, $account->id, '2021-02'));
+        self::assertNull($analytics->actualMonth($owner, $scope, '2021-04', 'EUR', 2)['actual']);
+        $this->assertDatabaseCount('ledger_postings', 7);
+        $this->assertDatabaseCount('ledger_period_verifications', 4);
         $this->expectException(ValidationException::class);
         $port->post($req);
     }

@@ -97,4 +97,62 @@ final class ObservationReviewTest extends TestCase
         $this->expectException(ValidationException::class);
         (new ObservationReview())->pin(User::factory()->create(), $asset->id, 'quantity', null, $policy, $record['revision_id'], '2022-01-02', '2022-01-03', 0, 'Foreign review');
     }
+
+    public function test_sql_history_guards_and_review_scope_preserve_observation_evidence(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $asset = $this->asset($owner);
+        $foreign = $this->asset($other);
+        $registry = new ObservationRegistry();
+        $a = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null, '2021-01-01', '2', 0, 'Synthetic A');
+        $b = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null, '2021-01-01', '3', 0, 'Synthetic B');
+        $c = $registry->record($other, $foreign->id, (string) Str::uuid(), 'quantity', 'manual', null, '2021-01-01', '4', 0, 'Synthetic foreign');
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 2, 1, 7, false, 0, 'Synthetic policy')['id'];
+        $review = new ObservationReview();
+        $pin = $review->pin($owner, $asset->id, 'quantity', null, $policy, $a['revision_id'], '2021-01-02', '2021-01-03', 0, 'Synthetic pin')['id'];
+        $ack = $review->acknowledge($owner, $asset->id, 'quantity', null, $policy, $a['revision_id'], $b['revision_id'], '2021-01-02', 'Synthetic discrepancy')['id'];
+        $db = \Illuminate\Support\Facades\DB::class;
+        $pinRow = (array) $db::table('observation_selection_pins')->where('id', $pin)->first();
+        $this->rejectSql(fn () => $db::table('observation_selection_pins')->insert(array_replace($pinRow, [
+            'id' => (string) Str::uuid(), 'version' => 2, 'revision_id' => $c['revision_id'],
+        ])));
+        $disc = (array) $db::table('observation_discrepancy_reviews')->where('id', $ack)->first();
+        $pair = [$a['revision_id'], $c['revision_id']];
+        sort($pair, SORT_STRING);
+        $this->rejectSql(fn () => $db::table('observation_discrepancy_reviews')->insert(array_replace($disc, [
+            'id' => (string) Str::uuid(), 'revision_a' => $pair[0], 'revision_b' => $pair[1],
+        ])));
+        foreach ([
+            ['observation_streams', $a['stream_id'], 'effective_on', '2020-01-01'],
+            ['observation_revisions', $a['revision_id'], 'exact_value', '9'],
+            ['observation_selection_policies', $policy, 'manual_rank', 99],
+            ['observation_selection_pins', $pin, 'valid_through', '2021-01-04'],
+            ['observation_discrepancy_reviews', $ack, 'known_at', now()->subDay()],
+        ] as [$table, $id, $column, $value]) {
+            $this->rejectSql(fn () => $db::table($table)->where('id', $id)->update([$column => $value]));
+            $this->rejectSql(fn () => $db::table($table)->where('id', $id)->delete());
+            $this->assertDatabaseHas($table, ['id' => $id]);
+        }
+        $this->assertDatabaseCount('observation_selection_pins', 1);
+        $this->assertDatabaseCount('observation_discrepancy_reviews', 1);
+        $owner->delete();
+        $this->assertDatabaseCount('observation_streams', 1);
+        $this->assertDatabaseCount('observation_revisions', 1);
+        $this->assertDatabaseCount('observation_selection_policies', 0);
+        $this->assertDatabaseCount('observation_selection_pins', 0);
+        $this->assertDatabaseCount('observation_discrepancy_reviews', 0);
+        $this->assertDatabaseHas('observation_revisions', ['id' => $c['revision_id']]);
+    }
+
+    private function rejectSql(callable $write): void
+    {
+        try {
+            \Illuminate\Support\Facades\DB::transaction($write);
+        } catch (\Illuminate\Database\QueryException $e) {
+            $this->assertSame('23514', $e->errorInfo[0]);
+            return;
+        }
+        $this->fail('Invalid direct observation write accepted.');
+    }
 }
