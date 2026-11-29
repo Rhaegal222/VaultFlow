@@ -7,5 +7,9 @@ Route::middleware(['auth:sanctum', 'two-factor'])->group(function () {
     // Registered before apiResource() so "import" isn't captured by transactions/{transaction}.
     Route::post('transactions/import', [TransactionController::class, 'import'])
         ->middleware(\App\Http\Middleware\PrivateDocumentResponse::class);
+    Route::get('transactions/{id}/legacy-transfer-review', [\App\Http\Controllers\Api\V1\LegacyTransferReviewController::class, 'show'])
+        ->whereUuid('id')->middleware([\App\Http\Middleware\PrivateDocumentResponse::class, 'throttle:60,1,p2-legacy-review-read:']);
+    Route::post('transactions/{id}/legacy-transfer-review', [\App\Http\Controllers\Api\V1\LegacyTransferReviewController::class, 'store'])
+        ->whereUuid('id')->middleware([\App\Http\Middleware\PrivateDocumentResponse::class, 'throttle:10,1,p2-legacy-review-write:']);
     Route::apiResource('transactions', TransactionController::class);
 });

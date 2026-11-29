@@ -332,3 +332,8 @@ Block automatic reuse of historical inbound-only references even when their sour
 ## Correct cache protection on early authentication rejection
 
 Backend CI 46318868100/job 141522060742 on 5b9260d: 324 passed, one failed, one notice, 1878 assertions. Independent keyed replay races passed. LegacyImportApiTest failed on the limited-token 403 response (line 76): two-factor middleware returned directly before route-private middleware. Privacy run 46318868075 succeeded. Apply existing no-store response helper to both direct 401/403 responses in EnsureTwoFactorVerified; no authentication semantics or status change, no weakened tests. Re-run complete CI including new legacy integrity migration. Certification pending.
+
+
+## Legacy transfer review intake — P2.05/.18
+
+CI 46319043613/job 141522634447: 327 passed, one failed, one notice, 1899 assertions; LegacyLinkIntegrityTest and inbound-only matcher regressions passed, remaining failure was the previously corrected early 403 header. Add protected owner-scoped per-movement inspection and idempotent review request with encrypted reason and historical snapshot, bounded inbound inspection, no foreign identifiers or data, explicit non-authoritative flags. No unlink applied: removing legacy flags would change existing external cash-flow totals and could automatically rematch legs. A safe unresolved/quarantine representation and consuming P3 policy are required before actual unlink/reclassification. The snapshot reports current window, not historical matching authority; cooperative owner lock, not privileged SQL immutability. Synthetic API tests for replay, isolation, anomaly redaction and no changes. CI pending.
