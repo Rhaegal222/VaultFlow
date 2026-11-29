@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only prevention gate for newly introduced paths, without logging filenames."""
+"""Read-only prevention gate for introduced paths and blobs, including intermediate commits."""
 import collections
 import subprocess
 import sys
@@ -32,6 +32,51 @@ def content_reasons(data):
                           "iban_checksum_valid_review","tax_id_checksum_valid_review"}
             ) | (flags & {"credential_url"})
 
+def changed_entries(old,new):
+    for p,e in new.items():
+        if old.get(p)!=e:yield p,e
+
+def inspect_range(base,head):
+    counts=collections.Counter()
+    coverage=collections.Counter()
+    checked=set()
+    seen_entries=set()
+    def inspect(old,new):
+        for p,e in changed_entries(old,new):
+            if (p,e) not in seen_entries:
+                seen_entries.add((p,e))
+                r=reason(p,e[0])
+                if r:counts[r]+=1
+            if e[1]!=b"blob" or e[2] in checked:continue
+            checked.add(e[2])
+            size=int(git("cat-file","-s",e[2].decode()))
+            if size>8*1024*1024:
+                counts["content_oversize_review"]+=1
+                continue
+            for flag in content_reasons(git("cat-file","blob",e[2].decode())):
+                counts["content_"+flag]+=1
+    # Always inspect the endpoint difference. When base is a commit, also
+    # inspect each newly reachable commit relative to its first parent.
+    # This catches a sensitive file added and removed before the final head.
+    kind=git("cat-file","-t",base).strip()
+    if kind not in {b"commit",b"tree"}:raise ValueError("invalid base")
+    if git("cat-file","-t",head).strip()!=b"commit":raise ValueError("invalid head")
+    inspect(tree(base),tree(head))
+    if kind==b"commit":
+        for oid in git("rev-list","--reverse","--topo-order",head,"^"+base,"--").splitlines():
+            commit=oid.decode()
+            parents=git("show","-s","--format=%P",commit).split()
+            inspect(tree(parents[0].decode()) if parents else {},tree(commit))
+            coverage["introduced_commits_checked"]+=1
+        coverage["intermediate_history_checked"]=1
+    else:
+        # Manual dispatch/initial branch event can use an empty tree. This
+        # validates the snapshot, not all prior history.
+        coverage["intermediate_history_checked"]=0
+    coverage["changed_blobs_checked"]=len(checked)
+    coverage["changed_entries_checked"]=len(seen_entries)
+    return counts,coverage
+
 def main():
     if len(sys.argv)==2 and sys.argv[1]=="selftest":
         assert reason(b"foo/.env")=="environment"
@@ -54,26 +99,11 @@ def main():
         print("prevention_selftest=passed")
         return
     if len(sys.argv)!=3:raise ValueError("base and head required")
-    old,new=map(tree,sys.argv[1:])
-    counts=collections.Counter()
-    for p,e in new.items():
-        if old.get(p)==e:continue
-        r=reason(p,e[0])
-        if r:counts[r]+=1
-    # Inspect unique changed blobs as well as paths, never log extracted values.
-    checked=set()
-    for p,e in new.items():
-        if old.get(p)==e or e[1]!=b"blob" or e[2] in checked:continue
-        checked.add(e[2])
-        size=int(git("cat-file","-s",e[2].decode()))
-        if size>8*1024*1024:
-            counts["content_oversize_review"]+=1
-            continue
-        for flag in content_reasons(git("cat-file","blob",e[2].decode())):
-            counts["content_"+flag]+=1
-    print("changed_blobs_checked="+str(len(checked)))
+    counts,coverage=inspect_range(*sys.argv[1:])
+    for k,v in sorted(coverage.items()):print(k+"="+str(v))
     for k,v in sorted(counts.items()):print("blocked_"+k+"="+str(v))
-    print("new_risky_paths="+str(sum(counts.values())))
+    print("new_risky_paths="+str(sum(v for k,v in counts.items() if not k.startswith("content_"))))
+    print("new_risky_content_flags="+str(sum(v for k,v in counts.items() if k.startswith("content_"))))
     if counts:sys.exit(1)
 if __name__=="__main__":
     try:main()
