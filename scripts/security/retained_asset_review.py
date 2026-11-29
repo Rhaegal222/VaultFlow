@@ -6,7 +6,8 @@ import re
 import subprocess
 import sys
 import warnings
-from PIL import Image
+from PIL import Image, ExifTags
+import xml.etree.ElementTree as ET
 from fontTools.ttLib import TTFont
 from git_content_audit import classify
 
@@ -38,6 +39,45 @@ def inspect_metadata(value,counts):
         if classify(data)&{"private_key","provider_token","iban_candidate","tax_id_candidate","credential_url"}:
             counts["metadata_priority_candidates"]+=1
         if re.search(rb"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}",data):counts["metadata_email_candidates"]+=1
+def review_embedded(im,counts):
+    # Report only fixed categories; never print metadata values.
+    exif=im.getexif()
+    sensitive_tags={271,272,305,306,315,33432,37510,36867,36868,42016,42032,42033,42034,42035,42036,42037}
+    for tag in exif:
+        if tag==34853:counts["embedded_gps_blocks"]+=1
+        if tag in sensitive_tags:counts["embedded_exif_identity_or_device_fields"]+=1
+    for pointer in (34665,34853,40965):
+        if pointer in exif:
+            try:
+                nested=exif.get_ifd(pointer)
+                if pointer==34853 and nested:counts["embedded_gps_nonempty"]+=1
+                for tag in nested:
+                    if tag in sensitive_tags:counts["embedded_exif_identity_or_device_fields"]+=1
+                inspect_metadata(nested,counts)
+            except Exception:counts["embedded_exif_parse_errors"]+=1
+    for k,v in im.info.items():
+        key=str(k).lower()
+        if "comment" in key:
+            b=v.encode("utf-8","replace") if isinstance(v,str) else v if isinstance(v,bytes) else b""
+            if re.fullmatch(rb"(?:Created with |Made with )?(?:GIMP|Inkscape|Adobe Photoshop|ImageMagick|Figma|Paint.NET)(?:[ 0-9.v-]*)",b.strip(),re.I):
+                counts["embedded_comment_known_software"]+=1
+            else:counts["embedded_comment_unresolved"]+=1
+        if "xmp" in key:
+            b=v.encode("utf-8","replace") if isinstance(v,str) else v if isinstance(v,bytes) else b""
+            if len(b)>1024*1024 or b"<!DOCTYPE" in b.upper() or b"<!ENTITY" in b.upper():
+                counts["embedded_xmp_parse_errors"]+=1
+                continue
+            try:
+                root=ET.fromstring(b)
+                for el in root.iter():
+                    for name,val in [(el.tag,el.text or ""),*el.attrib.items()]:
+                        local=name.rsplit("}",1)[-1].lower()
+                        if val.strip() and re.search(r"gps|location|creator|author|artist|owner|contact|email|address|serial|person|description|comment|documentid|instanceid",local):
+                            counts["embedded_xmp_review_fields"]+=1
+                        inspect_metadata(val,counts)
+                counts["embedded_xmp_parsed"]+=1
+            except ET.ParseError:counts["embedded_xmp_parse_errors"]+=1
+
 def main():
     paths=collections.defaultdict(set)
     for commit in git("rev-list","--all").splitlines():
@@ -74,6 +114,7 @@ def main():
                     im.load()
                     inspect_metadata(im.info,local)
                     inspect_metadata(dict(im.getexif()),local)
+                    review_embedded(im,local)
                 counts["image_decoded"]+=1
                 counts["visual_review_required"]+=1
                 if "design" in groups:counts["design_visual_review_required"]+=1
@@ -85,7 +126,7 @@ def main():
     for k in ("assets_examined","font_decoded","image_decoded","visual_review_required","design_visual_review_required","assets_with_metadata_flags","metadata_review_fields","metadata_priority_candidates","metadata_email_candidates","decode_failures","oversize_review"):
         print("asset_"+k+"="+str(counts[k]))
     for k,v in sorted(counts.items()):
-        if k.startswith(("field_","nonempty_","structured_")):print("asset_metadata_"+k+"="+str(v))
+        if k.startswith(("field_","nonempty_","structured_","embedded_")):print("asset_metadata_"+k+"="+str(v))
     print("asset_visual_certification=0")
     if counts["decode_failures"] or counts["oversize_review"] or counts["assets_examined"]!=64:sys.exit(1)
 if __name__=="__main__":
