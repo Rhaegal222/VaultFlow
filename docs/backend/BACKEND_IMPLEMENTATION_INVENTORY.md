@@ -120,24 +120,24 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/AssetService.php | dc3e4c31447f076c6859a2c8250e8e4d163a5365 | TREE_INDEXED | Pending symbol/body review |
 | app/Services/AuthService.php | 4092232c101f739eb9df94d1525ea992015a2e9e | TREE_INDEXED | Pending symbol/body review |
 | app/Services/CarExpenseService.php | c95bfb67f8669770cfb2c7554de05bfa9b7c574c | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/BancoPostaPositionedLayout.php | 9f95da1f2b1b8bf06369dbdbe7ac12910c5e2ec7 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/BancoPostaStatementParser.php | c1194934f4f45a3cf11d3b6b11ca76ac3a09bb9b | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/BoundedDocumentProcess.php | c658920acfc123430ed4754573f26a729ee27157 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/DelimitedStatementParser.php | f6c5d5b675e4d7bbfe7c2c1418256797df1baec1 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/DocumentClassificationService.php | 901782ad7096e4e59914b675493a709ba58ff983 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/DocumentIngestionService.php | 447b68d7c16fe1705b42d21574d318c3c4e34fa1 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/DocumentLifecycleService.php | 95e5ae43ac5b3e08ba8904d54b78cd35899d50b4 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/DocumentParserRegistry.php | 15b32613145c50b62c335ee4e188a3214ad17e01 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/DocumentProcessingService.php | 5c9d4dc8633b61fc8c0fa15a10174f2d126714e9 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/DocumentRecoveryService.php | db48b5e502bc754aa823cab8709296f3b01754c0 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/DocumentReviewService.php | 4c01b62cdce03c1713d03f4a0e74e91fbb565adc | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/DocumentTypeDetector.php | feccedbdedab76da52d2ffb0f05e149c4c6a594c | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/ExactMoney.php | 411b287090d4d863776f59624dd85f000ab08011 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/LabelledFinancialDocumentParser.php | 5fbfe07a10eb6bdbed714cee53bd544853e5e581 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/LocalPdfOcrFallback.php | f359eda0655580f24eae1176fd9110b743e28463 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/MedicalCertificateParser.php | 7a737aaf7d06826aa1afdce78c90a7c98f0c04d5 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/PayslipDocumentParser.php | c4cffe85c7e9b6fddecfe0ff393eb145afb93b19 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/Documents/PdfLayoutRows.php | 834e31f1fa0fcbdffc176e17a71adb233cb92ad0 | TREE_INDEXED | Pending symbol/body review |
+| app/Services/Documents/BancoPostaPositionedLayout.php | 9f95da1f2b1b8bf06369dbdbe7ac12910c5e2ec7 | SYMBOL_INDEXED | BancoPostaPositionedLayout; normalize; header |
+| app/Services/Documents/BancoPostaStatementParser.php | c1194934f4f45a3cf11d3b6b11ca76ac3a09bb9b | SYMBOL_INDEXED | BancoPostaStatementParser; version; parseStatement; id; type; institution; separator; movement |
+| app/Services/Documents/BoundedDocumentProcess.php | c658920acfc123430ed4754573f26a729ee27157 | SYMBOL_INDEXED | BoundedDocumentProcess; run |
+| app/Services/Documents/DelimitedStatementParser.php | f6c5d5b675e4d7bbfe7c2c1418256797df1baec1 | SYMBOL_INDEXED | DelimitedStatementParser; institution; separator; movement; version; supports; date; money; parseStatement; parse |
+| app/Services/Documents/DocumentClassificationService.php | 901782ad7096e4e59914b675493a709ba58ff983 | SYMBOL_INDEXED | DocumentClassificationService; classify |
+| app/Services/Documents/DocumentIngestionService.php | 447b68d7c16fe1705b42d21574d318c3c4e34fa1 | SYMBOL_INDEXED | DocumentIngestionService; ingest |
+| app/Services/Documents/DocumentLifecycleService.php | 95e5ae43ac5b3e08ba8904d54b78cd35899d50b4 | SYMBOL_INDEXED | DocumentLifecycleService; transition; record |
+| app/Services/Documents/DocumentParserRegistry.php | 15b32613145c50b62c335ee4e188a3214ad17e01 | SYMBOL_INDEXED | DocumentParserRegistry; __construct; catalog; register; select |
+| app/Services/Documents/DocumentProcessingService.php | 5c9d4dc8633b61fc8c0fa15a10174f2d126714e9 | SYMBOL_INDEXED | DocumentProcessingService; __construct; process; competence; event |
+| app/Services/Documents/DocumentRecoveryService.php | db48b5e502bc754aa823cab8709296f3b01754c0 | SYMBOL_INDEXED | DocumentRecoveryService; expire |
+| app/Services/Documents/DocumentReviewService.php | 4c01b62cdce03c1713d03f4a0e74e91fbb565adc | SYMBOL_INDEXED | DocumentReviewService; evidence; decide |
+| app/Services/Documents/DocumentTypeDetector.php | feccedbdedab76da52d2ffb0f05e149c4c6a594c | SYMBOL_INDEXED | DocumentTypeDetector; detect |
+| app/Services/Documents/ExactMoney.php | 411b287090d4d863776f59624dd85f000ab08011 | SYMBOL_INDEXED | ExactMoney; parse |
+| app/Services/Documents/LabelledFinancialDocumentParser.php | 5fbfe07a10eb6bdbed714cee53bd544853e5e581 | SYMBOL_INDEXED | LabelledFinancialDocumentParser; __construct; id; version; type; supports; schema; parse; normalize; date |
+| app/Services/Documents/LocalPdfOcrFallback.php | f359eda0655580f24eae1176fd9110b743e28463 | SYMBOL_INDEXED | LocalPdfOcrFallback; __construct; fill |
+| app/Services/Documents/MedicalCertificateParser.php | 7a737aaf7d06826aa1afdce78c90a7c98f0c04d5 | SYMBOL_INDEXED | MedicalCertificateParser; id; version; type; supports; parse |
+| app/Services/Documents/PayslipDocumentParser.php | c4cffe85c7e9b6fddecfe0ff393eb145afb93b19 | SYMBOL_INDEXED | PayslipDocumentParser; id; version; type; supports; parse; field |
+| app/Services/Documents/PdfLayoutRows.php | 834e31f1fa0fcbdffc176e17a71adb233cb92ad0 | SYMBOL_INDEXED | PdfLayoutRows; rows |
 | app/Services/Documents/PopplerPdfExtractor.php | 620297cadff090b0f1f3002a6df42a3346c8a7ab | TREE_INDEXED | Pending symbol/body review |
 | app/Services/Documents/SmalotPdfExtractor.php | 6cb132e1fd35ae4ad087106d03dd8559aa7deddf | TREE_INDEXED | Pending symbol/body review |
 | app/Services/Documents/StatementValidator.php | 82b6cf1775a071b6a932885aed6e5e82b6fb80b3 | TREE_INDEXED | Pending symbol/body review |
@@ -290,3 +290,5 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 Total: 282 files. Initial tree inventory only.
 
 Cycle 29 symbol increment: 18 FinancialPlanning files indexed; declaration names only, not full behavior review.
+
+Cycle 30 document symbol increment: 18 files; declaration names only.
