@@ -43,10 +43,10 @@ Evidence: fd4df5639cb6bc61251af1862d7f0b957ab3db99 (classification), 3a751022bc0
 | P0.10.03 | PARTIAL | Next UI increment, remaining hooks/components |
 | P0.10.04 | PARTIAL | React unique UI bodies |
 | P0.10.05 | PARTIAL | Flutter residual contracts |
-| P0.10.06 | PARTIAL | HTML function-level classification |
+| P0.10.06 | PARTIAL | 315/315 declaration occurrences triaged: 275 partial, 40 excluded; syntax-aware count and full semantic validation pending |
 | P0.10.07 | PARTIAL | Unique historical variants |
 | P0.10.08 | PARTIAL | Domain completeness |
-| P0.10.09 | PARTIAL | Detailed canonical specifications |
+| P0.10.09 | PARTIAL | BUSINESS_RULES_CATALOG.md consolidates 65 IDs, source requirements, static parity and 325 declaration links; exact per-rule contracts pending |
 | P0.10.10 | OPEN | Final coverage gate |
 | P0.11.01 | PARTIAL | Complete backend body inventory and tests |
 | P0.11.02 | PARTIAL | All 65 IDs mapped at contract level; full source-method-schema trace pending |
@@ -60,3 +60,6 @@ Evidence: fd4df5639cb6bc61251af1862d7f0b957ab3db99 (classification), 3a751022bc0
 | P0.11.10 | PARTIAL | 65 distinct IDs preserved; final validation pending |
 
 No new task certified complete yet. The initial coverage register marks 12 blobs REVIEWED, 1 PARTIALLY_REVIEWED, 1 EXCLUDED_WITH_REASON and 1452 UNREVIEWED (including previously reviewed sources not yet linked at blob level). These are not counts of all historical reviews. Next: reconcile known audits to immutable blob IDs before reviewing new source variants.
+
+## Cycle 22 consolidation
+BUSINESS_RULES_CATALOG.md: a88532a76682c5f7640def389b8c0f009fd8b9b8 and d93366dd5610c75f3db2892898d37ee74cd39bbe. Validated 65 distinct rule headings; 34 rules have 325 declaration associations. LMF declaration triage: 315/315, 275 partial, 40 excluded. No new implementation, test execution or P0 gate completion. Existing parity states are historical snapshots, not fresh verification of concurrent changes.
