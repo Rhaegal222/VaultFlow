@@ -8,6 +8,7 @@ use App\Contracts\Transaction\TransactionInterface;
 use App\Models\Asset;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Transactions\LegacyCashFlowState;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -22,14 +23,16 @@ class TransactionRepository implements TransactionInterface
         ?string $type = null,
         bool $excludeTransfers = false
     ): LengthAwarePaginator {
-        $query = $user->transactions()->latest('date');
+        $query = $user->transactions()->select('transactions.*')
+            ->selectRaw(LegacyCashFlowState::expression().' AS legacy_cash_flow_state')
+            ->latest('date')->orderBy('id');
 
         if ($type) {
             $query->where('type', $type);
         }
 
         if ($excludeTransfers) {
-            $query->where('is_internal_transfer', false);
+            $query->whereRaw('NOT '.LegacyCashFlowState::TRANSFER_EVIDENCE);
         }
 
         return $query->paginate($perPage);
@@ -98,7 +101,9 @@ class TransactionRepository implements TransactionInterface
         if (count($ids) > 1000 || count(array_unique($ids)) !== count($ids)) {
             $this->fail();
         }
-        $rows = Transaction::query()->where('user_id', $user->getKey())->whereIn('id', $ids)
+        $rows = Transaction::query()->select('transactions.*')
+            ->selectRaw(LegacyCashFlowState::expression().' AS legacy_cash_flow_state')
+            ->where('user_id', $user->getKey())->whereIn('id', $ids)
             ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
 
         return collect($ids)->map(fn (string $id) => $rows->get($id))->filter()->values();

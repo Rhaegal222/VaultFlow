@@ -92,11 +92,18 @@ final class StatementOverlapReview
 
             $previous = DB::table('statement_overlap_reviews')->where('statement_import_id', $importId)->first();
             if ($previous !== null) {
-                if (! hash_equals($previous->payload_digest, $digest)) {
+                if (! hash_equals($previous->payload_digest, $digest)
+                    || ! (new StatementLineageIntegrity())->matches($previous->encrypted_decisions, $previous->payload_digest, $mapping)) {
                     $this->fail();
                 }
                 if ($previous->lineage_recorded_at === null) {
                     $this->recordLineage($previous->id, $importId, $mapping);
+                } else {
+                    $index = DB::table('statement_overlap_lineage')->where('review_id', $previous->id)
+                        ->limit(10001)->pluck('target_row_id', 'source_row_id')->all();
+                    if (! (new StatementLineageIntegrity())->matches($previous->encrypted_decisions, $previous->payload_digest, $index)) {
+                        $this->fail();
+                    }
                 }
                 return ['id' => $previous->id, 'replayed' => true, 'row_count' => count($mapping)];
             }

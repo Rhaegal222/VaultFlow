@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Data\Transactions\TransactionData;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\PrivateDocumentResponse;
 use App\Http\Requests\Transactions\ImportTransactionsRequest;
 use App\Http\Requests\Transactions\StoreTransactionRequest;
 use App\Http\Requests\Transactions\UpdateTransactionRequest;
@@ -26,20 +27,25 @@ class TransactionController extends Controller
      *     tags={"Transactions"},
      *     summary="List all transactions",
      *     @OA\Parameter(name="type", in="query", @OA\Schema(type="string"), description="Filter by INCOME, EXPENSE, TRANSFER, SET"),
-     *     @OA\Parameter(name="exclude_transfers", in="query", @OA\Schema(type="boolean"), description="Exclude transactions auto-matched as internal transfers between the user's own accounts"),
+     *     @OA\Parameter(name="exclude_transfers", in="query", @OA\Schema(type="boolean"), description="Exclude held, linked, inbound-referenced, declared and flagged legacy transfers; remaining rows are not certified external flows"),
      *     @OA\Response(response=200, description="List of transactions")
      * )
      */
     public function index(Request $request)
     {
+        $validated = $request->validate([
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:1000'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'type' => ['sometimes', 'nullable', 'in:INCOME,EXPENSE,TRANSFER,SET'],
+        ]);
         $transactions = $this->service->getPaginated(
             $request->user(),
-            $request->input('limit', 50),
-            $request->input('type'),
+            (int) ($validated['limit'] ?? 50),
+            $validated['type'] ?? null,
             $request->boolean('exclude_transfers')
         );
 
-        return new ResultResponse($transactions, 'Transactions retrieved successfully');
+        return PrivateDocumentResponse::protect(new ResultResponse($transactions, 'Transactions retrieved successfully'));
     }
 
     /**
@@ -84,11 +90,11 @@ class TransactionController extends Controller
      *     @OA\Response(response=200, description="Transaction details")
      * )
      */
-    public function show(Transaction $transaction)
+    public function show(Request $request, Transaction $transaction)
     {
         $this->authorize('view', $transaction);
 
-        return new ResultResponse($transaction, 'Transaction retrieved successfully');
+        return new ResultResponse($this->service->detail($request->user(), $transaction->id), 'Transaction retrieved successfully');
     }
 
     /**

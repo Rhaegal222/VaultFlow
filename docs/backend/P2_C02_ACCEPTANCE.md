@@ -48,3 +48,11 @@ Operational hold implemented for reviewed flag-only and reciprocal legacy links;
 PostgreSQL quarantine lifecycle safeguards authored: immutable review and hold rows, complete pair validation, inbound link prevention, historical structural validation. CI pending. Encrypted snapshot authority remains application-scoped; no unlink/release or P3 posting.
 
 Read-only legacy unresolved cash-flow preview authored, exact EUR candidate subtotals and explicit unknown complete totals. This is a new non-authoritative projection, not a migration of existing consumers; actual unlink remains gated on consumer integration and reviewed lifecycle. CI pending.
+
+Legacy dossier now consumes the same bounded candidate projection, exact category subtotals and explicit unknown completeness; legacy list/client consumers remain unverified. P5-C08 full snapshot/format parity not claimed. Actual unlink remains gated. CI pending.
+
+Shared current legacy state expression authored for paginated list and period preview. List transfer exclusion is broader than legacy flag-only filter, with unknown currency preserved and explicitly labeled. CI pending; client-side adoption, direct detail/import semantics and actual unlink remain open.
+
+Current detail/write/import response state alignment authored; fix HTTP query limit TypeError observed in CI 46320338538. CI pending. Cross-session dependencies #6 (P3 canonical consumer) and #9 (P5 web/mobile integration) explicitly gate actual unlink/reclassification; independent P2 lineage/decision evidence tasks remain actionable.
+
+Mandatory protocol intake recorded in #7 (comment 7264101815), dependencies #6/#8/#9 checked. Exact encrypted-reviewed mapping versus relational index validation authored for current movement projection and replay; equal-value target substitution and encrypted mismatch regressions added. CI pending. No new authority, repair, chain inference or acceptance claim.

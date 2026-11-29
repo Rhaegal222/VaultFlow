@@ -1,0 +1,17 @@
+# P3 canonical cash-flow observation contract — v1 (candidate)
+
+Related #6, #8, #9; DOC-06 / LMF-07, BR-05/11, CON-09/11/21, G-01/G-02. Producer P3; consumers P5/web/mobile only after review. Internal PHP service, no public API or consumer cutover.
+
+`CashFlowClassificationService::forAccount(User, assetId, DateRange)` returns one owner-authorized account and inclusive booking-date range. Current evidence only; not an as-known historical replay. Each denomination is separate; integer minor amounts are decimal strings, so aggregate values do not overflow PHP or lose JS precision. Credits/debits are nonnegative magnitudes, net signed. Buckets are not additive across posted and unposted evidence as a complete cash-flow total.
+
+- confirmed_internal_transfer: current reconciled P2 posting with matched source evidence; not ordinary income/expense.
+- card_payment_observed / tax_observed: documented cash deltas, not an accepted economic category.
+- refund_unallocated: credit requiring expense linkage; never ordinary income by default.
+- unclassified_posted: manual or otherwise unclassified ledger delta; no direction-only economic inference.
+- review_required_posted: invalid/stale or no longer reconciled posting; remains recorded, not silently removed.
+- accounting_correction: immutable reversal, not new external income/expense.
+- unposted_evidence: current canonical rows without a matched posting; not booked totals.
+
+Coverage is P2 source/resolved/review interval evidence; posted coverage is null until verified. A complete source interval is not a complete ledger or complete economic classification. Empty groups mean no observations, not zero actual cash flow. complete_external_totals and savings_rate remain null, qualified false until coverage and classification acceptance. Legacy counts delegate to P2 LegacyCashFlowState (including linked, inbound and quarantine); not combined with postings; not evidence of complete coverage. Legacy rows with no account binding are outside this account projection, not evidence of absence. No automatic release/unlink, no legacy posting, no account-wide or multi-currency aggregation.
+
+This first candidate intentionally does not implement versioned human/AI/category decisions, refund links, fund/trade/principal/salary flows, verified coverage, historical knowledge cutoffs, or immutable consumer exports. No approval of a new policy inferred. P0.11 independent review required; no consumer adoption yet. Next: test actual quarantine and inbound-only scenarios, explicit category revisions and verified coverage; coordinate #8/#9 contract migration only after acceptance.

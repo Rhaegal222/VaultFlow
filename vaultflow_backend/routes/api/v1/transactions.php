@@ -15,5 +15,5 @@ Route::middleware(['auth:sanctum', 'two-factor'])->group(function () {
         ->whereUuid('id')->middleware([\App\Http\Middleware\PrivateDocumentResponse::class, 'throttle:10,1,p2-legacy-review-write:']);
     Route::post('transactions/legacy-cash-flow-preview', \App\Http\Controllers\Api\V1\LegacyCashFlowPreviewController::class)
         ->middleware([\App\Http\Middleware\PrivateDocumentResponse::class, 'throttle:10,1,p2-legacy-preview:']);
-    Route::apiResource('transactions', TransactionController::class);
+    Route::apiResource('transactions', TransactionController::class)->middleware(\App\Http\Middleware\PrivateDocumentResponse::class);
 });
