@@ -3,6 +3,7 @@
 import collections
 import subprocess
 import sys
+from git_content_audit import classify, triage
 def git(*args):
     return subprocess.check_output(["git",*args],stderr=subprocess.DEVNULL)
 def reason(p,mode=b""):
@@ -24,6 +25,13 @@ def tree(ref):
             meta,p=row.split(b"\t",1)
             out[p]=tuple(meta.split())
     return out
+def content_reasons(data):
+    flags=classify(data)
+    structural=triage(data,flags)
+    return (structural & {"key_pem_body_candidate","token_unresolved_review",
+                          "iban_checksum_valid_review","tax_id_checksum_valid_review"}
+            ) | (flags & {"credential_url"})
+
 def main():
     if len(sys.argv)==2 and sys.argv[1]=="selftest":
         assert reason(b"foo/.env")=="environment"
@@ -40,6 +48,9 @@ def main():
         assert reason(b"valueflow_app/ios/fastlane/screenshots/it/README.md") is None
         assert reason(b"lib/__pycache__/example.pyc")=="python_cache"
         assert reason(b"lib/example.py") is None
+        assert "credential_url" in content_reasons(b"postgresql"+b"://demo:"+b"fictional@localhost")
+        assert not content_reasons(b"API_TOKEN="+b"\x24{TOKEN}")
+        assert not content_reasons(b"Ordinary source or documentation")
         print("prevention_selftest=passed")
         return
     if len(sys.argv)!=3:raise ValueError("base and head required")
@@ -49,6 +60,18 @@ def main():
         if old.get(p)==e:continue
         r=reason(p,e[0])
         if r:counts[r]+=1
+    # Inspect unique changed blobs as well as paths, never log extracted values.
+    checked=set()
+    for p,e in new.items():
+        if old.get(p)==e or e[1]!=b"blob" or e[2] in checked:continue
+        checked.add(e[2])
+        size=int(git("cat-file","-s",e[2].decode()))
+        if size>8*1024*1024:
+            counts["content_oversize_review"]+=1
+            continue
+        for flag in content_reasons(git("cat-file","blob",e[2].decode())):
+            counts["content_"+flag]+=1
+    print("changed_blobs_checked="+str(len(checked)))
     for k,v in sorted(counts.items()):print("blocked_"+k+"="+str(v))
     print("new_risky_paths="+str(sum(counts.values())))
     if counts:sys.exit(1)
