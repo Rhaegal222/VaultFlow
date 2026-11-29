@@ -35,7 +35,7 @@ ALTER TABLE statement_imports ADD CONSTRAINT p2_revision_import_owner UNIQUE (us
 ALTER TABLE statement_revision_reviews ADD CONSTRAINT p2_revision_owner FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 ALTER TABLE statement_revision_reviews ADD CONSTRAINT p2_revision_current_owner FOREIGN KEY (user_id, current_import_id) REFERENCES statement_imports(user_id, id) ON DELETE CASCADE;
 ALTER TABLE statement_revision_reviews ADD CONSTRAINT p2_revision_previous_owner FOREIGN KEY (user_id, previous_import_id) REFERENCES statement_imports(user_id, id) ON DELETE CASCADE;
-CREATE FUNCTION p2_guard_statement_revision_review() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION p2_guard_statement_revision_review() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     c record;
     p record;
