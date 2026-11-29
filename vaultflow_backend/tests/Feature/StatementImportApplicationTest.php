@@ -53,6 +53,8 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertSame('staged', $first->status);
         $this->assertDatabaseCount('statement_imports', 1);
         $this->assertDatabaseCount('statement_import_rows', 2);
+        $this->assertDatabaseCount('statement_balance_observations', 1);
+        $this->assertDatabaseHas('statement_balance_observations', ['statement_import_id' => $first->id, 'closing_minor' => 900]);
         $this->assertDatabaseHas('statement_imports', ['id' => $first->id, 'period_start' => '2040-01-01', 'period_end' => '2040-03-31', 'currency_scale' => 2]);
         $rows = DB::table('statement_import_rows')->orderBy('source_row')->get();
         $this->assertNotSame($rows[0]->source_row, $rows[1]->source_row);
@@ -153,6 +155,47 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertDatabaseCount('statement_import_rows', 2);
         $this->assertDatabaseCount('transactions', 0);
         $this->assertSame('17.00', $asset->refresh()->balance);
+    }
+
+    public function test_reviewed_closing_balance_is_current_only_and_does_not_change_account_balance(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $id = $this->document($owner);
+        $receipt = (new StatementImportApplication())->import($owner, $id, 1, $asset->id);
+        $service = new \App\Services\Reconciliation\ReviewedStatementBalances();
+        $this->assertSame([], $service->currentCandidates($owner, $asset->id, '2040-03-30'));
+        $rows = $service->currentCandidates($owner, $asset->id, '2040-03-31');
+        $this->assertCount(1, $rows);
+        $this->assertSame($receipt->id, $rows[0]['statement_import_id']);
+        $this->assertSame(900, $rows[0]['amount_minor']);
+        $this->assertSame('2040-03-31', $rows[0]['effective_on']);
+        $this->assertSame('EUR', $rows[0]['currency']);
+        $this->assertSame('owner_declared', $rows[0]['account_binding']);
+        $this->assertFalse($rows[0]['qualified']);
+        $this->assertNotNull($rows[0]['document_review_id']);
+        DB::table('financial_documents')->where('id', $id)->update(['status' => 'pending']);
+        $this->assertSame([], $service->currentCandidates($owner, $asset->id, '2040-03-31'));
+        $this->assertDatabaseCount('statement_balance_observations', 1);
+        $this->assertSame('17.00', $asset->refresh()->balance);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->expectException(ModelNotFoundException::class);
+        $service->currentCandidates(User::factory()->create(), $asset->id, '2040-03-31');
+    }
+
+    public function test_existing_import_can_capture_missing_balance_only_through_current_validated_replay(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $id = $this->document($owner);
+        $service = new StatementImportApplication();
+        $first = $service->import($owner, $id, 1, $asset->id);
+        // Simulate a legacy batch created before the observation migration.
+        DB::table('statement_balance_observations')->where('statement_import_id', $first->id)->delete();
+        $this->assertDatabaseCount('statement_balance_observations', 0);
+        $this->assertTrue($service->import($owner, $id, 1, $asset->id)->replayed);
+        $this->assertDatabaseHas('statement_balance_observations', ['statement_import_id' => $first->id, 'closing_minor' => 900]);
+        $this->assertDatabaseCount('statement_import_rows', 2);
     }
 
 }

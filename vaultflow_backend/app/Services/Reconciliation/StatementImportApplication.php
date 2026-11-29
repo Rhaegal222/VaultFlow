@@ -65,6 +65,8 @@ final class StatementImportApplication
                     $this->fail();
                 }
 
+                $this->recordClosingBalance($existing->id, $extraction->id, $review->id, $statement['closingMinor']);
+
                 return new StatementImportReceipt($existing->id, (int) $existing->row_count, $existing->status, true);
             }
 
@@ -106,8 +108,29 @@ final class StatementImportApplication
                 DB::table('statement_import_rows')->insert($rows);
             }
 
+            $this->recordClosingBalance($id, $extraction->id, $review->id, $statement['closingMinor']);
+
             return new StatementImportReceipt($id, count($statement['movements']), $status, false);
         }, 3);
+    }
+
+    /** Called only after current document/review, owner, account and statement digest validation. */
+    private function recordClosingBalance(string $importId, string $extractionId, string $reviewId, int $minor): void
+    {
+        $prior = DB::table('statement_balance_observations')->where('statement_import_id', $importId)->first();
+        if ($prior !== null) {
+            if ($prior->document_extraction_id !== $extractionId || $prior->document_review_id !== $reviewId
+                || (int) $prior->closing_minor !== $minor) {
+                $this->fail();
+            }
+            return;
+        }
+
+        DB::table('statement_balance_observations')->insert([
+            'id' => (string) Str::uuid(), 'statement_import_id' => $importId,
+            'document_extraction_id' => $extractionId, 'document_review_id' => $reviewId,
+            'closing_minor' => $minor, 'known_at' => now()->format('Y-m-d H:i:s.uP'),
+        ]);
     }
 
     private function fail(): never
