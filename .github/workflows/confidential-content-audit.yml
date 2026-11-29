@@ -8,6 +8,7 @@ on:
       - 'scripts/security/verify_post_rewrite_refs.py'
       - 'scripts/security/verify_post_rewrite_content.py'
       - 'scripts/security/test_verify_post_rewrite_content.py'
+      - 'scripts/security/test_verify_post_rewrite_refs.py'
       - '.github/workflows/confidential-content-audit.yml'
 permissions:
   contents: read
@@ -33,8 +34,8 @@ jobs:
           echo "refs_scanned=$(git for-each-ref --format='%(objectname)' | wc -l)"
       - name: Validate synthetic rules
         run: python3 scripts/security/git_content_audit.py selftest
-      - name: Test post-remediation content acceptance logic
-        run: python3 -m unittest discover -s scripts/security -p test_verify_post_rewrite_content.py
+      - name: Test independent post-remediation verification
+        run: python3 -m unittest discover -s scripts/security -p 'test_verify_post_rewrite_*.py'
       - name: Aggregate historical candidates
         run: python3 scripts/security/git_content_audit.py history
       - name: Check current tree for high-signal secrets
