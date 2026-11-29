@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Data\Fiscal\FiscalCalendar;
+use App\Data\Fiscal\FiscalRuleInvalidation;
 use App\Data\Fiscal\FiscalQuote;
 use App\Data\Fiscal\FiscalStatus;
 use App\Data\Reconciliation\MinorAmount;
@@ -171,6 +173,63 @@ final class FiscalQuoteTest extends TestCase
         self::assertFalse($result->usableForQualification());
         $this->expectException(InvalidArgumentException::class);
         $make('invalid');
+    }
+
+    public function test_explicit_civil_calendar_resolves_year_and_dst_without_client_offset_defaults(): void
+    {
+        $calendar = new FiscalCalendar('Europe/Rome', 'synthetic-v1');
+        $rule = new FiscalRule('calendar_rule', '1', 'synthetic scenario only', 'XZ', 2032,
+            'scenario', 'synthetic', 'income', 'example', 'EUR', 2, new DateTimeImmutable('2031-12-31T00:00:00Z'),
+            new DateTimeImmutable('2033-01-02T00:00:00Z'), new DateTimeImmutable('2031-12-30T00:00:00Z'),
+            [['upper' => null, 'rateBps' => 1000]], calendar: $calendar, civilFrom: '2032-01-01', civilUntil: '2033-01-01');
+        $quote = static fn (string $instant, FiscalCalendar $cal, int $year = 2032): FiscalQuote =>
+            new FiscalQuote('XZ', $year, 'scenario', 'synthetic', 'income', 'example',
+                new DateTimeImmutable($instant), new DateTimeImmutable('2032-12-31T00:00:00Z'), 'EUR', 2,
+                new MinorAmount(10000, 'EUR', 2), [], $cal);
+        $service = new TaxCalculationService(new FiscalRuleRegistry([$rule]));
+        $first = $quote('2031-12-31T23:00:00Z', $calendar);
+        $same = $quote('2032-01-01T00:00:00+01:00', $calendar);
+        self::assertSame('2032-01-01', $first->civilDate);
+        self::assertSame($first->fingerprint(), $same->fingerprint());
+        self::assertSame(FiscalStatus::Estimated, $service->evaluate($first)->status);
+        self::assertSame('2032-02-29', $quote('2032-02-29T12:00:00Z', $calendar)->civilDate);
+        self::assertSame('2032-03-28', $quote('2032-03-27T23:30:00Z', $calendar)->civilDate);
+        self::assertSame('2032-03-29', $quote('2032-03-28T22:30:00Z', $calendar)->civilDate);
+        self::assertSame(FiscalStatus::Unknown, $service->evaluate($quote('2032-07-01T12:00:00Z', new FiscalCalendar('Europe/Rome', 'synthetic-v2')))->status);
+        self::assertSame(FiscalStatus::Unknown, $service->evaluate($quote('2032-12-31T23:00:00Z', $calendar, 2033))->status);
+        $this->expectException(InvalidArgumentException::class);
+        $quote('2031-12-31T23:00:00Z', $calendar, 2031);
+    }
+
+    public function test_review_expiry_and_invalidation_preserve_historical_replay(): void
+    {
+        $rule = new FiscalRule('temporal_rule', '1', 'synthetic scenario only', 'XZ', 2031,
+            'scenario', 'synthetic', 'income', 'example', 'EUR', 2, new DateTimeImmutable('2031-01-01T00:00:00Z'),
+            new DateTimeImmutable('2032-01-01T00:00:00Z'), new DateTimeImmutable('2031-01-02T00:00:00Z'),
+            [['upper' => null, 'rateBps' => 1000]], reviewUntil: new DateTimeImmutable('2031-08-01T00:00:00Z'));
+        $old = new TaxCalculationService(new FiscalRuleRegistry([$rule]));
+        $event = new FiscalRuleInvalidation($rule->fingerprint(), new DateTimeImmutable('2031-07-15T00:00:00Z'), 'synthetic_withdrawal');
+        $new = new TaxCalculationService(new FiscalRuleRegistry([$rule], [$event]));
+        $before = $this->quote(known: '2031-07-14');
+        self::assertSame($old->evaluate($before)->fingerprint(), $new->evaluate($before)->fingerprint());
+        $expired = $old->evaluate($this->quote(known: '2031-08-01'));
+        self::assertSame(FiscalStatus::Unknown, $expired->status);
+        self::assertNull($expired->tax);
+        self::assertSame(['rule_review_window_expired'], $expired->limitations);
+        $withdrawn = $new->evaluate($this->quote(known: '2031-07-15'));
+        self::assertSame(FiscalStatus::Unknown, $withdrawn->status);
+        self::assertNull($withdrawn->tax);
+        self::assertSame($event->fingerprint(), $withdrawn->invalidation?->fingerprint());
+        self::assertSame($rule->fingerprint(), $withdrawn->ruleFingerprint);
+        self::assertFalse($withdrawn->usableForQualification());
+        $this->expectException(InvalidArgumentException::class);
+        new FiscalRuleRegistry([$rule], [$event, $event]);
+    }
+
+    public function test_invalid_civil_date_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        FiscalCalendar::validateDate('2031-02-29');
     }
 
     public function test_invalid_bracket_rejected(): void

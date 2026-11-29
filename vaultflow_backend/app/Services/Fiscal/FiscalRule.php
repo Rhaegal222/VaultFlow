@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Fiscal;
 
+use App\Data\Fiscal\FiscalCalendar;
 use App\Data\Fiscal\FiscalQuote;
 use App\Data\Fiscal\FiscalFingerprint;
 use DateTimeImmutable;
@@ -34,7 +35,23 @@ final readonly class FiscalRule
         public array $brackets,
         public ?array $requiredCostKeys = null,
         public ?string $sourceDigest = null,
+        public ?FiscalCalendar $calendar = null,
+        public ?string $civilFrom = null,
+        public ?string $civilUntil = null,
+        public ?DateTimeImmutable $reviewUntil = null,
     ) {
+        if (($calendar === null && ($civilFrom !== null || $civilUntil !== null))
+            || ($calendar !== null && ($civilFrom === null || $civilUntil === null))
+            || ($reviewUntil !== null && $reviewUntil <= $knownAt)) {
+            throw new InvalidArgumentException('Invalid fiscal temporal scope.');
+        }
+        if ($civilFrom !== null && $civilUntil !== null) {
+            FiscalCalendar::validateDate($civilFrom);
+            FiscalCalendar::validateDate($civilUntil);
+            if ($civilFrom >= $civilUntil) {
+                throw new InvalidArgumentException('Invalid fiscal civil interval.');
+            }
+        }
         if ($id === '' || $version === '' || $sourceReference === ''
             || $effectiveFrom >= $effectiveUntil || $brackets === [] || ! array_is_list($brackets)
             || count($brackets) > 64
@@ -90,6 +107,8 @@ final readonly class FiscalRule
             $this->incomeCategory, $this->regime, $this->currency, $this->scale,
             FiscalFingerprint::instant($this->effectiveFrom), FiscalFingerprint::instant($this->effectiveUntil),
             FiscalFingerprint::instant($this->knownAt), $brackets, $keys,
+            $this->calendar?->fingerprint(), $this->civilFrom, $this->civilUntil,
+            $this->reviewUntil === null ? null : FiscalFingerprint::instant($this->reviewUntil),
         ]);
     }
 
@@ -102,7 +121,8 @@ final readonly class FiscalRule
             && $this->incomeCategory === $quote->incomeCategory
             && $this->regime === $quote->regime
             && $this->currency === $quote->currency
-            && $this->scale === $quote->scale;
+            && $this->scale === $quote->scale
+            && $this->calendar?->fingerprint() === $quote->calendar?->fingerprint();
     }
 
     public function applies(FiscalQuote $quote): bool
@@ -110,6 +130,8 @@ final readonly class FiscalRule
         return $this->matchesScope($quote)
             && $this->effectiveFrom <= $quote->effectiveAt
             && $quote->effectiveAt < $this->effectiveUntil
-            && $this->knownAt <= $quote->knownAt;
+            && $this->knownAt <= $quote->knownAt
+            && ($this->calendar === null || ($quote->civilDate !== null
+                && $this->civilFrom <= $quote->civilDate && $quote->civilDate < $this->civilUntil));
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data\Fiscal;
 
 use App\Data\Reconciliation\MinorAmount;
+use DateTimeImmutable;
 use InvalidArgumentException;
 
 final readonly class FiscalResult
@@ -28,7 +29,14 @@ final readonly class FiscalResult
         public ?string $ruleFingerprint = null,
         public ?string $sourceDigest = null,
         array $candidateRuleFingerprints = [],
+        public ?DateTimeImmutable $reviewUntil = null,
+        public ?FiscalRuleInvalidation $invalidation = null,
     ) {
+        if (($reviewUntil !== null && $ruleFingerprint === null)
+            || ($invalidation !== null && ($invalidation->ruleFingerprint !== $ruleFingerprint || $invalidation->knownAt > $quote->knownAt))
+            || ($status === FiscalStatus::Estimated && ($invalidation !== null || ($reviewUntil !== null && $quote->knownAt >= $reviewUntil)))) {
+            throw new InvalidArgumentException('Inconsistent fiscal temporal result.');
+        }
         if (! array_is_list($candidateRuleFingerprints) || count($candidateRuleFingerprints) > 1024) {
             throw new InvalidArgumentException('Invalid fiscal candidate references.');
         }
@@ -80,6 +88,8 @@ final readonly class FiscalResult
             $this->status->value, FiscalFingerprint::money($this->tax),
             $this->ruleId, $this->ruleVersion, $this->sourceReference, $this->sourceDigest,
             $this->ruleFingerprint, $this->candidateRuleFingerprints,
+            $this->reviewUntil === null ? null : FiscalFingerprint::instant($this->reviewUntil),
+            $this->invalidation?->fingerprint(),
             $this->costAssessment->requiredKeys, $this->costAssessment->missingKeys,
             $this->costAssessment->unknownKeys, $this->costAssessment->status, $limitations,
             $this->usableForQualification(),

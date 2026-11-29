@@ -35,12 +35,20 @@ final readonly class TaxCalculationService implements FiscalQuotePort
         }
         $rule = $rules[0];
         $fingerprint = $rule->fingerprint();
+        $invalidation = $this->registry->invalidationAt($rule, $quote->knownAt);
+        if ($invalidation !== null || ($rule->reviewUntil !== null && $quote->knownAt >= $rule->reviewUntil)) {
+            return new FiscalResult(
+                $quote, FiscalStatus::Unknown, null, $rule->id, $rule->version, $rule->sourceReference,
+                [$invalidation !== null ? 'rule_invalidated_at_cutoff' : 'rule_review_window_expired'], $rule->requiredCostKeys,
+                $fingerprint, $rule->sourceDigest, [$fingerprint], $rule->reviewUntil, $invalidation,
+            );
+        }
         $costs = \App\Data\Fiscal\FiscalCostAssessment::assess($quote, $rule->requiredCostKeys);
         if ($quote->taxableBasis === null || $costs->missingKeys !== [] || $costs->unknownKeys !== []) {
             return new FiscalResult(
                 $quote, FiscalStatus::Unknown, null, $rule->id, $rule->version, $rule->sourceReference,
                 ['required_input_unknown', 'costs_not_independently_verified'], $rule->requiredCostKeys,
-                $fingerprint, $rule->sourceDigest, [$fingerprint],
+                $fingerprint, $rule->sourceDigest, [$fingerprint], $rule->reviewUntil,
             );
         }
         $tax = $this->progressive($quote->taxableBasis->minor, $rule);
@@ -49,7 +57,7 @@ final readonly class TaxCalculationService implements FiscalQuotePort
             $quote, FiscalStatus::Estimated, new MinorAmount($tax, $quote->currency, $quote->scale),
             $rule->id, $rule->version, $rule->sourceReference,
             ['scenario_assumption_only', 'half_even_estimate', 'eligibility_not_verified', 'costs_not_independently_verified'],
-            $rule->requiredCostKeys, $fingerprint, $rule->sourceDigest, [$fingerprint],
+            $rule->requiredCostKeys, $fingerprint, $rule->sourceDigest, [$fingerprint], $rule->reviewUntil,
         );
     }
 

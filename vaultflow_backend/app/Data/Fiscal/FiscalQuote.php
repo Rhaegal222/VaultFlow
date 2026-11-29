@@ -10,7 +10,9 @@ use InvalidArgumentException;
 
 final readonly class FiscalQuote
 {
-    public const CONTRACT_VERSION = '1.2.0';
+    public const CONTRACT_VERSION = '1.3.0';
+
+    public ?string $civilDate;
 
     /** @param array<string, MinorAmount|null> $requiredCosts Explicit scenario cost inputs; null means unknown. */
     public function __construct(
@@ -26,11 +28,13 @@ final readonly class FiscalQuote
         public int $scale,
         public ?MinorAmount $taxableBasis,
         public array $requiredCosts,
+        public ?FiscalCalendar $calendar = null,
     ) {
+        $this->civilDate = $calendar?->civilDate($effectiveAt);
         new MinorAmount(0, $currency, $scale);
         if (! preg_match('/^[A-Z]{2}$/D', $jurisdiction)
             || $taxYear < 1900 || $taxYear > 9999
-            || (int) $effectiveAt->format('Y') !== $taxYear
+            || (int) substr($this->civilDate ?? $effectiveAt->format('Y-m-d'), 0, 4) !== $taxYear
             || count($requiredCosts) > 64) {
             throw new InvalidArgumentException('Invalid fiscal scope.');
         }
@@ -53,7 +57,7 @@ final readonly class FiscalQuote
         }
     }
 
-    /** Offset is retained because the current candidate year uses the supplied civil date. */
+    /** Legacy offset is retained only when no explicit scenario calendar exists. */
     public function fingerprint(): string
     {
         $costs = $this->requiredCosts;
@@ -66,7 +70,8 @@ final readonly class FiscalQuote
         return FiscalFingerprint::digest('quote', [
             self::CONTRACT_VERSION, $this->jurisdiction, $this->taxYear, $this->operation,
             $this->instrument, $this->incomeCategory, $this->regime,
-            $this->effectiveAt->format('Y-m-d\\TH:i:s.uP'), FiscalFingerprint::instant($this->knownAt),
+            $this->calendar === null ? $this->effectiveAt->format('Y-m-d\\TH:i:s.uP') : FiscalFingerprint::instant($this->effectiveAt),
+            FiscalFingerprint::instant($this->knownAt), $this->calendar?->fingerprint(), $this->civilDate,
             $this->currency, $this->scale, FiscalFingerprint::money($this->taxableBasis), $ordered,
         ]);
     }
