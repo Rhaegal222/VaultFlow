@@ -117,6 +117,11 @@ final class ReconciliationController extends Controller
         ]);
     }
 
+    public function transferState(Request $request, string $id, \App\Services\Reconciliation\CurrentTransferDecision $service): ResultResponse
+    {
+        return new ResultResponse($service->forDecision($request->user(), $id));
+    }
+
     public function reverseTransfer(Request $request, string $id, StagedTransferReconciliation $service): ResultResponse
     {
         $input = $request->validate(['reason' => ['required', 'string', 'max:1000']]);

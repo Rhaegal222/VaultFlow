@@ -256,4 +256,47 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_current_transfer_decision_distinguishes_stale_ambiguous_and_reversed_history(): void
+    {
+        $owner = User::factory()->create();
+        [$out, $document] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $service = new StagedTransferReconciliation();
+        $id = $service->confirmExact($owner, $out, $in)['id'];
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $url = '/api/v1/documents/reconciliation/transfers/'.$id;
+        $first = $this->getJson($url)->assertOk()->assertJsonPath('data.current_status', 'reconciled')
+            ->assertJsonPath('data.source_current', true)->assertJsonPath('data.posting_authority', false);
+        $this->assertStringContainsString('no-store', $first->headers->get('Cache-Control'));
+        [, $alternative] = $this->stage($owner, $this->asset($owner), true, description: 'Synthetic later competitor');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.current_status', 'requires_review')
+            ->assertJsonPath('data.blocker', 'uniqueness_changed')->assertJsonPath('data.historical_kind', 'exact');
+        DB::table('financial_documents')->where('id', $alternative)->update(['status' => 'pending']);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.current_status', 'reconciled');
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.current_status', 'requires_review')
+            ->assertJsonPath('data.source_current', false);
+        $service->reverse($owner, $id, 'Synthetic reversal');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.current_status', 'reversed')
+            ->assertJsonPath('data.historical_kind', 'exact');
+        \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->getJson($url)->assertNotFound();
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_current_rejected_candidate_has_no_active_reservation(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $id = (new StagedTransferReconciliation())->rejectCandidate($owner, $out, $in, 'Synthetic rejection')['id'];
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $this->getJson('/api/v1/documents/reconciliation/transfers/'.$id)->assertOk()
+            ->assertJsonPath('data.current_status', 'rejected')->assertJsonPath('data.historical_kind', 'rejected_candidate')
+            ->assertJsonPath('data.source_current', true)->assertJsonPath('data.active_membership', false)
+            ->assertJsonMissingPath('data.encrypted_review_reason');
+        $this->assertDatabaseCount('p2_active_movement_reservations', 0);
+    }
+
 }
