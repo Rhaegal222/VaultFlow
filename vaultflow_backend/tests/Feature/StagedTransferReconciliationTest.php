@@ -533,4 +533,44 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertDatabaseCount('staged_transfer_rejections', 1);
         $this->assertDatabaseCount('transactions', 0);
     }
+
+    public function test_transfer_history_rejects_rewrites_deletion_and_backdated_events_but_allows_owner_cascade(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $service = new StagedTransferReconciliation();
+        $rejection = $service->rejectCandidate($owner, $out, $in, 'Synthetic rejection')['id'];
+        $this->rejectSql(fn () => DB::table('staged_transfer_reopenings')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(), 'rejection_id' => $rejection,
+            'reason_digest' => str_repeat('a', 64), 'encrypted_reason' => 'Synthetic invalid event',
+            'reopened_at' => now()->subDay(),
+        ]));
+        $reopening = $service->reopenCandidate($owner, $rejection, 'Synthetic reopening')['id'];
+        $pair = $service->confirmReviewedExact($owner, $out, $in, 'Synthetic confirmation')['id'];
+        $this->rejectSql(fn () => DB::table('staged_transfer_reversals')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(), 'reconciliation_id' => $pair,
+            'reason_digest' => str_repeat('a', 64), 'encrypted_reason' => 'Synthetic invalid event',
+            'reversed_at' => now()->subDay(),
+        ]));
+        $reversal = $service->reverse($owner, $pair, 'Synthetic reversal')['id'];
+        foreach ([
+            ['staged_transfer_rejections', $rejection, 'decided_at'],
+            ['staged_transfer_reopenings', $reopening, 'reopened_at'],
+            ['staged_transfer_reconciliations', $pair, 'decided_at'],
+            ['staged_transfer_reversals', $reversal, 'reversed_at'],
+        ] as [$table, $id, $column]) {
+            $this->rejectSql(fn () => DB::table($table)->where('id', $id)->update([$column => now()->subDay()]));
+            $this->rejectSql(fn () => DB::table($table)->where('id', $id)->delete());
+            $this->assertDatabaseHas($table, ['id' => $id]);
+        }
+        $this->assertDatabaseCount('transactions', 0);
+        // Actual database cascade on a synthetic owner only; this does not
+        // exercise product-wide storage/file erasure.
+        $owner->delete();
+        foreach (['staged_transfer_rejections', 'staged_transfer_reopenings', 'staged_transfer_reconciliations',
+            'staged_transfer_reversals', 'staged_transfer_active_legs', 'p2_transfer_pair_decisions'] as $table) {
+            $this->assertDatabaseCount($table, 0);
+        }
+    }
 }

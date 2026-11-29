@@ -134,7 +134,9 @@ final class ReconciliationConcurrencyTest extends TestCase
         } finally {
             // Remove only committed synthetic decisions before guarded rollback.
             $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
-            DB::table('staged_transfer_reconciliations')->where('user_id', $owner->id)->delete();
+            if (DB::table('staged_transfer_reconciliations')->where('user_id', $owner->id)->exists()) {
+                $owner->delete();
+            }
         }
     }
 
@@ -157,7 +159,9 @@ final class ReconciliationConcurrencyTest extends TestCase
         } finally {
             // Remove only committed synthetic decisions before guarded rollback.
             $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
-            DB::table('staged_transfer_reconciliations')->where('user_id', $owner->id)->delete();
+            if (DB::table('staged_transfer_reconciliations')->where('user_id', $owner->id)->exists()) {
+                $owner->delete();
+            }
         }
     }
 
@@ -310,8 +314,7 @@ final class ReconciliationConcurrencyTest extends TestCase
             // Committed fixtures must be removed before DatabaseMigrations rolls back.
             // Never relax the production migration's historical-data guard.
             $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
-            DB::table('staged_transfer_rejections')->where('user_id', $owner->id)->delete();
-            DB::table('staged_transfer_reconciliations')->where('user_id', $owner->id)->delete();
+            $owner->delete();
         }
     }
 
