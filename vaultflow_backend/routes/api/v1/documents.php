@@ -22,6 +22,11 @@ Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResp
         Route::post('/transfers/confirm-exact', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'confirmTransfer'])->middleware('throttle:10,1,p2-transfer:');
         Route::post('/transfers/{id}/reverse', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reverseTransfer'])->whereUuid('id')->middleware('throttle:10,1,p2-transfer:');
         Route::post('/coverage', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'completeness']);
+        Route::post('/salary/employments', [\App\Http\Controllers\Api\V1\SalaryReconciliationController::class, 'declareEmployment'])->middleware('throttle:10,1,p2-salary:');
+        Route::post('/salary/obligations', [\App\Http\Controllers\Api\V1\SalaryReconciliationController::class, 'recordObligation'])->middleware('throttle:10,1,p2-salary:');
+        Route::post('/salary/{id}/link-payroll', [\App\Http\Controllers\Api\V1\SalaryReconciliationController::class, 'linkPayroll'])->whereUuid('id')->middleware('throttle:10,1,p2-salary:');
+        Route::post('/salary/{id}/allocate', [\App\Http\Controllers\Api\V1\SalaryReconciliationController::class, 'allocate'])->whereUuid('id')->middleware('throttle:10,1,p2-salary:');
+        Route::post('/salary/allocations/{id}/reverse', [\App\Http\Controllers\Api\V1\SalaryReconciliationController::class, 'reverse'])->whereUuid('id')->middleware('throttle:10,1,p2-salary:');
         Route::get('/salary/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'salary'])->whereUuid('id');
     });
     Route::post('/{id}/import-statement', [\App\Http\Controllers\Api\V1\StatementImportController::class, 'store'])->whereUuid('id')->middleware('throttle:10,1,statement-import:');

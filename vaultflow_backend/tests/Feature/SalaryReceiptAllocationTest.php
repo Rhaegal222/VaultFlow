@@ -134,4 +134,51 @@ final class SalaryReceiptAllocationTest extends TestCase
         $this->expectException(ValidationException::class);
         $transfer->confirmExact($owner, $out, $in);
     }
+
+    public function test_private_salary_commands_preserve_unknowns_and_require_reviewed_receipts(): void
+    {
+        $owner = User::factory()->create();
+        Sanctum::actingAs($owner, ['*']);
+        $base = '/api/v1/documents/reconciliation/salary';
+        $employment = (string) Str::uuid();
+        $employer = (string) Str::uuid();
+        $this->postJson($base.'/employments', ['employment_id' => $employment, 'employer_id' => $employer])->assertOk();
+        $input = ['employment_id' => $employment, 'competence_month' => '2022-01', 'payment_kind' => 'regular',
+            'expected_net_minor' => null, 'due_date' => null, 'effective_on' => '2022-01-01',
+            'expected_version' => 0, 'reason' => 'Synthetic unknown expectation'];
+        $obligation = $this->postJson($base.'/obligations', $input)->assertOk();
+        $id = $obligation->json('data.obligation_id');
+        $revision = $obligation->json('data.revision_id');
+        $this->getJson($base.'/'.$id)->assertOk()->assertJsonPath('data.expected_net_minor', null)
+            ->assertJsonPath('data.confirmed_payroll_net_minor', null);
+        $text = "Busta paga\nCompetenza: 01/2022\nDatore di lavoro: Synthetic Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 113,00\nNetto a pagare: 85,00";
+        $doc = $this->postJson('/api/v1/payslips', ['text' => $text])->assertStatus(202)->json('data.id');
+        $this->postJson('/api/v1/documents/'.$doc.'/process')->assertOk();
+        $this->postJson('/api/v1/documents/'.$doc.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        $link = $this->postJson($base.'/'.$id.'/link-payroll', [
+            'document_id' => $doc, 'revision' => 1, 'expected_version' => 0, 'declared_currency' => 'EUR',
+            'reason' => 'Synthetic reviewed link',
+        ])->assertOk()->json('data.id');
+        $credit = $this->stage($owner, '31,00', true, 'Synthetic receipt');
+        $allocation = ['revision_id' => $revision, 'payroll_link_id' => $link, 'operation_id' => (string) Str::uuid(),
+            'movement_ids' => [$credit], 'reason' => 'Synthetic reviewed allocation'];
+        $first = $this->postJson($base.'/'.$id.'/allocate', $allocation)->assertOk()->assertJsonPath('data.allocated_minor', 3100);
+        $this->assertStringContainsString('no-store', $first->headers->get('Cache-Control'));
+        $this->postJson($base.'/'.$id.'/allocate', $allocation)->assertOk()->assertJsonPath('data.replayed', true);
+        $this->getJson($base.'/'.$id)->assertOk()->assertJsonPath('data.matching_status', 'partial')
+            ->assertJsonPath('data.residual_minor', 5400);
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $foreign = $this->getJson($base.'/'.$id)->assertUnprocessable();
+        $this->assertStringContainsString('no-store', $foreign->headers->get('Cache-Control'));
+        $this->postJson($base.'/'.$id.'/allocate', $allocation)->assertUnprocessable();
+        Sanctum::actingAs($owner, ['issue:2fa']);
+        $this->postJson($base.'/'.$id.'/allocate', $allocation)->assertForbidden();
+        Sanctum::actingAs($owner, ['*']);
+        $this->postJson($base.'/allocations/'.$first->json('data.id').'/reverse', ['reason' => 'Synthetic correction'])->assertOk();
+        $this->getJson($base.'/'.$id)->assertOk()->assertJsonPath('data.allocated_minor', 0)
+            ->assertJsonPath('data.residual_minor', 8500);
+        $this->assertDatabaseCount('salary_receipt_allocations', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
 }
