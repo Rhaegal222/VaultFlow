@@ -49,16 +49,32 @@ final class ObservationSelection
                 ?: strcmp($a['revision_id'], $b['revision_id']);
         });
         $selected = $ranked[0] ?? null;
-        $discrepancies = [];
-        if ($selected !== null && $selected['value'] !== null) {
-            foreach (array_slice($ranked, 1) as $candidate) {
-                if ($candidate['rank'] === $selected['rank'] && $candidate['effective_on'] === $selected['effective_on']
-                    && $candidate['value'] !== null && $candidate['value'] !== $selected['value']) {
-                    $discrepancies[] = ['selected_revision_id' => $selected['revision_id'], 'other_revision_id' => $candidate['revision_id']];
+        $pin = (new ObservationReview())->activePin($owner, $assetId, $metric, $currency, $policyId, $effectiveCutoff, $knowledgeCutoff, $ranked);
+        if ($pin !== null) {
+            foreach ($ranked as $candidate) {
+                if ($candidate['revision_id'] === $pin['revision_id']) {
+                    $selected = $candidate;
+                    break;
                 }
             }
         }
+        $discrepancies = [];
+        if ($selected !== null && $selected['value'] !== null) {
+            foreach ($ranked as $candidate) {
+                if ($candidate['revision_id'] === $selected['revision_id']) {
+                    continue;
+                }
+                if ($candidate['rank'] === $selected['rank'] && $candidate['effective_on'] === $selected['effective_on']
+                    && $candidate['value'] !== null && $candidate['value'] !== $selected['value']) {
+                    $discrepancies[] = [
+                        'selected_revision_id' => $selected['revision_id'], 'other_revision_id' => $candidate['revision_id'],
+                    ];
+                }
+            }
+        }
+        $discrepancies = (new ObservationReview())->markAcknowledged($owner, $assetId, $metric, $currency, $policyId, $knowledgeCutoff, $discrepancies);
         return [
+            'pin' => $pin,
             'policy_id' => $policy->id, 'policy_version' => (int) $policy->version,
             'effective_cutoff' => $effectiveCutoff, 'knowledge_cutoff' => $knowledgeCutoff->format('Y-m-d\TH:i:s.uP'),
             'status' => $selected === null || $selected['value'] === null ? 'unknown' : 'selected',
