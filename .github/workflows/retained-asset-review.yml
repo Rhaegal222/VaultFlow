@@ -5,6 +5,7 @@ on:
     branches: [features/security-remediation]
     paths:
       - 'scripts/security/retained_asset_review.py'
+      - 'scripts/security/test_retained_asset_review.py'
       - '.github/workflows/retained-asset-review.yml'
 permissions:
   contents: read
@@ -25,5 +26,7 @@ jobs:
           git config --local --unset-all http.https://github.com/.extraheader || true
       - name: Install asset parsers
         run: python3 -m pip install --disable-pip-version-check Pillow==13.0.0 fonttools==4.69.1 brotli==1.2.1
+      - name: Run synthetic JPEG regression tests
+        run: python3 -m unittest discover -s scripts/security -p test_retained_asset_review.py
       - name: Validate retained asset formats and metadata
         run: python3 scripts/security/retained_asset_review.py
