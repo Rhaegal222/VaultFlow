@@ -14,6 +14,22 @@ final class DocumentParserRegistry
     /** @var array<string, DocumentParser> */
     private array $parsers = [];
 
+    /** @param iterable<DocumentParser> $parsers */
+    public function __construct(iterable $parsers = [])
+    {
+        foreach ($parsers as $parser) {
+            $this->register($parser);
+        }
+    }
+
+    /** @return list<array{id:string,version:string,type:string}> */
+    public function catalog(): array
+    {
+        return array_values(array_map(static fn (DocumentParser $parser): array => [
+            'id' => $parser->id(), 'version' => $parser->version(), 'type' => $parser->type()->value,
+        ], $this->parsers));
+    }
+
     public function register(DocumentParser $parser): void
     {
         $key = $parser->id().':'.$parser->version();

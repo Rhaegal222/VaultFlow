@@ -16,6 +16,25 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(NotificationProviderInterface::class, FcmHttpProvider::class);
 
+        $this->app->tag([
+            \App\Services\Documents\BancoPostaStatementParser::class,
+            \App\Services\Documents\TradeRepublicStatementParser::class,
+            \App\Services\Documents\PayslipDocumentParser::class,
+            \App\Services\Documents\MedicalCertificateParser::class,
+        ], 'documents.parsers');
+        foreach ([
+            \App\Enums\FinancialDocumentType::EmploymentContract,
+            \App\Enums\FinancialDocumentType::TaxCertificate,
+            \App\Enums\FinancialDocumentType::TaxDocument,
+            \App\Enums\FinancialDocumentType::LoanDocument,
+        ] as $type) {
+            $binding = 'documents.parser.'.$type->value;
+            $this->app->bind($binding, static fn () => new \App\Services\Documents\LabelledFinancialDocumentParser($type));
+            $this->app->tag([$binding], 'documents.parsers');
+        }
+        $this->app->bind(\App\Services\Documents\DocumentParserRegistry::class,
+            static fn ($app) => new \App\Services\Documents\DocumentParserRegistry($app->tagged('documents.parsers')));
+
         // AI Provider: Anthropic when configured, else OpenAI in production, Ollama locally
         $this->app->bind(AIProviderInterface::class, function ($app) {
             if (config('services.anthropic.api_key')) {

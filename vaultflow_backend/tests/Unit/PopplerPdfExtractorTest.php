@@ -40,6 +40,16 @@ final class PopplerPdfExtractorTest extends TestCase
         (new PopplerPdfExtractor(new BoundedDocumentProcess()))->extract("%PDF-1.7\ninvalid");
     }
 
+    public function test_password_protected_pdf_is_rejected(): void
+    {
+        $pdf = new \Dompdf\Dompdf();
+        $pdf->loadHtml('<p>Synthetic encrypted test</p>');
+        $pdf->render();
+        $pdf->getCanvas()->get_cpdf()->setEncryption('synthetic-password', 'synthetic-owner');
+        $this->expectException(\RuntimeException::class);
+        (new PopplerPdfExtractor(new BoundedDocumentProcess()))->extract($pdf->output());
+    }
+
     public function test_subprocess_timeout_is_enforced(): void
     {
         $this->expectException(\RuntimeException::class);

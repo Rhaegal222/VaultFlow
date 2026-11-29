@@ -15,7 +15,7 @@ use RuntimeException;
 
 final class DocumentProcessingService
 {
-    public function __construct(private PopplerPdfExtractor $pdf, private DocumentTypeDetector $detector) {}
+    public function __construct(private PopplerPdfExtractor $pdf, private DocumentTypeDetector $detector, private DocumentParserRegistry $registry) {}
 
     public function process(User $owner, string $id): FinancialDocument
     {
@@ -64,18 +64,10 @@ final class DocumentProcessingService
                 throw new RuntimeException('Unsupported input.');
             }
             $classification = $this->detector->detect($extraction->text());
-            $registry = new DocumentParserRegistry();
-            foreach ([new BancoPostaStatementParser(), new TradeRepublicStatementParser(), new PayslipDocumentParser(), new MedicalCertificateParser()] as $parser) {
-                $registry->register($parser);
-            }
-            foreach ([FinancialDocumentType::EmploymentContract, FinancialDocumentType::TaxCertificate,
-                FinancialDocumentType::TaxDocument, FinancialDocumentType::LoanDocument] as $type) {
-                $registry->register(new LabelledFinancialDocumentParser($type));
-            }
             $manual = DB::table('document_classifications')->where('financial_document_id', $id)
                 ->where('revision', '<', $revision)->orderByDesc('revision')->first();
             $selectedType = $manual === null ? $classification->type : FinancialDocumentType::from($manual->selected_type);
-            $parser = $registry->select($selectedType, $extraction);
+            $parser = $this->registry->select($selectedType, $extraction);
             $result = $parser?->parse($extraction);
             $payload = ['type' => $selectedType->value, 'automatic_type' => $classification->type->value,
                 'classification_source' => $manual === null ? 'automatic' : 'manual', 'classification_confidence' => $classification->confidence, 'fields' => $result?->fields ?? [],
