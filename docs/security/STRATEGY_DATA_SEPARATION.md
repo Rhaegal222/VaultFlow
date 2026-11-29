@@ -1,0 +1,5 @@
+# Legacy strategy separation contract
+
+Source: vaultflow_frontend/VaultFlow_Strategy_2025-12-24.json at e74ea0b34fc29bbdd104f487553561bd1290413c. Owner confirms personal data is present. Structural inspection only: root version/type/data; data name, description, seven steps; each step has label, description, type, flow and scheduledDate. Flow fields: fromAccountId, toAccountId, fundId, amountSource, customAmount.
+
+Retain generic schema and supported operation semantics only after comparison with implementation. Treat all source values, free text, identifiers, amounts, dates and step sequence as potentially personal. Do not copy the seven-step instance as a fixture. Create independently fabricated examples if tests require them. Do not treat field names as proof of business behavior. Remove original export from historical candidate scope only after generic behavior is mapped to backend and preservation is verified. No personal repository access or transfer. This is a structural separation contract, not completed backend migration.
