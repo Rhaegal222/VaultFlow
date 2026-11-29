@@ -83,18 +83,18 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Mail/InsightsDigestMail.php | 5d6aaf14ea05d6db26e27f187ae44c23ec9027e0 | TREE_INDEXED | Pending symbol/body review |
 | app/Models/AppConfig.php | cb2339df4f800daeea6d43df1504be9e4c733f7a | SYMBOL_INDEXED | AppConfig |
 | app/Models/Asset.php | ee568d3993e96f940dd387e54cfc31a1f17ad34b | SYMBOL_INDEXED | Asset; user |
-| app/Models/CarExpense.php | 6965bc50c16f691cb9eda107d34d74c9ff99d27e | TREE_INDEXED | Pending symbol/body review |
-| app/Models/DocumentExtraction.php | 605a77ee0a5e1251c00a5d06d3091466ced304aa | TREE_INDEXED | Pending symbol/body review |
-| app/Models/DocumentReview.php | af363a698a25efde607150a326860fa38d19409a | TREE_INDEXED | Pending symbol/body review |
-| app/Models/FinancialDocument.php | 9dd0b10562cfb70558c5ce6656dd2f9e6eba04f6 | TREE_INDEXED | Pending symbol/body review |
-| app/Models/FinancialGoal.php | 8ddb5fd5259269709db347834b56b2b6474be6f0 | TREE_INDEXED | Pending symbol/body review |
-| app/Models/FinancialInsight.php | 8145229c877e181f3b3e1cab6855a434e57f2443 | TREE_INDEXED | Pending symbol/body review |
-| app/Models/GoalScenario.php | d7894799971ad7f73daf6f17b34b8249737ac093 | TREE_INDEXED | Pending symbol/body review |
-| app/Models/Payslip.php | bab74fb7e8ceb94e1c6e66667bbcda0cb8173163 | TREE_INDEXED | Pending symbol/body review |
-| app/Models/PayslipSetting.php | 3effe6e6f5d97b639f658c387ef264027f474261 | TREE_INDEXED | Pending symbol/body review |
-| app/Models/TaxBracket.php | b61c8a5d0e775633714684b049edbd9b0d70a30a | TREE_INDEXED | Pending symbol/body review |
-| app/Models/Transaction.php | 333814ab8952890fb0ef84ef217b4fe85088f6a9 | TREE_INDEXED | Pending symbol/body review |
-| app/Models/User.php | 2ea093b76c18888d7b0d5558b7a1de2514ce1334 | TREE_INDEXED | Pending symbol/body review |
+| app/Models/CarExpense.php | 6965bc50c16f691cb9eda107d34d74c9ff99d27e | SYMBOL_INDEXED | CarExpense |
+| app/Models/DocumentExtraction.php | 605a77ee0a5e1251c00a5d06d3091466ced304aa | SYMBOL_INDEXED | DocumentExtraction |
+| app/Models/DocumentReview.php | af363a698a25efde607150a326860fa38d19409a | SYMBOL_INDEXED | DocumentReview |
+| app/Models/FinancialDocument.php | 9dd0b10562cfb70558c5ce6656dd2f9e6eba04f6 | SYMBOL_INDEXED | FinancialDocument; user |
+| app/Models/FinancialGoal.php | 8ddb5fd5259269709db347834b56b2b6474be6f0 | SYMBOL_INDEXED | FinancialGoal; user; scenarios |
+| app/Models/FinancialInsight.php | 8145229c877e181f3b3e1cab6855a434e57f2443 | SYMBOL_INDEXED | FinancialInsight; casts |
+| app/Models/GoalScenario.php | d7894799971ad7f73daf6f17b34b8249737ac093 | SYMBOL_INDEXED | GoalScenario; goal |
+| app/Models/Payslip.php | bab74fb7e8ceb94e1c6e66667bbcda0cb8173163 | SYMBOL_INDEXED | Payslip; user |
+| app/Models/PayslipSetting.php | 3effe6e6f5d97b639f658c387ef264027f474261 | SYMBOL_INDEXED | PayslipSetting; user |
+| app/Models/TaxBracket.php | b61c8a5d0e775633714684b049edbd9b0d70a30a | SYMBOL_INDEXED | TaxBracket; casts |
+| app/Models/Transaction.php | 333814ab8952890fb0ef84ef217b4fe85088f6a9 | SYMBOL_INDEXED | Transaction; user; fromAsset; toAsset; matchedTransfer |
+| app/Models/User.php | 2ea093b76c18888d7b0d5558b7a1de2514ce1334 | SYMBOL_INDEXED | User; casts; assets; transactions; goals |
 | app/Policies/AssetPolicy.php | c0b63fd114bb6158af5ecf07331284aaa6a91ac9 | TREE_INDEXED | Pending symbol/body review |
 | app/Policies/TransactionPolicy.php | 2cd4155f34cd972ce3ec29682a8e6401f0982674 | TREE_INDEXED | Pending symbol/body review |
 | app/Providers/AnthropicProvider.php | 0aa12845705b027c5c56ce1c433074ece49cf608 | TREE_INDEXED | Pending symbol/body review |
@@ -102,12 +102,12 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Providers/OllamaProvider.php | 9aac268adb59f846dc60b7be2b7093d3a2a13ea3 | TREE_INDEXED | Pending symbol/body review |
 | app/Providers/OpenAIProvider.php | d0d7fefb632f840e0435a46e4d5b378d43239c21 | TREE_INDEXED | Pending symbol/body review |
 | app/Providers/RepositoryServiceProvider.php | 798c704190d58beb2cd6bd6217ed5ce2fd20e011 | TREE_INDEXED | Pending symbol/body review |
-| app/Repositories/AssetRepository.php | b19d5ce7764b6e2ec180d5c375ca03433f738110 | TREE_INDEXED | Pending symbol/body review |
-| app/Repositories/CarExpenseRepository.php | bd2f94741727bdecee358a0c97344627b6ef5455 | TREE_INDEXED | Pending symbol/body review |
-| app/Repositories/FinancialGoalRepository.php | 9175bb8d9bef302d09cd5791562b863a4bc53d24 | TREE_INDEXED | Pending symbol/body review |
-| app/Repositories/GoalScenarioRepository.php | e6ec6455c211fc72e7723a2c10c10662a3e7ed52 | TREE_INDEXED | Pending symbol/body review |
-| app/Repositories/Insight/InsightRepository.php | 04afbcb4e94dcde5b09f485f3be5a90d85e082f4 | TREE_INDEXED | Pending symbol/body review |
-| app/Repositories/PayslipRepository.php | 6cbf6d824b1d5a35118a8c80253f1816ca8e54b4 | TREE_INDEXED | Pending symbol/body review |
+| app/Repositories/AssetRepository.php | b19d5ce7764b6e2ec180d5c375ca03433f738110 | SYMBOL_INDEXED | AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+| app/Repositories/CarExpenseRepository.php | bd2f94741727bdecee358a0c97344627b6ef5455 | SYMBOL_INDEXED | CarExpenseRepository; create; getYearlyTotal; getYearlyTotalByType |
+| app/Repositories/FinancialGoalRepository.php | 9175bb8d9bef302d09cd5791562b863a4bc53d24 | SYMBOL_INDEXED | FinancialGoalRepository; getAll; create; update; delete |
+| app/Repositories/GoalScenarioRepository.php | e6ec6455c211fc72e7723a2c10c10662a3e7ed52 | SYMBOL_INDEXED | GoalScenarioRepository; create; update; delete |
+| app/Repositories/Insight/InsightRepository.php | 04afbcb4e94dcde5b09f485f3be5a90d85e082f4 | SYMBOL_INDEXED | InsightRepository; list; existsByUrlHash; create; recentlyCreatedSince; chunkDigestRecipients |
+| app/Repositories/PayslipRepository.php | 6cbf6d824b1d5a35118a8c80253f1816ca8e54b4 | SYMBOL_INDEXED | PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
 | app/Repositories/ReferenceData/ReferenceDataRepository.php | c66bd14cc2407014af9115b67395d0d3e05e02ec | TREE_INDEXED | Pending symbol/body review |
 | app/Repositories/SmartCaptureRepository.php | 108e4f06e86a77ee457104de390090e78243728a | TREE_INDEXED | Pending symbol/body review |
 | app/Repositories/TransactionRepository.php | bc6717b83f8a03a605c3f3e26b43ddf08c0babce | TREE_INDEXED | Pending symbol/body review |
@@ -300,3 +300,5 @@ Cycle 30 service/trading symbol increment 3: 14 files; declaration names only. C
 Cycle 31 contract/data symbol increment 1: 18 files; declaration names only.
 
 Cycle 31 contract/data symbol increment 2: 18 files; declaration names only.
+
+Cycle 31 model/repository symbol increment 3: 18 files; declaration names only.
