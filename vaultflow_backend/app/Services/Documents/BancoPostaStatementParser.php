@@ -9,6 +9,18 @@ use InvalidArgumentException;
 
 final class BancoPostaStatementParser extends DelimitedStatementParser
 {
+    public function version(): string { return '0.2.0'; }
+
+    public function parseStatement(\App\Data\Documents\PdfExtraction $document): \App\Data\Documents\NormalizedStatement
+    {
+        // Preserve the established intermediate format, but only use it if actual
+        // delimited movement rows exist. Native tables need geometric evidence.
+        if (preg_match('/^\s*(?:\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\s*\|/m', $document->text())) {
+            return parent::parseStatement($document);
+        }
+        return parent::parseStatement((new BancoPostaPositionedLayout())->normalize($document));
+    }
+
     public function id(): string { return 'bancoposta_delimited'; }
     public function type(): FinancialDocumentType { return FinancialDocumentType::BankStatement; }
     protected function institution(): string { return 'BancoPosta'; }
