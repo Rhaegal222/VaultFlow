@@ -1,132 +1,110 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\FinancialPlanning;
 
-use DateTimeImmutable;
+use App\Data\Reconciliation\MinorAmount;
+use App\Data\Reconciliation\TransferLeg;
+use App\Enums\ReconciliationStatus;
+use App\Services\Reconciliation\TransferMatchingPolicy;
 use InvalidArgumentException;
 
-/**
- * Deterministic reconciliation of normalized bank transactions.
- *
- * The caller must provide stable account identifiers for accounts owned by
- * the same person. This service never infers ownership from an IBAN/name.
- * Raw statement files and personal data are intentionally outside this layer.
+/** Pure legacy cents calculator for a caller-provided owned-account scope.
+ * Not an authorization or persisted reconciliation service.
  */
 final class StatementReconciliationService
 {
-    /**
-     * @param array<int, array{id:string,account_id:string,booked_on:string,amount_cents:int,currency:string,kind?:string}> $transactions
+    public function __construct(private TransferMatchingPolicy $policy = new TransferMatchingPolicy()) {}
+
+    /** @param list<array{id:string,account_id:string,booked_on:string,amount_cents:int,currency:string,kind?:string}> $transactions
      * @param list<string> $ownedAccountIds
-     * @return array{transactions:array,summary:array}
      */
     public function reconcile(array $transactions, array $ownedAccountIds): array
     {
-        if (count(array_unique($ownedAccountIds)) !== count($ownedAccountIds)) {
-            throw new InvalidArgumentException('Duplicate owned account identifier');
+        if (count(array_unique($ownedAccountIds)) !== count($ownedAccountIds)
+            || count($transactions) > TransferMatchingPolicy::MAX_LEGS) {
+            throw new InvalidArgumentException('Invalid account scope or transaction limit.');
         }
         $owned = array_fill_keys($ownedAccountIds, true);
-        $seen = [];
-        $rows = [];
+        $rows = $legs = $keys = [];
         foreach ($transactions as $entry) {
             $id = $entry['id'] ?? null;
             $account = $entry['account_id'] ?? null;
             $amount = $entry['amount_cents'] ?? null;
             $date = $entry['booked_on'] ?? null;
             $currency = $entry['currency'] ?? null;
-            if (!is_string($id) || $id === '' || !is_string($account) || !isset($owned[$account])
-                || !is_int($amount) || $amount === 0 || !is_string($date) || !is_string($currency)
-                || !preg_match('/^[A-Z]{3}$/D', $currency)) {
-                throw new InvalidArgumentException('Invalid normalized transaction or unknown owned account');
+            $kind = $entry['kind'] ?? 'unclassified';
+            if (! is_string($id) || $id === '' || ! is_string($account) || ! isset($owned[$account])
+                || ! is_int($amount) || ! is_string($date) || ! is_string($currency) || ! is_string($kind)) {
+                throw new InvalidArgumentException('Invalid normalized transaction or unknown owned account.');
             }
-            $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
-            if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
-                throw new InvalidArgumentException('Invalid booking date');
+            $key = json_encode([$account, $id], JSON_THROW_ON_ERROR);
+            if (isset($keys[$key])) {
+                throw new InvalidArgumentException('Duplicate transaction account/id pair.');
             }
-            $key = $account . "\0" . $id;
-            if (isset($seen[$key])) {
-                throw new InvalidArgumentException('Duplicate transaction account/id pair');
-            }
-            $seen[$key] = true;
+            $keys[$key] = count($rows);
+            // This compatibility adapter has no persisted owner. Its scope is the caller's
+            // pre-authorized list; canonical staging/persistence must supply the actual owner.
+            $legs[] = new TransferLeg(1, $key, $account, $date, new MinorAmount($amount, $currency, 2),
+                in_array($kind, ['unclassified', 'transfer', 'internal_transfer'], true));
             $rows[] = [
                 'id' => $id,
                 'account_id' => $account,
                 'booked_on' => $date,
                 'amount_cents' => $amount,
                 'currency' => $currency,
-                'kind' => $entry['kind'] ?? 'unclassified',
+                'kind' => $kind,
                 'classification' => 'unclassified',
                 'matched_transfer_id' => null,
+                'matched_transfer_account_id' => null,
             ];
         }
 
-        // A transfer is confirmed ONLY when exactly one reciprocal candidate
-        // exists on both sides. Ambiguous pairs are left for manual review.
-        $candidateMap = [];
-        foreach ($rows as $i => $row) {
-            $candidateMap[$i] = [];
-            foreach ($rows as $j => $other) {
-                if ($i === $j || $row['account_id'] === $other['account_id']
-                    || $row['currency'] !== $other['currency']
-                    || $row['amount_cents'] !== -$other['amount_cents']) {
-                    continue;
-                }
-                $distance = abs((new DateTimeImmutable($row['booked_on']))
-                    ->diff(new DateTimeImmutable($other['booked_on']))->days);
-                if ($distance <= 3) {
-                    $candidateMap[$i][] = $j;
-                }
-            }
-        }
-        foreach ($rows as $i => &$row) {
-            if (count($candidateMap[$i]) !== 1) {
-                continue;
-            }
-            $j = $candidateMap[$i][0];
-            if (count($candidateMap[$j]) !== 1 || $candidateMap[$j][0] !== $i) {
-                continue;
-            }
-            $row['classification'] = 'internal_transfer';
-            $row['matched_transfer_id'] = $rows[$j]['id'];
-        }
-        unset($row);
-
-        $income = 0;
-        $expenses = 0;
-        $netExternal = 0;
-        $transfers = 0;
-        foreach ($rows as &$row) {
-            if ($row['classification'] === 'internal_transfer') {
+        $decisions = $this->policy->evaluate(1, $legs);
+        $totals = [];
+        $transfers = $review = $special = 0;
+        foreach ($keys as $key => $i) {
+            $decision = $decisions[$key];
+            $row = &$rows[$i];
+            $currency = $row['currency'];
+            $totals[$currency] ??= ['external_income_cents' => 0, 'external_expenses_cents' => 0, 'external_net_cash_flow_cents' => 0];
+            $row['reconciliation_status'] = $decision->status->value;
+            if ($decision->status === ReconciliationStatus::Reconciled) {
+                $other = $rows[$keys[$decision->matchedId]];
+                $row['classification'] = 'internal_transfer';
+                $row['matched_transfer_id'] = $other['id'];
+                $row['matched_transfer_account_id'] = $other['account_id'];
                 $transfers++;
-                continue;
-            }
-            // Explicit receivable/disbursement movements are NOT consumption.
-            if (in_array($row['kind'], ['loan_to_third_party', 'loan_repayment', 'investment_trade', 'cash_withdrawal'], true)) {
+            } elseif (in_array($decision->status, [ReconciliationStatus::Ambiguous, ReconciliationStatus::RequiresReview], true)) {
+                $row['classification'] = 'requires_review';
+                $review++;
+            } elseif (in_array($row['kind'], ['loan_to_third_party', 'loan_repayment', 'investment_trade', 'cash_withdrawal'], true)) {
                 $row['classification'] = $row['kind'];
-                continue;
-            }
-            $row['classification'] = $row['amount_cents'] > 0 ? 'income' : 'expense';
-            if ($row['amount_cents'] > 0) {
-                $income += $row['amount_cents'];
+                $special++;
             } else {
-                $expenses += -$row['amount_cents'];
+                $amount = $row['amount_cents'];
+                $row['classification'] = $amount > 0 ? 'income' : 'expense';
+                $totals[$currency]['external_income_cents'] += max(0, $amount);
+                $totals[$currency]['external_expenses_cents'] += max(0, -$amount);
+                $totals[$currency]['external_net_cash_flow_cents'] += $amount;
             }
-            $netExternal += $row['amount_cents'];
+            unset($row);
         }
-        unset($row);
+        ksort($totals);
+        $summary = count($totals) === 1 ? reset($totals) : [
+            'external_income_cents' => $totals === [] ? 0 : null,
+            'external_expenses_cents' => $totals === [] ? 0 : null,
+            'external_net_cash_flow_cents' => $totals === [] ? 0 : null,
+        ];
 
         return [
             'transactions' => $rows,
-            'summary' => [
-                'external_income_cents' => $income,
-                'external_expenses_cents' => $expenses,
-                'external_net_cash_flow_cents' => $netExternal,
+            'summary' => $summary + [
+                'by_currency' => $totals,
                 'matched_transfer_entries' => $transfers,
-                'unreviewed_special_entries' => count(array_filter(
-                    $rows,
-                    static fn (array $r): bool => in_array($r['classification'], [
-                        'loan_to_third_party', 'loan_repayment', 'investment_trade', 'cash_withdrawal'
-                    ], true)
-                )),
+                'unreviewed_special_entries' => $special,
+                'unreviewed_transfer_entries' => $review,
             ],
         ];
     }
