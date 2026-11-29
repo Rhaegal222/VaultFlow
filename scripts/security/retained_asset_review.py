@@ -23,6 +23,13 @@ def inspect_metadata(value,counts):
         for k,v in value.items():
             if re.search(r"gps|location|author|artist|owner|comment|description|xmp|exif|contact",str(k),re.I):
                 counts["metadata_review_fields"]+=1
+                key=str(k).lower()
+                category=next((x for x in ("gps","location","author","artist","owner","comment","description","xmp","exif","contact") if x in key),"other")
+                counts["field_"+category]+=1
+                if isinstance(v,(str,bytes)):
+                    b=v.encode("utf-8","replace") if isinstance(v,str) else v
+                    if b.strip():counts["nonempty_"+category]+=1
+                else:counts["structured_"+category]+=1
             inspect_metadata(v,counts)
     elif isinstance(value,(tuple,list)):
         for v in value:inspect_metadata(v,counts)
@@ -77,6 +84,8 @@ def main():
             print("asset_decode_failure="+oid.decode()+" error_type="+type(exc).__name__)
     for k in ("assets_examined","font_decoded","image_decoded","visual_review_required","design_visual_review_required","assets_with_metadata_flags","metadata_review_fields","metadata_priority_candidates","metadata_email_candidates","decode_failures","oversize_review"):
         print("asset_"+k+"="+str(counts[k]))
+    for k,v in sorted(counts.items()):
+        if k.startswith(("field_","nonempty_","structured_")):print("asset_metadata_"+k+"="+str(v))
     print("asset_visual_certification=0")
     if counts["decode_failures"] or counts["oversize_review"] or counts["assets_examined"]!=64:sys.exit(1)
 if __name__=="__main__":
