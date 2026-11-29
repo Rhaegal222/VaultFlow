@@ -119,4 +119,40 @@ final class StatementImportApplicationTest extends TestCase
         }
         $this->assertDatabaseCount('transactions', 0);
     }
+
+    public function test_database_failure_during_row_insert_rolls_back_whole_batch(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $id = $this->document($owner);
+        DB::unprepared(<<<'SQL'
+            CREATE FUNCTION p2_test_reject_second_row() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF EXISTS (SELECT 1 FROM statement_import_rows WHERE statement_import_id = NEW.statement_import_id) THEN
+                    RAISE EXCEPTION 'synthetic write failure';
+                END IF;
+                RETURN NEW;
+            END;
+            $$;
+            CREATE TRIGGER p2_test_reject_second_row BEFORE INSERT ON statement_import_rows
+                FOR EACH ROW EXECUTE FUNCTION p2_test_reject_second_row();
+            SQL);
+        $service = new StatementImportApplication();
+        try {
+            $service->import($owner, $id, 1, $asset->id);
+            $this->fail('Injected row write failure did not occur.');
+        } catch (\Illuminate\Database\QueryException) {
+            $this->assertDatabaseCount('statement_imports', 0);
+            $this->assertDatabaseCount('statement_import_rows', 0);
+        } finally {
+            DB::unprepared('DROP TRIGGER p2_test_reject_second_row ON statement_import_rows; DROP FUNCTION p2_test_reject_second_row();');
+        }
+        $receipt = $service->import($owner, $id, 1, $asset->id);
+        $this->assertFalse($receipt->replayed);
+        $this->assertDatabaseCount('statement_imports', 1);
+        $this->assertDatabaseCount('statement_import_rows', 2);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertSame('17.00', $asset->refresh()->balance);
+    }
+
 }

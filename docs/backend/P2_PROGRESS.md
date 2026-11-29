@@ -24,7 +24,7 @@ Owner approvals G-01, CON-02/03/04/08/10/21 and statement/payroll timing clarifi
 | P2.16 | Evidence valuation | P2-C06 | NOT_STARTED | — | — | — | — |
 | P2.17 | Orchestration | Cross-cutting | NOT_STARTED | — | — | — | — |
 | P2.18 | API/authorization | Cross-cutting | IN_PROGRESS | Authenticated bounded document import and coverage routes, inherited full-token/no-store safeguards | StatementImportApiTest authored | This increment; CI pending | remaining reconciliation APIs and isolation tests |
-| P2.19 | Integration/concurrency | Cross-cutting | NOT_STARTED | — | — | — | — |
+| P2.19 | Integration/concurrency | Cross-cutting | IN_PROGRESS | PostgreSQL independent worker import race and injected write failure tests | StatementImportConcurrencyTest and StatementImportApplicationTest authored | This increment; CI pending | remaining concurrency, failure and integration matrix |
 | P2.20 | Final acceptance | Cross-cutting | NOT_STARTED | — | — | — | — |
 
 All six packages OPEN; no task accepted yet. Coverage kernel consumes already scoped accepted intervals, does not certify ingestion or posting. Posting port intentionally has no production implementation/binding before P3. Next: current reviewed P1 extraction staging and exact movement identity; explicit overlap review.
@@ -68,3 +68,10 @@ Endpoints under the existing private document route group:
 - GET /api/v1/documents/statement-coverage/{assetId}?start=YYYY-MM-DD&end=YYYY-MM-DD; returns current linked source, staged and review-required interval coverage; posted is null.
 
 Reuses current full-token middleware and document no-store response/error policy, no client changes. Test cases authored for replay, foreign account, limited token, nonmonthly range and invalidated source. No package acceptance claimed. P2.07 still pending complete missing-data classification.
+
+
+## PostgreSQL staging concurrency and rollback increment
+
+Foundation and staging evidence: Backend CI 46306985375 / job 141484475833 on fb1021b6c83cdd5e87676903acd27673586010ab: 221 tests passed, 879 assertions, one notice; locked dependency audit no advisories. Partial P2.02/.03 evidence, not package acceptance.
+
+Added PostgreSQL independent-process simultaneous import test: duplicate revision and overlapping different document race, same account; exactly two batches, one staged and one review-required, no transaction or balance mutation; authenticated owner deletion verifies cascade/lineage cleanup. Workers only run in the isolated named test database. Added injected database failure on the second row: verify entire import and row write rolled back, remove synthetic trigger, then successful retry. Await CI evidence for this increment. No generic CSV ingestion, overlap resolution, posting, or remaining package acceptance claimed.
