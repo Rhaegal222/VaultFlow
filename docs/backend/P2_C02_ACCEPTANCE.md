@@ -68,3 +68,5 @@ Decision-time transfer snapshots authored for new confirmations and rejections, 
 Temporal lifecycle read authored, inclusive timestamp cutoff, no future events, explicit null source/coverage validity and no posting authority. Snapshot CI tests passed individually but guarded rollback caused two concurrency failures; scoped synthetic fixture cleanup authored. CI pending. Complete historical source reconstruction and retention remain open.
 
 Transfer decision/event history UPDATE/DELETE and causal chronology safeguards authored, existing history validation and synthetic owner cascade regression; full CI pending. Recorded timeline remains non-authoritative; no full source validity reconstruction or privileged SQL guarantees. #13 producer correction verified at 1ad5130, independent QA pending.
+
+C73 P2 synthetic historical acquisition scenario authored: clean financial tables, two owner scopes/order permutations, exact movement oracle, gap and overlap resolution, transfer replay and later source invalidation. CI pending. Full P2-C04 salary and correction scenarios remain separate; no release acceptance.
