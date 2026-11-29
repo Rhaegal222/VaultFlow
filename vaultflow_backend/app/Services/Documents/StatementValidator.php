@@ -48,6 +48,7 @@ final class StatementValidator
         }
         $seen = [];
         $previous = null;
+        $previousDate = null;
         foreach ($statement->movements as $i => $movement) {
             if (! $movement instanceof StatementMovement) {
                 $errors[] = 'invalid_row:'.$i;
@@ -68,6 +69,12 @@ final class StatementValidator
                 ($statement->periodEnd !== null && $movement->bookingDate > $statement->periodEnd)) {
                 $errors[] = 'invalid_date:'.$i;
             }
+            if ($this->validDate($movement->bookingDate)) {
+                if ($previousDate !== null && $movement->bookingDate < $previousDate) {
+                    $errors[] = 'invalid_booking_order:'.$i;
+                }
+                $previousDate = $movement->bookingDate;
+            }
             if ($movement->currency !== $statement->currency || trim($movement->description) === '') {
                 $errors[] = 'invalid_movement:'.$i;
             }
@@ -86,6 +93,10 @@ final class StatementValidator
             } elseif ($movement->runningBalanceMinor !== null) {
                 $missing[] = 'opening_balance_for_running_check';
             }
+        }
+        if ($credits > ExactMoney::MAX_MINOR || $debits > ExactMoney::MAX_MINOR
+            || ($balance !== null && abs($balance) > ExactMoney::MAX_MINOR)) {
+            $errors[] = 'computed_amount_limit';
         }
         if ($statement->closingMinor !== null && $balance !== null && $statement->closingMinor !== $balance) {
             $errors[] = 'closing_balance_mismatch';

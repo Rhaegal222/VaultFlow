@@ -54,6 +54,18 @@ class StatementValidatorTest extends TestCase
         $this->assertContains('invalid_movement:0', $result->errors);
     }
 
+    public function test_booking_dates_must_not_regress_even_if_balance_matches(): void
+    {
+        $statement = new NormalizedStatement('EUR', '2031-01-01', '2031-01-31', 0, 0, 100, 100, [
+            new StatementMovement('2031-01-03', null, 100, 'EUR', 'Synthetic credit', 1, 1),
+            new StatementMovement('2031-01-02', null, -100, 'EUR', 'Synthetic debit', 1, 2),
+        ]);
+        $result = (new StatementValidator())->validate($statement);
+        $this->assertFalse($result->balances());
+        $this->assertContains('invalid_booking_order:1', $result->errors);
+        $this->assertSame(0, $result->computedClosingMinor);
+    }
+
     public function test_money_parsing_is_exact_and_locale_explicit(): void
     {
         $this->assertSame(-123456, ExactMoney::parse('-1.234,56', ','));

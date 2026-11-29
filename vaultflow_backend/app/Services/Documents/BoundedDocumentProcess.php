@@ -11,7 +11,11 @@ final class BoundedDocumentProcess
     /** Fixed argument arrays only; no shell, user-supplied executable or filename. */
     public function run(array $command, string $input, int $timeout, int $maxOutput): string
     {
-        $process = new Process($command, null, ['OMP_THREAD_LIMIT' => '1'], $input, $timeout);
+        // Linux resource limits apply before the native parser starts. Fail closed
+        // if prlimit is unavailable; no unbounded fallback.
+        $limited = array_merge(['prlimit', '--as=536870912', '--cpu='.($timeout + 2),
+            '--fsize=16777216', '--nofile=64', '--core=0', '--'], $command);
+        $process = new Process($limited, null, ['OMP_THREAD_LIMIT' => '1', 'LC_ALL' => 'C'], $input, $timeout);
         $output = '';
         $stderrBytes = 0;
         try {

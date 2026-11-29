@@ -38,5 +38,17 @@ final class DocumentParserRegistryIntegrationTest extends TestCase
         $registry = app(DocumentParserRegistry::class);
         $this->assertSame($parser, $registry->select(FinancialDocumentType::MedicalCertificate, new PdfExtraction(['Synthetic extension'])));
         $this->assertNull($registry->select(FinancialDocumentType::Unknown, new PdfExtraction(['Synthetic extension'])));
+        $competing = new class implements DocumentParser {
+            public function id(): string { return 'competing_extension'; }
+            public function version(): string { return '1.0.0'; }
+            public function type(): FinancialDocumentType { return FinancialDocumentType::MedicalCertificate; }
+            public function supports(PdfExtraction $document): bool { return true; }
+            public function parse(PdfExtraction $document): DocumentParseResult
+            {
+                return new DocumentParseResult($this->type(), $this->id(), $this->version(), [], [], []);
+            }
+        };
+        $registry->register($competing);
+        $this->assertNull($registry->select(FinancialDocumentType::MedicalCertificate, new PdfExtraction(['Synthetic extension'])));
     }
 }
