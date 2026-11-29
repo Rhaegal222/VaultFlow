@@ -107,6 +107,21 @@ final class CashFlowClassificationService
                         $bucket = 'review_required_posted';
                     }
                 }
+                if ($bucket === 'unclassified_posted' && $e->provenance === 'manual_declared'
+                    && in_array($e->kind, ['deposit', 'withdrawal'], true)) {
+                    $classification = DB::table('ledger_classification_revisions')->where('user_id', $ownerId)
+                        ->where('posting_id', $e->posting_id)->whereIn('decision_kind', ['manual', 'accepted_ai'])
+                        ->orderByDesc('version')->first();
+                    if ($classification !== null) {
+                        $bucket = DB::table('ledger_postings')->where('reversal_of', $e->posting_id)->exists()
+                            ? 'review_required_posted'
+                            : match ($classification->economic_kind) {
+                                'income' => 'accepted_manual_cash_income',
+                                'expense' => 'accepted_manual_cash_expense',
+                                default => 'unclassified_posted',
+                            };
+                    }
+                }
                 $this->add($groups, $e->currency, (int) $e->currency_scale, $bucket, (string) $e->delta_minor);
             }
             foreach ($movements as $id => $m) {

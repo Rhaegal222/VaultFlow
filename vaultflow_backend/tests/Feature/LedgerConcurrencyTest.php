@@ -109,7 +109,7 @@ final class LedgerConcurrencyTest extends TestCase
         } finally {
             // Only committed synthetic rows in the isolated test database.
             // Production rollback remains guarded and no trigger is disabled.
-            DB::statement('TRUNCATE TABLE ledger_period_verifications, ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
+            DB::statement('TRUNCATE TABLE ledger_classification_revisions, ledger_period_verifications, ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
         }
     }
 
@@ -133,7 +133,7 @@ final class LedgerConcurrencyTest extends TestCase
             $this->assertSame($expected, $journal->balance($owner, $asset->id)->minor);
             $this->assertDatabaseCount('ledger_period_closures', 1);
         } finally {
-            DB::statement('TRUNCATE TABLE ledger_period_verifications, ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
+            DB::statement('TRUNCATE TABLE ledger_classification_revisions, ledger_period_verifications, ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
         }
     }
 }
