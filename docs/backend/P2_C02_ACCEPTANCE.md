@@ -74,3 +74,5 @@ C73 P2 synthetic historical acquisition scenario authored: clean financial table
 C73 historical statement test verified 619bb1c CI 46323229430 (351/2399). P2-C04 historical salary subset authored: missing competence evidence, out-of-order receipts/payroll, split late receipts, replay, correction/reversal/reallocation, exact cents and no posting. CI pending; overdue/coverage policy remains separate, no independent acceptance.
 
 C73 payroll subset verified at 83c6567 CI 46323540019 (352/2502). Explicit #10/#13 migration lifecycle tests authored, actual migration methods on isolated synthetic transaction: populated refusal, non-destructive guard reapply, retained function, empty down/up. CI pending; no full migration-batch rollback or release acceptance.
+
+#10/#13 migration lifecycle producer tests verified at 1d64cbc CI 46323833758 (356/2569), READY_FOR_QA comments 7264560690/7264561149. C73 invalid/unsupported/incomplete and corrected-amount source scenarios authored, no posting or automatic identity promotion. CI pending; independent residual QA and C73 release acceptance remain open.
