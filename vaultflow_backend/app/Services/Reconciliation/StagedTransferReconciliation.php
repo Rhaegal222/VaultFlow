@@ -37,31 +37,24 @@ final class StagedTransferReconciliation
                 $this->fail();
             }
 
-            $current = DB::table('statement_imports as i')
-                ->join('financial_documents as d', 'd.id', '=', 'i.financial_document_id')
-                ->join('document_extractions as e', 'e.id', '=', 'i.document_extraction_id')
-                ->join('document_reviews as v', 'v.document_extraction_id', '=', 'e.id')
-                ->where('i.user_id', $ownerId)->where('d.user_id', $ownerId)
-                ->whereColumn('e.financial_document_id', 'd.id')->whereColumn('e.revision', 'd.revision')
-                ->where('d.status', 'validated')->where('d.validation_status', 'validated')->where('v.decision', 'confirm');
-            // No incomplete uniqueness assertion while current duplicates are quarantined.
-            if ((clone $current)->where('i.status', '!=', 'staged')->exists()) {
-                $this->fail();
-            }
-            $rows = (clone $current)->join('statement_import_rows as r', 'r.statement_import_id', '=', 'i.id')
-                ->orderBy('r.id')->limit(TransferMatchingPolicy::MAX_LEGS + 1)
-                ->get(['r.id', 'r.booking_date', 'r.amount_minor', 'r.encrypted_evidence', 'i.asset_id', 'i.currency', 'i.currency_scale']);
-            if ($rows->count() > TransferMatchingPolicy::MAX_LEGS) {
+            $projection = (new CanonicalStatementMovements())->forOwner($owner);
+            // Do not certify uniqueness over an unresolved or incomplete evidence scope.
+            if ($projection['unresolved_import_ids'] !== []) {
                 $this->fail();
             }
 
             $legs = [];
-            foreach ($rows as $row) {
-                $evidence = json_decode(Crypt::decryptString($row->encrypted_evidence), true, 512, JSON_THROW_ON_ERROR);
-                $kind = $evidence['kind'] ?? 'unclassified';
-                $legs[$row->id] = new TransferLeg($ownerId, $row->id, $row->asset_id, $row->booking_date,
-                    new MinorAmount((int) $row->amount_minor, $row->currency, (int) $row->currency_scale),
-                    in_array($kind, ['unclassified', 'transfer', 'internal_transfer'], true));
+            foreach ($projection['movements'] as $row) {
+                $eligible = true;
+                foreach ($row['source_evidence'] as $encrypted) {
+                    $evidence = json_decode(Crypt::decryptString($encrypted), true, 512, JSON_THROW_ON_ERROR);
+                    $kind = $evidence['kind'] ?? 'unclassified';
+                    if (! in_array($kind, ['unclassified', 'transfer', 'internal_transfer'], true)) {
+                        $eligible = false;
+                    }
+                }
+                $legs[$row['id']] = new TransferLeg($ownerId, $row['id'], $row['asset_id'], $row['booking_date'],
+                    new MinorAmount($row['amount_minor'], $row['currency'], $row['currency_scale']), $eligible);
             }
             if (! isset($legs[$outflowId], $legs[$inflowId]) || $legs[$outflowId]->amount->minor >= 0
                 || $legs[$inflowId]->amount->minor <= 0) {

@@ -103,6 +103,7 @@ final class CanonicalStatementMovements
                     $movements[$row->row_id] = $this->movement($row);
                 } else {
                     $movements[$row->target_row_id]['source_ids'][] = $row->row_id;
+                    $movements[$row->target_row_id]['source_evidence'][$row->row_id] = $row->encrypted_evidence;
                 }
             }
         }
@@ -124,6 +125,7 @@ final class CanonicalStatementMovements
             'amount_minor' => (int) $row->amount_minor, 'currency' => $row->currency,
             'currency_scale' => (int) $row->currency_scale, 'encrypted_evidence' => $row->encrypted_evidence,
             'source_ids' => [$row->row_id],
+            'source_evidence' => [$row->row_id => $row->encrypted_evidence],
         ];
     }
 }

@@ -99,4 +99,25 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->expectException(ValidationException::class);
         $service->confirmExact($owner, $out, $in);
     }
+
+    public function test_reviewed_duplicate_contributes_provenance_without_an_extra_transfer_candidate(): void
+    {
+        $owner = User::factory()->create();
+        $a = $this->asset($owner);
+        [$out] = $this->stage($owner, $a, false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        [$alias] = $this->stage($owner, $a, false, '30/04/2043');
+        $importId = DB::table('statement_import_rows')->where('id', $alias)->value('statement_import_id');
+        (new \App\Services\Reconciliation\StatementOverlapReview())->review($owner, $importId, [$alias => $out], 'Synthetic reviewed duplicate');
+        $service = new StagedTransferReconciliation();
+        $receipt = $service->confirmExact($owner, $out, $in);
+        $this->assertFalse($receipt['replayed']);
+        $this->assertDatabaseCount('statement_import_rows', 3);
+        $this->assertDatabaseCount('staged_transfer_active_legs', 2);
+        $this->assertDatabaseMissing('staged_transfer_active_legs', ['statement_import_row_id' => $alias]);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->expectException(ValidationException::class);
+        $service->confirmExact($owner, $alias, $in);
+    }
+
 }
