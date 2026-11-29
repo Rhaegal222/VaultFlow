@@ -69,10 +69,11 @@ def audit(mode):
     if mode=="current" and any(counts[k] for k in ("private_key","provider_token","credential_url")):return 1
     return 0
 def selftest():
-    cases=[(b"-----BEGIN "+b"PRIVATE KEY-----", "private_key"),(b"gh"+b"p_"+b"Z"*36,"provider_token"),(b"mysql://demo:"+b"fictional@localhost","credential_url"),(b"API_TOKEN="+b"fictional-value","credential_assignment_candidate"),(b"estratto conto","financial_context"),(b"demo@example.invalid","email_candidate")]
+    cases=[(b"-----BEGIN "+b"PRIVATE KEY-----", "private_key"),(b"gh"+b"p_"+b"Z"*36,"provider_token"),(b"mysql"+b"://demo:"+b"fictional@localhost","credential_url"),(b"API_TOKEN="+b"fictional-value","credential_assignment_candidate"),(b"estratto conto","financial_context"),(b"demo@example.invalid","email_candidate")]
     for data,rule in cases:
         if rule not in classify(data):raise RuntimeError("synthetic positive failed")
     if classify(b"API_TOKEN=\x24{TOKEN}\nDB_PASSWORD=changeme"):raise RuntimeError("synthetic negative failed")
+    if classify(open(__file__, "rb").read()) & {"private_key","provider_token","credential_url"}: raise RuntimeError("scanner source self-match")
     print("synthetic_tests=passed")
 if __name__=="__main__":
     parser=argparse.ArgumentParser()

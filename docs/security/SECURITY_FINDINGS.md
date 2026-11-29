@@ -10,3 +10,6 @@
 | F-06 | Pull request refs | Five PR refs beyond six branch refs | High | High for rewrite scope | Open |
 
 Priorities are provisional, not verified credential compromise or breach determinations. No raw matches retained.
+
+## Content scan increment
+Run 46290400013: historical object counts: private key marker 1, provider token 1, credential URL 1, credential assignments 331, IBAN 1, tax ID 10, email 296, financial context 69. Current tree: private key/token/IBAN/tax ID zero, URL 1 (scanner source synthetic fixture independently identified; rerun required), assignments 63, email 27, financial context 13. Categories overlap and are heuristic. No live credential confirmation. Binary review 194 historical objects / 34 current. Prioritize confidential classification of marker/token and personal-data candidates; do not retain values in Git.
