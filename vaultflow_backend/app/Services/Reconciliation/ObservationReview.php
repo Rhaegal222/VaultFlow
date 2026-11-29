@@ -95,7 +95,7 @@ final class ObservationReview
             }
             $id = (string) Str::uuid();
             DB::table('observation_discrepancy_reviews')->insert($key + [
-                'id' => $id, 'known_at' => $known->format('Y-m-d H:i:s.uP'),
+                'id' => $id, 'effective_cutoff' => $effectiveCutoff, 'known_at' => $known->format('Y-m-d H:i:s.uP'),
                 'payload_digest' => $digest, 'encrypted_reason' => Crypt::encryptString($reason),
             ]);
             return ['id' => $id, 'replayed' => false];

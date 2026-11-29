@@ -155,4 +155,61 @@ final class ObservationReviewTest extends TestCase
         }
         $this->fail('Invalid direct observation write accepted.');
     }
+
+    public function test_sql_chronology_and_candidate_membership_reject_stale_or_future_review_inputs(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $source = (string) Str::uuid();
+        $registry = new ObservationRegistry();
+        $policies = new ObservationSelectionPolicyRegistry();
+        $review = new ObservationReview();
+        $db = \Illuminate\Support\Facades\DB::class;
+        $this->travelTo(new DateTimeImmutable('2048-08-01T10:00:00Z'));
+        $a = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null, '2048-07-01', '2', 0, 'Synthetic initial');
+        $b = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null, '2048-07-01', '3', 0, 'Synthetic comparable');
+        $policy = $policies->record($owner, 'quantity', 2, 1, 90, false, 0, 'Synthetic policy')['id'];
+        $this->travelTo(new DateTimeImmutable('2048-08-02T10:00:00Z'));
+        $pin = $review->pin($owner, $asset->id, 'quantity', null, $policy, $a['revision_id'], '2048-08-02', '2048-08-10', 0, 'Synthetic pin')['id'];
+        $ack = $review->acknowledge($owner, $asset->id, 'quantity', null, $policy, $a['revision_id'], $b['revision_id'], '2048-08-02', 'Synthetic discrepancy')['id'];
+        $this->assertDatabaseHas('observation_discrepancy_reviews', ['id' => $ack, 'effective_cutoff' => '2048-08-02']);
+
+        $this->travelTo(new DateTimeImmutable('2048-08-03T10:00:00Z'));
+        $next = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null, '2048-07-01', '4', 1, 'Synthetic correction');
+        $revision = (array) $db::table('observation_revisions')->where('id', $next['revision_id'])->first();
+        foreach ([['version' => 4], ['version' => 3, 'known_at' => '2048-08-01 09:00:00+00']] as $changes) {
+            $this->rejectSql(fn () => $db::table('observation_revisions')->insert(array_replace($revision, ['id' => (string) Str::uuid()], $changes)));
+        }
+        $policyRow = (array) $db::table('observation_selection_policies')->where('id', $policy)->first();
+        $this->rejectSql(fn () => $db::table('observation_selection_policies')->insert(array_replace($policyRow, [
+            'id' => (string) Str::uuid(), 'version' => 2, 'known_at' => '2048-07-31 10:00:00+00',
+        ])));
+        $pinRow = (array) $db::table('observation_selection_pins')->where('id', $pin)->first();
+        $this->rejectSql(fn () => $db::table('observation_selection_pins')->insert(array_replace($pinRow, [
+            'id' => (string) Str::uuid(), 'version' => 2, 'known_at' => now(), 'revision_id' => $a['revision_id'],
+        ])));
+        $newPin = $review->pin($owner, $asset->id, 'quantity', null, $policy, $next['revision_id'], '2048-08-03', '2048-08-10', 1, 'Synthetic updated pin');
+        $this->assertSame(2, $newPin['version']);
+
+        $latest = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null, '2048-07-02', null, 0, 'Synthetic later unknown');
+        $this->assertDatabaseHas('observation_revisions', ['id' => $latest['revision_id'], 'exact_value' => null]);
+        $this->rejectSql(fn () => $db::table('observation_selection_pins')->insert(array_replace($pinRow, [
+            'id' => (string) Str::uuid(), 'version' => 3, 'known_at' => now(), 'revision_id' => $next['revision_id'],
+        ])));
+        $disc = (array) $db::table('observation_discrepancy_reviews')->where('id', $ack)->first();
+        $pair = [$next['revision_id'], $b['revision_id']];
+        sort($pair, SORT_STRING);
+        $this->rejectSql(fn () => $db::table('observation_discrepancy_reviews')->insert(array_replace($disc, [
+            'id' => (string) Str::uuid(), 'revision_a' => $pair[0], 'revision_b' => $pair[1], 'known_at' => now(),
+        ])));
+        $old = (new ObservationSelection())->select($owner, $asset->id, 'quantity', null, '2048-08-02', new DateTimeImmutable('2048-08-02T23:00:00Z'), $policy);
+        $this->assertSame($a['revision_id'], $old['selected']['revision_id']);
+        $this->assertSame($ack, $old['discrepancies'][0]['acknowledgement_id']);
+        $this->assertFalse($old['qualified']);
+        $this->assertDatabaseCount('observation_revisions', 4);
+        $this->assertDatabaseCount('observation_selection_pins', 2);
+        $this->assertDatabaseCount('observation_discrepancy_reviews', 1);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
 }
