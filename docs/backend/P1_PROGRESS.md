@@ -98,3 +98,5 @@ P1.13: align content detector with explicit contract parser labels (date of empl
 CI 46300090459 succeeded; payroll migration, OCR retry and labelled PDF cases pass. Remaining task acceptance gates tracked separately.
 
 P1.08/P1.09: map normalized rows back to one-based geometric row ordinals and vertical coordinates on each source page, including wrapped descriptions across pages. Delimited input retains original line ordinal; original extraction unchanged. Added provenance assertions to existing positioned tests. CI pending. Actual issuer layout variants remain unverified.
+
+P1.09: strict separate positioned EUR custody snapshot (valuation date, ISIN, exact fractional quantity, declared market value and reconciled total). Cash movements and closing cash remain separate. Combined cash/custody documents require dedicated custody review; both plain confirmation and statement corrections fail closed. Generated multipage PDF positive and mismatched-total tests added. Native issuer layouts beyond the synthetic labelled variant remain unverified. CI pending. Provenance CI 46300251534: success.

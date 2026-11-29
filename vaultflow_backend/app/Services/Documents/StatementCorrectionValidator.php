@@ -12,7 +12,7 @@ final class StatementCorrectionValidator
 {
     public function validate(array $payload, array $corrections): array
     {
-        if (($payload['ocr_used'] ?? false) || ! is_array($payload['fields']['statement'] ?? null)) {
+        if (isset($payload['fields']['custody']) || ($payload['ocr_used'] ?? false) || ! is_array($payload['fields']['statement'] ?? null)) {
             $this->fail();
         }
         $original = $payload['fields']['statement'];

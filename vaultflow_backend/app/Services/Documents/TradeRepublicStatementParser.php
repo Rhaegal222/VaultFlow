@@ -9,7 +9,7 @@ use InvalidArgumentException;
 
 final class TradeRepublicStatementParser extends DelimitedStatementParser
 {
-    public function version(): string { return '0.2.0'; }
+    public function version(): string { return '0.3.0'; }
 
     public function parseStatement(\App\Data\Documents\PdfExtraction $document): \App\Data\Documents\NormalizedStatement
     {
@@ -17,6 +17,19 @@ final class TradeRepublicStatementParser extends DelimitedStatementParser
             return parent::parseStatement($document);
         }
         return parent::parseStatement((new TradeRepublicPositionedLayout())->normalize($document));
+    }
+
+    public function parse(\App\Data\Documents\PdfExtraction $document): \App\Data\Documents\DocumentParseResult
+    {
+        $split = (new TradeRepublicCustodyLayout())->split($document);
+        $result = parent::parse($split['cash']);
+        if ($split['custody'] === null) {
+            return $result;
+        }
+        return new \App\Data\Documents\DocumentParseResult($result->type, $result->parserId, $result->parserVersion,
+            array_replace($result->fields, ['custody' => $split['custody']]),
+            array_merge($result->warnings, ['custody_requires_separate_review']),
+            array_values(array_unique(array_merge($result->evidencePages, array_column($split['custody']['positions'], 'page')))));
     }
 
     public function id(): string { return 'trade_republic_delimited'; }

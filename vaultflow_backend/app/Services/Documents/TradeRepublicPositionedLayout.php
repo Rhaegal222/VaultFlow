@@ -104,7 +104,7 @@ final class TradeRepublicPositionedLayout
                 $sources[$number][$lastRow + 1] = [$source];
                 $lines[] = implode('|', [$date, $kind, $description, ($debit !== '' ? '-' : '').$raw, $balance, $isin, $quantity]);
             }
-            $pages[$number] = $lines;
+            $pages[$number] = $lines === [] ? ['Page '.$number] : $lines;
         }
         if (! $recognized) {
             throw new InvalidArgumentException('Missing broker column headers.');
