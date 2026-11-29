@@ -104,4 +104,32 @@ final class DocumentApiTest extends TestCase
         $response = $this->getJson('/api/v1/documents/00000000-0000-4000-8000-000000000001')->assertNotFound();
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
+    public function test_deletion_removes_unapproved_evidence_and_reviews_atomically(): void
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $id = $this->postJson('/api/v1/documents', ['file' => $this->upload()])->assertOk()->json('data.id');
+        $url = '/api/v1/documents/'.$id;
+        $this->postJson($url.'/process')->assertOk();
+        $this->postJson($url.'/review', ['revision'=>1,'decision'=>'reject'])->assertOk();
+        $this->assertDatabaseCount('document_reviews', 1);
+        $this->deleteJson($url)->assertOk();
+        foreach (['financial_documents','document_extractions','document_reviews','document_state_events'] as $table) {
+            $this->assertDatabaseCount($table, 0);
+        }
+        $this->getJson($url.'/history')->assertNotFound();
+    }
+
+    public function test_historical_approval_prevents_deletion_even_if_status_changes(): void
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $id = $this->postJson('/api/v1/documents', ['file'=>$this->upload()])->assertOk()->json('data.id');
+        $url = '/api/v1/documents/'.$id;
+        $this->postJson($url.'/process')->assertOk();
+        $this->postJson($url.'/review', ['revision'=>1,'decision'=>'confirm'])->assertOk();
+        // Simulate a future workflow reopening a previously validated document.
+        \App\Models\FinancialDocument::query()->whereKey($id)->update(['status'=>'pending']);
+        $this->deleteJson($url)->assertStatus(409);
+        $this->assertDatabaseCount('document_extractions', 1);
+        $this->assertDatabaseCount('document_reviews', 1);
+    }
 }

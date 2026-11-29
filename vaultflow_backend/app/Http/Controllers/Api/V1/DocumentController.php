@@ -134,11 +134,9 @@ final class DocumentController extends Controller
             (int) $input['revision'], FinancialDocumentType::from($input['type']))));
     }
 
-    public function destroy(Request $request, string $id): ResultResponse
+    public function destroy(Request $request, string $id, \App\Services\Documents\DocumentRetentionService $service): ResultResponse
     {
-        $this->show($request, $id);
-        $deleted = $this->owned($request)->whereKey($id)->whereNotIn('status', ['processing', 'validated'])->delete();
-        abort_unless($deleted === 1, 409, 'Document cannot be deleted in its current state.');
+        $service->delete($request->user(), $id);
         return new ResultResponse(null, 'Document deleted');
     }
 }
