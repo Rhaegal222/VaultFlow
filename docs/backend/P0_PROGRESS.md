@@ -12,8 +12,8 @@
 | P0.07 authorization | verified for current API access-control scope | f505ee6; dual database run 46287656336 passed; ongoing security audit under P0.06 |
 | P0.08 architecture | backend standards documented | BACKEND_STANDARDS.md; legacy client-first workflow superseded for this branch |
 | P0.09 branch tree inventory | complete at pinned heads | BRANCH_INVENTORY.md |
-| P0.10 semantic census | partial | 37 rule families; remaining source variants and functions need review |
-| P0.11 parity matrix | partial | FEATURE_MATRIX.md; candidate matches must be verified |
+| P0.10 semantic census | partial | 65 recorded IDs (including overlapping groups); canonical backlog and outstanding coverage recorded |
+| P0.11 parity matrix | partial | CANONICAL_BACKLOG.md; all 60 earlier IDs mapped; 5 additional platform IDs; service parity evidence incomplete |
 | P0.12 PostgreSQL | verified | 46285911933 and 46285980597 succeeded |
 
 No historical erasure claimed. No personal repository checkout. Do not copy raw old source records. P1 remains gated on actual P0 acceptance.
@@ -29,3 +29,5 @@ Client variant review: CLIENT_VARIANT_REVIEW.md. Compared all 25 identified Reac
 Privacy increment: explicit per-request AI processing authorization, bounded text payload, allowlisted stored AI payroll fields, negative tests. API contract change: callers must explicitly send authorize_ai_processing=true after informing the user of processing destination; no client changes. This is a technical gate, not a legal compliance certification. Historical exposure review remains open.
 
 P0.06: AI privacy tests passed (46288290311); all six branch heads checked for risky path classes. Historical exposure inventory workflow and incident review added. Historical remediation remains blocked on confidential assessment and coordinated authorization; no force pushes.
+
+User authorized progress on nonblocked work while historical privacy remediation remains a deployment blocker. Proceed with independent P1 foundations after preserving source mapping; no claim that outstanding P0 gates passed.
