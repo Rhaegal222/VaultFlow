@@ -36,7 +36,7 @@ final class CanonicalStatementMovements
             $query->where('i.asset_id', $assetId);
         }
         $records = $query->orderBy('i.id')->orderBy('r.id')->limit(self::MAX_RECORDS + 1)->get([
-            'i.id as import_id', 'i.asset_id', 'i.currency', 'i.currency_scale', 'i.period_start', 'i.period_end',
+            'i.id as import_id', 'i.document_extraction_id', 'i.asset_id', 'i.currency', 'i.currency_scale', 'i.period_start', 'i.period_end',
             'i.status', 'i.row_count', 'r.id as row_id', 'r.booking_date', 'r.amount_minor', 'r.encrypted_evidence',
             'o.lineage_recorded_at', 'l.source_row_id as linked_source_id', 'l.target_row_id',
         ]);
@@ -49,7 +49,7 @@ final class CanonicalStatementMovements
             $batch = $group->first();
             $rows = $group->filter(fn ($row) => $row->row_id !== null)->values();
             $imports[$id] = ['asset_id' => $batch->asset_id, 'period_start' => $batch->period_start,
-                'period_end' => $batch->period_end, 'status' => $batch->status];
+                'period_end' => $batch->period_end, 'status' => $batch->status, 'document_extraction_id' => $batch->document_extraction_id];
             if ($rows->count() !== (int) $batch->row_count) {
                 $unresolved[] = $id;
                 continue;

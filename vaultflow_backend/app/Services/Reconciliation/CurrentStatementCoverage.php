@@ -23,9 +23,20 @@ final class CurrentStatementCoverage
         Asset::query()->where('user_id', $owner->getKey())->whereKey($assetId)->firstOrFail();
 
         $projection = (new CanonicalStatementMovements())->forOwner($owner, $assetId);
+        return $this->fromProjection($projection, $assetId, $range);
+    }
+
+    /** Internal helper: projection has already been owner-authorized. */
+    public function fromProjection(array $projection, string $assetId, DateRange $range): array
+    {
         $unresolved = array_fill_keys($projection['unresolved_import_ids'], true);
         $sources = $staged = $review = $resolved = [];
+        $sourceIds = [];
         foreach ($projection['imports'] as $id => $batch) {
+            if ($batch['asset_id'] !== $assetId || $batch['period_start'] > $range->end || $batch['period_end'] < $range->start) {
+                continue;
+            }
+            $sourceIds[] = $batch['document_extraction_id'];
             $interval = new DateRange($batch['period_start'], $batch['period_end']);
             $sources[] = $interval;
             if (isset($unresolved[$id])) {
@@ -41,6 +52,7 @@ final class CurrentStatementCoverage
         return [
             'basis' => 'current_linked_evidence',
             'requested' => $range,
+            'source_revision_ids' => $sourceIds,
             'source' => $this->kernel->calculate($range, $sources),
             'staged' => $this->kernel->calculate($range, $staged),
             'resolved_evidence' => $this->kernel->calculate($range, $resolved),
