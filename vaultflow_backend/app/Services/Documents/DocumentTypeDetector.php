@@ -25,7 +25,7 @@ final class DocumentTypeDetector
             'payslip' => ['/(cedolino|busta paga|prospetto paga)/u', '/(netto|retribuzione|trattenute)/u'],
             'bank_statement' => ['/(estratto conto|conto corrente)/u', '/(saldo iniziale|saldo finale|data valuta)/u'],
             'broker_statement' => ['/(estratto conto|rendiconto|statement)/u', '/(isin|strumenti finanziari|deposito titoli|trade republic)/u'],
-            'employment_contract' => ['/(contratto di lavoro|lettera di assunzione)/u', '/(mansione|inquadramento|orario di lavoro)/u'],
+            'employment_contract' => ['/(contratto di lavoro|lettera di assunzione)/u', '/(mansione|inquadramento|orario di lavoro|data (?:assunzione|inizio|decorrenza)\s*:|tipo contratto\s*:)/u'],
             'tax_certificate' => ['/(certificazione unica)/u', '/(sostituto d.imposta|redditi|ritenute)/u'],
             'tax_document' => ['/(modello 730|modello redditi|dichiarazione dei redditi)/u', '/(imposta|reddito|detrazioni)/u'],
             'medical_certificate' => ['/(certificato (medico|di malattia)|attestato di malattia)/u', '/(prognosi|assenza|inabilità|malattia|protocollo)/u'],

@@ -38,6 +38,24 @@ final class DocumentPdfIntegrationTest extends TestCase
                     'Retribuzione lorda: 100,00', 'Netto a pagare: 80,00'],
                 'payslip', 'net_minor', 8000,
             ],
+            'employment contract' => [
+                ['Contratto di lavoro', 'Datore di lavoro: Synthetic Employer',
+                    'Data assunzione: 01/02/2035', 'Tipo contratto: tempo indeterminato'],
+                'employment_contract', 'contract_kind', 'permanent',
+            ],
+            'tax certificate' => [
+                ['Certificazione Unica', 'Anno di imposta: 2035', 'Redditi da lavoro dipendente: 1.000,00'],
+                'tax_certificate', 'employment_income_minor', 100000,
+            ],
+            'tax declaration' => [
+                ['Modello 730', 'Anno di imposta: 2035', 'Reddito complessivo: 2.000,00'],
+                'tax_document', 'total_income_minor', 200000,
+            ],
+            'loan' => [
+                ['Contratto di finanziamento', 'Capitale finanziato: 1.000,00',
+                    'Importo rata: 100,00', 'Durata in mesi: 12', 'TAN: 3,50 %'],
+                'loan_document', 'nominal_rate_bps', 350,
+            ],
             'bank intermediate format' => [
                 ['BancoPosta', 'Estratto conto', 'Periodo: 01/01/2032 - 31/01/2032',
                     'Valuta: EUR', 'Saldo iniziale: 10,00', 'Saldo finale: 8,00',

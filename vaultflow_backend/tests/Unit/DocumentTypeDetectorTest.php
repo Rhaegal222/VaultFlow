@@ -48,4 +48,16 @@ class DocumentTypeDetectorTest extends TestCase
         $result = (new DocumentTypeDetector())->detect("BancoPosta\nTrade Republic\nEstratto conto\nSaldo finale: 9,00");
         $this->assertSame(FinancialDocumentType::Unknown, $result->type);
     }
+    public function test_explicit_contract_fields_are_recognized_without_job_title(): void
+    {
+        $result = (new DocumentTypeDetector())->detect("Contratto di lavoro\nDatore di lavoro: Synthetic Employer\nData assunzione: 01/02/2035\nTipo contratto: tempo determinato");
+        $this->assertSame(FinancialDocumentType::EmploymentContract, $result->type);
+        $this->assertTrue($result->requiresReview);
+    }
+
+    public function test_contract_signals_without_heading_do_not_classify(): void
+    {
+        $result = (new DocumentTypeDetector())->detect("Synthetic note\nData assunzione: 01/02/2035\nTipo contratto: tempo determinato");
+        $this->assertSame(FinancialDocumentType::Unknown, $result->type);
+    }
 }
