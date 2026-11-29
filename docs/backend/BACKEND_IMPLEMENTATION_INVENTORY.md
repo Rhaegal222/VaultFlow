@@ -159,7 +159,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/FinancialPlanning/MarketData/OpportunityMonitor.php | f487270abbc902e73c4eb52b496c4328f361a36c | BODY_REVIEWED | screen; age/binding/eligibility gates, no expiry (C53 scoped evidence) |
 | app/Services/FinancialPlanning/MarketData/OpportunityQualificationService.php | 1d1ec8366c9d76efeb864d2f657ffb824662d1c8 | BODY_REVIEWED | qualify; caller-supplied evidence flags, review only (C53 scoped evidence) |
 | app/Services/FinancialPlanning/PortfolioSnapshotService.php | e65bd33f2780a0adc828c6ffd67dc6404ea5b947 | BODY_REVIEWED | summarize; EUR-only supplied inputs, no evidence identity/completeness (C53 scoped evidence) |
-| app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc70e19a5bf59b89d7b81a1a411c48 | SYMBOL_INDEXED | StatementReconciliationService; reconcile |
+| app/Services/FinancialPlanning/StatementReconciliationService.php | 4b2e9967e09a5c1b53a919ae11e0188edc071503 | BODY_REVIEWED | reconcile; pure adapter uses canonical policy and per-currency totals; caller scope and fixed scale 2, not persisted authorization (C54) |
 | app/Services/FinancialPlanning/Strategies/FinancialStrategy.php | e4da5532fecdea9b365f989eace51be9c4f18f59 | SYMBOL_INDEXED | FinancialStrategy; key; evaluate |
 | app/Services/FinancialPlanning/Strategies/FinancingInvestmentArbitrageStrategy.php | daa97365896d0839c1a207739cfed7e0b87ede09 | SYMBOL_INDEXED | FinancingInvestmentArbitrageStrategy; key; evaluate; nonnegative; cashflows |
 | app/Services/FinancialPlanning/Strategies/StrategyRegistry.php | 7982f65b08ce7dcb6685ab6b295dd6b0e4b314e1 | SYMBOL_INDEXED | StrategyRegistry; __construct; evaluate; keys |
@@ -329,6 +329,16 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Feature/StatementImportApiTest.php | 248a4882f6d96079f2e3781e437629c07b704643 | BODY_REVIEWED | two tests PASS at f79b1a2; current coverage/replay/private/foreign/limited (C53 scoped evidence) |
 | tests/Feature/StatementImportConcurrencyTest.php | 7a724f3182fc49fd773d62d0a0fb5f2f0d89e512 | BODY_REVIEWED | independent PostgreSQL workers replay and overlap, cleanup; PASS at f79b1a2 (C53 scoped evidence) |
 | tests/Support/concurrent_statement_import.php | cea195056b741ecebf734540f7726dcac7dfa744 | BODY_REVIEWED | test-only worker checks isolated PostgreSQL DB and advisory barrier (C53 scoped evidence) |
+| app/Data/Reconciliation/TransferLeg.php | 87c44e1509e5f8724edf0cad55372e6ae94df4e7 | BODY_REVIEWED | owner/account/leg/date/exact signed bounded minor amount, eligibility (C54 scoped body/assertion evidence) |
+| app/Data/Reconciliation/TransferMatchDecision.php | 9c7e38f1f252758118688028c176ae4a25afa36c | BODY_REVIEWED | status, representative candidate IDs, matched leg, residual (C54 scoped body/assertion evidence) |
+| app/Services/Reconciliation/TransferMatchingPolicy.php | 20e1e00df135128cbb7e4fc3af529a8ba4f23e96 | BODY_REVIEWED | evaluate/candidates; exact reciprocal unique; one-minor candidate tolerance; bounded indexed pure policy (C54 scoped body/assertion evidence) |
+| tests/Unit/TransferMatchingPolicyTest.php | 963646c6c0b17a7a2260e071efc10fd7e1a52511 | BODY_REVIEWED | five scoped tests PASS CI 46307685735 (C54 scoped body/assertion evidence) |
+| app/Services/Reconciliation/StagedTransferReconciliation.php | 706233800237b18ea20e3a18de32884399d9f313 | BODY_REVIEWED | confirmExact/reverse; complete current scoped staged set, lock order, active legs, replay, reversal (C55 scoped evidence) |
+| app/Services/Reconciliation/StatementOverlapReview.php | 27eb4f623cc76af2fd49b6b72a747eaf90eb2dfa | BODY_REVIEWED | review; complete explicit mapping, digest replay, current lineage, encrypted rationale; not movement projection (C55 scoped evidence) |
+| database/migrations/2026_11_29_200100_create_statement_overlap_reviews_table.php | c313c5808f165a197de9a6ced115dd0934c21754 | BODY_REVIEWED | unique batch review, encrypted mapping, cascade (C55 scoped evidence) |
+| database/migrations/2026_11_29_200200_create_staged_transfer_reconciliations.php | ff560d33a0b1bbca68fb3512909df9838f3dc05a | BODY_REVIEWED | pair unique, active row PK, reversal unique; simple row FKs (C55 scoped evidence) |
+| tests/Feature/StagedTransferReconciliationTest.php | 306605a1c83cb64c1502ee51cba24fba01091b23 | BODY_REVIEWED | two tests PASS CI 46308132962; exact/replay/reversal and rejection paths (C55 scoped evidence) |
+| tests/Feature/StatementOverlapReviewTest.php | 713ea4f083841e8069d7ef2387a18cb009af8036 | BODY_REVIEWED | two tests PASS CI 46308132962; mapping/idempotency and rejection paths (C55 scoped evidence) |
 
 Total: 282 files. Initial tree inventory only.
 
@@ -453,3 +463,11 @@ Five current indexed entries refreshed with scoped body/assertion evidence, path
 ## Cycle 53 — valuation and concurrent P2 increment
 
 Pinned f79b1a245b7dbd5016ad7b5a1669b9536e252313; 325 paths (313 unchanged, one modified route, eleven added), exact path/blob set validated against tree. 14 unchanged market/valuation/test bodies plus 12 changed/added P2 bodies reviewed, with test application delta reread at final SHA. CI 46307300022 covers current staging, API and concurrency. No complete acceptance.
+
+## Cycle 54 — transfer policy increment
+
+Pinned 986e4f8c50980dcb5c8bbd51f9b8c9ad6fa15aec; 329 paths, 324 unchanged, four added, one modified; exact path/blob set validated. Five changed/added bodies reviewed, five new scoped tests observed PASS; no persistence or full package acceptance.
+
+## Cycle 55 — C54 recovered and overlap/transfer evidence
+
+Code/test pin 4edb723b04d025c791ab3c3f90d4f42c4d9b22d4; publication parent 4edb723b04d025c791ab3c3f90d4f42c4d9b22d4. 335 exact current paths, 6 added since verified C54 inventory, six independently reviewed, any extra additions indexed only. No path/SHA removal. C54 test evidence remains pinned to 986e4f8c50980dcb5c8bbd51f9b8c9ad6fa15aec. No full package acceptance.
