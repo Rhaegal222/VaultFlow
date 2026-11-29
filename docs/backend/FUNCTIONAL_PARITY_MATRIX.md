@@ -4,24 +4,24 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 
 | Rule ID | Source audit | Phase | Current parity | Source locator / domain |
 |---|---|---|---|---|
-| BR-01 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | services/finance/balanceEngine.ts |
+| BR-01 | docs/BUSINESS_RULES.md | P3 | PARTIAL | services/finance/balanceEngine.ts |
 | BR-02 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | context/FinanceContext.tsx; services/financeService.ts |
 | BR-03 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | shared/utils/index.ts |
-| BR-04 | docs/BUSINESS_RULES.md | P2 | UNREVIEWED | features/transactions/application/importService.ts |
+| BR-04 | docs/BUSINESS_RULES.md | P2 | PARTIAL | features/transactions/application/importService.ts |
 | BR-05 | docs/BUSINESS_RULES.md | P2 | DIVERGENT | features/transactions/application/transferMatching.ts |
 | BR-06 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/budget/domain/logic.ts |
 | BR-07 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/funds/domain/logic.ts |
-| BR-08 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/garage/domain/logic.ts |
-| BR-09 | docs/BUSINESS_RULES.md | P4 | UNREVIEWED | features/assets/domain/logic.ts |
+| BR-08 | docs/BUSINESS_RULES.md | P3 | PARTIAL | features/garage/domain/logic.ts |
+| BR-09 | docs/BUSINESS_RULES.md | P4 | PARTIAL | features/assets/domain/logic.ts |
 | BR-10 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/debt/application/useDebt.ts |
 | BR-11 | docs/BUSINESS_RULES.md | P3 | UNREVIEWED | features/analytics/application/useAnalytics.ts |
-| BR-12 | docs/BUSINESS_RULES.md | P4 | UNREVIEWED | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts |
+| BR-12 | docs/BUSINESS_RULES.md | P4 | PARTIAL | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts |
 | BR-13 | docs/BUSINESS_RULES.md | P4 | UNREVIEWED | features/strategy/domain/logic.ts |
 | BR-14 | docs/BUSINESS_RULES.md | P5 | UNREVIEWED | features/strategy/domain/alertLogic.ts |
 | BR-15 | docs/BUSINESS_RULES.md | P5 | UNREVIEWED | features/tax/application/useTax.ts |
 | BR-16 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | UNREVIEWED | features/income/application/useIncome.ts |
 | BR-17 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P3 | UNREVIEWED | features/funds/application/useFunds.ts |
-| BR-18 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | UNREVIEWED | features/funds/application/useGoals.ts |
+| BR-18 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | PARTIAL | features/funds/application/useGoals.ts |
 | BR-19 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P4 | UNREVIEWED | features/strategy/domain/strategyImport.ts |
 | BR-20 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P5 | UNREVIEWED | features/sync/application/syncService.ts |
 | BR-21 | docs/backend/SOURCE_REVIEW_INCREMENT.md | P5 | UNREVIEWED | features/subscription/application/subscriptionService.ts |
@@ -41,15 +41,15 @@ Pinned backend: f386c777fa055cf41ca7b8642071597c63c7f221. Existing source audits
 | LMF-05 | docs/backend/FEATURE_MATRIX.md | P2 | UNREVIEWED | P2 |
 | LMF-06 | docs/backend/FEATURE_MATRIX.md | P2 | UNREVIEWED | P2 |
 | LMF-07 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
-| LMF-08 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
+| LMF-08 | docs/backend/FEATURE_MATRIX.md | P3 | PARTIAL | P3 |
 | LMF-09 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
 | LMF-10 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
 | LMF-11 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
 | LMF-12 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
 | LMF-13 | docs/backend/FEATURE_MATRIX.md | P3 | UNREVIEWED | P3 |
-| LMF-14 | docs/backend/FEATURE_MATRIX.md | P4 | UNREVIEWED | P4 |
-| LMF-15 | docs/backend/FEATURE_MATRIX.md | P4 | UNREVIEWED | P4 |
-| LMF-16 | docs/backend/FEATURE_MATRIX.md | P4 | UNREVIEWED | P4 |
+| LMF-14 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
+| LMF-15 | docs/backend/FEATURE_MATRIX.md | P4 | PARTIAL | P4 |
+| LMF-16 | docs/backend/FEATURE_MATRIX.md | P4 | DIVERGENT | P4 |
 | LMF-17 | docs/backend/FEATURE_MATRIX.md | P5 | UNREVIEWED | P5 |
 | LMF-18 | docs/backend/FEATURE_MATRIX.md | P5 | UNREVIEWED | P5 |
 | LMF-19 | docs/backend/FEATURE_MATRIX.md | P5 | UNREVIEWED | P5 |
@@ -79,3 +79,17 @@ Pinned backend 052f87bd58cb5fb2d7f9b22efda52c0b2255583f.
 - LMF-07 — PARTIAL. StatementReconciliationService::reconcile excludes matched internal transfers and declared special movements from external totals; ambiguous unmatched rows are classified by sign, refund/category precedence not implemented in this method. Existing unit tests cover transfers and third-party loan exclusion; inspect remaining transaction/category services before concluding full gap. P3: accepted categorization precedence, refund handling, explicit actual/expected and ambiguity evidence. Test nominal, refund, ambiguous, trade and missing evidence cases.
 
 No P1 or security code changed. P0.11 remains partial.
+
+## Accounting, valuation and projection review
+Pinned backend df23185acabb5055b13d843938e16ce470fb36da. Paths relative to vaultflow_backend. Static behavior inspection, not executable acceptance. Findings scoped to inspected methods; unverified other paths are not presumed absent.
+
+- BR-01 — PARTIAL. TransactionService::create/update/delete; Asset model and AssetService. CRUD and decimal casts exist; create explicitly defers balance update. No balance observer in tree; other event wiring not fully reviewed. P3: atomic delta and reversal, same-account rejection, SET semantics, correction propagation. Test conservation and replay.
+- BR-04 — PARTIAL. TransactionService::importBatch, TransactionRepository::createMany, ImportTransactionsRequest, TransactionController::import. Owner-scoped asset validation, booking/value date and import references exist; direct per-row create, no explicit batch transaction or dedup in inspected path; CSV profiles not handled here. P2: strict dates, signed normalization, bounded atomic batch, account-scoped replay keys, preserve legitimate identical rows.
+- BR-08 — PARTIAL. CarExpenseService::createExpense locks owner, computes yearly budget in decimal/cents and rejects exceedance. Not evidence of recurring tax/insurance/maintenance allocation. P3: verify recurrence and annualized costs, essential flags, no double count; test concurrency and year boundary. CarExpenseTest candidate, not executed.
+- BR-09 — PARTIAL. AssetService::getCryptoHoldings, AssetCryptoPriceService::getPrices and PortfolioSnapshotService::summarize. Null price and zero-basis percentage handled; float quantity/cost arithmetic, missing config defaults zero, provider receipt time labelled updated_at; simple yield scope incomplete. P4: explicit precision, unknown quantity/basis, source timestamp and yield convention; test zero and stale.
+- BR-12 — PARTIAL. GoalProjectionService::projectGoal/projectScenario implements signed month-zero costs, monthly cash flow and crossing; direction inferred from starting value; no bounded maximum in inspected service/controller. P4: explicit target direction, upper horizon, historical trend, debt/fund scenarios and exact money; test starting at target with immediate cost and unreachable target.
+- BR-18 — PARTIAL. FinancialGoalService::currentTrackedBalance/create, GoalScenarioService CRUD, FinancialGoalController and GoalScenarioController owner and parent checks. Sum tracked assets as float, not explicit net worth scope/as-of; query horizon unbounded in inspected path. P4: dated scoped starting balance with evidence, horizon validation, owner tests.
+- LMF-16 — DIVERGENT. WealthProjectionService::project uses nominal annual rate /12, opening balance interest, end-month contributions, explicit reserve and bounded horizon; historical effective monthly rate differs. GoalProjectionService handles signed costs but uses floats; PortfolioSnapshotService separates cash/investments and monthly PAC. P4: distinguish effective vs nominal, explicit dated cash flows and inclusion scope, precise arithmetic; test zero rate, reserve breach, month-zero costs, rate conversions. WealthProjectionServiceTest and PortfolioSnapshotServiceTest paths exist; execution unverified.
+- LMF-14 — PARTIAL. AssetCryptoPriceService::getPrices/fetchFromApi uses EUR spot, bounded HTTP timeout, cache and null/stale miss; receipt timestamp not provider quote time. No FX, 52-week high or drawdown in inspected adapter. P4: provider timestamp, source currency, stale policy, instrument registry and FX; test cache expiry and provider omission.
+- LMF-08 — PARTIAL. WealthProjectionService::project accepts supplied monthly savings; does not measure observed complete months. P3: coverage-aware observed average, explicit estimate fallback, undefined ratio without income; test partial month and missing income. Other analytics paths not exhausted.
+- LMF-15 — PARTIAL. PortfolioSnapshotService::summarize validates monthly EUR plans and aggregates contribution amounts, no schedule/drawdown/eligibility in this service. P4: scheduled due/overdue, budget and drawdown gates, no auto orders; remaining opportunity services need review.
