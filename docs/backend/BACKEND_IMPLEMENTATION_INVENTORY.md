@@ -112,8 +112,8 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Repositories/SmartCaptureRepository.php | 108e4f06e86a77ee457104de390090e78243728a | SYMBOL_INDEXED | SmartCaptureRepository; createTransaction; getRecentByUser |
 | app/Repositories/TransactionRepository.php | bc6717b83f8a03a605c3f3e26b43ddf08c0babce | SYMBOL_INDEXED | TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
 | app/Repositories/UserRepository.php | a3725f9c23bf8d85e07faa85eaa274b53edfcbde | SYMBOL_INDEXED | UserRepository; findByEmail |
-| app/Responses/ErrorResponse.php | c5a81a5506c4c7965b0307be15188a9d137f4717 | TREE_INDEXED | Pending symbol/body review |
-| app/Responses/ResultResponse.php | 17f071de7e9673048b436ccc2bfa01bd49971de2 | TREE_INDEXED | Pending symbol/body review |
+| app/Responses/ErrorResponse.php | c5a81a5506c4c7965b0307be15188a9d137f4717 | SYMBOL_INDEXED | ErrorResponse; __construct; resolveStatus |
+| app/Responses/ResultResponse.php | 17f071de7e9673048b436ccc2bfa01bd49971de2 | SYMBOL_INDEXED | ResultResponse; __construct |
 | app/Services/AI/SmartCaptureService.php | d351329c8787d08014bd7120fa52953a08d9a0d3 | SYMBOL_INDEXED | SmartCaptureService; __construct; process; parseAIResponse |
 | app/Services/AppControl/AppVersionService.php | f89b77520f684a003834c18ccc4e9714d4f0dc6b | SYMBOL_INDEXED | AppVersionService; check; update |
 | app/Services/Asset/AssetCryptoPriceService.php | 965c24aed5fcfc7be6cddb3d384788f39489af79 | SYMBOL_INDEXED | AssetCryptoPriceService; getPrices; getPrice; fetchFromApi; cacheKey; searchCoins |
@@ -218,9 +218,9 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | database/migrations/2026_11_29_000001_scope_car_expenses_to_users.php | 3800c25d4b134847c4216ded4b68899914d32287 | SYMBOL_INDEXED | table:car_expenses; table:users; foreignId:user_id; unsignedBigInteger:car_expense_budget_cents; dropConstrainedForeignId:user_id; dropColumn:car_expense_budget_cents; index:user_id+date |
 | database/migrations/2026_11_29_190000_create_financial_documents_table.php | 8e20d210d45dda30287c9d79885b8388b2e1db50 | SYMBOL_INDEXED | create:financial_documents; dropIfExists:financial_documents; uuid:id; foreignId:user_id; string:content_hash; unsignedBigInteger:size_bytes; string:mime_type; string:source; string:type; string:status; string:validation_status; date:period_start; date:period_end; string:parser_version; text:encrypted_content; unique:user_id+content_hash; index:user_id+status |
 | database/migrations/2026_11_29_190100_create_document_state_events_table.php | 689d66b79e226c19b2cc89a1a301f695c2f60315 | SYMBOL_INDEXED | create:document_state_events; dropIfExists:document_state_events; bigIncrements:id; foreignUuid:financial_document_id; string:from_status; string:to_status; timestamp:created_at; index:financial_document_id+id |
-| database/migrations/2026_11_29_190200_create_document_extractions_table.php | 51b9d50312083198bc05ad09aa3565efe29d150c | TREE_INDEXED | Pending symbol/body review |
-| database/migrations/2026_11_29_190300_add_document_processing_metadata.php | 2d0b1f781a1dfc8b49d48b0c4bd233ce794ed9de | TREE_INDEXED | Pending symbol/body review |
-| database/migrations/2026_11_29_190400_create_document_classifications_table.php | 1b89935ae136bc9afdf56c2bce5871e3aff9c8e6 | TREE_INDEXED | Pending symbol/body review |
+| database/migrations/2026_11_29_190200_create_document_extractions_table.php | 51b9d50312083198bc05ad09aa3565efe29d150c | SYMBOL_INDEXED | up; down; table:financial_documents; create:document_extractions; create:document_reviews; dropIfExists:document_reviews; dropIfExists:document_extractions; unsignedInteger:revision; uuid:id; foreignUuid:financial_document_id; string:parser_id; string:parser_version; text:payload; timestamp:created_at; foreignUuid:document_extraction_id; string:decision; text:corrections; unique:document_extraction_id; dropColumn:revision; unique:financial_document_id+revision |
+| database/migrations/2026_11_29_190300_add_document_processing_metadata.php | 2d0b1f781a1dfc8b49d48b0c4bd233ce794ed9de | SYMBOL_INDEXED | up; down; table:financial_documents; timestamp:processing_started_at; string:processing_error; index:status+processing_started_at |
+| database/migrations/2026_11_29_190400_create_document_classifications_table.php | 1b89935ae136bc9afdf56c2bce5871e3aff9c8e6 | SYMBOL_INDEXED | up; down; create:document_classifications; dropIfExists:document_classifications; foreignUuid:financial_document_id; unsignedInteger:revision; string:automatic_type; string:selected_type; timestamp:created_at; unique:financial_document_id+revision |
 | routes/api.php | d87482ff1dc652332caf164e7d4593bf3eff43f0 | SYMBOL_INDEXED | prefix v1 |
 | routes/api/v1/ai.php | cd1dc851c81eb3fc0adb1e73121d59952714a884 | SYMBOL_INDEXED | post smart-capture |
 | routes/api/v1/assets.php | 10138711aee002b4822dca583f9d2971e57d9524 | SYMBOL_INDEXED | get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
@@ -316,3 +316,5 @@ Cycle 33 migration increment 1: 18 files; literal schema declarations only, incl
 Cycle 33 migration/config increment 2: 18 files. Config keys and environment variable names only; no values or credentials retained. Schema declarations are static, not applied schema evidence.
 
 Cycle 33 infrastructure increment 3: 18 files; static declarations only.
+
+Cycle 33 final increment: 5 files. All 232 non-test files indexed at original pinned snapshot; remaining 50 test/support files. Counts: {"SYMBOL_INDEXED":232,"TREE_INDEXED":50}. Static extraction does not establish applied schema, chained constraints, config values or effective authorization.
