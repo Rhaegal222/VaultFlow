@@ -65,20 +65,20 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Http/Requests/AI/SmartCaptureRequest.php | 172c1f47e279a5b98cbac503f022939e2438ded7 | SYMBOL_INDEXED | SmartCaptureRequest; authorize; rules; messages |
 | app/Http/Requests/Assets/StoreAssetRequest.php | a57f2d764fd01ac0436937042391a10c757b842b | SYMBOL_INDEXED | StoreAssetRequest; authorize; rules |
 | app/Http/Requests/Assets/UpdateAssetRequest.php | 15d353dfa0d3d83d3cc3daf2428345c62af14737 | SYMBOL_INDEXED | UpdateAssetRequest; authorize; rules |
-| app/Http/Requests/Auth/ForgotPasswordRequest.php | 22a0989cb5664966ce9d051106a8b9031282c221 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Auth/LoginRequest.php | 80d5ee883cadbc256123a9b90fe1904c0d871557 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Auth/ResetPasswordRequest.php | 33211be37cc7c2670d5d408d178df93ca67cf0f2 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Auth/TwoFactorRequest.php | d1cb0e96f9af2cf684001ef7afcba017c40e94a3 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Goals/StoreFinancialGoalRequest.php | 93f80cf0f30585906c51c0c0ec1f3c6d377efe9a | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Goals/StoreGoalScenarioRequest.php | a31d54808f59e6807423406d906677eb9d1d6c3a | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Goals/UpdateFinancialGoalRequest.php | 696fe1008017fa6695b41276441953fd9fb37ecb | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Goals/UpdateGoalScenarioRequest.php | 8708e5e46258b099df0c3a2636bff02f282ca3c0 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Payslips/StorePayslipRequest.php | 6bf2ae2016c72efd9841f04f17b8bebb77f7f9cb | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Payslips/UpdatePayslipSettingsRequest.php | 0f6cca617a098ae85255a26bd1e73a4c2963c720 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/StoreCarExpenseRequest.php | f7f8d07a7a52aa3a3ba2bb05f848f285dd31a9fd | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Transactions/ImportTransactionsRequest.php | e53be6d9653b830ee17bdd0e33d941f8897025bf | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Transactions/StoreTransactionRequest.php | f0a029f115e507708c54ee28731d22756e3b0063 | TREE_INDEXED | Pending symbol/body review |
-| app/Http/Requests/Transactions/UpdateTransactionRequest.php | 4c928c13898e367a9ff520c97caca713edbce700 | TREE_INDEXED | Pending symbol/body review |
+| app/Http/Requests/Auth/ForgotPasswordRequest.php | 22a0989cb5664966ce9d051106a8b9031282c221 | SYMBOL_INDEXED | ForgotPasswordRequest; authorize; rules |
+| app/Http/Requests/Auth/LoginRequest.php | 80d5ee883cadbc256123a9b90fe1904c0d871557 | SYMBOL_INDEXED | LoginRequest; authorize; rules; toDto |
+| app/Http/Requests/Auth/ResetPasswordRequest.php | 33211be37cc7c2670d5d408d178df93ca67cf0f2 | SYMBOL_INDEXED | ResetPasswordRequest; authorize; rules |
+| app/Http/Requests/Auth/TwoFactorRequest.php | d1cb0e96f9af2cf684001ef7afcba017c40e94a3 | SYMBOL_INDEXED | TwoFactorRequest; authorize; rules; toDto |
+| app/Http/Requests/Goals/StoreFinancialGoalRequest.php | 93f80cf0f30585906c51c0c0ec1f3c6d377efe9a | SYMBOL_INDEXED | StoreFinancialGoalRequest; authorize; rules; toDto |
+| app/Http/Requests/Goals/StoreGoalScenarioRequest.php | a31d54808f59e6807423406d906677eb9d1d6c3a | SYMBOL_INDEXED | StoreGoalScenarioRequest; authorize; rules; toDto |
+| app/Http/Requests/Goals/UpdateFinancialGoalRequest.php | 696fe1008017fa6695b41276441953fd9fb37ecb | SYMBOL_INDEXED | UpdateFinancialGoalRequest; authorize; rules; toDto |
+| app/Http/Requests/Goals/UpdateGoalScenarioRequest.php | 8708e5e46258b099df0c3a2636bff02f282ca3c0 | SYMBOL_INDEXED | UpdateGoalScenarioRequest; authorize; rules; toDto |
+| app/Http/Requests/Payslips/StorePayslipRequest.php | 6bf2ae2016c72efd9841f04f17b8bebb77f7f9cb | SYMBOL_INDEXED | StorePayslipRequest; authorize; rules; toDto |
+| app/Http/Requests/Payslips/UpdatePayslipSettingsRequest.php | 0f6cca617a098ae85255a26bd1e73a4c2963c720 | SYMBOL_INDEXED | UpdatePayslipSettingsRequest; authorize; rules; toDto |
+| app/Http/Requests/StoreCarExpenseRequest.php | f7f8d07a7a52aa3a3ba2bb05f848f285dd31a9fd | SYMBOL_INDEXED | StoreCarExpenseRequest; authorize; rules; toDto |
+| app/Http/Requests/Transactions/ImportTransactionsRequest.php | e53be6d9653b830ee17bdd0e33d941f8897025bf | SYMBOL_INDEXED | ImportTransactionsRequest; authorize; rules; toDtos |
+| app/Http/Requests/Transactions/StoreTransactionRequest.php | f0a029f115e507708c54ee28731d22756e3b0063 | SYMBOL_INDEXED | StoreTransactionRequest; authorize; rules |
+| app/Http/Requests/Transactions/UpdateTransactionRequest.php | 4c928c13898e367a9ff520c97caca713edbce700 | SYMBOL_INDEXED | UpdateTransactionRequest; authorize; rules |
 | app/Listeners/SendTransactionPushNotification.php | fe4671be3b39eb4bf336d33562cff5d7f3de0001 | TREE_INDEXED | Pending symbol/body review |
 | app/Mail/InsightsDigestMail.php | 5d6aaf14ea05d6db26e27f187ae44c23ec9027e0 | TREE_INDEXED | Pending symbol/body review |
 | app/Models/AppConfig.php | cb2339df4f800daeea6d43df1504be9e4c733f7a | SYMBOL_INDEXED | AppConfig |
@@ -221,10 +221,10 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | database/migrations/2026_11_29_190200_create_document_extractions_table.php | 51b9d50312083198bc05ad09aa3565efe29d150c | TREE_INDEXED | Pending symbol/body review |
 | database/migrations/2026_11_29_190300_add_document_processing_metadata.php | 2d0b1f781a1dfc8b49d48b0c4bd233ce794ed9de | TREE_INDEXED | Pending symbol/body review |
 | database/migrations/2026_11_29_190400_create_document_classifications_table.php | 1b89935ae136bc9afdf56c2bce5871e3aff9c8e6 | TREE_INDEXED | Pending symbol/body review |
-| routes/api.php | d87482ff1dc652332caf164e7d4593bf3eff43f0 | TREE_INDEXED | Pending symbol/body review |
-| routes/api/v1/ai.php | cd1dc851c81eb3fc0adb1e73121d59952714a884 | TREE_INDEXED | Pending symbol/body review |
-| routes/api/v1/assets.php | 10138711aee002b4822dca583f9d2971e57d9524 | TREE_INDEXED | Pending symbol/body review |
-| routes/api/v1/auth.php | cd97324037e6279d9238b11b323b6aff0289156f | TREE_INDEXED | Pending symbol/body review |
+| routes/api.php | d87482ff1dc652332caf164e7d4593bf3eff43f0 | SYMBOL_INDEXED | prefix v1 |
+| routes/api/v1/ai.php | cd1dc851c81eb3fc0adb1e73121d59952714a884 | SYMBOL_INDEXED | post smart-capture |
+| routes/api/v1/assets.php | 10138711aee002b4822dca583f9d2971e57d9524 | SYMBOL_INDEXED | get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+| routes/api/v1/auth.php | cd97324037e6279d9238b11b323b6aff0289156f | SYMBOL_INDEXED | prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |
 | routes/api/v1/documents.php | 2ffbfe1d343e91e80cdfebb349851119e6623fc3 | TREE_INDEXED | Pending symbol/body review |
 | routes/api/v1/expenses.php | 33b7c3896421d11e32a609083a68448c55bdbe37 | TREE_INDEXED | Pending symbol/body review |
 | routes/api/v1/exports.php | 6d94a8774148361300225215bf6db9ad2b90e8fb | TREE_INDEXED | Pending symbol/body review |
@@ -306,3 +306,5 @@ Cycle 31 model/repository symbol increment 3: 18 files; declaration names only.
 Cycle 31 final repository increment: 4 files; all 58 contract/data/model/repository files symbol-indexed. Current row counts: {"TREE_INDEXED":156,"SYMBOL_INDEXED":126}. Declaration names only; properties, validation rules, SQL constraints and method behavior require separate review.
 
 Cycle 32 HTTP symbol increment 1: 18 files; declaration names only.
+
+Cycle 32 HTTP symbol increment 2: 18 files; declaration names and literal route fragments only.
