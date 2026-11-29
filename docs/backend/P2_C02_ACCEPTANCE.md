@@ -42,3 +42,5 @@ Sources: CANONICAL_BACKLOG.md, BUSINESS_RULES_CATALOG.md, CONTRACT_CONSISTENCY_R
 This checkpoint uses synthetic test evidence only. P2.20 initiated, not complete.
 
 CI 46318128784/job 141519714820: 317 passed/1797, one notice, no dependency advisories. Manual authorization and reviewed residual invalidation tests passed.
+
+Operational hold implemented for reviewed flag-only and reciprocal legacy links; unresolved scope refuses mutation. Quarantine is not unlink or accounting classification. CI pending; atomic unlink and explicit reclassification remain open.

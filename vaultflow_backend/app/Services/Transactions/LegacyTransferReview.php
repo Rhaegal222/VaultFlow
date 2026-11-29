@@ -21,7 +21,10 @@ final class LegacyTransferReview
     {
         return DB::transaction(function () use ($owner, $movement): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
-            return $this->snapshot($owner, $movement);
+            $snapshot = $this->snapshot($owner, $movement);
+            $snapshot['quarantined'] = DB::table('legacy_transfer_quarantine')->where('user_id', $owner->getKey())
+                ->where('movement_id', $snapshot['movement']['id'])->exists();
+            return $snapshot;
         }, 3);
     }
 
@@ -58,6 +61,69 @@ final class LegacyTransferReview
             ]);
             return $this->receipt($operation, $snapshot, false);
         }, 3);
+    }
+
+    /** Quarantine is an operational hold, not an unlink or cash-flow classification. */
+    public function quarantine(User $owner, string $movement, string $operation): array
+    {
+        if (! Str::isUuid($movement) || ! Str::isUuid($operation)) {
+            $this->fail();
+        }
+        $operation = strtolower($operation);
+        return DB::transaction(function () use ($owner, $movement, $operation): array {
+            User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
+            $review = DB::table('legacy_transfer_review_requests')->where('user_id', $owner->getKey())
+                ->where('operation_id', $operation)->first();
+            if ($review === null) {
+                $this->fail();
+            }
+            $receipt = json_decode(Crypt::decryptString($review->encrypted_evidence), true, 512, JSON_THROW_ON_ERROR);
+            $original = $receipt['snapshot'];
+            if ($original['movement']['id'] !== strtolower($movement)
+                || ! in_array($original['link_state'], ['flag_only', 'reciprocal_flags'], true)) {
+                $this->fail();
+            }
+            $ids = [$original['movement']['id']];
+            if ($original['link_state'] === 'reciprocal_flags') {
+                $ids[] = $original['owned_target']['id'];
+            }
+            sort($ids);
+            $prior = DB::table('legacy_transfer_quarantine')->where('user_id', $owner->getKey())
+                ->where('review_operation_id', $operation)->orderBy('movement_id')->pluck('movement_id')->all();
+            if ($prior !== []) {
+                if ($prior !== $ids) {
+                    $this->fail();
+                }
+                return $this->quarantineReceipt($operation, $ids, true);
+            }
+            $current = $this->snapshot($owner, $movement);
+            // Revalidate all captured fields except the time of this read.
+            unset($original['observed_at'], $current['observed_at']);
+            if ($original !== $current) {
+                $this->fail();
+            }
+            if (count($ids) === 2) {
+                $peer = $this->snapshot($owner, $original['owned_target']['id']);
+                if ($peer['link_state'] !== 'reciprocal_flags' || $peer['owned_target']['id'] !== $original['movement']['id']) {
+                    $this->fail();
+                }
+            }
+            if (DB::table('legacy_transfer_quarantine')->whereIn('movement_id', $ids)->exists()) {
+                $this->fail();
+            }
+            DB::table('legacy_transfer_quarantine')->insert(array_map(fn (string $id) => [
+                'user_id' => $owner->getKey(), 'movement_id' => $id,
+                'review_operation_id' => $operation, 'created_at' => now(),
+            ], $ids));
+            return $this->quarantineReceipt($operation, $ids, false);
+        }, 3);
+    }
+
+    private function quarantineReceipt(string $operation, array $ids, bool $replayed): array
+    {
+        return ['operation_id' => $operation, 'movement_ids' => $ids, 'status' => 'quarantined',
+            'replayed' => $replayed, 'unlink_applied' => false, 'posting_authority' => false,
+            'cash_flow_changed' => false];
     }
 
     private function receipt(string $operation, array $snapshot, bool $replayed): array

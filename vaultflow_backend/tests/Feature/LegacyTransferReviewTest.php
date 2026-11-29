@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Asset;
 use App\Models\Transaction;
+use App\Services\Transactions\TransactionTransferMatchingService;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -75,5 +77,57 @@ final class LegacyTransferReviewTest extends TestCase
         $this->getJson($path)->assertOk()->assertJsonPath('data.link_state', 'unlinked');
         $this->postJson($path, ['operation_id' => (string) Str::uuid(), 'reason' => 'Synthetic request'])->assertUnprocessable();
         $this->assertDatabaseCount('legacy_transfer_review_requests', 0);
+    }
+
+    public function test_quarantine_binds_review_and_both_reciprocal_legs_without_unlink(): void
+    {
+        $owner = User::factory()->create();
+        $a = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic A', 'type' => 'LIQUIDITY']);
+        $b = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic B', 'type' => 'LIQUIDITY']);
+        $out = $this->movement($owner, ['type' => 'EXPENSE', 'from_asset_id' => $a->id]);
+        $in = $this->movement($owner, ['to_asset_id' => $b->id]);
+        $matcher = new TransactionTransferMatchingService();
+        $this->assertSame(2, $matcher->matchForUser($owner));
+        Sanctum::actingAs($owner, ['*']);
+        $review = '/api/v1/transactions/'.$out->id.'/legacy-transfer-review';
+        $path = '/api/v1/transactions/'.$out->id.'/legacy-transfer-quarantine';
+        $operation = (string) Str::uuid();
+        $this->postJson($review, ['operation_id' => $operation, 'reason' => 'Synthetic hold'])->assertCreated();
+        $payload = ['review_operation_id' => $operation];
+        $first = $this->postJson($path, $payload)->assertCreated()->assertJsonPath('data.cash_flow_changed', false)
+            ->assertJsonPath('data.unlink_applied', false);
+        $this->assertStringContainsString('no-store', $first->headers->get('Cache-Control'));
+        $this->postJson($path, $payload)->assertOk()->assertJsonPath('data.replayed', true);
+        $this->getJson($review)->assertOk()->assertJsonPath('data.quarantined', true);
+        $this->getJson('/api/v1/transactions/'.$in->id.'/legacy-transfer-review')->assertOk()->assertJsonPath('data.quarantined', true);
+        $this->assertDatabaseCount('legacy_transfer_quarantine', 2);
+        $this->assertSame(0, $matcher->matchForUser($owner));
+        $this->assertSame($in->id, $out->refresh()->matched_transfer_id);
+        $this->assertSame($out->id, $in->refresh()->matched_transfer_id);
+        $this->assertTrue($out->is_internal_transfer);
+        $this->assertSame('71.00', $out->amount);
+        $this->assertDatabaseCount('transactions', 2);
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->postJson($path, $payload)->assertUnprocessable();
+        $this->assertDatabaseCount('legacy_transfer_quarantine', 2);
+    }
+
+    public function test_quarantine_refuses_stale_review_and_unresolved_scope(): void
+    {
+        $owner = User::factory()->create();
+        $row = $this->movement($owner, ['is_internal_transfer' => true]);
+        Sanctum::actingAs($owner, ['*']);
+        $review = '/api/v1/transactions/'.$row->id.'/legacy-transfer-review';
+        $path = '/api/v1/transactions/'.$row->id.'/legacy-transfer-quarantine';
+        $operation = (string) Str::uuid();
+        $this->postJson($review, ['operation_id' => $operation, 'reason' => 'Synthetic hold'])->assertCreated();
+        (new \App\Services\Reconciliation\TransferWindowRegistry())->record($owner, 4, 0, 'Synthetic changed policy');
+        $this->postJson($path, ['review_operation_id' => $operation])->assertUnprocessable();
+        $this->assertDatabaseCount('legacy_transfer_quarantine', 0);
+        $this->movement($owner, ['matched_transfer_id' => $row->id]);
+        $other = (string) Str::uuid();
+        $this->postJson($review, ['operation_id' => $other, 'reason' => 'Synthetic anomaly'])->assertCreated();
+        $this->postJson($path, ['review_operation_id' => $other])->assertUnprocessable();
+        $this->assertDatabaseCount('legacy_transfer_quarantine', 0);
     }
 }

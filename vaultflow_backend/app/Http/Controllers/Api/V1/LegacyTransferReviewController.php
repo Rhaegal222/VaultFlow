@@ -22,4 +22,11 @@ final class LegacyTransferReviewController extends Controller
         $result = $service->request($request->user(), $id, $data['operation_id'], $data['reason']);
         return new ResultResponse($result, 'Legacy transfer review requested', $result['replayed'] ? 200 : 201);
     }
+
+    public function quarantine(Request $request, string $id, LegacyTransferReview $service): ResultResponse
+    {
+        $data = $request->validate(['review_operation_id' => ['required', 'uuid']]);
+        $result = $service->quarantine($request->user(), $id, $data['review_operation_id']);
+        return new ResultResponse($result, 'Legacy transfer quarantined', $result['replayed'] ? 200 : 201);
+    }
 }

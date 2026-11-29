@@ -11,5 +11,7 @@ Route::middleware(['auth:sanctum', 'two-factor'])->group(function () {
         ->whereUuid('id')->middleware([\App\Http\Middleware\PrivateDocumentResponse::class, 'throttle:60,1,p2-legacy-review-read:']);
     Route::post('transactions/{id}/legacy-transfer-review', [\App\Http\Controllers\Api\V1\LegacyTransferReviewController::class, 'store'])
         ->whereUuid('id')->middleware([\App\Http\Middleware\PrivateDocumentResponse::class, 'throttle:10,1,p2-legacy-review-write:']);
+    Route::post('transactions/{id}/legacy-transfer-quarantine', [\App\Http\Controllers\Api\V1\LegacyTransferReviewController::class, 'quarantine'])
+        ->whereUuid('id')->middleware([\App\Http\Middleware\PrivateDocumentResponse::class, 'throttle:10,1,p2-legacy-review-write:']);
     Route::apiResource('transactions', TransactionController::class);
 });
