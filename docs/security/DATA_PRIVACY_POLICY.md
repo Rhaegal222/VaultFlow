@@ -1,0 +1,3 @@
+# Technical data privacy policy
+
+Generic repository contains only independently fabricated fixtures, never personal financial documents or derived profiles. Runtime uploads require user-scoped access, minimization, encryption and retention controls. External AI processing requires explicit informed authorization, provider destination disclosure, minimized payload and no raw sensitive logging. Review provider retention and deletion, backups, exports, caches and notifications. No personal submodule checkout. No real identifiers in CI or artifacts. This is a technical policy, not a GDPR compliance certification.

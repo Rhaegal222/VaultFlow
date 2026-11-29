@@ -1,0 +1,12 @@
+# Sanitized findings register
+
+| ID | Category | Evidence | Confidence | Priority | State |
+|---|---|---|---|---|---|
+| F-01 | Tracked environment files | 110 historical commits in path audit | High for path; unknown for live secrets | High pending content review | Open |
+| F-02 | Gitlinks | 71 historical commits in path audit | High for gitlink; exposure scope unknown | High | Open |
+| F-03 | Personal finance fixtures | AGENTS.md and incident review acknowledge historical data | High for historical risk; scope unknown | High | Open |
+| F-04 | Document/keylike paths | 166/6 commits respectively | High for path; content unknown | Unclassified | Open |
+| F-05 | Branch protection | 0 of 6 original branches flagged protected; rulesets API 403 | High for observed flags | High | Open |
+| F-06 | Pull request refs | Five PR refs beyond six branch refs | High | High for rewrite scope | Open |
+
+Priorities are provisional, not verified credential compromise or breach determinations. No raw matches retained.
