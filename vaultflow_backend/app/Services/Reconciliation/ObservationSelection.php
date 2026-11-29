@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Reconciliation;
+
+use App\Data\Reconciliation\DateRange;
+use App\Models\User;
+use DateTimeImmutable;
+use Illuminate\Validation\ValidationException;
+
+/** Reproducible selection of declared evidence; never a posting or verified valuation authority. */
+final class ObservationSelection
+{
+    public function select(User $owner, string $assetId, string $metric, ?string $currency, string $effectiveCutoff,
+        DateTimeImmutable $knowledgeCutoff, string $policyId): array
+    {
+        $asOf = DateRange::date($effectiveCutoff);
+        if (! in_array($metric, ['cash_balance', 'quantity', 'quote'], true)
+            || ($metric === 'quantity' ? $currency !== null : $currency === null || ! preg_match('/^[A-Z]{3}$/D', $currency))) {
+            throw ValidationException::withMessages(['scope' => 'An explicit compatible observation scope is required.']);
+        }
+        $policy = (new ObservationSelectionPolicyRegistry())->knownPolicy($owner, $metric, $policyId, $knowledgeCutoff);
+        $candidates = (new ObservationRegistry())->candidates($owner, $assetId, $metric, $effectiveCutoff, $knowledgeCutoff);
+        $bySource = [];
+        foreach ($candidates as $candidate) {
+            if ($candidate['currency'] !== $currency) {
+                continue;
+            }
+            // Registry orders by effective date, known instant and stable revision ID.
+            if (isset($bySource[$candidate['source_id']])) {
+                continue;
+            }
+            $age = DateRange::date($candidate['effective_on'])->diff($asOf)->days;
+            $candidate['age_days'] = $age;
+            $candidate['freshness'] = $age <= (int) $policy->max_age_days ? 'fresh' : 'stale';
+            $candidate['rank'] = (int) ($candidate['provenance'] === 'manual' ? $policy->manual_rank : $policy->estimate_rank);
+            $candidate['qualified'] = false;
+            $bySource[$candidate['source_id']] = $candidate;
+        }
+        $ranked = array_values($bySource);
+        usort($ranked, function (array $a, array $b) use ($policy): int {
+            if ($policy->fresh_first && $a['freshness'] !== $b['freshness']) {
+                return $a['freshness'] === 'fresh' ? -1 : 1;
+            }
+            return ($b['rank'] <=> $a['rank'])
+                ?: strcmp($b['effective_on'], $a['effective_on'])
+                ?: ((new DateTimeImmutable($b['known_at'])) <=> (new DateTimeImmutable($a['known_at'])))
+                ?: strcmp($a['revision_id'], $b['revision_id']);
+        });
+        $selected = $ranked[0] ?? null;
+        $discrepancies = [];
+        if ($selected !== null && $selected['value'] !== null) {
+            foreach (array_slice($ranked, 1) as $candidate) {
+                if ($candidate['rank'] === $selected['rank'] && $candidate['effective_on'] === $selected['effective_on']
+                    && $candidate['value'] !== null && $candidate['value'] !== $selected['value']) {
+                    $discrepancies[] = ['selected_revision_id' => $selected['revision_id'], 'other_revision_id' => $candidate['revision_id']];
+                }
+            }
+        }
+        return [
+            'policy_id' => $policy->id, 'policy_version' => (int) $policy->version,
+            'effective_cutoff' => $effectiveCutoff, 'knowledge_cutoff' => $knowledgeCutoff->format('Y-m-d\TH:i:s.uP'),
+            'status' => $selected === null || $selected['value'] === null ? 'unknown' : 'selected',
+            'selected' => $selected, 'candidates' => $ranked, 'discrepancies' => $discrepancies,
+            'qualified' => false, 'basis' => 'declared_source_preferences',
+        ];
+    }
+}
