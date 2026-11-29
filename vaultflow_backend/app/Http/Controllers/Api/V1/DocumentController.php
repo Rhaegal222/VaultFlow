@@ -75,6 +75,37 @@ final class DocumentController extends Controller
             'parser_version' => $evidence->parser_version, 'evidence' => $evidence->payload]);
     }
 
+    public function history(Request $request, string $id): ResultResponse
+    {
+        $this->show($request, $id);
+        $input = $request->validate(['per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            'page' => ['sometimes', 'integer', 'min:1', 'max:10000']]);
+        $page = \App\Models\DocumentExtraction::query()->where('financial_document_id', $id)
+            ->select(['id', 'revision', 'parser_id', 'parser_version', 'created_at'])
+            ->orderByDesc('revision')->paginate((int) ($input['per_page'] ?? 20));
+        $reviews = \App\Models\DocumentReview::query()->whereIn('document_extraction_id', $page->getCollection()->pluck('id'))
+            ->get()->keyBy('document_extraction_id');
+        $page->through(static function ($extraction) use ($reviews) {
+            $review = $reviews->get($extraction->id);
+            return ['revision' => $extraction->revision, 'parser_id' => $extraction->parser_id,
+                'parser_version' => $extraction->parser_version, 'created_at' => $extraction->created_at,
+                'decision' => $review?->decision, 'reviewed_at' => $review?->created_at];
+        });
+        return new ResultResponse($page);
+    }
+
+    public function reviewDetail(Request $request, string $id, string $revision, DocumentReviewService $service): ResultResponse
+    {
+        $this->show($request, $id);
+        $extraction = \App\Models\DocumentExtraction::query()->where('financial_document_id', $id)
+            ->where('revision', (int) $revision)->first();
+        abort_if($extraction === null, 404, 'Extraction not found.');
+        $review = \App\Models\DocumentReview::query()->where('document_extraction_id', $extraction->id)->first();
+        abort_if($review === null, 404, 'Review not found.');
+        return new ResultResponse(['revision' => $extraction->revision, 'decision' => $review->decision,
+            'corrections' => $review->corrections, 'reviewed_at' => $review->created_at]);
+    }
+
     public function review(Request $request, string $id, DocumentReviewService $service): ResultResponse
     {
         $this->show($request, $id);
