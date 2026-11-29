@@ -40,6 +40,57 @@ final class EvidenceValuationService
         }, 3);
     }
 
+    /**
+     * Current reviewed closing snapshots only. No historical knowledge cutoff,
+     * balance roll-forward, account identity qualification or implicit FX.
+     */
+    public function reviewedCashPreview(User $owner, string $assetId, string $reportCurrency,
+        int $outputScale, string $effectiveCutoff, int $maxAgeDays): array
+    {
+        $this->validateOutput('EUR', $reportCurrency, $outputScale);
+        $asOf = \App\Data\Reconciliation\DateRange::date($effectiveCutoff);
+        if ($maxAgeDays < 0 || $maxAgeDays > 36500) {
+            throw ValidationException::withMessages(['valuation' => 'An explicit bounded maximum age is required.']);
+        }
+        // One database statement reads all currently valid document snapshots.
+        $candidates = (new ReviewedStatementBalances())->currentCandidates($owner, $assetId, $effectiveCutoff);
+        $latestDate = $candidates[0]['effective_on'] ?? null;
+        $latest = $latestDate === null ? [] : array_values(array_filter($candidates,
+            fn (array $candidate): bool => $candidate['effective_on'] === $latestDate));
+        $amounts = array_values(array_unique(array_column($latest, 'amount_minor'), SORT_REGULAR));
+        $missing = [];
+        if ($latest === []) {
+            $missing[] = 'reviewed_cash_balance';
+        }
+        if ($reportCurrency !== 'EUR') {
+            $missing[] = 'fx';
+        }
+        $conflict = count($amounts) > 1;
+        $age = $latestDate === null ? null : \App\Data\Reconciliation\DateRange::date($latestDate)->diff($asOf)->days;
+        $freshness = $age === null ? 'unknown' : ($age <= $maxAgeDays ? 'fresh' : 'stale');
+        $amount = $minor = null;
+        if ($missing === [] && ! $conflict) {
+            $exact = bcdiv((string) $amounts[0], '100', 2);
+            $amount = bcround($exact, $outputScale, \RoundingMode::HalfEven);
+            $minor = bcmul($amount, '1'.str_repeat('0', $outputScale), 0);
+        }
+
+        return [
+            'basis' => 'current_reviewed_closing_snapshot',
+            'status' => $conflict ? 'requires_review' : ($amount === null ? 'unknown' : 'estimate'),
+            'currency' => $reportCurrency, 'source_currency' => 'EUR', 'currency_scale' => $outputScale,
+            'estimate_amount' => $amount, 'estimate_minor' => $minor, 'qualified_amount' => null, 'qualified' => false,
+            'effective_on' => $latestDate, 'effective_cutoff' => $effectiveCutoff,
+            'age_days' => $age, 'max_age_days' => $maxAgeDays, 'freshness' => $freshness,
+            'missing' => $missing, 'conflicting_closing_balances' => $conflict,
+            'source_observation_ids' => array_column($latest, 'id'),
+            'document_extraction_ids' => array_column($latest, 'document_extraction_id'),
+            'snapshots' => $latest,
+            'account_binding' => 'owner_declared', 'movement_roll_forward' => false,
+            'historical_replay' => false, 'posting_authority' => false, 'rounding' => 'half_even',
+        ];
+    }
+
     private function preview(string $basis, array $selections, string $sourceCurrency, string $reportCurrency, int $scale): array
     {
         $missing = [];

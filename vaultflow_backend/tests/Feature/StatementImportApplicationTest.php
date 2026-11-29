@@ -198,4 +198,36 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertDatabaseCount('statement_import_rows', 2);
     }
 
+    public function test_reviewed_snapshot_preview_does_not_add_overlaps_or_hide_conflicting_closing_balances(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $import = new StatementImportApplication();
+        $import->import($owner, $this->document($owner), 1, $asset->id);
+        $import->import($owner, $this->document($owner, '01/02/2040', '31/03/2040'), 1, $asset->id);
+        $valuation = new \App\Services\Reconciliation\EvidenceValuationService();
+        $result = $valuation->reviewedCashPreview($owner, $asset->id, 'EUR', 2, '2040-04-10', 5);
+        $this->assertSame('9.00', $result['estimate_amount']);
+        $this->assertCount(2, $result['source_observation_ids']);
+        $this->assertSame('stale', $result['freshness']);
+        $this->assertFalse($result['qualified']);
+        $this->assertFalse($result['movement_roll_forward']);
+        $this->assertNull($valuation->reviewedCashPreview($owner, $asset->id, 'USD', 2, '2040-04-10', 5)['estimate_amount']);
+        // Third independent validated statement on the same closing date,
+        // with a different opening/closing balance and fully balanced totals.
+        $text = "BancoPosta\nEstratto conto\nPeriodo: 01/02/2040 - 31/03/2040\nValuta: EUR\nSaldo iniziale: 12,00\nSaldo finale: 10,00\nTotale entrate: 0,00\nTotale uscite: 2,00\n02/02/2040|02/02/2040|Synthetic other debit|2,00|";
+        Sanctum::actingAs($owner, ['*']);
+        $id = $this->postJson('/api/v1/documents', ['file' => UploadedFile::fake()->createWithContent('conflicting.txt', $text)])->assertOk()->json('data.id');
+        $this->postJson('/api/v1/documents/'.$id.'/process')->assertOk();
+        $this->postJson('/api/v1/documents/'.$id.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        $import->import($owner, $id, 1, $asset->id);
+        $conflict = $valuation->reviewedCashPreview($owner, $asset->id, 'EUR', 2, '2040-04-10', 5);
+        $this->assertSame('requires_review', $conflict['status']);
+        $this->assertTrue($conflict['conflicting_closing_balances']);
+        $this->assertNull($conflict['estimate_amount']);
+        $this->assertCount(3, $conflict['source_observation_ids']);
+        $this->assertSame('17.00', $asset->refresh()->balance);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
 }
