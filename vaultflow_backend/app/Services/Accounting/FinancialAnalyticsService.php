@@ -151,14 +151,16 @@ final class FinancialAnalyticsService
     /** Hold the same document/owner scope for all accounts and months of a single read. */
     public function withScope(User $owner, array $assetIds, callable $read): mixed
     {
-        if (! array_is_list($assetIds) || $assetIds === [] || count($assetIds) > 50
-            || count(array_unique($assetIds, SORT_REGULAR)) !== count($assetIds)) {
+        if (! array_is_list($assetIds) || $assetIds === [] || count($assetIds) > 50) {
             throw ValidationException::withMessages(['accounts' => 'Unique explicit account scope required.']);
         }
         foreach ($assetIds as $id) {
             if (! is_string($id) || ! Str::isUuid($id) || strtolower($id) !== $id) {
                 throw ValidationException::withMessages(['accounts' => 'Invalid account identity.']);
             }
+        }
+        if (count(array_unique($assetIds, SORT_STRING)) !== count($assetIds)) {
+            throw ValidationException::withMessages(['accounts' => 'Unique explicit account scope required.']);
         }
         sort($assetIds, SORT_STRING);
 

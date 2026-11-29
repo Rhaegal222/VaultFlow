@@ -104,6 +104,22 @@ final class FinancialActualsTest extends TestCase
         $this->assertDatabaseCount('ledger_postings', 2);
     }
 
+    public function test_malformed_account_scope_rejected_before_comparison_or_query(): void
+    {
+        [$owner, $asset] = $this->fixture();
+        $analytics = app(FinancialAnalyticsService::class);
+        foreach ([[], [$asset->id, $asset->id], [false, 0], [new \stdClass(), $asset->id],
+            [[$asset->id], $asset->id], ['account' => $asset->id], [strtoupper($asset->id)]] as $scope) {
+            try {
+                $analytics->actualMonth($owner, $scope, '2024-02', 'EUR', 2);
+                self::fail('Malformed account scope accepted.');
+            } catch (ValidationException $error) {
+                self::assertArrayHasKey('accounts', $error->errors());
+            }
+        }
+        $this->assertDatabaseCount('ledger_period_verifications', 0);
+    }
+
     public function test_scope_and_denomination_fail_closed_and_ratios_are_exact(): void
     {
         [$owner, $asset] = $this->fixture();

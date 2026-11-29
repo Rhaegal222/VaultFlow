@@ -36,6 +36,7 @@ final class ObservationReview
                 if (! hash_equals($prior->payload_digest, $digest)) {
                     $this->fail();
                 }
+                (new ObservationReviewEvidence())->decode($prior, 'pin');
                 return ['id' => $prior->id, 'version' => $version, 'replayed' => true];
             }
             if ((int) (clone $pins)->max('version') !== $expectedVersion) {
@@ -53,11 +54,14 @@ final class ObservationReview
                 $this->fail();
             }
             $id = (string) Str::uuid();
+            $snapshot = (new ObservationReviewEvidence())->capture($owner, 'pin', $id, $scope,
+                ['revision_id' => $revisionId, 'version' => $version, 'valid_from' => $validFrom, 'valid_through' => $validThrough],
+                $digest, $result, $known);
             DB::table('observation_selection_pins')->insert($scope + [
                 'id' => $id, 'revision_id' => $revisionId, 'version' => $version,
                 'valid_from' => $validFrom, 'valid_through' => $validThrough,
                 'known_at' => $known->format('Y-m-d H:i:s.uP'), 'payload_digest' => $digest, 'encrypted_reason' => Crypt::encryptString($reason),
-            ]);
+            ] + $snapshot);
             return ['id' => $id, 'version' => $version, 'replayed' => false];
         }, 3);
     }
@@ -79,6 +83,7 @@ final class ObservationReview
                 if (! hash_equals($prior->payload_digest, $digest)) {
                     $this->fail();
                 }
+                (new ObservationReviewEvidence())->decode($prior, 'discrepancy');
                 return ['id' => $prior->id, 'replayed' => true];
             }
             $known = DateTimeImmutable::createFromInterface(now());
@@ -94,10 +99,12 @@ final class ObservationReview
                 $this->fail();
             }
             $id = (string) Str::uuid();
+            $snapshot = (new ObservationReviewEvidence())->capture($owner, 'discrepancy', $id, $scope,
+                ['revision_a' => $a, 'revision_b' => $b, 'effective_cutoff' => $effectiveCutoff], $digest, $result, $known);
             DB::table('observation_discrepancy_reviews')->insert($key + [
                 'id' => $id, 'effective_cutoff' => $effectiveCutoff, 'known_at' => $known->format('Y-m-d H:i:s.uP'),
                 'payload_digest' => $digest, 'encrypted_reason' => Crypt::encryptString($reason),
-            ]);
+            ] + $snapshot);
             return ['id' => $id, 'replayed' => false];
         }, 3);
     }
@@ -110,6 +117,14 @@ final class ObservationReview
         $cutoff = $knowledgeCutoff->format('Y-m-d H:i:s.uP');
         $pin = DB::table('observation_selection_pins')->where($scope)->where('known_at', '<=', $cutoff)->orderByDesc('version')->first();
         if ($pin === null || $effectiveCutoff < $pin->valid_from || $effectiveCutoff > $pin->valid_through) {
+            return null;
+        }
+        $evidence = new ObservationReviewEvidence();
+        $original = $evidence->decode($pin, 'pin');
+        if ($original !== null && array_diff(
+            $evidence->sameInstantIds($scope, $effectiveCutoff, new DateTimeImmutable($pin->known_at)),
+            $original['same_instant_revision_ids']
+        ) !== []) {
             return null;
         }
         // Invalidate on any new in-scope revision, including withdrawal. This

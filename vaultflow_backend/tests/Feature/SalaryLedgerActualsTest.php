@@ -15,6 +15,7 @@ use App\Services\Accounting\EconomicClassificationRegistry;
 use App\Services\Accounting\FinancialAnalyticsService;
 use App\Services\Accounting\LedgerJournal;
 use App\Services\Accounting\SavingsMeasurementService;
+use App\Services\Accounting\RefundLinkRegistry;
 use App\Services\Documents\DocumentIngestionService;
 use App\Services\Documents\DocumentProcessingService;
 use App\Services\Documents\DocumentReviewService;
@@ -23,6 +24,7 @@ use App\Services\Reconciliation\ReviewedSalaryPayrollLink;
 use App\Services\Reconciliation\SalaryObligationRegistry;
 use App\Services\Reconciliation\SalaryReceiptAllocation;
 use App\Services\Reconciliation\StatementImportApplication;
+use App\Services\Reconciliation\StagedTransferReconciliation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +67,16 @@ final class SalaryLedgerActualsTest extends TestCase
     }
 
     public function test_late_split_salary_out_of_order_acquisition_and_scoped_savings(): void
+    {
+        $this->salaryScenario(false);
+    }
+
+    public function test_combined_salary_expense_refund_and_transfer_cold_start(): void
+    {
+        $this->salaryScenario(true);
+    }
+
+    private function salaryScenario(bool $combined): void
     {
         $this->assertDatabaseCount('financial_documents', 0);
         $this->assertDatabaseCount('ledger_postings', 0);
@@ -140,6 +152,11 @@ final class SalaryLedgerActualsTest extends TestCase
             }
         }
         self::assertSame(563, $journal->balance($owner, $spending->id)->minor);
+        if ($combined) {
+            $this->combinedMarch($owner, $scope);
+
+            return;
+        }
         self::assertSame('not_proven_invalidated', $journal->correctionStatus($owner, $receipt->postingId)['status']);
         DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
         $alloc->reverse($owner, $d1['id'], 'Synthetic correction of reviewed receipt');
@@ -192,5 +209,88 @@ final class SalaryLedgerActualsTest extends TestCase
         $this->assertDatabaseCount('ledger_period_verifications', 4);
         $this->expectException(ValidationException::class);
         $port->post($req);
+    }
+
+    private function stageMarch(User $owner, Asset $account, string $text): array
+    {
+        $doc = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('march.txt', $text));
+        app(DocumentProcessingService::class)->process($owner, $doc->id);
+        app(DocumentReviewService::class)->decide($owner, $doc->id, 1, 'confirm');
+        $import = app(StatementImportApplication::class)->import($owner, $doc->id, 1, $account->id);
+
+        return [$doc->id, DB::table('statement_import_rows')->where('statement_import_id', $import->id)
+            ->orderBy('booking_date')->pluck('id')->all()];
+    }
+
+    private function combinedMarch(User $owner, array $scope): void
+    {
+        $journal = app(LedgerJournal::class);
+        $port = app(FinancialPostingPort::class);
+        $verify = app(AccountingPeriodVerificationService::class);
+        $analytics = app(FinancialAnalyticsService::class);
+        $refundAccount = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic returns account', 'type' => 'LIQUIDITY']);
+        $out = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic transfer sender', 'type' => 'LIQUIDITY']);
+        $in = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic transfer receiver', 'type' => 'LIQUIDITY']);
+        foreach ([[$refundAccount, 841, 'returns'], [$out, 317, 'sender'], [$in, 317, 'receiver']] as [$account, $opening, $key]) {
+            $journal->post($owner, new ManualLedgerCommand('open-'.$key, LedgerOperation::Opening,
+                $account->id, new MinorAmount($opening, 'EUR', 2), '2021-03-01'));
+        }
+        // Acquire the transfer destination before the source and verify both independently.
+        [$inDoc, $inRows] = $this->stageMarch($owner, $in,
+            "BancoPosta\nEstratto conto\nPeriodo: 01/03/2021 - 31/03/2021\nValuta: EUR\nSaldo iniziale: 3,17\nSaldo finale: 3,70\nTotale entrate: 0,53\nTotale uscite: 0,00\n09/03/2021|09/03/2021|Synthetic transfer||0,53");
+        [, $outRows] = $this->stageMarch($owner, $out,
+            "BancoPosta\nEstratto conto\nPeriodo: 01/03/2021 - 31/03/2021\nValuta: EUR\nSaldo iniziale: 3,17\nSaldo finale: 2,64\nTotale entrate: 0,00\nTotale uscite: 0,53\n08/03/2021|08/03/2021|Synthetic transfer|0,53|");
+        (new StagedTransferReconciliation())->confirmExact($owner, $outRows[0], $inRows[0]);
+        $transfer = $journal->prepareReconciledTransfer($owner, $outRows[0], 'combined-transfer');
+        $port->post($transfer);
+        self::assertTrue($port->post($transfer)->replayed);
+        self::assertSame(53, $journal->cashInTransit($owner, '2021-03-08', 'EUR', 2)->minor);
+        self::assertSame(0, $journal->cashInTransit($owner, '2021-03-09', 'EUR', 2)->minor);
+        $verify->closeVerifiedMonth($owner, $out->id, '2021-03', 'sender-mar', 'Synthetic verification');
+        $verify->closeVerifiedMonth($owner, $in->id, '2021-03', 'receiver-mar', 'Synthetic verification');
+
+        [, $rows] = $this->stageMarch($owner, $refundAccount,
+            "Trade Republic\nStatement\nPeriod: 2021-03-01 - 2021-03-31\nCurrency: EUR\nOpening balance: 8.41\nClosing balance: 6.97\nTotal credits: 0.67\nTotal debits: 2.11\n2021-03-04|card_payment|Synthetic purchase|-2.11|6.30||\n2021-03-22|refund|Synthetic return|0.67|6.97||");
+        $expense = $port->post($journal->prepareStatementMovement($owner, $rows[0], 'combined-purchase'));
+        $refund = $port->post($journal->prepareStatementMovement($owner, $rows[1], 'combined-return'));
+        $decision = app(EconomicClassificationRegistry::class)->manual($owner, $expense->postingId, 0,
+            'combined-expense', 'expense', 'Synthetic expense decision');
+        $all = [...$scope, $refundAccount->id, $out->id, $in->id];
+        $unallocated = $analytics->actualMonth($owner, $all, '2021-03', 'EUR', 2);
+        self::assertNull($unallocated['actual']);
+        self::assertContains($refundAccount->id.':unqualified_economic_bucket:refund_unallocated', $unallocated['blockers']);
+        app(RefundLinkRegistry::class)->link($owner, $refundAccount->id, $refund->postingId, $expense->postingId,
+            $decision['id'], 'combined-link', 'Synthetic return decision');
+        self::assertNull($analytics->actualMonth($owner, $all, '2021-03', 'EUR', 2)['actual']);
+        $verify->closeVerifiedMonth($owner, $refundAccount->id, '2021-03', 'returns-mar', 'Synthetic verification');
+
+        // Independent oracle: external income 739; expense 293+211-67=437; savings 302.
+        // Confirmed transfer and opening resources are not economic income or expense.
+        $result = $analytics->actualMonth($owner, array_reverse($all), '2021-03', 'EUR', 2);
+        self::assertTrue($result['qualified']);
+        self::assertSame(['income_minor' => '739', 'net_expense_minor' => '437', 'savings_minor' => '302',
+            'savings_rate_percent' => ['numerator' => '30200', 'denominator' => '739']], $result['actual']);
+        self::assertSame(5, count($result['accounts']));
+        foreach ($result['accounts'] as $covered) {
+            self::assertSame('complete', $covered['coverage']['posted']['status']);
+        }
+        self::assertSame(697, $journal->balance($owner, $refundAccount->id)->minor);
+        self::assertSame(264, $journal->balance($owner, $out->id)->minor);
+        self::assertSame(370, $journal->balance($owner, $in->id)->minor);
+        // The extra accounts were not observed in February: never impute zero for that scope.
+        $sample = app(SavingsMeasurementService::class)->measure($owner, $all, '2021-01', '2021-03', 3, 'EUR', 2);
+        self::assertSame(1, $sample['sample_count']);
+        self::assertSame(['2021-03'], array_column($sample['sample'], 'month'));
+        self::assertSame(['numerator' => '302', 'denominator' => '1'], $sample['measured_monthly_savings_minor']);
+        $historic = $verify->snapshot($owner, $out->id, '2021-03');
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+        DB::table('financial_documents')->where('id', $inDoc)->update(['status' => 'pending']);
+        self::assertNull($analytics->actualMonth($owner, $all, '2021-03', 'EUR', 2)['actual']);
+        self::assertSame($historic, $verify->snapshot($owner, $out->id, '2021-03'));
+        self::assertSame(264, $journal->balance($owner, $out->id)->minor);
+        self::assertSame(370, $journal->balance($owner, $in->id)->minor);
+        $this->assertDatabaseCount('ledger_period_verifications', 7);
+        $this->assertDatabaseCount('ledger_refund_links', 1);
+        $this->assertDatabaseCount('transactions', 0);
     }
 }

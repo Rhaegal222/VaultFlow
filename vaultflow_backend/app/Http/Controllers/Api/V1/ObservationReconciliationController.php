@@ -93,6 +93,19 @@ final class ObservationReconciliationController extends Controller
             $i['policy_id'], $i['revision_a'], $i['revision_b'], $i['effective_cutoff'], $i['reason']));
     }
 
+    public function reviewEvidence(Request $request, string $kind, string $id, \App\Services\Reconciliation\ObservationReviewEvidence $service): ResultResponse
+    {
+        $result = $service->read($request->user(), $kind, $id);
+        if ($result['snapshot'] !== null) {
+            $selection = &$result['snapshot']['selection_before_review'];
+            $selection['candidate_count'] = count($selection['candidates']);
+            unset($selection['candidates'], $result['snapshot']['same_instant_revision_ids'],
+                $result['snapshot']['command_digest'], $result['snapshot']['scope']['user_id']);
+            unset($selection);
+        }
+        return new ResultResponse($result);
+    }
+
     public function recordFx(Request $request, FxEvidenceRegistry $service): ResultResponse
     {
         $i = $request->validate([
