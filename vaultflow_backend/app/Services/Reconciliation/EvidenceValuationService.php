@@ -139,7 +139,7 @@ final class EvidenceValuationService
                 }
             }
         }
-        $amount = $minor = null;
+        $amount = $minor = $exact = null;
         if ($missing === []) {
             // Registry inputs have <=18 fractional digits; product is exact at 36.
             $exact = $basis === 'cash_snapshot' ? $values[0] : bcmul($values[0], $values[1], 36);
@@ -153,7 +153,7 @@ final class EvidenceValuationService
         return [
             'basis' => $basis, 'status' => $amount === null ? 'unknown' : 'estimate',
             'currency' => $reportCurrency, 'source_currency' => $sourceCurrency, 'currency_scale' => $scale,
-            'estimate_amount' => $amount, 'estimate_minor' => $minor, 'qualified_amount' => null, 'qualified' => false,
+            'estimate_amount' => $amount, 'estimate_minor' => $minor, 'unrounded_estimate' => $exact, 'qualified_amount' => null, 'qualified' => false,
             'effective_on' => $amount === null ? null : min($dates),
             'freshness' => $stale ? 'stale' : ($missing === [] ? 'fresh' : 'unknown'),
             'effective_cutoff' => $selections[0]['effective_cutoff'], 'knowledge_cutoff' => $selections[0]['knowledge_cutoff'],
