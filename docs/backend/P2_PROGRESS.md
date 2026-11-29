@@ -327,3 +327,8 @@ Backend CI 46318620985 (job 141521263588) and privacy run 46318621124 succeeded 
 ## Legacy linked movement integrity — P2.05/.19
 
 Block automatic reuse of historical inbound-only references even when their source is not an eligible matching leg. Protect existing linked/flagged and inbound-referenced movements against direct financial identity mutation/deletion in PostgreSQL, including implicit asset FK nullification. Preserve historical anomalies without backfill. Permit the existing two-write reciprocal matcher transition only for a single owned inbound link; preserve existing owner deletion cascade. Asset repository rejects protected deletion under owner/asset locks with a validation response. Technical fail-closed guard is not a historical classification, direct insert/pair authority or complete race guarantee for non-cooperative SQL writers; privileged access and explicit audited unlink remain open. No P3 authority change. Synthetic tests include direct SQL savepoint checks, API deletion, owner cascade, and inbound-only matcher exclusion. CI pending.
+
+
+## Correct cache protection on early authentication rejection
+
+Backend CI 46318868100/job 141522060742 on 5b9260d: 324 passed, one failed, one notice, 1878 assertions. Independent keyed replay races passed. LegacyImportApiTest failed on the limited-token 403 response (line 76): two-factor middleware returned directly before route-private middleware. Privacy run 46318868075 succeeded. Apply existing no-store response helper to both direct 401/403 responses in EnsureTwoFactorVerified; no authentication semantics or status change, no weakened tests. Re-run complete CI including new legacy integrity migration. Certification pending.
