@@ -25,7 +25,7 @@ Owner approvals G-01, CON-02/03/04/08/10/21 and statement/payroll timing clarifi
 | P2.17 | Orchestration | Cross-cutting | IN_PROGRESS | Reviewed statement workflow and durable encrypted processing runs, replay and bounded claims | StatementImportApplicationTest passed | 46314585012 / 46314761857 / 46315818133 | actual queue transport and salary orchestration pending |
 | P2.18 | API/authorization | Cross-cutting | IN_PROGRESS | 21 protected banking/salary/observation/FX/preview routes; current and historical receipt distinction | StatementImportApiTest, StagedTransferReconciliationTest, SalaryReceiptAllocationTest, ObservationReconciliationApiTest passed | 46315044875 / 46315135333 / 46315306032 | refusal/manual residual, aggregate API and full security matrix pending |
 | P2.19 | Integration/concurrency | Cross-cutting | IN_PROGRESS | Independent process races, actual encrypted database queue transport, recovery and relational constraints | ReconciliationConcurrencyTest and direct SQL rejection tests passed | 46316377894 / 46316516730 | complete acceptance matrix and additional review concurrency pending |
-| P2.20 | Final acceptance | Cross-cutting | NOT_STARTED | — | — | — | — |
+| P2.20 | Final acceptance | Cross-cutting | IN_PROGRESS | P2-C02 criterion-by-criterion checkpoint created; package not accepted | P2_C02_ACCEPTANCE.md | 46317639394; latest CI pending | remaining C02 lifecycle, legacy integrity and parity gates; other packages not audited |
 
 All six packages OPEN; no task accepted yet. Coverage kernel consumes already scoped accepted intervals, does not certify ingestion or posting. Posting port intentionally has no production implementation/binding before P3. Next: current reviewed P1 extraction staging and exact movement identity; explicit overlap review.
 
@@ -302,3 +302,8 @@ Public protected GET/POST transfer-window settings and targeted regression: five
 ## Legacy matcher window alignment — P2.04 / CON-02
 
 CI 46317589112/job 141517938801 on 76b1d71 passed 311/1720, one notice, no dependency advisories. Persistent legacy flag adapter now reads the owner configuration under the same owner lock and rejects direct constructor override; unknown-currency competitor detection uses the same window. Lookup of matched leg indexed rather than scanning. Collection hint verifies persisted IDs and owner rather than mutable model user_id. Legacy flags still not authoritative evidence or posting; existing flagged history is not rewritten, update/delete orphan and legacy import replay remain open. Pure caller-scoped calculator accepts the same configured algorithm through its explicit policy dependency (no database/owner authority), exposes applied window and simulation basis, excludes unmatched declared transfers from external totals, reports coverage unknown. Synthetic regression tests authored for configured window, unknown competitor, mutable owner hint and pure calculation. No ledger writes or new product decisions. CI pending.
+
+
+## P2-C02 acceptance checkpoint and API matrix
+
+CI 46317639394/job 141518105006: 312 passed/1745 assertions, one notice, no dependency advisories. Added P2_C02_ACCEPTANCE.md, explicit remaining criteria and dependencies; P2.20 initiated, no package accepted. Added synthetic full-token/foreign owner manual review route tests and reviewed residual source invalidation/reversal test. CI pending. No P3 changes.

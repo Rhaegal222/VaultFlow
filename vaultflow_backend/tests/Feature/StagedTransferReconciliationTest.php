@@ -375,4 +375,67 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_manual_review_routes_require_full_token_and_owned_evidence(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $service = new StagedTransferReconciliation();
+        $rejection = $service->rejectCandidate($owner, $out, $in, 'Synthetic rejection')['id'];
+        $base = '/api/v1/documents/reconciliation';
+        $pair = ['outflow_id' => $out, 'inflow_id' => $in, 'reason' => 'Synthetic review'];
+        $commands = [
+            ['/transfers/confirm-reviewed-exact', $pair],
+            ['/transfers/confirm-residual', $pair + ['classification' => 'other']],
+            ['/transfers/reject-candidate', $pair],
+            ['/transfers/'.$rejection.'/reopen-candidate', ['reason' => 'Synthetic reopening']],
+        ];
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['issue:2fa']);
+        foreach ($commands as [$path, $payload]) {
+            $response = $this->postJson($base.$path, $payload)->assertForbidden();
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        }
+        $this->getJson($base.'/transfer-window')->assertForbidden();
+        $this->postJson($base.'/transfer-window', ['window_days' => 5, 'expected_version' => 0,
+            'reason' => 'Synthetic configuration'])->assertForbidden();
+        $this->getJson($base.'/transfers/'.$rejection)->assertForbidden();
+        \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(), ['*']);
+        foreach ($commands as [$path, $payload]) {
+            $response = $this->postJson($base.$path, $payload)->assertUnprocessable();
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        }
+        $this->getJson($base.'/transfers/'.$rejection)->assertNotFound();
+        $this->assertDatabaseCount('staged_transfer_rejections', 1);
+        $this->assertDatabaseCount('staged_transfer_reopenings', 0);
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 0);
+        $this->assertDatabaseCount('transfer_window_versions', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_reviewed_residual_invalidation_retains_history_and_reservation(): void
+    {
+        $owner = User::factory()->create();
+        [$out, $document] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true, minor: 699);
+        $service = new StagedTransferReconciliation();
+        $id = $service->confirmResidual($owner, $out, $in, 'fee', 'Synthetic residual review')['id'];
+        $view = new \App\Services\Reconciliation\CurrentTransferDecision();
+        $this->assertSame('reconciled', $view->forDecision($owner, $id)['current_status']);
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $stale = $view->forDecision($owner, $id);
+        $this->assertSame('requires_review', $stale['current_status']);
+        $this->assertSame('reviewed_residual', $stale['historical_kind']);
+        $this->assertSame(-1, $stale['residual_minor']);
+        $this->assertFalse($stale['source_current']);
+        $this->assertTrue($stale['active_membership']);
+        $this->assertDatabaseCount('p2_active_movement_reservations', 2);
+        $service->reverse($owner, $id, 'Synthetic reversal');
+        $reversed = $view->forDecision($owner, $id);
+        $this->assertSame('reversed', $reversed['current_status']);
+        $this->assertFalse($reversed['source_current']);
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+        $this->assertDatabaseCount('p2_active_movement_reservations', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
 }
