@@ -43,16 +43,20 @@ class CarExpenseTest extends TestCase
 
     public function test_it_prevents_budget_overflow()
     {
-        Sanctum::actingAs(User::factory()->create());
+        $user = User::factory()->create();
+        $user->forceFill(['car_expense_budget_cents' => 100000])->save();
+        Sanctum::actingAs($user);
         Config::set('app.locale', 'it');
         
         // Seed initial expense to limit
-        CarExpense::create([
+        $expense = new CarExpense([
             'type' => 'fixed',
             'amount' => 950.00,
             'description' => 'Initial',
             'date' => '2025-01-10',
         ]);
+        $expense->user_id = $user->id;
+        $expense->save();
 
         $payload = [
             'type' => 'unexpected',
@@ -68,5 +72,29 @@ class CarExpenseTest extends TestCase
                 'success' => false,
                 'message' => 'Budget superato: il limite annuale è di 1000 €.',
             ]);
+    }
+    public function test_other_users_and_unassigned_legacy_expenses_do_not_consume_budget(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['car_expense_budget_cents' => 20000])->save();
+        $other = User::factory()->create();
+
+        foreach ([$other->id, null] as $owner) {
+            $expense = new CarExpense([
+                'type' => 'fixed', 'amount' => 190, 'description' => 'Synthetic',
+                'date' => '2025-04-01',
+            ]);
+            $expense->user_id = $owner;
+            $expense->save();
+        }
+
+        Sanctum::actingAs($user);
+        $this->postJson('/api/v1/expenses/car-expenses', [
+            'type' => 'fixed', 'amount' => 50, 'description' => 'Synthetic new',
+            'date' => '2025-04-02', 'user_id' => $other->id,
+        ])->assertOk();
+        $this->assertDatabaseHas('car_expenses', [
+            'user_id' => $user->id, 'description' => 'Synthetic new',
+        ]);
     }
 }

@@ -3,25 +3,29 @@
 namespace App\Repositories;
 
 use App\Models\CarExpense;
+use App\Models\User;
 use App\Data\CarExpenseData;
-use Illuminate\Database\Eloquent\Collection;
 
 class CarExpenseRepository
 {
-    public function create(CarExpenseData $data): CarExpense
+    public function create(User $user, CarExpenseData $data): CarExpense
     {
-        return CarExpense::create($data->toArray());
+        $expense = new CarExpense($data->toArray());
+        $expense->user_id = $user->getKey();
+        $expense->save();
+
+        return $expense;
     }
 
-    public function getYearlyTotal(int $year): float
+    public function getYearlyTotal(User $user, int $year): string
     {
-        return (float) CarExpense::whereYear('date', $year)->sum('amount');
+        return (string) CarExpense::where('user_id', $user->getKey())
+            ->whereYear('date', $year)->sum('amount');
     }
-    
-    public function getYearlyTotalByType(int $year, string $type): float
+
+    public function getYearlyTotalByType(User $user, int $year, string $type): string
     {
-        return (float) CarExpense::whereYear('date', $year)
-            ->where('type', $type)
-            ->sum('amount');
+        return (string) CarExpense::where('user_id', $user->getKey())
+            ->whereYear('date', $year)->where('type', $type)->sum('amount');
     }
 }

@@ -37,7 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 if ($status === 0) $status = 500;
 
                 return new \App\Responses\ErrorResponse(
-                    message: $e->getMessage(),
+                    message: $status >= 500 ? 'Internal server error' : $e->getMessage(),
                     status: $status
                 );
             }

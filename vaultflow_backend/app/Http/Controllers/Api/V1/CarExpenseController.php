@@ -18,7 +18,7 @@ class CarExpenseController extends Controller
     public function store(StoreCarExpenseRequest $request, CarExpenseService $service)
     {
         // $this->authorize('create', CarExpense::class); // Policy filtering later
-        $result = $service->createExpense($request->toDto());
+        $result = $service->createExpense($request->user(), $request->toDto());
         return new ResultResponse($result);
     }
 }
