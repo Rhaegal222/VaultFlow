@@ -102,7 +102,7 @@ final class CashFlowClassificationService
                         $bucket = match ($e->source_kind) {
                             'card_payment' => 'card_payment_observed',
                             'tax' => 'tax_observed',
-                            'refund' => 'refund_unallocated',
+                            'refund' => (new RefundLinkRegistry())->status($owner, $e->posting_id),
                             'salary_receipt' => (new SalaryPostingBasis())->matches($owner, $e)
                                 ? 'accepted_documentary_salary_income' : 'review_required_posted',
                             default => 'unclassified_posted',

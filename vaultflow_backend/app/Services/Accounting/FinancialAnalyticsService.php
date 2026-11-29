@@ -78,6 +78,10 @@ final class FinancialAnalyticsService
                             $acceptedExpense = bcadd($acceptedExpense, $bucket['debits_minor'], 0);
                             $observedExpense = bcadd($observedExpense, $bucket['debits_minor'], 0);
                             $observedCount += $bucket['count'];
+                        } elseif ($kind === 'accepted_documentary_refund') {
+                            $acceptedExpense = bcsub($acceptedExpense, $bucket['credits_minor'], 0);
+                            $observedExpense = bcsub($observedExpense, $bucket['credits_minor'], 0);
+                            $observedCount += $bucket['count'];
                         } elseif ($kind !== 'confirmed_internal_transfer') {
                             // Fail closed on any unknown future bucket, corrections, pending refunds or manual transfer.
                             $accountBlockers[] = 'unqualified_economic_bucket:'.$kind;
