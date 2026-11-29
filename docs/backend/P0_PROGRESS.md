@@ -7,13 +7,15 @@
 | P0.01–02 initial integration | complete for initial branches | develop de46499 |
 | P0.03 environment | verified | PHP 8.4 CI |
 | P0.04 lock | verified | 8ef14bd, resolver 46284061425 |
-| P0.05 test regression | pending current validation | 514bc8d; previous run 46285126823: 83 passed, 8 failed on each database, test token fixtures corrected |
+| P0.05 test regression | verified | 46285911933 and 46285980597 succeeded on both databases |
 | P0.06 privacy | partial, deployment blocker | remove legacy gitlink; historical exposure remains; incident review and coordinated history remediation required |
 | P0.07 authorization | partial | b3c0e6c, fe055da, 514bc8d; further review of auth, ownership, export, logs and AI required |
 | P0.08 architecture | backend standards documented | BACKEND_STANDARDS.md; legacy client-first workflow superseded for this branch |
 | P0.09 branch tree inventory | complete at pinned heads | BRANCH_INVENTORY.md |
 | P0.10 semantic census | partial | 37 rule families; remaining source variants and functions need review |
 | P0.11 parity matrix | partial | FEATURE_MATRIX.md; candidate matches must be verified |
-| P0.12 PostgreSQL | running validation | 46285911933; prior run exercised both databases but failed tests |
+| P0.12 PostgreSQL | verified | 46285911933 and 46285980597 succeeded |
 
 No historical erasure claimed. No personal repository checkout. Do not copy raw old source records. P1 remains gated on actual P0 acceptance.
+
+Semantic review extended: Next.js income, funds, goals, strategy import, sync and subscription services. See SOURCE_REVIEW_INCREMENT.md. Remaining semantic and parity gates stay open.
