@@ -25,6 +25,7 @@ class ImportTransactionsRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'operation_id' => ['sometimes', 'nullable', 'uuid'],
             'transactions' => ['required', 'array', 'list', 'min:1', 'max:1000'],
 
             'transactions.*.date' => ['required', 'date'],

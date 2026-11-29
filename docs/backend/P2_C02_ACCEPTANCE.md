@@ -28,7 +28,7 @@ Sources: CANONICAL_BACKLOG.md, BUSINESS_RULES_CATALOG.md, CONTRACT_CONSISTENCY_R
 | Current source validity and historical state | CurrentTransferDecision tests; source revision invalidation, new competitor, reversal | Partial: historical as-of reconstruction, reviewed invalidation and stale states beyond tested cases |
 | Authorization and private responses | Existing exact/reversal tests; new full-token and foreign-owner manual command matrix | Verified manual route matrix in CI 46318128784 |
 | No balance or transaction mutation | Staged tests and independent workers assert unchanged balance and zero transactions | Verified supported staged workflows |
-| Legacy mutation safety | TransactionService update/delete and importBatch, legacy flag adapter | PARTIAL: guard and atomic batch implemented, CI pending; replay, explicit legacy review and direct-write/asset deletion paths remain open |
+| Legacy mutation safety | TransactionService update/delete and importBatch, legacy flag adapter | PARTIAL: guard and atomic batch implemented, CI pending; optional keyed replay implemented (CI pending), unkeyed clients, explicit legacy review and direct-write/asset deletion paths remain open |
 | Historical parity and release gates | P0.10 residual intake, P0.11, P0.06 | OPEN: consuming package semantic review must establish applicable VAR/X sources; no personal history access; release security gate separate |
 
 ## Required before acceptance

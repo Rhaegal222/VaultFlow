@@ -261,4 +261,49 @@ class TransactionRepositoryTest extends TestCase
         }
     }
 
+
+    public function test_keyed_legacy_import_replays_and_conflicts_without_recreating_deleted_rows(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->makeAsset($owner);
+        $service = app(\App\Services\TransactionService::class);
+        $key = (string) \Illuminate\Support\Str::uuid();
+        $dto = fn (string $description) => new \App\Data\Transactions\TransactionData(
+            date: '2054-01-03', value_date: null, amount: 29.0, type: 'INCOME',
+            description: $description, category_id: null, from_asset_id: null, to_asset_id: $asset->id, currency: 'EUR');
+        $items = [$dto('Synthetic first'), $dto('Synthetic second')];
+        $first = $service->importBatch($owner, $items, $key);
+        $this->assertFalse($first['replayed']);
+        $again = $service->importBatch($owner, $items, $key);
+        $this->assertTrue($again['replayed']);
+        $this->assertSame($first['transactions']->pluck('id')->all(), $again['transactions']->pluck('id')->all());
+        $this->assertSame($first['matched_count'], $again['matched_count']);
+        $this->assertDatabaseCount('transactions', 2);
+        $this->assertDatabaseCount('legacy_transaction_import_receipts', 1);
+        $stored = \Illuminate\Support\Facades\DB::table('legacy_transaction_import_receipts')->first();
+        $this->assertStringNotContainsString($first['transactions']->first()->id, $stored->encrypted_receipt);
+        try {
+            $service->importBatch($owner, array_reverse($items), $key);
+            $this->fail('Changed command replay accepted.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertDatabaseCount('transactions', 2);
+        }
+        $service->delete($first['transactions']->first());
+        try {
+            $service->importBatch($owner, $items, $key);
+            $this->fail('Deleted row was recreated.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertDatabaseCount('transactions', 1);
+            $this->assertDatabaseCount('legacy_transaction_import_receipts', 1);
+        }
+        $other = User::factory()->create();
+        $otherAsset = $this->makeAsset($other);
+        $otherItem = new \App\Data\Transactions\TransactionData(
+            date: '2054-01-03', value_date: null, amount: 29.0, type: 'INCOME',
+            description: 'Synthetic other', category_id: null, from_asset_id: null, to_asset_id: $otherAsset->id, currency: 'EUR');
+        $this->assertFalse($service->importBatch($other, [$otherItem], $key)['replayed']);
+        $this->assertDatabaseCount('legacy_transaction_import_receipts', 2);
+        $this->assertDatabaseCount('transactions', 2);
+    }
+
 }

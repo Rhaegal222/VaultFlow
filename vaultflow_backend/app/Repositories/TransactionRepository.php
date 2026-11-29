@@ -93,6 +93,17 @@ class TransactionRepository implements TransactionInterface
         }, 3);
     }
 
+    public function findOwnedByIds(User $user, array $ids): \Illuminate\Support\Collection
+    {
+        if (count($ids) > 1000 || count(array_unique($ids)) !== count($ids)) {
+            $this->fail();
+        }
+        $rows = Transaction::query()->where('user_id', $user->getKey())->whereIn('id', $ids)
+            ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+        return collect($ids)->map(fn (string $id) => $rows->get($id))->filter()->values();
+    }
+
     public function update(Transaction $transaction, array $data): Transaction
     {
         return DB::transaction(function () use ($transaction, $data): Transaction {
