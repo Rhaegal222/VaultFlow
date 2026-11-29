@@ -5,6 +5,7 @@ on:
     branches: [features/security-remediation]
     paths:
       - 'scripts/security/security_rehearsal.py'
+      - 'scripts/security/summarize_gitleaks.py'
       - '.github/workflows/security-rehearsal.yml'
 permissions:
   contents: read
