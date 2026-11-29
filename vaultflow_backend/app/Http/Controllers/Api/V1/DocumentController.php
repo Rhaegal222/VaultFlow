@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\FinancialDocument;
+use App\Enums\FinancialDocumentType;
+use App\Services\Documents\DocumentClassificationService;
+use Illuminate\Validation\Rule;
 use App\Responses\ResultResponse;
 use App\Services\Documents\DocumentIngestionService;
 use App\Services\Documents\DocumentProcessingService;
@@ -82,6 +85,15 @@ final class DocumentController extends Controller
         abort_unless($exists, 404, 'Extraction not found.');
         return new ResultResponse($this->metadata($service->decide($request->user(), $id,
             (int) $input['revision'], $input['decision'])));
+    }
+
+    public function classify(Request $request, string $id, DocumentClassificationService $service): ResultResponse
+    {
+        $this->show($request, $id);
+        $input = $request->validate(['revision' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            'type' => ['required', Rule::enum(FinancialDocumentType::class)]]);
+        return new ResultResponse($this->metadata($service->classify($request->user(), $id,
+            (int) $input['revision'], FinancialDocumentType::from($input['type']))));
     }
 
     public function destroy(Request $request, string $id): ResultResponse

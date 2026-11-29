@@ -10,6 +10,7 @@ Route::prefix('documents')->middleware(['auth:sanctum', 'two-factor', 'throttle:
     Route::post('/{id}/process', [DocumentController::class, 'process'])->whereUuid('id')->middleware('throttle:3,1,documents-processing:');
     Route::post('/{id}/reprocess', [DocumentController::class, 'process'])->whereUuid('id')->middleware('throttle:3,1,documents-processing:');
     Route::get('/{id}/extractions/{revision}', [DocumentController::class, 'extraction'])->whereUuid('id')->where('revision', '[1-9][0-9]{0,8}');
+    Route::post('/{id}/classification', [DocumentController::class, 'classify'])->whereUuid('id');
     Route::post('/{id}/review', [DocumentController::class, 'review'])->whereUuid('id');
     Route::delete('/{id}', [DocumentController::class, 'destroy'])->whereUuid('id');
 });

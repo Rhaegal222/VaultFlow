@@ -72,9 +72,13 @@ final class DocumentProcessingService
                 FinancialDocumentType::TaxDocument, FinancialDocumentType::LoanDocument] as $type) {
                 $registry->register(new LabelledFinancialDocumentParser($type));
             }
-            $parser = $registry->select($classification->type, $extraction);
+            $manual = DB::table('document_classifications')->where('financial_document_id', $id)
+                ->where('revision', '<', $revision)->orderByDesc('revision')->first();
+            $selectedType = $manual === null ? $classification->type : FinancialDocumentType::from($manual->selected_type);
+            $parser = $registry->select($selectedType, $extraction);
             $result = $parser?->parse($extraction);
-            $payload = ['type' => $classification->type->value, 'fields' => $result?->fields ?? [],
+            $payload = ['type' => $selectedType->value, 'automatic_type' => $classification->type->value,
+                'classification_source' => $manual === null ? 'automatic' : 'manual', 'classification_confidence' => $classification->confidence, 'fields' => $result?->fields ?? [],
                 'warnings' => $result?->warnings ?? ['unsupported_or_ambiguous_document'],
                 'evidence_pages' => $result?->evidencePages ?? [], 'ocr_pages' => $ocrPages,
                 'ocr_used' => $ocrUsed, 'candidates' => $classification->candidates];
