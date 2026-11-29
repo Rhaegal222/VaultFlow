@@ -5,39 +5,21 @@ declare(strict_types=1);
 namespace App\Services\Transactions;
 
 use App\Contracts\Transaction\TransactionInterface;
+use App\Data\Reconciliation\DateRange;
+use App\Data\Reconciliation\MinorAmount;
+use App\Data\Reconciliation\TransferLeg;
+use App\Enums\ReconciliationStatus;
+use App\Models\Asset;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Repositories\TransactionRepository;
-use Carbon\Carbon;
+use App\Services\Documents\ExactMoney;
+use App\Services\Reconciliation\TransferMatchingPolicy;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
-/**
- * Detects internal transfers between two of the same user's accounts and
- * flags both legs so they can be excluded from income/expense totals.
- *
- * When a bank statement is imported, a transfer between Account A and
- * Account B is recorded as two independent transactions: an outflow leg
- * on A (from_asset_id = A, to_asset_id = null) and an inflow leg on B
- * (to_asset_id = B, from_asset_id = null). This service pairs those legs
- * up by amount + date proximity, so neither is double-counted as a real
- * expense on A nor real income on B.
- *
- * Matching rules:
- *  - Only unmatched legs are considered (is_internal_transfer = false and
- *    matched_transfer_id is null). Already-matched pairs and manually
- *    entered TRANSFER transactions (which already carry both asset ids on
- *    a single row) are left untouched.
- *  - A candidate pair must have the exact same amount (compared as
- *    decimal strings to avoid float rounding issues).
- *  - A candidate pair must involve two *different* assets - an outflow
- *    and inflow on the same asset is not a transfer.
- *  - A candidate pair must fall within a +/- $windowDays date window.
- *  - When an outflow has several eligible inflow candidates (or vice
- *    versa), the closest date match wins; ties are broken by the earliest
- *    created inflow (first imported / most stable choice), then by id for
- *    full determinism.
- */
+/** Non-authoritative legacy flag adapter. P2 staging and P3 ledger are separate. */
 readonly class TransactionTransferMatchingService
 {
     public function __construct(
@@ -45,124 +27,121 @@ readonly class TransactionTransferMatchingService
         private int $windowDays = 3,
     ) {}
 
-    /**
-     * Re-scan all of the user's unmatched transactions and flag any new
-     * internal-transfer pairs found. Safe to call repeatedly (e.g. after
-     * every import) since already-matched transactions are skipped.
-     *
-     * @return int Number of transactions flagged as internal transfers
-     *             (i.e. 2 per matched pair).
-     */
     public function matchForUser(User $user): int
     {
-        $candidates = $this->repository->findUnmatchedTransferCandidates($user);
+        $policy = new TransferMatchingPolicy($this->windowDays);
 
-        return $this->match($candidates);
+        return DB::transaction(function () use ($user, $policy): int {
+            $ownerId = (int) $user->getKey();
+            User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+            $rows = Transaction::query()->where('user_id', $ownerId)
+                ->whereIn('type', ['INCOME', 'EXPENSE'])
+                ->where(function ($query) {
+                    $query->where(function ($q) {
+                        $q->whereNotNull('from_asset_id')->whereNull('to_asset_id');
+                    })->orWhere(function ($q) {
+                        $q->whereNotNull('to_asset_id')->whereNull('from_asset_id');
+                    });
+                })->orderBy('id')->limit(TransferMatchingPolicy::MAX_LEGS + 1)->lockForUpdate()->get();
+            if ($rows->count() > TransferMatchingPolicy::MAX_LEGS) {
+                return 0;
+            }
+            $assetIds = $rows->flatMap(fn ($row) => [$row->from_asset_id, $row->to_asset_id])->filter()->unique()->values();
+            $owned = Asset::query()->where('user_id', $ownerId)->whereIn('id', $assetIds)
+                ->orderBy('id')->lockForUpdate()->pluck('id')->flip();
+            $legs = $unknown = $byId = [];
+            foreach ($rows as $row) {
+                $out = $row->type === 'EXPENSE' && $row->from_asset_id !== null && $row->to_asset_id === null;
+                $in = $row->type === 'INCOME' && $row->to_asset_id !== null && $row->from_asset_id === null;
+                $account = $out ? $row->from_asset_id : $row->to_asset_id;
+                if ((! $out && ! $in) || ! isset($owned[$account])) {
+                    continue;
+                }
+                try {
+                    $minor = ExactMoney::parse((string) $row->amount, '.');
+                } catch (InvalidArgumentException) {
+                    // Unsupported magnitude/precision: do not certify a partial search.
+                    return 0;
+                }
+                if ($minor <= 0) {
+                    continue;
+                }
+                $leg = new TransferLeg($ownerId, $row->id, $account, $row->date->format('Y-m-d'),
+                    new MinorAmount($out ? -$minor : $minor, 'EUR', 2));
+                if ($row->currency !== 'EUR') {
+                    // No currency is inferred. This descriptor is only used to
+                    // detect whether an unqualified row could prevent uniqueness.
+                    $unknown[] = $leg;
+                    continue;
+                }
+                $legs[] = $leg;
+                $byId[$row->id] = $row;
+            }
+            $decisions = $policy->evaluate($ownerId, $legs);
+            $flagged = 0;
+            foreach ($legs as $leg) {
+                if ($leg->amount->minor >= 0) {
+                    continue;
+                }
+                $decision = $decisions[$leg->id];
+                if ($decision->status !== ReconciliationStatus::Reconciled || $decision->matchedId === null) {
+                    continue;
+                }
+                $a = $byId[$leg->id];
+                $b = $byId[$decision->matchedId];
+                if ($a->is_internal_transfer || $b->is_internal_transfer || $a->matched_transfer_id || $b->matched_transfer_id) {
+                    continue;
+                }
+                $other = null;
+                foreach ($legs as $candidate) {
+                    if ($candidate->id === $decision->matchedId) {
+                        $other = $candidate;
+                        break;
+                    }
+                }
+                if ($other === null || $this->uncertain($leg, $unknown) || $this->uncertain($other, $unknown)) {
+                    continue;
+                }
+                $a->forceFill(['is_internal_transfer' => true, 'matched_transfer_id' => $b->id])->save();
+                $b->forceFill(['is_internal_transfer' => true, 'matched_transfer_id' => $a->id])->save();
+                $flagged += 2;
+            }
+
+            return $flagged;
+        }, 3);
     }
 
-    /**
-     * Match a given collection of candidate transactions (must all belong
-     * to the same user). Exposed separately from matchForUser() so callers
-     * that already have the relevant transactions loaded (e.g. right after
-     * a batch import) don't need a second query.
-     *
-     * @param  Collection<int, Transaction>  $candidates
-     */
+    /** Caller collection is a hint only; never use a subset to prove uniqueness. */
     public function match(Collection $candidates): int
     {
-        $outflows = $candidates->filter(
-            fn (Transaction $tx) => $tx->from_asset_id && ! $tx->to_asset_id
-                && ! $tx->is_internal_transfer && ! $tx->matched_transfer_id
-        )->values();
-
-        $inflows = $candidates->filter(
-            fn (Transaction $tx) => $tx->to_asset_id && ! $tx->from_asset_id
-                && ! $tx->is_internal_transfer && ! $tx->matched_transfer_id
-        )->values();
-
-        $matchedIds = [];
-        $flagged = 0;
-
-        foreach ($outflows as $outflow) {
-            if (in_array($outflow->id, $matchedIds, true)) {
-                continue;
+        if ($candidates->isEmpty()) {
+            return 0;
+        }
+        foreach ($candidates as $candidate) {
+            if (! $candidate instanceof Transaction || ! $candidate->exists) {
+                throw new InvalidArgumentException('Persisted transaction scope required.');
             }
-
-            $best = $this->findBestInflow($outflow, $inflows, $matchedIds);
-
-            if (! $best) {
-                continue;
-            }
-
-            DB::transaction(function () use ($outflow, $best): void {
-                $outflow->forceFill([
-                    'is_internal_transfer' => true,
-                    'matched_transfer_id' => $best->id,
-                ])->save();
-
-                $best->forceFill([
-                    'is_internal_transfer' => true,
-                    'matched_transfer_id' => $outflow->id,
-                ])->save();
-            });
-
-            $matchedIds[] = $outflow->id;
-            $matchedIds[] = $best->id;
-            $flagged += 2;
+        }
+        $owners = $candidates->pluck('user_id')->unique()->values();
+        if ($owners->count() !== 1) {
+            throw new InvalidArgumentException('Single owner scope required.');
         }
 
-        return $flagged;
+        return $this->matchForUser(User::query()->findOrFail($owners->first()));
     }
 
-    /**
-     * @param  Collection<int, Transaction>  $inflows
-     * @param  array<int, string>  $matchedIds
-     */
-    private function findBestInflow(Transaction $outflow, Collection $inflows, array $matchedIds): ?Transaction
+    /** @param list<TransferLeg> $unknown */
+    private function uncertain(TransferLeg $leg, array $unknown): bool
     {
-        $best = null;
-        $bestDiffDays = null;
-
-        foreach ($inflows as $inflow) {
-            if (in_array($inflow->id, $matchedIds, true)) {
-                continue;
-            }
-
-            // Not a transfer if both legs sit on the same account.
-            if ($inflow->to_asset_id === $outflow->from_asset_id) {
-                continue;
-            }
-
-            if (! $this->sameAmount($outflow->amount, $inflow->amount)) {
-                continue;
-            }
-
-            $diffDays = abs(
-                Carbon::parse($outflow->date)->diffInDays(Carbon::parse($inflow->date))
-            );
-
-            if ($diffDays > $this->windowDays) {
-                continue;
-            }
-
-            $isBetter = $best === null
-                || $diffDays < $bestDiffDays
-                || ($diffDays === $bestDiffDays && $inflow->created_at->lt($best->created_at))
-                || ($diffDays === $bestDiffDays && $inflow->created_at->eq($best->created_at) && $inflow->id < $best->id);
-
-            if ($isBetter) {
-                $best = $inflow;
-                $bestDiffDays = $diffDays;
+        foreach ($unknown as $candidate) {
+            if ($leg->accountId !== $candidate->accountId
+                && ($leg->amount->minor > 0) !== ($candidate->amount->minor > 0)
+                && abs($leg->amount->minor + $candidate->amount->minor) <= 1
+                && DateRange::date($leg->bookedOn)->diff(DateRange::date($candidate->bookedOn))->days <= $this->windowDays) {
+                return true;
             }
         }
 
-        return $best;
-    }
-
-    private function sameAmount(mixed $a, mixed $b): bool
-    {
-        // Amounts are cast to decimal:2 strings by the model; compare as
-        // strings via bccomp to avoid float precision pitfalls.
-        return bccomp((string) $a, (string) $b, 2) === 0;
+        return false;
     }
 }

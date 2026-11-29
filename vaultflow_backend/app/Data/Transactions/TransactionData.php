@@ -19,5 +19,6 @@ class TransactionData extends Data
         public ?string $import_source = 'MANUAL',
         public ?string $import_ref = null,
         public ?string $notes = null,
+        public ?string $currency = null,
     ) {}
 }

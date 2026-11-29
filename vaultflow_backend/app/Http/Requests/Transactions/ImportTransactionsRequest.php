@@ -30,6 +30,7 @@ class ImportTransactionsRequest extends FormRequest
             'transactions.*.date' => ['required', 'date'],
             'transactions.*.value_date' => ['nullable', 'date'],
             'transactions.*.amount' => ['required', 'numeric', 'min:0'],
+            'transactions.*.currency' => ['nullable', 'in:EUR'],
             'transactions.*.type' => ['required', 'string', Rule::in(['INCOME', 'EXPENSE', 'TRANSFER', 'SET'])],
             'transactions.*.description' => ['required', 'string', 'max:255'],
             'transactions.*.category_id' => ['nullable', 'string', 'max:100'],

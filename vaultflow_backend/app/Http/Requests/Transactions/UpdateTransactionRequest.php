@@ -18,6 +18,7 @@ class UpdateTransactionRequest extends FormRequest
             'date' => ['sometimes', 'date'],
             'value_date' => ['nullable', 'date'],
             'amount' => ['sometimes', 'numeric', 'min:0'],
+            'currency' => ['nullable', 'in:EUR'],
             'type' => ['sometimes', 'string', Rule::in(['INCOME', 'EXPENSE', 'TRANSFER', 'SET'])],
             'description' => ['sometimes', 'string', 'max:255'],
             'category_id' => ['nullable', 'string', 'max:100'],

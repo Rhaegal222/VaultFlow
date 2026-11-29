@@ -18,6 +18,7 @@ class StoreTransactionRequest extends FormRequest
             'date' => ['required', 'date'],
             'value_date' => ['nullable', 'date'],
             'amount' => ['required', 'numeric', 'min:0'],
+            'currency' => ['nullable', 'in:EUR'],
             'type' => ['required', 'string', Rule::in(['INCOME', 'EXPENSE', 'TRANSFER', 'SET'])],
             'description' => ['required', 'string', 'max:255'],
             'category_id' => ['nullable', 'string', 'max:100'],
