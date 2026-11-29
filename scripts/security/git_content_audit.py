@@ -31,11 +31,11 @@ def triage(data, flags):
     """Structural checks only: no values, paths or secret fingerprints emitted."""
     out=set()
     if "private_key" in flags:
-        marker=COMPILED["private_key"].search(data)
-        tail=data[marker.end():]
-        # A marker without a plausible PEM body is not evidence of key material.
-        pem=re.match(rb"\r?\n(?:[A-Za-z0-9+/=]{32,}\r?\n){2,}-----END [A-Z0-9 ]*PRIVATE KEY-----",tail,re.I)
-        out.add("key_pem_body_candidate" if pem else "key_marker_only_review")
+        # Inspect every marker, not just the first (which may be documentation).
+        body_pattern=re.compile(rb"\r?\n(?:[A-Za-z0-9+/=]{32,}\r?\n){2,}-----END [A-Z0-9 ]*PRIVATE KEY-----",re.I)
+        for marker in COMPILED["private_key"].finditer(data):
+            pem=body_pattern.match(data,marker.end())
+            out.add("key_pem_body_candidate" if pem else "key_marker_only_review")
     if "provider_token" in flags:
         for m in COMPILED["provider_token"].finditer(data):
             v=m.group()
@@ -130,6 +130,13 @@ def selftest():
     if classify(open(__file__, "rb").read()) & {"private_key","provider_token","credential_url"}: raise RuntimeError("scanner source self-match")
     if triage(b"-----BEGIN "+b"PRIVATE KEY-----",{"private_key"})!={"key_marker_only_review"}:raise RuntimeError("marker triage failed")
     if triage(b"gh"+b"p_"+b"Z"*36,{"provider_token"})!={"token_low_diversity_review"}:raise RuntimeError("token triage failed")
+    # Synthetic base64-looking text, not actual key material.
+    marker=b"-----BEGIN "+b"PRIVATE KEY-----"
+    body=b"A"*64+b"\n"+b"B"*64+b"\n"
+    end=b"-----END "+b"PRIVATE KEY-----"
+    sample=marker+b"\nDocumentation only\n"+marker+b"\n"+body+end
+    if triage(sample,classify(sample))!={"key_marker_only_review","key_pem_body_candidate"}:
+        raise RuntimeError("multiple marker triage failed")
     print("synthetic_tests=passed")
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
