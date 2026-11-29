@@ -1,0 +1,16 @@
+# P1 document API (initial contract)
+
+Base: /api/v1/documents. All routes require Sanctum and the existing full-access two-factor middleware. Owner identity is derived from authentication only. Foreign IDs return 404. Upload is multipart file (5 MiB max); same-owner identical content returns existing document (HTTP 200). List defaults to 20, max 50 per page. Metadata excludes raw bytes and digest. Extraction is explicit authenticated access; never returned in list.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | / | Paginated registry |
+| POST | / | Intake only |
+| GET | /{id} | Status and metadata |
+| POST | /{id}/process | Synchronous processing |
+| POST | /{id}/reprocess | New revision subject to state checks |
+| GET | /{id}/extractions/{revision} | Structured evidence |
+| POST | /{id}/review | revision + confirm/reject |
+| DELETE | /{id} | Delete unvalidated, nonprocessing document and cascaded evidence |
+
+Limits: 60 requests/minute, upload 10/minute, processing 3/minute (Laravel throttling). Validated and processing documents cannot be deleted in this initial API. No posting or external provider calls. No raw file download. Existing payslip endpoint unchanged; migration, worker queue, typed corrections, manual classification, policy consolidation and retention/deletion policy remain outstanding. Responses containing sensitive evidence should not be cached by clients or proxies; deployment cache policy still requires verification.

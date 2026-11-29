@@ -22,6 +22,7 @@ Route::prefix('v1')->group(function () {
     require __DIR__ . '/api/v1/transactions.php'; // Unified generic
     require __DIR__ . '/api/v1/ai.php'; // SmartCapture AI
     require __DIR__ . '/api/v1/reference.php'; // Reference data & financial insights
+    require __DIR__ . '/api/v1/documents.php';
     require __DIR__ . '/api/v1/payslips.php'; // Payslip tracker & anomaly detection
     require __DIR__ . '/api/v1/goals.php'; // Financial goals & scenario comparison
     require __DIR__ . '/api/v1/exports.php'; // Professional-facing document exports (PDF dossiers)

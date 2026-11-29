@@ -1,0 +1,94 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\FinancialDocument;
+use App\Responses\ResultResponse;
+use App\Services\Documents\DocumentIngestionService;
+use App\Services\Documents\DocumentProcessingService;
+use App\Services\Documents\DocumentReviewService;
+use Illuminate\Http\Request;
+use RuntimeException;
+
+final class DocumentController extends Controller
+{
+    private function owned(Request $request)
+    {
+        return FinancialDocument::query()->where('user_id', $request->user()->getKey());
+    }
+
+    private function metadata(FinancialDocument $document): array
+    {
+        return $document->only(['id', 'size_bytes', 'mime_type', 'source', 'type', 'status',
+            'validation_status', 'revision', 'period_start', 'period_end', 'parser_version', 'created_at', 'updated_at']);
+    }
+
+    public function index(Request $request): ResultResponse
+    {
+        $input = $request->validate(['per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            'page' => ['sometimes', 'integer', 'min:1', 'max:10000']]);
+        $page = $this->owned($request)->select(['id', 'size_bytes', 'mime_type', 'source', 'type', 'status',
+            'validation_status', 'revision', 'period_start', 'period_end', 'parser_version', 'created_at', 'updated_at'])
+            ->orderByDesc('created_at')->orderByDesc('id')->paginate((int) ($input['per_page'] ?? 20));
+        $page->through(fn (FinancialDocument $doc) => $this->metadata($doc));
+        return new ResultResponse($page);
+    }
+
+    public function store(Request $request, DocumentIngestionService $service): ResultResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'max:5120']]);
+        $document = $service->ingest($request->user(), $request->file('file'));
+        return new ResultResponse($this->metadata($document), 'Document received', 200);
+    }
+
+    public function show(Request $request, string $id): ResultResponse
+    {
+        $document = $this->owned($request)->whereKey($id)->first();
+        abort_if($document === null, 404, 'Document not found.');
+        return new ResultResponse($this->metadata($document));
+    }
+
+    public function process(Request $request, string $id, DocumentProcessingService $service): ResultResponse
+    {
+        $this->show($request, $id);
+        try {
+            $document = $service->process($request->user(), $id);
+        } catch (RuntimeException) {
+            abort(422, 'Document processing failed.');
+        }
+        return new ResultResponse($this->metadata($document));
+    }
+
+    public function extraction(Request $request, string $id, string $revision, DocumentReviewService $service): ResultResponse
+    {
+        $this->show($request, $id);
+        $exists = \App\Models\DocumentExtraction::query()->where('financial_document_id', $id)
+            ->where('revision', (int) $revision)->exists();
+        abort_unless($exists, 404, 'Extraction not found.');
+        $evidence = $service->evidence($request->user(), $id, (int) $revision);
+        return new ResultResponse(['revision' => $evidence->revision, 'parser_id' => $evidence->parser_id,
+            'parser_version' => $evidence->parser_version, 'evidence' => $evidence->payload]);
+    }
+
+    public function review(Request $request, string $id, DocumentReviewService $service): ResultResponse
+    {
+        $this->show($request, $id);
+        $input = $request->validate(['revision' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            'decision' => ['required', 'in:confirm,reject']]);
+        $exists = \App\Models\DocumentExtraction::query()->where('financial_document_id', $id)
+            ->where('revision', $input['revision'])->exists();
+        abort_unless($exists, 404, 'Extraction not found.');
+        return new ResultResponse($this->metadata($service->decide($request->user(), $id,
+            (int) $input['revision'], $input['decision'])));
+    }
+
+    public function destroy(Request $request, string $id): ResultResponse
+    {
+        $this->show($request, $id);
+        $deleted = $this->owned($request)->whereKey($id)->whereNotIn('status', ['processing', 'validated'])->delete();
+        abort_unless($deleted === 1, 409, 'Document cannot be deleted in its current state.');
+        return new ResultResponse(null, 'Document deleted');
+    }
+}

@@ -1,0 +1,15 @@
+<?php
+
+use App\Http\Controllers\Api\V1\DocumentController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('documents')->middleware(['auth:sanctum', 'two-factor', 'throttle:60,1'])->group(function () {
+    Route::get('/', [DocumentController::class, 'index']);
+    Route::post('/', [DocumentController::class, 'store'])->middleware('throttle:10,1');
+    Route::get('/{id}', [DocumentController::class, 'show'])->whereUuid('id');
+    Route::post('/{id}/process', [DocumentController::class, 'process'])->whereUuid('id')->middleware('throttle:3,1');
+    Route::post('/{id}/reprocess', [DocumentController::class, 'process'])->whereUuid('id')->middleware('throttle:3,1');
+    Route::get('/{id}/extractions/{revision}', [DocumentController::class, 'extraction'])->whereUuid('id')->where('revision', '[1-9][0-9]{0,8}');
+    Route::post('/{id}/review', [DocumentController::class, 'review'])->whereUuid('id');
+    Route::delete('/{id}', [DocumentController::class, 'destroy'])->whereUuid('id');
+});

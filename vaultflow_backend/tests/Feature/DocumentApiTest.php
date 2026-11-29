@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\Documents\DocumentIngestionService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+final class DocumentApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function upload(): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent('synthetic.txt', "Certificato medico\nInizio malattia: 01/02/2032\nPrognosi fino al: 03/02/2032");
+    }
+
+    public function test_authenticated_owner_can_ingest_process_and_review(): void
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $id = $this->postJson('/api/v1/documents', ['file' => $this->upload()])
+            ->assertOk()->assertJsonMissingPath('data.encrypted_content')->json('data.id');
+        $this->postJson('/api/v1/documents', ['file' => $this->upload()])->assertOk()->assertJsonPath('data.id', $id);
+        $this->getJson('/api/v1/documents')->assertOk()->assertJsonPath('data.total', 1);
+        $this->postJson('/api/v1/documents/'.$id.'/process')->assertOk()->assertJsonPath('data.status', 'requires_review');
+        $this->getJson('/api/v1/documents/'.$id.'/extractions/1')->assertOk()->assertJsonPath('data.evidence.fields.absence_start', '2032-02-01');
+        $this->postJson('/api/v1/documents/'.$id.'/review', ['revision' => 1, 'decision' => 'confirm'])
+            ->assertOk()->assertJsonPath('data.status', 'validated');
+        $this->deleteJson('/api/v1/documents/'.$id)->assertStatus(409);
+        $this->assertDatabaseCount('payslips', 0);
+    }
+
+    public function test_foreign_document_is_not_visible_or_mutable(): void
+    {
+        $owner = User::factory()->create();
+        $id = app(DocumentIngestionService::class)->ingest($owner, $this->upload())->id;
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $url = '/api/v1/documents/'.$id;
+        $this->getJson($url)->assertNotFound();
+        $this->getJson($url.'/extractions/1')->assertNotFound();
+        $this->postJson($url.'/process')->assertNotFound();
+        $this->postJson($url.'/review', ['revision' => 1, 'decision' => 'reject'])->assertNotFound();
+        $this->deleteJson($url)->assertNotFound();
+        $this->getJson('/api/v1/documents')->assertOk()->assertJsonPath('data.total', 0);
+    }
+
+    public function test_unauthenticated_cannot_list(): void
+    {
+        $this->getJson('/api/v1/documents')->assertUnauthorized();
+    }
+
+    public function test_temporary_token_cannot_list(): void
+    {
+        Sanctum::actingAs(User::factory()->create(), ['issue:2fa']);
+        $this->getJson('/api/v1/documents')->assertForbidden();
+    }
+
+    public function test_owner_can_delete_unvalidated_document(): void
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $id = $this->postJson('/api/v1/documents', ['file' => $this->upload()])->assertOk()->json('data.id');
+        $this->deleteJson('/api/v1/documents/'.$id)->assertOk();
+        $this->getJson('/api/v1/documents/'.$id)->assertNotFound();
+    }
+}
