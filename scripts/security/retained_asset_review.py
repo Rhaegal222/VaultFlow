@@ -78,6 +78,60 @@ def review_embedded(im,counts):
                 counts["embedded_xmp_parsed"]+=1
             except ET.ParseError:counts["embedded_xmp_parse_errors"]+=1
 
+def png_metadata_trial(raw,counts):
+    # Remove only textual/EXIF chunks, retaining compressed image data,
+    # palette, transparency, color profile and all other chunks byte-for-byte.
+    import struct
+    import zlib
+    if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        counts["trial_non_png_review"]+=1
+        return
+    offset=8
+    out=bytearray(raw[:8])
+    removed=0
+    ended=False
+    while offset<len(raw):
+        if offset+12>len(raw):raise ValueError("truncated PNG chunk")
+        length=struct.unpack_from(">I",raw,offset)[0]
+        end=offset+12+length
+        if end>len(raw):raise ValueError("invalid PNG chunk length")
+        kind=raw[offset+4:offset+8]
+        payload=raw[offset+8:end-4]
+        crc=struct.unpack_from(">I",raw,end-4)[0]
+        if zlib.crc32(kind+payload)&0xffffffff!=crc:raise ValueError("PNG CRC mismatch")
+        if kind in {b"tEXt",b"zTXt",b"iTXt",b"eXIf"}:
+            removed+=1
+        else:out.extend(raw[offset:end])
+        offset=end
+        if kind==b"IEND":
+            ended=True
+            break
+    if not ended or offset!=len(raw):raise ValueError("PNG trailing data or missing IEND")
+    if not removed:
+        counts["trial_no_removal_needed"]+=1
+        return
+    with Image.open(io.BytesIO(raw)) as before, Image.open(io.BytesIO(out)) as after:
+        # EXIF orientation can affect display even with identical raw pixels.
+        if before.getexif().get(274,1)!=1:
+            counts["trial_orientation_review"]+=1
+            return
+        if getattr(before,"n_frames",1)!=1:
+            counts["trial_multiframe_review"]+=1
+            return
+        before.load()
+        after.load()
+        if before.size!=after.size or before.mode!=after.mode or before.tobytes()!=after.tobytes() or before.convert("RGBA").tobytes()!=after.convert("RGBA").tobytes():
+            raise ValueError("pixel mismatch")
+        for key in ("icc_profile","gamma","srgb","chromaticity","transparency","dpi"):
+            if before.info.get(key)!=after.info.get(key):raise ValueError("render metadata mismatch")
+        remaining=collections.Counter()
+        review_embedded(after,remaining)
+        if any(remaining[k] for k in ("embedded_gps_blocks","embedded_exif_identity_or_device_fields","embedded_xmp_review_fields","embedded_xmp_parse_errors","embedded_exif_parse_errors","embedded_comment_unresolved")):
+            counts["trial_residual_review"]+=1
+            return
+    counts["trial_pixels_identical"]+=1
+    counts["trial_chunks_removed"]+=removed
+
 def main():
     paths=collections.defaultdict(set)
     for commit in git("rev-list","--all").splitlines():
@@ -115,6 +169,7 @@ def main():
                     inspect_metadata(im.info,local)
                     inspect_metadata(dict(im.getexif()),local)
                     review_embedded(im,local)
+                    png_metadata_trial(raw,local)
                 counts["image_decoded"]+=1
                 counts["visual_review_required"]+=1
                 if "design" in groups:counts["design_visual_review_required"]+=1
@@ -126,7 +181,7 @@ def main():
     for k in ("assets_examined","font_decoded","image_decoded","visual_review_required","design_visual_review_required","assets_with_metadata_flags","metadata_review_fields","metadata_priority_candidates","metadata_email_candidates","decode_failures","oversize_review"):
         print("asset_"+k+"="+str(counts[k]))
     for k,v in sorted(counts.items()):
-        if k.startswith(("field_","nonempty_","structured_","embedded_")):print("asset_metadata_"+k+"="+str(v))
+        if k.startswith(("field_","nonempty_","structured_","embedded_","trial_")):print("asset_metadata_"+k+"="+str(v))
     print("asset_visual_certification=0")
     if counts["decode_failures"] or counts["oversize_review"] or counts["assets_examined"]!=64:sys.exit(1)
 if __name__=="__main__":
