@@ -50,6 +50,10 @@ readonly class TransactionTransferMatchingService
             if ($rows->count() > TransferMatchingPolicy::MAX_LEGS) {
                 return 0;
             }
+            // A historical inbound-only link also reserves its target against
+            // automatic reuse, even if the referencing row is otherwise ineligible.
+            $inbound = Transaction::query()->whereIn('matched_transfer_id', $rows->pluck('id'))
+                ->pluck('matched_transfer_id')->flip();
             $assetIds = $rows->flatMap(fn ($row) => [$row->from_asset_id, $row->to_asset_id])->filter()->unique()->values();
             $owned = Asset::query()->where('user_id', $ownerId)->whereIn('id', $assetIds)
                 ->orderBy('id')->lockForUpdate()->pluck('id')->flip();
@@ -94,7 +98,8 @@ readonly class TransactionTransferMatchingService
                 }
                 $a = $byId[$leg->id];
                 $b = $byId[$decision->matchedId];
-                if ($a->is_internal_transfer || $b->is_internal_transfer || $a->matched_transfer_id || $b->matched_transfer_id) {
+                if ($a->is_internal_transfer || $b->is_internal_transfer || $a->matched_transfer_id || $b->matched_transfer_id
+                    || isset($inbound[$a->id]) || isset($inbound[$b->id])) {
                     continue;
                 }
                 $other = $legById[$decision->matchedId] ?? null;

@@ -20,20 +20,20 @@ class EnsureTwoFactorVerified
         $user = $request->user();
 
         if (!$user) {
-            return response()->json([
+            return PrivateDocumentResponse::protect(response()->json([
                 'success' => false,
                 'message' => __('auth.token_invalid'),
-            ], 401);
+            ], 401));
         }
 
         // Check if user has 2FA enabled and hasn't verified yet
         // A user with a 2FA-limited token will only have 'issue:2fa' ability
         if (!$user->tokenCan('*')) {
-            return response()->json([
+            return PrivateDocumentResponse::protect(response()->json([
                 'success' => false,
                 'message' => __('auth.2fa_required'),
                 'data' => ['2fa_pending' => true],
-            ], 403);
+            ], 403));
         }
 
         return $next($request);

@@ -27,11 +27,16 @@ try {
             'reverse' => (new \App\Services\Reconciliation\StagedTransferReconciliation())->reverse($owner, ...$args),
             'salary' => (new \App\Services\Reconciliation\SalaryReceiptAllocation())->allocate($owner, ...$args),
             'observation' => (new \App\Services\Reconciliation\ObservationRegistry())->record($owner, ...$args),
+            'legacy_import' => app(\App\Services\TransactionService::class)->importBatch(
+                $owner, array_map(fn (array $row) => \App\Data\Transactions\TransactionData::from($row), $args[1]), $args[0]),
             'run' => ['executed' => (new \App\Services\Reconciliation\StatementProcessingRuns())->execute(...$args)],
             default => throw new \LogicException('Unsupported test command.'),
         };
         $output = ['outcome' => 'ok', 'id' => $result['id'] ?? $result['revision_id'] ?? null,
             'replayed' => $result['replayed'] ?? null, 'executed' => $result['executed'] ?? null];
+        if ($command === 'legacy_import') {
+            $output['ids'] = $result['transactions']->pluck('id')->all();
+        }
     } catch (\Illuminate\Validation\ValidationException) {
         $output = ['outcome' => 'rejected'];
     } finally {

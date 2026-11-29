@@ -8,6 +8,9 @@ use App\Contracts\Asset\AssetInterface;
 use App\Models\Asset;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use App\Models\Transaction;
 
 class AssetRepository implements AssetInterface
 {
@@ -29,7 +32,22 @@ class AssetRepository implements AssetInterface
 
     public function delete(Asset $asset): void
     {
-        $asset->delete();
+        DB::transaction(function () use ($asset): void {
+            $ownerId = $asset->getRawOriginal('user_id');
+            User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+            $current = Asset::query()->where('user_id', $ownerId)
+                ->whereKey($asset->getRawOriginal('id'))->lockForUpdate()->firstOrFail();
+            $protected = Transaction::query()
+                ->where(fn ($q) => $q->where('from_asset_id', $current->id)->orWhere('to_asset_id', $current->id))
+                ->where(fn ($q) => $q->where('is_internal_transfer', true)->orWhereNotNull('matched_transfer_id')
+                    ->orWhereExists(fn ($inbound) => $inbound->selectRaw('1')->from('transactions as referencing')
+                        ->whereColumn('referencing.matched_transfer_id', 'transactions.id')))
+                ->exists();
+            if ($protected) {
+                throw ValidationException::withMessages(['asset' => 'Linked legacy transfers require explicit review before asset deletion.']);
+            }
+            $current->delete();
+        }, 3);
     }
 
     /**

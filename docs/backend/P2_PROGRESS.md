@@ -307,3 +307,28 @@ CI 46317589112/job 141517938801 on 76b1d71 passed 311/1720, one notice, no depen
 ## P2-C02 acceptance checkpoint and API matrix
 
 CI 46317639394/job 141518105006: 312 passed/1745 assertions, one notice, no dependency advisories. Added P2_C02_ACCEPTANCE.md, explicit remaining criteria and dependencies; P2.20 initiated, no package accepted. Added synthetic full-token/foreign owner manual review route tests and reviewed residual source invalidation/reversal test. CI pending. No P3 changes.
+
+
+## Legacy mutation and batch safety — P2.02/.05
+
+CI 46317945297/job 141519109421 passed 315/1760; CI 46318128784/job 141519714820 passed 317/1797, one notice, no dependency advisories. Legacy repository update/delete now locks persisted owner and row and rejects linked or flagged rows, including one-sided incoming references; no automatic unlink or loss of history. Conservative temporary choice blocks even metadata updates of linked rows until explicit review workflow exists. Repository writes recheck owned account IDs; createMany bounded to 1000 rows and atomic, service wraps batch creation and matching in a single owner-locked transaction. Request list cap matches service. No change to existing legacy amount float DTO or client reconciliation flag; replay not yet guaranteed, direct ORM/SQL and asset deletion remain outside guards, explicit legacy unlink workflow and historical flag classification pending. Tests authored for stale model, inbound orphan prevention, second-row SQL failure rollback and foreign account batch. No P3 posting. CI pending.
+
+
+## Explicit legacy import replay — P2.02
+
+Add optional owner-scoped operation UUID on existing legacy import endpoint. Within the atomic owner lock, compare encrypted receipt digest of normalized legacy DTO sequence (including order); successful retry returns same existing transaction IDs in receipt order and historical matched count, HTTP 200; initial command 201. Receipt insertion is atomic with writes and matching. Missing/deleted transaction on replay yields conflict rather than silently recreating a movement. Changed command same key fails; separate owners independent. Receipt contains encrypted digest and IDs, no duplicated plaintext financial content. Guard rollback when receipts exist. Unkeyed old clients remain non-idempotent by design; different operation IDs are not financial deduplication. No change to legacy float DTO or canonical P2 document evidence. No new posting logic. Synthetic service tests authored; actual concurrent keyed replay and API route/no-store coverage pending. CI pending.
+
+
+## Keyed legacy import API and independent process regression — P2.02/.18/.19
+
+Backend CI 46318620985 (job 141521263588) and privacy run 46318621124 succeeded for 5c24dc4. Add no-store protection for legacy import success and error responses using the existing private-response middleware. New synthetic API regressions cover 201/200 replay, repeated rows, changed command rejection, same operation key across owners, foreign accounts and anonymous/limited tokens. Extend the independent PostgreSQL worker harness for same-key concurrent identical and competing commands, asserting one receipt per command, no duplicated replay and no partial writes. Cleanup limited to committed synthetic test receipts. No new business policy, no changes to legacy numeric representation or P3 authority. New CI pending.
+
+
+## Legacy linked movement integrity — P2.05/.19
+
+Block automatic reuse of historical inbound-only references even when their source is not an eligible matching leg. Protect existing linked/flagged and inbound-referenced movements against direct financial identity mutation/deletion in PostgreSQL, including implicit asset FK nullification. Preserve historical anomalies without backfill. Permit the existing two-write reciprocal matcher transition only for a single owned inbound link; preserve existing owner deletion cascade. Asset repository rejects protected deletion under owner/asset locks with a validation response. Technical fail-closed guard is not a historical classification, direct insert/pair authority or complete race guarantee for non-cooperative SQL writers; privileged access and explicit audited unlink remain open. No P3 authority change. Synthetic tests include direct SQL savepoint checks, API deletion, owner cascade, and inbound-only matcher exclusion. CI pending.
+
+
+## Correct cache protection on early authentication rejection
+
+Backend CI 46318868100/job 141522060742 on 5b9260d: 324 passed, one failed, one notice, 1878 assertions. Independent keyed replay races passed. LegacyImportApiTest failed on the limited-token 403 response (line 76): two-factor middleware returned directly before route-private middleware. Privacy run 46318868075 succeeded. Apply existing no-store response helper to both direct 401/403 responses in EnsureTwoFactorVerified; no authentication semantics or status change, no weakened tests. Re-run complete CI including new legacy integrity migration. Certification pending.

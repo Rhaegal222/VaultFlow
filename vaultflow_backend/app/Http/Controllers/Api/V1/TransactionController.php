@@ -47,15 +47,16 @@ class TransactionController extends Controller
      *     path="/api/v1/transactions/import",
      *     tags={"Transactions"},
      *     summary="Batch-import transactions (e.g. from a parsed CSV bank export)",
-     *     description="Persists a batch of transactions and runs internal-transfer matching across the user's full unmatched history: when one account shows an outflow and another shows an inflow of the same amount within a few days, both legs are flagged as is_internal_transfer so they can be excluded from income/expense totals.",
-     *     @OA\Response(response=201, description="Transactions imported, with matched_count of internal-transfer legs flagged")
+     *     description="Atomically persists legacy transactions and applies the configured exact reciprocal unique matching policy. An optional operation_id UUID enables same-command retry without new rows. Replays return current owned rows and the historical matched_count; flags are not canonical evidence.",
+     *     @OA\Response(response=201, description="Transactions imported, with matched_count of internal-transfer legs flagged"),
+     *     @OA\Response(response=200, description="Existing operation receipt replayed")
      * )
      */
     public function import(ImportTransactionsRequest $request)
     {
-        $result = $this->service->importBatch($request->user(), $request->toDtos());
+        $result = $this->service->importBatch($request->user(), $request->toDtos(), $request->validated('operation_id'));
 
-        return new ResultResponse($result, 'Transactions imported successfully', 201);
+        return new ResultResponse($result, $result['replayed'] ? 'Import receipt replayed' : 'Transactions imported successfully', $result['replayed'] ? 200 : 201);
     }
 
     /**

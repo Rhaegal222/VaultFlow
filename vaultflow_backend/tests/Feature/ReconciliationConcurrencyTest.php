@@ -303,4 +303,38 @@ final class ReconciliationConcurrencyTest extends TestCase
         }
     }
 
+
+    public function test_keyed_legacy_import_is_serialized_across_independent_processes(): void
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic replay account', 'type' => 'LIQUIDITY']);
+        $key = (string) Str::uuid();
+        $row = ['date' => '2048-04-03', 'value_date' => null, 'amount' => 37.0, 'currency' => 'EUR',
+            'type' => 'INCOME', 'description' => 'Synthetic replay', 'category_id' => null,
+            'from_asset_id' => null, 'to_asset_id' => $asset->id];
+        try {
+            // Legitimately repeated identical rows in one command must survive.
+            $args = [$key, [$row, $row]];
+            $results = $this->race($owner, [['legacy_import', $args], ['legacy_import', $args]]);
+            $this->assertSame(['ok', 'ok'], $this->outcomes($results));
+            $this->assertSame($results[0]['ids'], $results[1]['ids']);
+            $this->assertCount(2, array_unique($results[0]['ids']));
+            $this->assertNotSame($results[0]['replayed'], $results[1]['replayed']);
+            $this->assertDatabaseCount('transactions', 2);
+            $this->assertDatabaseCount('legacy_transaction_import_receipts', 1);
+
+            $otherKey = (string) Str::uuid();
+            $conflict = $this->race($owner, [
+                ['legacy_import', [$otherKey, [$row]]],
+                ['legacy_import', [$otherKey, [array_replace($row, ['description' => 'Synthetic competing command'])]]],
+            ]);
+            $this->assertSame(['ok', 'rejected'], $this->outcomes($conflict));
+            $this->assertDatabaseCount('transactions', 3);
+            $this->assertDatabaseCount('legacy_transaction_import_receipts', 2);
+        } finally {
+            // Delete only committed test receipts so guarded rollback remains intact.
+            $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+            DB::table('legacy_transaction_import_receipts')->where('user_id', $owner->id)->delete();
+        }
+    }
 }

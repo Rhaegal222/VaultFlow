@@ -249,4 +249,24 @@ class TransactionTransferMatchingServiceTest extends TestCase
         (new TransactionTransferMatchingService())->match(collect([$x, $y]));
     }
 
+
+    public function test_inbound_only_historical_link_prevents_automatic_reuse(): void
+    {
+        $owner = User::factory()->create();
+        $a = $this->makeAsset($owner, 'Synthetic A');
+        $b = $this->makeAsset($owner, 'Synthetic B');
+        $out = Transaction::create(['user_id' => $owner->id, 'date' => '2049-03-01',
+            'amount' => '41.00', 'currency' => 'EUR', 'type' => 'EXPENSE',
+            'description' => 'Synthetic debit', 'from_asset_id' => $a->id]);
+        $in = Transaction::create(['user_id' => $owner->id, 'date' => '2049-03-02',
+            'amount' => '41.00', 'currency' => 'EUR', 'type' => 'INCOME',
+            'description' => 'Synthetic credit', 'to_asset_id' => $b->id]);
+        $historical = Transaction::create(['user_id' => $owner->id, 'date' => '2049-02-01',
+            'amount' => '41.00', 'type' => 'TRANSFER', 'description' => 'Synthetic historical reference',
+            'matched_transfer_id' => $in->id]);
+        $this->assertSame(0, (new TransactionTransferMatchingService())->matchForUser($owner));
+        $this->assertNull($out->refresh()->matched_transfer_id);
+        $this->assertNull($in->refresh()->matched_transfer_id);
+        $this->assertSame($in->id, $historical->refresh()->matched_transfer_id);
+    }
 }

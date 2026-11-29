@@ -10,7 +10,7 @@ Sources: CANONICAL_BACKLOG.md, BUSINESS_RULES_CATALOG.md, CONTRACT_CONSISTENCY_R
 - 46317302762 / 141517026941: 311 passed, 1720 assertions (pair registry and reopening).
 - 46317589112 / 141517938801: 311 passed, 1720 assertions (window registry).
 - 46317639394 / 141518105006: 312 passed, 1745 assertions (window API and regression).
-- One PHPUnit notice in each; no dependency advisories. Legacy alignment CI 46317945297 pending at checkpoint; privacy 46317945278 passed. No deployment.
+- One PHPUnit notice in each; no dependency advisories. Legacy alignment CI 46317945297/job 141519109421 passed 315/1760; privacy 46317945278 passed. No deployment.
 
 ## Criteria
 
@@ -18,17 +18,17 @@ Sources: CANONICAL_BACKLOG.md, BUSINESS_RULES_CATALOG.md, CONTRACT_CONSISTENCY_R
 |---|---|---|
 | Opposite signs, distinct owned accounts, currency/scale and exact amount | TransferMatchingPolicyTest; StagedTransferReconciliationTest; SQL guards | Verified in synthetic staged scope |
 | Reciprocal uniqueness; no nearest-wins; one minor unit candidate only | TransferMatchingPolicyTest; explicit residual and ambiguous exact tests | Verified in supported scope |
-| Configurable three-day default | Versioned owner registry, window API, historical policy mismatch requires review | Verified staged scope; legacy alignment CI pending |
-| Unmatched declared transfer not external cash flow | StatementReconciliationService simulation regression | CI pending |
+| Configurable three-day default | Versioned owner registry, window API, historical policy mismatch requires review | Verified staged and legacy configured-window tests |
+| Unmatched declared transfer not external cash flow | StatementReconciliationService simulation regression | Verified simulation test |
 | Stable movement identity, duplicate alias | CanonicalStatementMovements and overlap tests | Partial: complete lineage validation, supersession and multiple overlap chains depend on C01 |
 | Atomic decision and reversal; owner isolation; no double role | Independent process races, shared active movement registry and direct SQL rejection tests | Verified cooperative/service and tested SQL paths |
 | Reviewed residual, explicit reason, original cents | Reviewed residual test; declared fee is not verified fee | Verified one-unit residual; larger differences not approved for matching |
 | Rejection and explicit reconsideration | Pair registry, reopening API, historical rejected/superseded state | Verified single cycle; repeated rejection/reclassification and reuse of reversed legs not supported |
 | Decision evidence, method, policy, operator and reliability | Owner, row IDs, policy/version, exact vs reviewed kind, timestamp, encrypted reason | Partial: explicit operator identity/authority for automated vs delegated review, reliability and stable snapshot of full evidence scope missing |
 | Current source validity and historical state | CurrentTransferDecision tests; source revision invalidation, new competitor, reversal | Partial: historical as-of reconstruction, reviewed invalidation and stale states beyond tested cases |
-| Authorization and private responses | Existing exact/reversal tests; new full-token and foreign-owner manual command matrix | New tests pending |
+| Authorization and private responses | Existing exact/reversal tests; new full-token and foreign-owner manual command matrix | Verified manual route matrix in CI 46318128784 |
 | No balance or transaction mutation | Staged tests and independent workers assert unchanged balance and zero transactions | Verified supported staged workflows |
-| Legacy mutation safety | TransactionService update/delete and importBatch, legacy flag adapter | OPEN: edit/delete may orphan counterpart; batch replay and atomicity not established, legacy flag authority must remain separate |
+| Legacy mutation safety | TransactionService update/delete and importBatch, legacy flag adapter | PARTIAL: guard and atomic batch implemented, CI pending; optional keyed replay implemented (CI pending), unkeyed clients, explicit legacy review and direct-write/asset deletion paths remain open |
 | Historical parity and release gates | P0.10 residual intake, P0.11, P0.06 | OPEN: consuming package semantic review must establish applicable VAR/X sources; no personal history access; release security gate separate |
 
 ## Required before acceptance
@@ -40,3 +40,5 @@ Sources: CANONICAL_BACKLOG.md, BUSINESS_RULES_CATALOG.md, CONTRACT_CONSISTENCY_R
 5. Update the canonical backlog and P2 acceptance record only after all applicable gates pass. No package completion claimed here.
 
 This checkpoint uses synthetic test evidence only. P2.20 initiated, not complete.
+
+CI 46318128784/job 141519714820: 317 passed/1797, one notice, no dependency advisories. Manual authorization and reviewed residual invalidation tests passed.
