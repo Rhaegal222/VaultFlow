@@ -32,6 +32,9 @@ final class BancoPostaPositionedTest extends TestCase
         $this->assertSame(-200, $statement->movements[0]->amountMinor);
         $this->assertSame(500, $statement->movements[1]->amountMinor);
         $this->assertSame(2, $statement->movements[1]->page);
+        $this->assertSame(7, $statement->movements[0]->row);
+        $this->assertSame([7, 8], array_column($statement->movements[0]->sourceRows, 'row'));
+        $this->assertSame(2, $statement->movements[1]->row);
     }
 
     public function test_wrong_printed_total_prevents_validation(): void

@@ -7,7 +7,7 @@ namespace App\Data\Documents;
 final readonly class PdfExtraction
 {
     /** @param list<string> $pages */
-    public function __construct(public array $pages, public array $positionedPages = [])
+    public function __construct(public array $pages, public array $positionedPages = [], public array $sourceRows = [])
     {
     }
 

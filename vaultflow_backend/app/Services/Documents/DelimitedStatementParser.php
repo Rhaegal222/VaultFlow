@@ -74,7 +74,12 @@ abstract class DelimitedStatementParser implements StatementParser
                 if (count($columns) < 2 || count($movements) >= 10000) {
                     throw new InvalidArgumentException('Unsupported statement row layout or limit.');
                 }
-                $movements[] = $this->movement($columns, $page + 1, $row + 1);
+                $sources = $document->sourceRows[$page + 1][$row + 1] ?? [];
+                $sourceRow = $sources[0]['row'] ?? ($row + 1);
+                $movement = $this->movement($columns, $page + 1, $sourceRow);
+                $movements[] = $sources === [] ? $movement : new StatementMovement(
+                    ...array_replace(get_object_vars($movement), ['sourceRows' => $sources])
+                );
             }
         }
         foreach (['period', 'currency', 'opening', 'closing', 'credits', 'debits'] as $required) {
@@ -98,6 +103,7 @@ abstract class DelimitedStatementParser implements StatementParser
         return new DocumentParseResult($this->type(), $this->id(), $this->version(),
             ['statement' => $statement, 'validation' => $validation],
             array_merge(['manual_review_required'], $validation->errors, $validation->missingEvidence),
-            array_values(array_unique(array_map(static fn (StatementMovement $m) => $m->page, $statement->movements))));
+            array_values(array_unique(array_merge(...array_map(static fn (StatementMovement $m) =>
+                $m->sourceRows === [] ? [$m->page] : array_column($m->sourceRows, 'page'), $statement->movements)))));
     }
 }

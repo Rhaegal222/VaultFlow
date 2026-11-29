@@ -20,5 +20,6 @@ final readonly class StatementMovement
         public ?string $instrumentId = null,
         public ?string $quantity = null,
         public ?string $tradeAction = null,
+        public array $sourceRows = [],
     ) {}
 }

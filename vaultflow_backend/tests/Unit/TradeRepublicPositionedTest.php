@@ -55,6 +55,10 @@ final class TradeRepublicPositionedTest extends TestCase
         $this->assertSame('Synthetic trade wrapped detail', $movements[0]->description);
         $this->assertSame('money_market_buy', $movements[1]->tradeAction);
         $this->assertSame('interest', $movements[2]->kind);
+        $this->assertSame(8, $movements[0]->row);
+        $this->assertSame([1, 2], array_column($movements[0]->sourceRows, 'page'));
+        $this->assertSame([8, 2], array_column($movements[0]->sourceRows, 'row'));
+        $this->assertSame(3, $movements[1]->row);
     }
 
     public function test_running_balance_mismatch_requires_review(): void

@@ -15,13 +15,15 @@ final class BancoPostaPositionedLayout
             throw new InvalidArgumentException('Missing native page geometry.');
         }
         $pages = [];
+        $sources = [];
         $lastPage = null;
         $lastRow = null;
         $headerSeen = false;
         foreach ($document->positionedPages as $number => $page) {
             $lines = [];
             $anchors = null;
-            foreach ((new PdfLayoutRows())->rows($page) as $row) {
+            foreach ((new PdfLayoutRows())->rows($page) as $physicalIndex => $row) {
+                $source = ['page' => $number, 'row' => $physicalIndex + 1, 'y' => $row['y']];
                 $words = $row['words'];
                 $text = implode(' ', array_column($words, 'text'));
                 if (preg_match('/^(BancoPosta|Estratto conto|Pagina \d+)$/iu', $text)
@@ -57,6 +59,7 @@ final class BancoPostaPositionedLayout
                     if ($lastPage === null || $lastRow === null) {
                         throw new InvalidArgumentException('Orphan wrapped description.');
                     }
+                    $sources[$lastPage][$lastRow + 1][] = $source;
                     if ($lastPage === $number) {
                         $parts = explode('|', $lines[$lastRow]);
                         $parts[2] .= ' '.$cells[2];
@@ -76,6 +79,7 @@ final class BancoPostaPositionedLayout
                 }
                 $lastPage = $number;
                 $lastRow = count($lines);
+                $sources[$number][$lastRow + 1] = [$source];
                 $lines[] = implode('|', $cells);
             }
             $pages[$number] = $lines;
@@ -83,7 +87,7 @@ final class BancoPostaPositionedLayout
         if (! $headerSeen) {
             throw new InvalidArgumentException('Missing BancoPosta column headers.');
         }
-        return new PdfExtraction(array_values(array_map(static fn (array $lines): string => implode("\n", $lines), $pages)));
+        return new PdfExtraction(array_values(array_map(static fn (array $lines): string => implode("\n", $lines), $pages)), [], $sources);
     }
 
     private function header(array $words): ?array

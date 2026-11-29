@@ -15,12 +15,14 @@ final class TradeRepublicPositionedLayout
             throw new InvalidArgumentException('Missing broker page geometry.');
         }
         $pages = [];
+        $sources = [];
         $lastPage = $lastRow = null;
         $recognized = false;
         foreach ($document->positionedPages as $number => $page) {
             $lines = [];
             $anchors = null;
-            foreach ((new PdfLayoutRows())->rows($page) as $row) {
+            foreach ((new PdfLayoutRows())->rows($page) as $physicalIndex => $row) {
+                $source = ['page' => $number, 'row' => $physicalIndex + 1, 'y' => $row['y']];
                 $words = $row['words'];
                 $text = implode(' ', array_column($words, 'text'));
                 if (preg_match('/^(Trade Republic|Statement|Estratto conto|Page \d+|Pagina \d+)$/iu', $text)
@@ -69,6 +71,7 @@ final class TradeRepublicPositionedLayout
                     if ($lastPage === null || $lastRow === null) {
                         throw new InvalidArgumentException('Orphan broker description.');
                     }
+                    $sources[$lastPage][$lastRow + 1][] = $source;
                     if ($lastPage === $number) {
                         $parts = explode('|', $lines[$lastRow]);
                         $parts[2] .= ' '.$cells[2];
@@ -98,6 +101,7 @@ final class TradeRepublicPositionedLayout
                 }
                 $lastPage = $number;
                 $lastRow = count($lines);
+                $sources[$number][$lastRow + 1] = [$source];
                 $lines[] = implode('|', [$date, $kind, $description, ($debit !== '' ? '-' : '').$raw, $balance, $isin, $quantity]);
             }
             $pages[$number] = $lines;
@@ -105,6 +109,6 @@ final class TradeRepublicPositionedLayout
         if (! $recognized) {
             throw new InvalidArgumentException('Missing broker column headers.');
         }
-        return new PdfExtraction(array_values(array_map(static fn (array $lines): string => implode("\n", $lines), $pages)));
+        return new PdfExtraction(array_values(array_map(static fn (array $lines): string => implode("\n", $lines), $pages)), [], $sources);
     }
 }
