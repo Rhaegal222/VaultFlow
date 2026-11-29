@@ -24,3 +24,6 @@ The 13 fewer findings are consistent with owner-approved treatment of eleven leg
 - Require zero unresolved or ambiguous findings for acceptance, plus all other final checklist gates.
 
 No actual final candidate scan, exact residual mapping, remote rewrite or production change performed. P0.06.12 remains open.
+
+## Latest independent rehearsal evidence — 2026-11-29
+Run 46307444101, job 141485922536, successful with 9 residual findings: generic-api-key 7, gcp-api-key 2. Original 22 and earlier rehearsal 9 are unchanged in aggregate distribution. Owner-reviewed groups predict 11 legacy exports and two signing findings removed, two Firebase placeholders, six TSX findings and one Reverb configuration retained. This is aggregate consistency only. All nine individual residual identities remain unverified, not accepted as automatically harmless. Reverb's runtime disposition remains separate. No raw scanner report or confidential match data is available from the aggregate job logs. Final individual reconciliation requires an access-restricted review against the pinned candidate and original evidence; publish only sanitized counts and disposition references. No new exclusions or scanner policy changes. P0.06.12 remains open.
