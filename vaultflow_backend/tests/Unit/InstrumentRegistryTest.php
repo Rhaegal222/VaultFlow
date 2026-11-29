@@ -38,6 +38,17 @@ final class InstrumentRegistryTest extends TestCase
         $registry->resolveExternal('test-provider', 'synthetic-1', $cutoff, $cutoff);
     }
 
+    public function test_same_market_collision_is_not_silently_resolved(): void
+    {
+        $registry = new InstrumentRegistry();
+        $registry->append($this->version('instrument-a', 1, 'TEST-A', 'SYN', '2020-01-01', '2020-01-01'));
+        $registry->append($this->version('instrument-b', 1, 'TEST-A', 'SYN', '2020-01-01', '2020-01-01', 'active', 'synthetic-2'));
+        $cutoff = $this->date('2020-01-02');
+
+        $this->expectException(DomainException::class);
+        $registry->resolveTicker('TEST-A', 'SYN', $cutoff, $cutoff);
+    }
+
     public function test_historical_alias_correction_and_delisting(): void
     {
         $registry = new InstrumentRegistry();

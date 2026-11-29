@@ -50,6 +50,19 @@ final class PointInTimeQuoteTest extends TestCase
         }
     }
 
+    public function test_freshness_uses_elapsed_time_through_daylight_saving_transition(): void
+    {
+        $effective = (new DateTimeImmutable('2020-10-25T00:30:00Z'))->setTimezone(new \DateTimeZone('Europe/Rome'));
+        $acquired = new DateTimeImmutable('2020-10-25T00:31:00Z');
+        $quote = new PointInTimeQuote('instrument-a', 1, 'test-provider', 'v1', 'EUR', '1',
+            $effective, null, null, $acquired, $acquired, 'spot');
+        $boundary = new DateTimeImmutable('2020-10-25T01:30:00Z');
+        $later = new DateTimeImmutable('2020-10-25T01:45:00Z');
+
+        self::assertSame('fresh', $quote->availabilityAt($boundary, $boundary, 3600));
+        self::assertSame('stale', $quote->availabilityAt($later, $later, 3600));
+    }
+
     public function test_future_effective_time_is_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);

@@ -63,6 +63,7 @@ final readonly class PointInTimeQuote
             return 'unknown_effective_time';
         }
         // Compare timestamps without truncating fractional seconds at the boundary.
-        return $this->effectiveAt->modify('+'.$maxAgeSeconds.' seconds') < $effectiveCutoff ? 'stale' : 'fresh';
+        return $this->effectiveAt->setTimezone(new \DateTimeZone('UTC'))
+            ->modify('+'.$maxAgeSeconds.' seconds') < $effectiveCutoff ? 'stale' : 'fresh';
     }
 }
