@@ -15,6 +15,6 @@ final class ReconciledLedgerPostingService implements FinancialPostingPort
 
     public function post(PostingRequest $request): PostingReceipt
     {
-        return $this->journal->postReconciledTransfer($request);
+        return $this->journal->postStatementMovement($request);
     }
 }

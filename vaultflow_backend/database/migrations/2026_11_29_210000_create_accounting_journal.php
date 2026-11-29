@@ -35,11 +35,17 @@ return new class extends Migration
                 booked_on date NOT NULL,
                 effective_on date NOT NULL,
                 recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-                provenance varchar(32) NOT NULL CHECK (provenance IN ('manual_declared', 'p2_reconciled')),
+                provenance varchar(32) NOT NULL CHECK (provenance IN ('manual_declared', 'p2_reconciled', 'p2_standalone')),
                 contract_version smallint NOT NULL CHECK (contract_version = 1),
                 reconciliation_id uuid UNIQUE REFERENCES staged_transfer_reconciliations (id) ON DELETE RESTRICT,
-                CHECK ((provenance = 'p2_reconciled' AND kind = 'transfer' AND reconciliation_id IS NOT NULL)
-                    OR (provenance = 'manual_declared' AND reconciliation_id IS NULL)),
+                canonical_movement_id uuid UNIQUE REFERENCES statement_import_rows (id) ON DELETE RESTRICT,
+                source_kind varchar(32),
+                CHECK ((provenance = 'p2_reconciled' AND kind = 'transfer' AND reconciliation_id IS NOT NULL
+                        AND canonical_movement_id IS NULL AND source_kind IS NULL)
+                    OR (provenance = 'p2_standalone' AND reconciliation_id IS NULL AND canonical_movement_id IS NOT NULL
+                        AND source_kind IS NOT NULL AND ((source_kind IN ('card_payment', 'tax') AND kind = 'withdrawal')
+                            OR (source_kind = 'refund' AND kind = 'deposit')))
+                    OR (provenance = 'manual_declared' AND reconciliation_id IS NULL AND canonical_movement_id IS NULL AND source_kind IS NULL)),
                 reversal_of uuid,
                 encrypted_reason text,
                 UNIQUE (user_id, id),
@@ -82,7 +88,7 @@ return new class extends Migration
             BEGIN
                 IF NOT EXISTS (
                     SELECT 1 FROM ledger_postings p
-                    JOIN staged_transfer_reconciliations t ON t.id = p.reconciliation_id AND t.user_id = p.user_id
+                    LEFT JOIN staged_transfer_reconciliations t ON t.id = p.reconciliation_id AND t.user_id = p.user_id
                     JOIN statement_import_rows r ON r.id = NEW.source_row_id
                     JOIN statement_imports i ON i.id = r.statement_import_id
                     JOIN statement_import_rows c ON c.id = NEW.canonical_row_id
@@ -90,7 +96,8 @@ return new class extends Migration
                     WHERE p.id = NEW.posting_id AND p.user_id = NEW.user_id
                         AND i.user_id = NEW.user_id AND ci.user_id = NEW.user_id
                         AND i.document_extraction_id = NEW.extraction_id
-                        AND c.id IN (t.outflow_row_id, t.inflow_row_id)
+                        AND ((p.provenance = 'p2_reconciled' AND c.id IN (t.outflow_row_id, t.inflow_row_id))
+                            OR (p.provenance = 'p2_standalone' AND c.id = p.canonical_movement_id))
                         AND i.asset_id = ci.asset_id AND r.amount_minor = c.amount_minor
                         AND r.booking_date = c.booking_date AND i.currency = ci.currency AND i.currency_scale = ci.currency_scale
                         AND (r.id = c.id OR EXISTS (SELECT 1 FROM statement_overlap_lineage l
@@ -127,6 +134,49 @@ return new class extends Migration
                 RETURN NEW;
             END;
             $$;
+
+            CREATE OR REPLACE FUNCTION ledger_validate_p2_standalone() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW.provenance = 'p2_standalone' AND NOT EXISTS (
+                    SELECT 1 FROM statement_import_rows r JOIN statement_imports i ON i.id = r.statement_import_id
+                    WHERE r.id = NEW.canonical_movement_id AND i.user_id = NEW.user_id
+                        AND i.asset_id = NEW.asset_id AND r.amount_minor = NEW.delta_minor
+                        AND i.currency = NEW.currency AND i.currency_scale = NEW.currency_scale
+                        AND r.booking_date = NEW.booked_on
+                        AND NOT EXISTS (SELECT 1 FROM p2_active_movement_reservations a WHERE a.movement_id = r.id)
+                        AND NOT EXISTS (SELECT 1 FROM staged_transfer_reconciliations t WHERE t.user_id = NEW.user_id
+                            AND r.id IN (t.outflow_row_id, t.inflow_row_id))
+                        AND NOT EXISTS (SELECT 1 FROM salary_receipt_allocations s WHERE s.movement_id = r.id)
+                ) THEN
+                    RAISE EXCEPTION 'Invalid standalone ledger evidence' USING ERRCODE = '23514';
+                END IF;
+                RETURN NEW;
+            END;
+            $$;
+
+            CREATE OR REPLACE FUNCTION ledger_require_canonical_sources() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW.provenance = 'p2_reconciled' AND NOT EXISTS (
+                    SELECT 1 FROM staged_transfer_reconciliations t
+                    JOIN ledger_posting_sources o ON o.posting_id = NEW.id AND o.source_row_id = t.outflow_row_id
+                        AND o.canonical_row_id = t.outflow_row_id
+                    JOIN ledger_posting_sources i ON i.posting_id = NEW.id AND i.source_row_id = t.inflow_row_id
+                        AND i.canonical_row_id = t.inflow_row_id
+                    WHERE t.id = NEW.reconciliation_id
+                ) OR NEW.provenance = 'p2_standalone' AND NOT EXISTS (
+                    SELECT 1 FROM ledger_posting_sources s WHERE s.posting_id = NEW.id
+                        AND s.source_row_id = NEW.canonical_movement_id AND s.canonical_row_id = NEW.canonical_movement_id
+                ) THEN
+                    RAISE EXCEPTION 'Missing canonical ledger source' USING ERRCODE = '23514';
+                END IF;
+                RETURN NEW;
+            END;
+            $$;
+
+            CREATE TRIGGER ledger_standalone_guard BEFORE INSERT ON ledger_postings
+                FOR EACH ROW EXECUTE FUNCTION ledger_validate_p2_standalone();
+            CREATE CONSTRAINT TRIGGER ledger_canonical_sources_required AFTER INSERT ON ledger_postings
+                DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION ledger_require_canonical_sources();
 
             CREATE TRIGGER ledger_postings_p2_guard BEFORE INSERT ON ledger_postings
                 FOR EACH ROW EXECUTE FUNCTION ledger_validate_p2_transfer();
@@ -190,6 +240,6 @@ return new class extends Migration
         if (DB::table('ledger_postings')->exists() || DB::table('ledger_accounts')->exists()) {
             throw new \RuntimeException('Refusing to remove a populated accounting journal.');
         }
-        DB::unprepared('DROP VIEW ledger_entries; DROP TABLE ledger_posting_sources; DROP TABLE ledger_postings; DROP TABLE ledger_accounts; DROP FUNCTION ledger_reject_mutation(); DROP FUNCTION ledger_validate_reversal(); DROP FUNCTION ledger_validate_p2_source(); DROP FUNCTION ledger_validate_p2_transfer();');
+        DB::unprepared('DROP VIEW ledger_entries; DROP TABLE ledger_posting_sources; DROP TABLE ledger_postings; DROP TABLE ledger_accounts; DROP FUNCTION ledger_reject_mutation(); DROP FUNCTION ledger_validate_reversal(); DROP FUNCTION ledger_validate_p2_source(); DROP FUNCTION ledger_validate_p2_transfer(); DROP FUNCTION ledger_validate_p2_standalone(); DROP FUNCTION ledger_require_canonical_sources();');
     }
 };

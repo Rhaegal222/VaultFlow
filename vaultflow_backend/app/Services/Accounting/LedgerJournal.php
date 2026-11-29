@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use OverflowException;
 
-/** Isolated internal manual journal. Not yet a public API, P2 adapter or legacy cutover. */
+/** Internal journal and limited P2 posting authority; not a public API or legacy cutover. */
 final class LedgerJournal
 {
     public function __construct(private readonly LedgerDelta $math) {}
@@ -33,9 +33,9 @@ final class LedgerJournal
         return $this->persist($owner, $command, $command->digest());
     }
 
-    private function persist(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null): PostingReceipt
+    private function persist(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null, ?string $canonicalId = null, ?string $sourceKind = null): PostingReceipt
     {
-        return DB::transaction(function () use ($owner, $command, $digest, $reconciliationId): PostingReceipt {
+        return DB::transaction(function () use ($owner, $command, $digest, $reconciliationId, $canonicalId, $sourceKind): PostingReceipt {
             $ownerId = (int) $owner->getKey();
             User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
             $ids = [$command->assetId];
@@ -98,8 +98,8 @@ final class LedgerJournal
                 'counter_asset_id' => $command->counterAssetId, 'counter_delta_minor' => $counterDelta,
                 'currency' => $amount->currency, 'currency_scale' => $amount->scale,
                 'booked_on' => $command->bookedOn, 'effective_on' => $command->bookedOn,
-                'provenance' => $reconciliationId === null ? 'manual_declared' : 'p2_reconciled', 'contract_version' => 1,
-                'reconciliation_id' => $reconciliationId,
+                'provenance' => $canonicalId !== null ? 'p2_standalone' : ($reconciliationId === null ? 'manual_declared' : 'p2_reconciled'), 'contract_version' => 1,
+                'reconciliation_id' => $reconciliationId, 'canonical_movement_id' => $canonicalId, 'source_kind' => $sourceKind,
             ]);
 
             return new PostingReceipt($id, false);
@@ -116,17 +116,27 @@ final class LedgerJournal
         }, 3);
     }
 
-    /** Posting port implementation target. Only a current, confirmed same-day exact pair is supported. */
-    public function postReconciledTransfer(PostingRequest $request): PostingReceipt
+    /** Prepare either a confirmed exact transfer or an explicitly typed standalone cash movement. */
+    public function prepareStatementMovement(User $owner, string $movementId, string $operationKey): PostingRequest
+    {
+        return DB::transaction(function () use ($owner, $movementId, $operationKey): PostingRequest {
+            $basis = $this->reconciledBasis($owner, $movementId, $operationKey, true);
+
+            return new PostingRequest((int) $owner->getKey(), $movementId, $basis['revision'], $operationKey, $basis['digest']);
+        }, 3);
+    }
+
+    /** Revalidate every source before replay or new posting; no automatic ingestion. */
+    public function postStatementMovement(PostingRequest $request): PostingReceipt
     {
         return DB::transaction(function () use ($request): PostingReceipt {
             $owner = User::query()->findOrFail($request->ownerId);
-            $basis = $this->reconciledBasis($owner, $request->stagedMovementId, $request->operationKey);
+            $basis = $this->reconciledBasis($owner, $request->stagedMovementId, $request->operationKey, true);
             if ($request->expectedRevisionId !== $basis['revision'] || ! hash_equals($basis['digest'], $request->payloadDigest)) {
                 $this->fail('Posting evidence has changed or the command is invalid.');
             }
             $existing = DB::table('ledger_postings')->where('user_id', $request->ownerId)
-                ->where('reconciliation_id', $basis['pair'])->first();
+                ->where($basis['pair'] === null ? 'canonical_movement_id' : 'reconciliation_id', $basis['pair'] ?? $request->stagedMovementId)->first();
             if ($existing !== null && ($existing->operation_key !== $request->operationKey
                 || ! hash_equals($existing->payload_digest, $basis['digest']))) {
                 $this->fail('Reconciliation already has a posting.');
@@ -143,7 +153,8 @@ final class LedgerJournal
                     }
                 }
             }
-            $receipt = $this->persist($owner, $basis['command'], $basis['digest'], $basis['pair']);
+            $receipt = $this->persist($owner, $basis['command'], $basis['digest'], $basis['pair'],
+                $basis['pair'] === null ? $request->stagedMovementId : null, $basis['source_kind']);
             if ($receipt->replayed) {
                 if ($existing === null || DB::table('ledger_posting_sources')->where('posting_id', $receipt->postingId)->count() !== count($sources)) {
                     $this->fail('Posting source set requires review.');
@@ -163,7 +174,7 @@ final class LedgerJournal
         }, 3);
     }
 
-    private function reconciledBasis(User $owner, string $movementId, string $operationKey): array
+    private function reconciledBasis(User $owner, string $movementId, string $operationKey, bool $allowStandalone = false): array
     {
         if (! Str::isUuid($movementId) || strtolower($movementId) !== $movementId) {
             $this->fail('A canonical movement identity is required.');
@@ -184,20 +195,37 @@ final class LedgerJournal
         $pair = DB::table('staged_transfer_reconciliations as t')
             ->join('staged_transfer_active_legs as a', 'a.reconciliation_id', '=', 't.id')
             ->where('t.user_id', $ownerId)->where('a.statement_import_row_id', $movementId)->value('t.id');
-        if ($pair === null) {
-            $this->fail('A current confirmed transfer is required.');
-        }
-        $decision = (new CurrentTransferDecision())->forDecision($owner, $pair);
-        if ($decision['current_status'] !== 'reconciled' || $decision['residual_minor'] !== 0
-            || ! in_array($decision['historical_kind'], ['exact', 'reviewed_exact'], true)) {
-            $this->fail('Transfer requires accounting review.');
-        }
         $projection = (new CanonicalStatementMovements())->forOwner($owner);
-        $out = $projection['movements'][$decision['outflow_id']] ?? null;
-        $in = $projection['movements'][$decision['inflow_id']] ?? null;
-        if ($projection['unresolved_import_ids'] !== [] || $out === null || $in === null
-            || $out['booking_date'] !== $in['booking_date']) {
-            $this->fail('Only same-day exact transfers with resolved evidence are supported.');
+        if ($projection['unresolved_import_ids'] !== []) {
+            $this->fail('Unresolved statement evidence requires review.');
+        }
+        $decision = null;
+        $sourceKind = null;
+        if ($pair === null) {
+            if (! $allowStandalone || ! isset($projection['movements'][$movementId])) {
+                $this->fail('A current canonical movement is required.');
+            }
+            $leg = $projection['movements'][$movementId];
+            $sourceKind = $this->standaloneKind($leg);
+            $this->assertNoReconciliationHistory($ownerId, $leg['source_ids']);
+            $legs = [$leg];
+            $command = new ManualLedgerCommand($operationKey,
+                $leg['amount_minor'] > 0 ? LedgerOperation::Deposit : LedgerOperation::Withdrawal,
+                $leg['asset_id'], new MinorAmount(abs($leg['amount_minor']), $leg['currency'], $leg['currency_scale']), $leg['booking_date']);
+        } else {
+            $decision = (new CurrentTransferDecision())->forDecision($owner, $pair);
+            if ($decision['current_status'] !== 'reconciled' || $decision['residual_minor'] !== 0
+                || ! in_array($decision['historical_kind'], ['exact', 'reviewed_exact'], true)) {
+                $this->fail('Transfer requires accounting review.');
+            }
+            $out = $projection['movements'][$decision['outflow_id']] ?? null;
+            $in = $projection['movements'][$decision['inflow_id']] ?? null;
+            if ($out === null || $in === null || $out['booking_date'] !== $in['booking_date']) {
+                $this->fail('Only same-day exact transfers with resolved evidence are supported.');
+            }
+            $legs = [$out, $in];
+            $command = new ManualLedgerCommand($operationKey, LedgerOperation::Transfer, $out['asset_id'],
+                new MinorAmount(-$out['amount_minor'], $out['currency'], $out['currency_scale']), $out['booking_date'], $in['asset_id']);
         }
 
         // Recheck every previously booked source for current identity. A corrected or
@@ -219,7 +247,7 @@ final class LedgerJournal
         }
 
         $sources = [];
-        foreach ([$out, $in] as $leg) {
+        foreach ($legs as $leg) {
             foreach (array_chunk($leg['source_ids'], 500) as $ids) {
                 $rows = DB::table('statement_import_rows as r')->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
                     ->where('i.user_id', $ownerId)->whereIn('r.id', $ids)->get(['r.id', 'i.document_extraction_id']);
@@ -235,13 +263,48 @@ final class LedgerJournal
             }
         }
         ksort($sources, SORT_STRING);
-        $command = new ManualLedgerCommand($operationKey, LedgerOperation::Transfer, $out['asset_id'],
-            new MinorAmount(-$out['amount_minor'], $out['currency'], $out['currency_scale']), $out['booking_date'], $in['asset_id']);
         $revision = $sources[$movementId]['extraction_id'];
-        $digest = hash('sha256', json_encode([1, 'p2_reconciled', $ownerId, $movementId, $revision,
-            $pair, $decision['policy_version'], $decision['transfer_window_id'], $command->digest(), $sources], JSON_THROW_ON_ERROR));
+        // Preserve the existing exact-pair digest contract; standalone gets a distinct domain.
+        $payload = $pair === null
+            ? [1, 'p2_standalone', $ownerId, $movementId, $revision, $sourceKind, $command->digest(), $sources]
+            : [1, 'p2_reconciled', $ownerId, $movementId, $revision, $pair, $decision['policy_version'],
+                $decision['transfer_window_id'], $command->digest(), $sources];
+        $digest = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
 
-        return ['revision' => $revision, 'digest' => $digest, 'pair' => $pair, 'command' => $command, 'sources' => $sources];
+        return ['revision' => $revision, 'digest' => $digest, 'pair' => $pair, 'command' => $command,
+            'sources' => $sources, 'source_kind' => $sourceKind];
+    }
+
+    /** The source kind is explicit and must agree across all reviewed aliases. No inference from sign or description. */
+    private function standaloneKind(array $leg): string
+    {
+        $kind = null;
+        foreach ($leg['source_evidence'] as $ciphertext) {
+            $evidence = json_decode(Crypt::decryptString($ciphertext), true, 512, JSON_THROW_ON_ERROR);
+            $value = $evidence['kind'] ?? null;
+            if (! in_array($value, ['card_payment', 'tax', 'refund'], true) || ($kind !== null && $kind !== $value)
+                || ($value === 'refund' ? $leg['amount_minor'] <= 0 : $leg['amount_minor'] >= 0)) {
+                $this->fail('Standalone cash movement requires consistent explicit evidence.');
+            }
+            $kind = $value;
+        }
+        if ($kind === null) {
+            $this->fail('Standalone evidence is missing.');
+        }
+
+        return $kind;
+    }
+
+    private function assertNoReconciliationHistory(int $ownerId, array $sourceIds): void
+    {
+        foreach (array_chunk($sourceIds, 500) as $ids) {
+            if (DB::table('p2_active_movement_reservations')->whereIn('movement_id', $ids)->exists()
+                || DB::table('staged_transfer_reconciliations')->where('user_id', $ownerId)
+                    ->where(fn ($query) => $query->whereIn('outflow_row_id', $ids)->orWhereIn('inflow_row_id', $ids))->exists()
+                || DB::table('salary_receipt_allocations')->whereIn('movement_id', $ids)->exists()) {
+                $this->fail('Movement has reconciliation history requiring review.');
+            }
+        }
     }
 
     /** Append the exact inverse of a non-opening manual posting, never mutate history. */
