@@ -108,3 +108,17 @@ Existing observed CI 46305759905 job 141480598997 at ff08fa94ffc23980a4ce9046f84
 | G-04 / P0.06 | No raw internal exception or sensitive metadata in client response; no-store on sensitive success, validation, authorization and replay failures; generic server errors; verify actual call sites. |
 
 No P2 package accepted. No new test authored or executed by QA; static findings are not confirmed exploits. Retain all 65 rule rows and 325 existing scenario groups.
+
+## Cycle 52 — salary, coverage and provenance semantic scenarios
+
+Observed existing CI [46306392288](https://github.com/Rhaegal222/VaultFlow/actions/runs/46306392288), job 141482590332 at 13c071dba246ef0434a6d8ade864d9788e78afd3, PostgreSQL 17.12: 217 passed/838 assertions/one notice. Exact tests reread: ReconciliationFoundationTest bba8af12375f8c9f77f2b4d18b3334df4fc66db6 (late cutoff, nullable due/net, foreign owner, exact zero/currency/scale), StatementCoverageServiceTest d075f900f2b85cc61cea5c2f84e9f4f7c34a29ad (inclusive leap/overlap, gaps, unobserved, invalid date), ReviewedPayslipImportTest f151ef8480cb165d91368f6186a82730b75d4553 (current confirmed revision, stale/foreign rejected, idempotent, no transactions). Supporting evidence only; salary matcher stays ABSENT, coverage/provenance PARTIAL.
+
+| Rule | Required additional/clarified scenarios (not executed) |
+|---|---|
+| LMF-04/DOC-09 | Known receipt with absent slip remains actual receipt; late slip does not erase historical knowledge; two employers same net/competence never cross-allocate; regular/extra separate; split allocation capacity; unknown payment kind requires review; automated split/tolerance gated by CON-08. |
+| LMF-09 | Comparable employment/payment kind sample, not preceding arbitrary rows; extra pay and duplicate/same-month evidence do not distort regular series; gaps and no sample explicit; confirmed slip net vs receipt vs expected target distinct; no overdue for unknown due. |
+| LMF-05 | Disjoint coverage across two accounts cannot imply complete per-account coverage; source available but extraction/import/posting missing; required account set unknown; receipt remains observed even when other intervals missing; due/coverage/match dimensions independent. |
+| LMF-06/DOC-08 | Known/effective/verified cutoffs, historical replay; same-day revision immutable; comparable conflicting sources, exact pair ack reopened by revision; expired or unauthorized override; older component determines valuation date; missing FX/quantity not zero; known exposure denominator zero undefined, unknown exposure separate; no double count or balance mutation. |
+| BR-04/DOC-05 | Corrected/overlapping statement and payroll revisions preserve exact links; delete/replace by month alone prohibited; legitimate equal rows stay distinct; replay and supersession preserve approved evidence. |
+
+Existing evidence classifications, 65 rule states and 325 original scenario groups unchanged; no new tests authored or executed. Historical raw body review remains blocked pending sanitized evidence.

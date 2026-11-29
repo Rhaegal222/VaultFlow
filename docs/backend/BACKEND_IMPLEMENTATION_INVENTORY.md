@@ -107,7 +107,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Repositories/FinancialGoalRepository.php | 9175bb8d9bef302d09cd5791562b863a4bc53d24 | SYMBOL_INDEXED | FinancialGoalRepository; getAll; create; update; delete |
 | app/Repositories/GoalScenarioRepository.php | e6ec6455c211fc72e7723a2c10c10662a3e7ed52 | SYMBOL_INDEXED | GoalScenarioRepository; create; update; delete |
 | app/Repositories/Insight/InsightRepository.php | 04afbcb4e94dcde5b09f485f3be5a90d85e082f4 | SYMBOL_INDEXED | InsightRepository; list; existsByUrlHash; create; recentlyCreatedSince; chunkDigestRecipients |
-| app/Repositories/PayslipRepository.php | 6cbf6d824b1d5a35118a8c80253f1816ca8e54b4 | SYMBOL_INDEXED | PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+| app/Repositories/PayslipRepository.php | 6cbf6d824b1d5a35118a8c80253f1816ca8e54b4 | BODY_REVIEWED | getAllForUser; user scope and month order, no comparable employment/kind selection (C52 scoped body/assertion evidence, not full acceptance) |
 | app/Repositories/ReferenceData/ReferenceDataRepository.php | c66bd14cc2407014af9115b67395d0d3e05e02ec | BODY_REVIEWED | findBrackets/latestYear; country/year query (C50 scoped static body evidence, not full acceptance) |
 | app/Repositories/SmartCaptureRepository.php | 108e4f06e86a77ee457104de390090e78243728a | SYMBOL_INDEXED | SmartCaptureRepository; createTransaction; getRecentByUser |
 | app/Repositories/TransactionRepository.php | bc6717b83f8a03a605c3f3e26b43ddf08c0babce | BODY_REVIEWED | createMany per-row create; no transaction wrapper; scoped candidates; update/delete direct (C51 scoped static/assertion review, not complete acceptance) |
@@ -170,9 +170,9 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Insight/InsightService.php | 127faaa5908a60f00c6f44e6f86cbdfe042d8ac5 | SYMBOL_INDEXED | InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
 | app/Services/Insight/InsightSummarizerService.php | dd53bec01588f3f65333aab5c722cce5111619d4 | SYMBOL_INDEXED | InsightSummarizerService; __construct; summarize; systemPrompt; buildPrompt; parseModelResponse; naiveSummary |
 | app/Services/Notifications/FcmHttpProvider.php | 0dc5938609f43045b001dfb711995a8202be6bbb | SYMBOL_INDEXED | FcmHttpProvider; __construct; sendPush; getAccessToken |
-| app/Services/Payslips/PayslipAnomalyService.php | eaf0ea574110d4bffe6caa2457f94d531b487cde | SYMBOL_INDEXED | PayslipAnomalyService; __construct; detect; detectFlatNet; isConsecutiveMonth; flushFlatRun; detectDeviationFromAverage; detectTargetShortfall |
+| app/Services/Payslips/PayslipAnomalyService.php | eaf0ea574110d4bffe6caa2457f94d531b487cde | BODY_REVIEWED | detect; float and prior-row sample, no receipt or employer/kind segregation (C52 scoped body/assertion evidence, not full acceptance) |
 | app/Services/Payslips/PayslipExtractionService.php | 5a320252e59baf9746ed5d47fc56d2294511532a | SYMBOL_INDEXED | PayslipExtractionService; extractAndStore |
-| app/Services/Payslips/PayslipService.php | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | SYMBOL_INDEXED | PayslipService; __construct; index; submit; anomalies; showSettings; updateSettings |
+| app/Services/Payslips/PayslipService.php | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | BODY_REVIEWED | submit; bounded document registry, anomalies delegate (C52 scoped body/assertion evidence, not full acceptance) |
 | app/Services/Payslips/PdfTextExtractionService.php | d994e211029abf6a95b16351dec8984b5065f9ad | SYMBOL_INDEXED | PdfTextExtractionService; extractText |
 | app/Services/ReferenceData/ReferenceDataService.php | 00da08c224a65a15de48ddd454ea90c28dfc3b59 | BODY_REVIEWED | taxBrackets/bankProfiles; omitted year latest and unversioned config return (C50 scoped static body evidence, not full acceptance) |
 | app/Services/TransactionService.php | 9d70108e19c9efdf5eb1631f64f074f89d43257c | BODY_REVIEWED | importBatch separate createMany and matching; update/delete direct (C51 scoped static/assertion review, not complete acceptance) |
@@ -294,7 +294,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Documents/OcrEvidence.php | 82fae99ea30ac3eb2b6de8d134118ecdf01a4bbb | SYMBOL_INDEXED | OcrEvidence; summarize |
 | app/Services/Documents/StatementCorrectionValidator.php | 009aea1bd40068d08ae51c7cf07e411568242efa | BODY_REVIEWED | validate; bounded changes and full revalidation (C50 scoped static body evidence, not full acceptance) |
 | app/Services/Documents/TradeRepublicCustodyLayout.php | fe2e1a8927814bd34d4e08cddab97d59bba34ca4 | SYMBOL_INDEXED | TradeRepublicCustodyLayout; split |
-| app/Services/Payslips/ReviewedPayslipImportService.php | b08c9e339bde242b4d3c7ac55cc8035236a1de32 | SYMBOL_INDEXED | ReviewedPayslipImportService; import; decimal; fail |
+| app/Services/Payslips/ReviewedPayslipImportService.php | b08c9e339bde242b4d3c7ac55cc8035236a1de32 | BODY_REVIEWED | import; owner lock, current review, exact net, duplicate guard, no transaction posting (C52 scoped body/assertion evidence, not full acceptance) |
 | database/migrations/2026_11_29_190500_link_payslips_to_reviewed_documents.php | f33a1af1341cc2cb7e76da28bd69d087e697ed79 | BODY_REVIEWED | unique nullable document/extraction FKs; no composite owner/lineage constraint (C51 scoped static/assertion review, not complete acceptance) |
 | tests/Feature/CustodyReviewTest.php | 6b171c7197f737bf318b1befef9b906b07af4939 | SYMBOL_INDEXED | CustodyReviewTest; test_combined_statement_requires_explicit_independent_custody_review; Assertion calls: assertOk, assertUnprocessable, assertJsonPath, assertSame, assertDatabaseCount |
 | tests/Feature/DocumentOcrIntegrationTest.php | 9e8f72ba1204dc711293dea61b57a3fbccc754df | SYMBOL_INDEXED | DocumentOcrIntegrationTest; modes; test_raster_pdf_preserves_minimal_ocr_evidence_and_requires_review; test_recognized_medical_scan_requires_explicit_review_of_both_dates; Assertion calls: assertDatabaseCount, assertOk, assertJsonPath, assertSame, assertTrue, assertGreaterThan, assertArrayNotHasKey, assertArrayHasKey, assertUnprocessable |
@@ -302,7 +302,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Feature/DocumentReviewHistoryTest.php | a60ebb4e8de09d6ebf75c8a83d57231cbbc520e4 | SYMBOL_INDEXED | DocumentReviewHistoryTest; test_history_and_review_delta_are_owner_scoped; Assertion calls: assertOk, assertNotFound, assertJsonPath |
 | tests/Feature/DocumentTypedReviewTest.php | 42ed86cb647812be8cab6db7945a11cb4b82741e | SYMBOL_INDEXED | DocumentTypedReviewTest; test_corrected_medical_dates_preserve_original_and_reject_invalid_fields; Assertion calls: assertOk, assertUnprocessable, assertJsonPath, assertSame, assertStringNotContainsString, assertDatabaseCount |
 | tests/Feature/LabelledDocumentReviewTest.php | 1715c3dd9b3b299df6543abc04964640a35db5a2 | SYMBOL_INDEXED | LabelledDocumentReviewTest; test_fixed_term_contract_requires_valid_end_date; Assertion calls: assertOk, assertJsonPath, assertUnprocessable, assertDatabaseCount |
-| tests/Feature/ReviewedPayslipImportTest.php | f151ef8480cb165d91368f6186a82730b75d4553 | SYMBOL_INDEXED | ReviewedPayslipImportTest; test_explicit_import_requires_confirmed_revision_and_is_idempotent; Assertion calls: assertStatus, assertOk, assertUnprocessable, assertDatabaseCount, assertJsonPath, assertNotFound |
+| tests/Feature/ReviewedPayslipImportTest.php | f151ef8480cb165d91368f6186a82730b75d4553 | BODY_REVIEWED | explicit import current confirmed revision, idempotency, no ledger rows, stale/foreign rejected; CI 46306392288 (C52 scoped body/assertion evidence, not full acceptance) |
 | tests/Feature/StatementCorrectionReviewTest.php | 25204041bfd1552b281a599c14df438d59bcffd1 | SYMBOL_INDEXED | StatementCorrectionReviewTest; test_statement_corrections_require_full_reconciliation_and_preserve_original; Assertion calls: assertOk, assertUnprocessable, assertJsonPath, assertSame, assertDatabaseCount |
 | tests/Support/document-resource-probe.c | 3c343da49d84b724c1a42fbd2df16da4e8e258c5 | SYMBOL_INDEXED | No named declaration matched; structural review required |
 | tests/Unit/LabelledCorrectionValidatorTest.php | d04fc888ae8987d4254c644c37e5c6bc31304411 | SYMBOL_INDEXED | LabelledCorrectionValidatorTest; test_ocr_loan_requires_explicit_confirmation_of_present_fields; test_tax_year_requires_integer_and_valid_range; Assertion calls: assertSame, expectException |
@@ -434,3 +434,7 @@ At 77ab7b6163f3e1c84c39777ffd58a4a1290eab77, 314 scoped files, 303 unchanged, 11
 ## Cycle 51 — security and persistence boundary
 
 39 indexed current bodies reviewed, path/blob unchanged, plus bootstrap/app.php 3ddaa0f19772fe0caae3590cdc2b507177a87e1d outside inventory scope and two historical variants. 314 paths retained. Evidence and limitations in traceability and acceptance C51; no application changes.
+
+## Cycle 52 — payroll semantic boundary
+
+Five current indexed entries refreshed with scoped body/assertion evidence, paths and SHA unchanged; 314 indexed files retained. Current P2 DTO and interval evidence rechecked; no historical source body fetched. See traceability C52.
