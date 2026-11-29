@@ -15,7 +15,7 @@ use RuntimeException;
 
 final class DocumentProcessingService
 {
-    public function __construct(private SmalotPdfExtractor $pdf, private DocumentTypeDetector $detector) {}
+    public function __construct(private PopplerPdfExtractor $pdf, private DocumentTypeDetector $detector) {}
 
     public function process(User $owner, string $id): FinancialDocument
     {

@@ -19,6 +19,10 @@ FROM php:8.4.27-fpm-alpine AS production
 # Install system dependencies
 RUN apk add --no-cache \
     nginx \
+    poppler-utils \
+    tesseract-ocr \
+    tesseract-ocr-data-ita \
+    tesseract-ocr-data-eng \
     supervisor \
     libpq-dev \
     libzip-dev \

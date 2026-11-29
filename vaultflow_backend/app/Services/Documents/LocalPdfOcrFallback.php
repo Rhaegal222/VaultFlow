@@ -37,6 +37,6 @@ final class LocalPdfOcrFallback
                 throw new RuntimeException('OCR text limit.');
             }
         }
-        return ['extraction' => new PdfExtraction($pages), 'ocrPages' => $evidence];
+        return ['extraction' => new PdfExtraction($pages, $native->positionedPages), 'ocrPages' => $evidence];
     }
 }

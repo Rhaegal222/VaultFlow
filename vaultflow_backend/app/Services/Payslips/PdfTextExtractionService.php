@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Payslips;
 
-use App\Services\Documents\SmalotPdfExtractor;
+use App\Services\Documents\PopplerPdfExtractor;
 use Illuminate\Http\UploadedFile;
 use RuntimeException;
 
@@ -22,7 +22,7 @@ class PdfTextExtractionService
             throw new RuntimeException('Documento PDF non leggibile.');
         }
 
-        $result = (new SmalotPdfExtractor())->extract($bytes);
+        $result = (new PopplerPdfExtractor(new \App\Services\Documents\BoundedDocumentProcess()))->extract($bytes);
         if ($result->text() === '' || $result->pagesWithoutText() !== []) {
             throw new RuntimeException('Documento PDF con pagine prive di testo: necessaria revisione OCR.');
         }
