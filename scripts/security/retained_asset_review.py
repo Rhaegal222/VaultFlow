@@ -205,6 +205,39 @@ def png_metadata_trial(raw,counts):
     counts["trial_chunks_removed"]+=removed
     return bytes(out)
 
+RESIDUAL_FIELDS = (
+    "metadata_priority_candidates", "metadata_email_candidates",
+    "embedded_gps_blocks", "embedded_gps_nonempty",
+    "embedded_exif_identity_or_device_fields", "embedded_xmp_review_fields",
+    "embedded_xmp_parse_errors", "embedded_exif_parse_errors",
+    "embedded_comment_unresolved", "nonempty_author", "nonempty_artist",
+    "nonempty_owner", "nonempty_location", "nonempty_gps",
+    "nonempty_contact", "nonempty_description",
+)
+TRIAL_REVIEW_FIELDS = (
+    "trial_non_png_review", "trial_orientation_review",
+    "trial_multiframe_review", "trial_residual_review",
+)
+
+def residual_review(im):
+    remaining=collections.Counter()
+    inspect_metadata(im.info,remaining)
+    inspect_metadata(dict(im.getexif()),remaining)
+    review_embedded(im,remaining)
+    return any(remaining[k] for k in RESIDUAL_FIELDS)
+
+def acceptance_failures(counts):
+    failures=[]
+    if counts["assets_examined"]!=64 or counts["image_decoded"]!=54 or counts["font_decoded"]!=10:
+        failures.append("scope")
+    if counts["decode_failures"] or counts["oversize_review"]:
+        failures.append("decode_or_size")
+    if counts["images_trial_validated"]!=54:
+        failures.append("incomplete_image_trials")
+    if counts["assets_unresolved"] or counts["font_metadata_review_required"] or any(counts[k] for k in TRIAL_REVIEW_FIELDS):
+        failures.append("residual_review")
+    return failures
+
 def main():
     paths=collections.defaultdict(set)
     for commit in git("rev-list","--all").splitlines():
@@ -234,6 +267,9 @@ def main():
                     for rec in font["name"].names:
                         inspect_metadata(rec.toUnicode(errors="replace"),local)
                 counts["font_decoded"]+=1
+                if any(local[k] for k in RESIDUAL_FIELDS):
+                    local["font_metadata_review_required"]+=1
+                    local["assets_unresolved"]+=1
             else:
                 with Image.open(io.BytesIO(raw)) as im:
                     im.verify()
@@ -242,7 +278,16 @@ def main():
                     inspect_metadata(im.info,local)
                     inspect_metadata(dict(im.getexif()),local)
                     review_embedded(im,local)
-                    png_metadata_trial(raw,local)
+                    clean=png_metadata_trial(raw,local)
+                if clean is None:
+                    local["assets_unresolved"]+=1
+                else:
+                    with Image.open(io.BytesIO(clean)) as candidate:
+                        candidate.load()
+                        if residual_review(candidate):
+                            local["assets_unresolved"]+=1
+                        else:
+                            local["images_trial_validated"]+=1
                 counts["image_decoded"]+=1
                 counts["visual_review_required"]+=1
                 if "design" in groups:counts["design_visual_review_required"]+=1
@@ -256,7 +301,12 @@ def main():
     for k,v in sorted(counts.items()):
         if k.startswith(("field_","nonempty_","structured_","embedded_","trial_")):print("asset_metadata_"+k+"="+str(v))
     print("asset_visual_certification=0")
-    if counts["decode_failures"] or counts["oversize_review"] or counts["assets_examined"]!=64:sys.exit(1)
+    for k in ("images_trial_validated","assets_unresolved","font_metadata_review_required"):
+        print("asset_"+k+"="+str(counts[k]))
+    failures=acceptance_failures(counts)
+    print("asset_candidate_acceptance="+("blocked" if failures else "pass"))
+    for reason in failures:print("asset_acceptance_failure="+reason)
+    if failures:sys.exit(1)
 if __name__=="__main__":
     try:main()
     except Exception:
