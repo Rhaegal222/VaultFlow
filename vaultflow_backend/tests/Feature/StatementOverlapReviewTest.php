@@ -55,6 +55,15 @@ final class StatementOverlapReviewTest extends TestCase
         $this->assertStringNotContainsString('Synthetic verified distinction', $stored->encrypted_decisions);
         $this->assertEquals($mapping, json_decode(Crypt::decryptString($stored->encrypted_decisions), true)['mapping']);
         $this->assertDatabaseCount('statement_import_rows', 4);
+        $this->assertDatabaseCount('statement_overlap_lineage', 2);
+        $this->assertDatabaseHas('statement_overlap_lineage', ['source_row_id' => $rows[0], 'target_row_id' => $baseline[0]]);
+        $this->assertDatabaseHas('statement_overlap_lineage', ['source_row_id' => $rows[1], 'target_row_id' => null]);
+        $projection = (new \App\Services\Reconciliation\CanonicalStatementMovements())->forOwner($owner);
+        $this->assertCount(3, $projection['movements']);
+        $this->assertSame([], $projection['unresolved_import_ids']);
+        $this->assertContains($rows[0], $projection['movements'][$baseline[0]]['source_ids']);
+        $this->assertArrayNotHasKey($rows[0], $projection['movements']);
+        $this->assertArrayHasKey($rows[1], $projection['movements']);
         $this->assertDatabaseHas('statement_imports', ['id' => $id, 'status' => 'requires_review']);
         $this->assertDatabaseCount('transactions', 0);
         $this->assertSame('23.00', $asset->refresh()->balance);
@@ -88,4 +97,47 @@ final class StatementOverlapReviewTest extends TestCase
         $this->expectException(ValidationException::class);
         $service->review($owner, $id, [$rows[0] => $baseline[0], $rows[1] => null], 'Synthetic review');
     }
+
+    public function test_projection_quarantines_unreviewed_and_invalidated_target_batches(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        [$baselineId, $baseline, $document] = $this->stage($owner, $asset, '01/01/2042', '31/03/2042');
+        [$id, $rows] = $this->stage($owner, $asset, '01/02/2042', '20/04/2042');
+        $projection = new \App\Services\Reconciliation\CanonicalStatementMovements();
+        $before = $projection->forOwner($owner);
+        $this->assertSame([$id], $before['unresolved_import_ids']);
+        $this->assertCount(2, $before['movements']);
+        (new StatementOverlapReview())->review($owner, $id, [$rows[0] => $baseline[0], $rows[1] => null], 'Synthetic reviewed linkage');
+        $this->assertCount(3, $projection->forOwner($owner)['movements']);
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $after = $projection->forOwner($owner);
+        $this->assertSame([$id], $after['unresolved_import_ids']);
+        $this->assertSame([], $after['movements']);
+        $this->assertArrayNotHasKey($baselineId, $after['imports']);
+        $this->assertDatabaseCount('statement_import_rows', 4);
+        $foreign = $projection->forOwner(User::factory()->create());
+        $this->assertSame([], $foreign['movements']);
+        $this->assertSame([], $foreign['imports']);
+    }
+
+    public function test_existing_encrypted_review_requires_validated_replay_to_rebuild_lineage(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        [, $baseline] = $this->stage($owner, $asset, '01/01/2042', '31/03/2042');
+        [$id, $rows] = $this->stage($owner, $asset, '01/02/2042', '20/04/2042');
+        $mapping = [$rows[0] => $baseline[0], $rows[1] => null];
+        $service = new StatementOverlapReview();
+        $first = $service->review($owner, $id, $mapping, 'Synthetic verified linkage');
+        // Simulate an existing pre-index review after schema migration.
+        DB::table('statement_overlap_lineage')->where('review_id', $first['id'])->delete();
+        DB::table('statement_overlap_reviews')->where('id', $first['id'])->update(['lineage_recorded_at' => null]);
+        $projection = new \App\Services\Reconciliation\CanonicalStatementMovements();
+        $this->assertSame([$id], $projection->forOwner($owner)['unresolved_import_ids']);
+        $this->assertTrue($service->review($owner, $id, $mapping, 'Synthetic verified linkage')['replayed']);
+        $this->assertSame([], $projection->forOwner($owner)['unresolved_import_ids']);
+        $this->assertCount(3, $projection->forOwner($owner)['movements']);
+    }
+
 }

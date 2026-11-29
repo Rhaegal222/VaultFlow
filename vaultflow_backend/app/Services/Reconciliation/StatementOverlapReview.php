@@ -95,6 +95,9 @@ final class StatementOverlapReview
                 if (! hash_equals($previous->payload_digest, $digest)) {
                     $this->fail();
                 }
+                if ($previous->lineage_recorded_at === null) {
+                    $this->recordLineage($previous->id, $importId, $mapping);
+                }
                 return ['id' => $previous->id, 'replayed' => true, 'row_count' => count($mapping)];
             }
             $id = (string) Str::uuid();
@@ -106,8 +109,26 @@ final class StatementOverlapReview
                 'reviewed_at' => now(),
             ]);
 
+            $this->recordLineage($id, $importId, $mapping);
+
             return ['id' => $id, 'replayed' => false, 'row_count' => count($mapping)];
         }, 3);
+    }
+
+    /** Relational index of the immutable reviewed payload; original evidence is unchanged. */
+    private function recordLineage(string $reviewId, string $importId, array $mapping): void
+    {
+        foreach (array_chunk($mapping, 200, true) as $chunk) {
+            $rows = [];
+            foreach ($chunk as $source => $target) {
+                $rows[] = [
+                    'review_id' => $reviewId, 'statement_import_id' => $importId,
+                    'source_row_id' => $source, 'target_row_id' => $target,
+                ];
+            }
+            DB::table('statement_overlap_lineage')->insert($rows);
+        }
+        DB::table('statement_overlap_reviews')->where('id', $reviewId)->update(['lineage_recorded_at' => now()]);
     }
 
     private function targets(User $owner, array $ids)
