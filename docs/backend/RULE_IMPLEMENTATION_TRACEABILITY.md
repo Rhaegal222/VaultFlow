@@ -1,0 +1,1701 @@
+# Rule-to-backend implementation traceability — cycle 35
+
+Pinned source inventory: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da; inventory blob 6900c0130e0a6d7351b120616d6119f21da791da; catalog blob c5bf0bb19ed89db288c63ede2a2b2901e8a4d0ed. Links are candidate associations to actual indexed paths and declarations, not fresh body/assertion or route authorization evidence. Historical parity states deliberately retained. Group-level associations may include supporting components rather than direct implementations. No code change or test run. PostgreSQL 17 only for future acceptance.
+
+## BR-01 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-01; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/TransactionService.php` @ `9d70108e19c9`: TransactionService; __construct; getPaginated; create; importBatch; update; delete |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Data/Transactions/TransactionData.php` @ `f225e39aeeaf`: TransactionData; __construct |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+- `app/Services/AssetService.php` @ `dc3e4c31447f`: AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
+- `app/Http/Controllers/Api/V1/TransactionController.php` @ `b2e5a4009519`: TransactionController; __construct; index; import; store; show; update; destroy |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+- `app/Policies/AssetPolicy.php` @ `c0b63fd114bb`: AssetPolicy; view; update; delete |
+
+**Migration candidates:** database/migrations/2026_01_11_194500_create_transactions_table.php; database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_09_23_000100_add_internal_transfer_fields_to_transactions_table.php
+
+**Route fragments:** routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/TransactionRepositoryTest.php
+
+**Gap to verify:** Atomic ledger, revision and closing contracts not established
+
+## BR-02 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-02; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/TransactionService.php` @ `9d70108e19c9`: TransactionService; __construct; getPaginated; create; importBatch; update; delete |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Data/Transactions/TransactionData.php` @ `f225e39aeeaf`: TransactionData; __construct |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+- `app/Services/AssetService.php` @ `dc3e4c31447f`: AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
+- `app/Http/Controllers/Api/V1/TransactionController.php` @ `b2e5a4009519`: TransactionController; __construct; index; import; store; show; update; destroy |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+- `app/Policies/AssetPolicy.php` @ `c0b63fd114bb`: AssetPolicy; view; update; delete |
+
+**Migration candidates:** database/migrations/2026_01_11_194500_create_transactions_table.php; database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_09_23_000100_add_internal_transfer_fields_to_transactions_table.php
+
+**Route fragments:** routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Atomic ledger, revision and closing contracts not established
+
+## BR-03 — P3 — historical ABSENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-03; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- No dedicated candidate identified in snapshot.
+
+**Migration candidates:** None dedicated identified.
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Dedicated implementation not identified; confirm actual contract absence and acceptance tests.
+
+## BR-04 — P2 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-04; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/TransactionService.php` @ `9d70108e19c9`: TransactionService; __construct; getPaginated; create; importBatch; update; delete |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Http/Requests/Transactions/ImportTransactionsRequest.php` @ `e53be6d9653b`: ImportTransactionsRequest; authorize; rules; toDtos |
+- `app/Http/Controllers/Api/V1/TransactionController.php` @ `b2e5a4009519`: TransactionController; __construct; index; import; store; show; update; destroy |
+- `app/Data/Documents/NormalizedStatement.php` @ `cfeef86bd0cc`: NormalizedStatement; __construct |
+- `app/Data/Documents/StatementMovement.php` @ `6124eab19299`: StatementMovement; __construct |
+- `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a0`: StatementValidator; validate; validDate |
+- `app/Models/FinancialDocument.php` @ `9dd0b10562cf`: FinancialDocument; user |
+- `app/Models/DocumentExtraction.php` @ `605a77ee0a5e`: DocumentExtraction |
+
+**Migration candidates:** database/migrations/2026_01_11_194500_create_transactions_table.php; database/migrations/2026_11_29_190000_create_financial_documents_table.php; database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/FinancialAuthorizationTest.php; tests/Feature/TransactionRepositoryTest.php
+
+**Gap to verify:** Account-scoped posting idempotency, source links and overlap review
+
+## BR-05 — P2 — historical DIVERGENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-05; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Transactions/TransactionTransferMatchingService.php` @ `0ef42f270248`: TransactionTransferMatchingService; __construct; matchForUser; match; findBestInflow; sameAmount |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+
+**Migration candidates:** database/migrations/2026_01_11_194500_create_transactions_table.php; database/migrations/2026_09_23_000100_add_internal_transfer_fields_to_transactions_table.php
+
+**Route fragments:** routes/api/v1/transactions.php: post transactions/import; apiResource transactions |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/TransactionRepositoryTest.php; tests/Feature/TransactionTransferMatchingServiceTest.php; tests/Unit/StatementReconciliationServiceTest.php
+
+**Gap to verify:** Greedy vs unique match, currency/tolerance, atomic locks and reuse
+
+## BR-06 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-06; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/CarExpenseService.php` @ `c95bfb67f866`: CarExpenseService; __construct; createExpense |
+- `app/Repositories/CarExpenseRepository.php` @ `bd2f94741727`: CarExpenseRepository; create; getYearlyTotal; getYearlyTotalByType |
+- `app/Models/CarExpense.php` @ `6965bc50c16f`: CarExpense |
+- `app/Data/CarExpenseData.php` @ `2e1837d51944`: CarExpenseData; __construct |
+- `app/Http/Controllers/Api/V1/CarExpenseController.php` @ `0b67eef11433`: CarExpenseController; store |
+- `app/Http/Requests/StoreCarExpenseRequest.php` @ `f7f8d07a7a52`: StoreCarExpenseRequest; authorize; rules; toDto |
+- `app/Services/Export/ExportDossierService.php` @ `0b9e31e4a958`: ExportDossierService; __construct; buildNetWorthSummary; renderPdf; netWorthSummaryPdf; assetsSection; transactionsByCategorySection; savingsRateSection; humanize; formatCurrency |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+
+**Migration candidates:** database/migrations/2025_12_28_133312_create_car_expenses_table.php; database/migrations/2026_11_29_000001_scope_car_expenses_to_users.php; database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_01_11_194500_create_transactions_table.php
+
+**Route fragments:** routes/api/v1/expenses.php: prefix expenses; post /car-expenses |; routes/api/v1/exports.php: get dossier |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** General recurrence, fund linkage and budget plan not established; Canonical coverage-aware analytics, liabilities and classification
+
+## BR-07 — P3 — historical ABSENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-07; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- No dedicated candidate identified in snapshot.
+
+**Migration candidates:** None dedicated identified.
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Dedicated implementation not identified; confirm actual contract absence and acceptance tests.
+
+## BR-08 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-08; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/CarExpenseService.php` @ `c95bfb67f866`: CarExpenseService; __construct; createExpense |
+- `app/Repositories/CarExpenseRepository.php` @ `bd2f94741727`: CarExpenseRepository; create; getYearlyTotal; getYearlyTotalByType |
+- `app/Models/CarExpense.php` @ `6965bc50c16f`: CarExpense |
+- `app/Data/CarExpenseData.php` @ `2e1837d51944`: CarExpenseData; __construct |
+- `app/Http/Controllers/Api/V1/CarExpenseController.php` @ `0b67eef11433`: CarExpenseController; store |
+- `app/Http/Requests/StoreCarExpenseRequest.php` @ `f7f8d07a7a52`: StoreCarExpenseRequest; authorize; rules; toDto |
+
+**Migration candidates:** database/migrations/2025_12_28_133312_create_car_expenses_table.php; database/migrations/2026_11_29_000001_scope_car_expenses_to_users.php
+
+**Route fragments:** routes/api/v1/expenses.php: prefix expenses; post /car-expenses |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/CarExpenseTest.php
+
+**Gap to verify:** General recurrence, fund linkage and budget plan not established
+
+## BR-09 — P4 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-09; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/FinancialScenarioService.php` @ `9e1eac65e491`: FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+- `app/Services/Asset/AssetCryptoPriceService.php` @ `965c24aed5fc`: AssetCryptoPriceService; getPrices; getPrice; fetchFromApi; cacheKey; searchCoins |
+- `app/Services/AssetService.php` @ `dc3e4c31447f`: AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+- `app/Data/Assets/AssetData.php` @ `d8fc41f383e5`: AssetData; __construct |
+- `app/Contracts/Asset/AssetInterface.php` @ `2771253e6a7c`: AssetInterface; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+- `app/Repositories/AssetRepository.php` @ `b19d5ce7764b`: AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+
+**Migration candidates:** database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_09_23_000004_add_crypto_config_to_assets_table.php
+
+**Route fragments:** routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/AssetCryptoSearchTest.php; tests/Unit/AssetCryptoPriceServiceTest.php; tests/Unit/PortfolioSnapshotServiceTest.php
+
+**Gap to verify:** Dated provenance, exact precision, FX and scoped valuation
+
+## BR-10 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-10; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialPlanning/FinancialScenarioService.php` @ `9e1eac65e491`: FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+- `app/Services/FinancialPlanning/Arbitrage/LoanCashFlowBuilder.php` @ `9c2c4a94d27d`: LoanCashFlowBuilder; build; date |
+- `app/Services/FinancialPlanning/DebtCarryCoverageService.php` @ `a4562d10a27c`: DebtCarryCoverageService; evaluate |
+- `app/Services/FinancialPlanning/Arbitrage/CostAndTaxEngine.php` @ `12a2f76f4f7f`: CostAndTaxEngine; afterTaxCoupon; capitalGainAfterTax; annualCustodyCost; validate |
+
+**Migration candidates:** None dedicated identified.
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/DatedArbitrageComparatorTest.php; tests/Unit/DebtCarryCoverageServiceTest.php; tests/Unit/FinancialScenarioServiceTest.php
+
+**Gap to verify:** Persistent debt/receivable ledger and payment allocation not established
+
+## BR-11 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-11; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Export/ExportDossierService.php` @ `0b9e31e4a958`: ExportDossierService; __construct; buildNetWorthSummary; renderPdf; netWorthSummaryPdf; assetsSection; transactionsByCategorySection; savingsRateSection; humanize; formatCurrency |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+
+**Migration candidates:** database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_01_11_194500_create_transactions_table.php
+
+**Route fragments:** routes/api/v1/exports.php: get dossier |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/FinancialScenarioServiceTest.php; tests/Unit/PortfolioSnapshotServiceTest.php
+
+**Gap to verify:** Canonical coverage-aware analytics, liabilities and classification
+
+## BR-12 — P4 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-12; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialGoalService.php` @ `e250b56ad017`: FinancialGoalService; __construct; getAll; create; update; delete; currentTrackedBalance |
+- `app/Services/GoalScenarioService.php` @ `bfa6a5a5c358`: GoalScenarioService; __construct; create; update; delete |
+- `app/Services/GoalProjectionService.php` @ `ead9da48a9e3`: GoalProjectionService; projectGoal; projectScenario; hasCrossedTarget; groupOneTimeCostsByMonth; sumCostsForMonth |
+- `app/Services/FinancialPlanning/WealthProjectionService.php` @ `b7babe8c26da`: WealthProjectionService; project |
+- `app/Contracts/Goal/FinancialGoalInterface.php` @ `f0df797214c6`: FinancialGoalInterface; getAll; create; update; delete |
+- `app/Contracts/Goal/GoalScenarioInterface.php` @ `a05c6afd5cdc`: GoalScenarioInterface; create; update; delete |
+- `app/Data/Goals/FinancialGoalData.php` @ `9cc711c906be`: FinancialGoalData; __construct |
+- `app/Data/Goals/GoalScenarioData.php` @ `2daa176a441f`: GoalScenarioData; __construct |
+- `app/Models/FinancialGoal.php` @ `8ddb5fd52592`: FinancialGoal; user; scenarios |
+- `app/Models/GoalScenario.php` @ `d7894799971a`: GoalScenario; goal |
+- `app/Repositories/FinancialGoalRepository.php` @ `9175bb8d9bef`: FinancialGoalRepository; getAll; create; update; delete |
+- `app/Repositories/GoalScenarioRepository.php` @ `e6ec6455c211`: GoalScenarioRepository; create; update; delete |
+- `app/Http/Controllers/Api/V1/FinancialGoalController.php` @ `522e465f0c9f`: FinancialGoalController; __construct; suggestedStartingBalance; index; store; show; update; destroy; projection; authorizeOwner |
+- `app/Http/Controllers/Api/V1/GoalScenarioController.php` @ `ff7fd2d5e49a`: GoalScenarioController; __construct; store; update; destroy; authorizeGoalOwner; authorizeScenarioBelongsToGoal |
+
+**Migration candidates:** database/migrations/2026_09_23_000005_create_financial_goals_table.php; database/migrations/2026_09_23_000006_create_goal_scenarios_table.php
+
+**Route fragments:** routes/api/v1/goals.php: get goals/suggested-starting-balance; get goals/{goal}/projection; apiResource goals; post goals/{goal}/scenarios; put goals/{goal}/scenarios/{scenario}; delete goals/{goal}/scenarios/{scenario} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/WealthProjectionServiceTest.php
+
+**Gap to verify:** Shared exact projection kernel, scope and rate convention
+
+## BR-13 — P4 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-13; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialPlanning/Strategies/StrategyRegistry.php` @ `7982f65b08ce`: StrategyRegistry; __construct; evaluate; keys |
+- `app/Services/FinancialPlanning/Strategies/FinancialStrategy.php` @ `e4da5532fecd`: FinancialStrategy; key; evaluate |
+- `app/Services/FinancialPlanning/Strategies/FinancingInvestmentArbitrageStrategy.php` @ `daa97365896d`: FinancingInvestmentArbitrageStrategy; key; evaluate; nonnegative; cashflows |
+- `app/Trading/Domain/Risk/DecisionDisciplineGate.php` @ `ddb048c960f9`: DecisionDisciplineGate; assess; date |
+- `app/Trading/Domain/Risk/RiskGate.php` @ `2a149f5acf6f`: RiskGate; assess |
+- `app/Services/FinancialPlanning/MarketData/OpportunityMonitor.php` @ `f487270abbc9`: OpportunityMonitor; screen |
+
+**Migration candidates:** None dedicated identified.
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/FinancingInvestmentArbitrageStrategyTest.php
+
+**Gap to verify:** Ordered workflow, versioned import and progress persistence not established
+
+## BR-14 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-14; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Notifications/FcmHttpProvider.php` @ `0dc5938609f4`: FcmHttpProvider; __construct; sendPush; getAccessToken |
+- `app/Contracts/NotificationProviderInterface.php` @ `df4f2621ccec`: NotificationProviderInterface; sendPush |
+- `app/Listeners/SendTransactionPushNotification.php` @ `fe4671be3b39`: SendTransactionPushNotification; __construct; handle |
+- `app/Events/NewNotificationEvent.php` @ `168244de9d15`: NewNotificationEvent; __construct; broadcastOn; broadcastAs |
+- `app/Events/TransactionCreatedEvent.php` @ `e22cc61b0347`: TransactionCreatedEvent; __construct; broadcastOn; broadcastAs; broadcastWith |
+- `app/Services/Insight/InsightService.php` @ `127faaa5908a`: InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+- `app/Services/Payslips/PayslipService.php` @ `c712cf08d296`: PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Services/Payslips/PayslipAnomalyService.php` @ `eaf0ea574110`: PayslipAnomalyService; __construct; detect; detectFlatNet; isConsecutiveMonth; flushFlatRun; detectDeviationFromAverage; detectTargetShortfall |
+- `app/Repositories/PayslipRepository.php` @ `6cbf6d824b1d`: PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Contracts/Payslip/PayslipInterface.php` @ `1ffafa3dcd48`: PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Models/Payslip.php` @ `bab74fb7e8ce`: Payslip; user |
+- `app/Models/PayslipSetting.php` @ `3effe6e6f5d9`: PayslipSetting; user |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2026_09_23_000003_add_insights_digest_enabled_to_users_table.php; database/migrations/2026_09_23_100000_create_payslips_table.php; database/migrations/2026_09_23_100100_create_payslip_settings_table.php
+
+**Route fragments:** routes/api/v1/payslips.php: prefix payslips; get /; post /; get /anomalies; get /settings; put /settings |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Device registry, preferences, allowlist and durable alert delivery; Competence/payment separation, employer scope and salary matching
+
+## BR-15 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-15; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/ReferenceData/ReferenceDataService.php` @ `00da08c224a6`: ReferenceDataService; __construct; taxBrackets; bankProfiles |
+- `app/Contracts/ReferenceData/ReferenceDataInterface.php` @ `bf61127c21b5`: ReferenceDataInterface; findBrackets; latestYear |
+- `app/Repositories/ReferenceData/ReferenceDataRepository.php` @ `c66bd14cc240`: ReferenceDataRepository; findBrackets; latestYear |
+- `app/Http/Controllers/Api/V1/ReferenceDataController.php` @ `1bd3fd6875d4`: ReferenceDataController; __construct; taxBrackets; bankProfiles |
+- `app/Models/TaxBracket.php` @ `b61c8a5d0e77`: TaxBracket; casts |
+- `app/Services/FinancialPlanning/Arbitrage/CostAndTaxEngine.php` @ `12a2f76f4f7f`: CostAndTaxEngine; afterTaxCoupon; capitalGainAfterTax; annualCustodyCost; validate |
+
+**Migration candidates:** database/migrations/2026_09_23_000001_create_tax_brackets_table.php
+
+**Route fragments:** routes/api/v1/reference.php: prefix reference; get /tax-brackets; get /bank-profiles; get /insights |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/FinancialArbitrageEnginesTest.php
+
+**Gap to verify:** Dated statutory calculation and eligibility registry
+
+## BR-16 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-16; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Payslips/PayslipService.php` @ `c712cf08d296`: PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Services/Payslips/PayslipAnomalyService.php` @ `eaf0ea574110`: PayslipAnomalyService; __construct; detect; detectFlatNet; isConsecutiveMonth; flushFlatRun; detectDeviationFromAverage; detectTargetShortfall |
+- `app/Repositories/PayslipRepository.php` @ `6cbf6d824b1d`: PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Contracts/Payslip/PayslipInterface.php` @ `1ffafa3dcd48`: PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Models/Payslip.php` @ `bab74fb7e8ce`: Payslip; user |
+- `app/Models/PayslipSetting.php` @ `3effe6e6f5d9`: PayslipSetting; user |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+
+**Migration candidates:** database/migrations/2026_09_23_100000_create_payslips_table.php; database/migrations/2026_09_23_100100_create_payslip_settings_table.php
+
+**Route fragments:** routes/api/v1/payslips.php: prefix payslips; get /; post /; get /anomalies; get /settings; put /settings |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Competence/payment separation, employer scope and salary matching
+
+## BR-17 — P3 — historical ABSENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-17; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- No dedicated candidate identified in snapshot.
+
+**Migration candidates:** None dedicated identified.
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Dedicated implementation not identified; confirm actual contract absence and acceptance tests.
+
+## BR-18 — P4 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-18; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialGoalService.php` @ `e250b56ad017`: FinancialGoalService; __construct; getAll; create; update; delete; currentTrackedBalance |
+- `app/Services/GoalScenarioService.php` @ `bfa6a5a5c358`: GoalScenarioService; __construct; create; update; delete |
+- `app/Services/GoalProjectionService.php` @ `ead9da48a9e3`: GoalProjectionService; projectGoal; projectScenario; hasCrossedTarget; groupOneTimeCostsByMonth; sumCostsForMonth |
+- `app/Services/FinancialPlanning/WealthProjectionService.php` @ `b7babe8c26da`: WealthProjectionService; project |
+- `app/Contracts/Goal/FinancialGoalInterface.php` @ `f0df797214c6`: FinancialGoalInterface; getAll; create; update; delete |
+- `app/Contracts/Goal/GoalScenarioInterface.php` @ `a05c6afd5cdc`: GoalScenarioInterface; create; update; delete |
+- `app/Data/Goals/FinancialGoalData.php` @ `9cc711c906be`: FinancialGoalData; __construct |
+- `app/Data/Goals/GoalScenarioData.php` @ `2daa176a441f`: GoalScenarioData; __construct |
+- `app/Models/FinancialGoal.php` @ `8ddb5fd52592`: FinancialGoal; user; scenarios |
+- `app/Models/GoalScenario.php` @ `d7894799971a`: GoalScenario; goal |
+- `app/Repositories/FinancialGoalRepository.php` @ `9175bb8d9bef`: FinancialGoalRepository; getAll; create; update; delete |
+- `app/Repositories/GoalScenarioRepository.php` @ `e6ec6455c211`: GoalScenarioRepository; create; update; delete |
+- `app/Http/Controllers/Api/V1/FinancialGoalController.php` @ `522e465f0c9f`: FinancialGoalController; __construct; suggestedStartingBalance; index; store; show; update; destroy; projection; authorizeOwner |
+- `app/Http/Controllers/Api/V1/GoalScenarioController.php` @ `ff7fd2d5e49a`: GoalScenarioController; __construct; store; update; destroy; authorizeGoalOwner; authorizeScenarioBelongsToGoal |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/FinancialScenarioService.php` @ `9e1eac65e491`: FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+- `app/Services/Asset/AssetCryptoPriceService.php` @ `965c24aed5fc`: AssetCryptoPriceService; getPrices; getPrice; fetchFromApi; cacheKey; searchCoins |
+- `app/Services/AssetService.php` @ `dc3e4c31447f`: AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+- `app/Data/Assets/AssetData.php` @ `d8fc41f383e5`: AssetData; __construct |
+- `app/Contracts/Asset/AssetInterface.php` @ `2771253e6a7c`: AssetInterface; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+- `app/Repositories/AssetRepository.php` @ `b19d5ce7764b`: AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+
+**Migration candidates:** database/migrations/2026_09_23_000005_create_financial_goals_table.php; database/migrations/2026_09_23_000006_create_goal_scenarios_table.php; database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_09_23_000004_add_crypto_config_to_assets_table.php
+
+**Route fragments:** routes/api/v1/goals.php: get goals/suggested-starting-balance; get goals/{goal}/projection; apiResource goals; post goals/{goal}/scenarios; put goals/{goal}/scenarios/{scenario}; delete goals/{goal}/scenarios/{scenario} |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/FinancialAuthorizationTest.php
+
+**Gap to verify:** Shared exact projection kernel, scope and rate convention; Dated provenance, exact precision, FX and scoped valuation
+
+## BR-19 — P4 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-19; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialPlanning/Strategies/StrategyRegistry.php` @ `7982f65b08ce`: StrategyRegistry; __construct; evaluate; keys |
+- `app/Services/FinancialPlanning/Strategies/FinancialStrategy.php` @ `e4da5532fecd`: FinancialStrategy; key; evaluate |
+- `app/Services/FinancialPlanning/Strategies/FinancingInvestmentArbitrageStrategy.php` @ `daa97365896d`: FinancingInvestmentArbitrageStrategy; key; evaluate; nonnegative; cashflows |
+- `app/Trading/Domain/Risk/DecisionDisciplineGate.php` @ `ddb048c960f9`: DecisionDisciplineGate; assess; date |
+- `app/Trading/Domain/Risk/RiskGate.php` @ `2a149f5acf6f`: RiskGate; assess |
+- `app/Services/FinancialPlanning/MarketData/OpportunityMonitor.php` @ `f487270abbc9`: OpportunityMonitor; screen |
+
+**Migration candidates:** None dedicated identified.
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Ordered workflow, versioned import and progress persistence not established
+
+## BR-20 — P5 — historical ABSENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-20; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/AuthService.php` @ `4092232c101f`: AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+- `app/Services/AppControl/AppVersionService.php` @ `f89b77520f68`: AppVersionService; check; update |
+- `app/Http/Controllers/Api/V1/VersionController.php` @ `48392ed997e8`: VersionController; check; update |
+- `app/Models/AppConfig.php` @ `cb2339df4f80`: AppConfig |
+- `app/Responses/ResultResponse.php` @ `17f071de7e96`: ResultResponse; __construct |
+- `app/Responses/ErrorResponse.php` @ `c5a81a5506c4`: ErrorResponse; __construct; resolveStatus |
+- `app/Events/TransactionCreatedEvent.php` @ `e22cc61b0347`: TransactionCreatedEvent; __construct; broadcastOn; broadcastAs; broadcastWith |
+
+**Migration candidates:** database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php; database/migrations/2026_01_10_043800_create_app_configs_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |; routes/api/v1/system.php: prefix system; get /version/check |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Sync, entitlement and device lifecycle integration
+
+## BR-21 — P5 — historical ABSENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#br-21; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Policies/AssetPolicy.php` @ `c0b63fd114bb`: AssetPolicy; view; update; delete |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+- `app/Http/Controllers/Api/V1/AuthController.php` @ `0a3af3896722`: AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
+- `app/Responses/ResultResponse.php` @ `17f071de7e96`: ResultResponse; __construct |
+- `app/Responses/ErrorResponse.php` @ `c5a81a5506c4`: ErrorResponse; __construct; resolveStatus |
+- `app/Http/Controllers/Api/V1/DocumentController.php` @ `fe8d81269946`: DocumentController; owned; metadata; index; store; show; process; extraction; review; classify; destroy |
+- `app/Http/Controllers/Api/V1/FinancialGoalController.php` @ `522e465f0c9f`: FinancialGoalController; __construct; suggestedStartingBalance; index; store; show; update; destroy; projection; authorizeOwner |
+- `app/Http/Controllers/Api/V1/GoalScenarioController.php` @ `ff7fd2d5e49a`: GoalScenarioController; __construct; store; update; destroy; authorizeGoalOwner; authorizeScenarioBelongsToGoal |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |; routes/api/v1/goals.php: get goals/suggested-starting-balance; get goals/{goal}/projection; apiResource goals; post goals/{goal}/scenarios; put goals/{goal}/scenarios/{scenario}; delete goals/{goal}/scenarios/{scenario} |
+
+**Authorization:** See indexed auth/policy/middleware candidates; actual enforcement must be inspected.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Full owner/role/entitlement matrix and bounded API contract
+
+## DOC-01 — P1 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#doc-01; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Contracts/Documents/PdfExtractor.php` @ `ead099dedf32`: PdfExtractor; extract |
+- `app/Services/Documents/PopplerPdfExtractor.php` @ `620297cadff0`: PopplerPdfExtractor; __construct; extract; number |
+- `app/Services/Documents/SmalotPdfExtractor.php` @ `6cb132e1fd35`: SmalotPdfExtractor; extract |
+- `app/Data/Documents/PdfExtraction.php` @ `795fb9fedf3c`: PdfExtraction; __construct; text; pagesWithoutText |
+- `app/Services/Documents/PdfLayoutRows.php` @ `834e31f1fa0f`: PdfLayoutRows; rows |
+- `app/Services/Documents/BoundedDocumentProcess.php` @ `c658920acfc1`: BoundedDocumentProcess; run |
+- `app/Contracts/Documents/OcrProvider.php` @ `a1fed3e48b5d`: OcrProvider; id; isLocal; recognize |
+- `app/Services/Documents/TesseractOcrProvider.php` @ `59d808d8d5bd`: TesseractOcrProvider; __construct; id; isLocal; recognize |
+- `app/Services/Documents/LocalPdfOcrFallback.php` @ `f359eda06555`: LocalPdfOcrFallback; __construct; fill |
+
+**Migration candidates:** database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/DocumentPdfIntegrationTest.php; tests/Unit/BancoPostaPositionedTest.php; tests/Unit/DocumentProcessResourceTest.php; tests/Unit/LocalOcrTest.php; tests/Unit/PdfExtractionTest.php; tests/Unit/PdfTextExtractionServiceTest.php; tests/Unit/PopplerPdfExtractorTest.php
+
+**Gap to verify:** Layout ambiguity, OCR integration and full isolation
+
+## DOC-02 — P1 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#doc-02; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Documents/BancoPostaStatementParser.php` @ `c1194934f4f4`: BancoPostaStatementParser; version; parseStatement; id; type; institution; separator; movement |
+- `app/Services/Documents/BancoPostaPositionedLayout.php` @ `9f95da1f2b1b`: BancoPostaPositionedLayout; normalize; header |
+- `app/Services/Documents/TradeRepublicStatementParser.php` @ `aa3f0921be8d`: TradeRepublicStatementParser; version; parseStatement; id; type; institution; separator; movement |
+- `app/Services/Documents/TradeRepublicPositionedLayout.php` @ `fda4ee7f2a24`: TradeRepublicPositionedLayout; normalize |
+- `app/Services/Documents/DelimitedStatementParser.php` @ `f6c5d5b675e4`: DelimitedStatementParser; institution; separator; movement; version; supports; date; money; parseStatement; parse |
+- `app/Contracts/Documents/StatementParser.php` @ `f87ab75bf11a`: StatementParser; parseStatement |
+- `app/Data/Documents/NormalizedStatement.php` @ `cfeef86bd0cc`: NormalizedStatement; __construct |
+- `app/Data/Documents/StatementMovement.php` @ `6124eab19299`: StatementMovement; __construct |
+- `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a0`: StatementValidator; validate; validDate |
+- `app/Data/Documents/StatementValidation.php` @ `7b062ff7bc96`: StatementValidation; __construct; balances |
+- `app/Services/Documents/ExactMoney.php` @ `411b287090d4`: ExactMoney; parse |
+
+**Migration candidates:** database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/BancoPostaPositionedTest.php; tests/Unit/DelimitedStatementParserTest.php; tests/Unit/StatementValidatorTest.php
+
+**Gap to verify:** Native layout representative evidence, required totals and custody/MMF completeness
+
+## DOC-03 — P1 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#doc-03; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Documents/BancoPostaStatementParser.php` @ `c1194934f4f4`: BancoPostaStatementParser; version; parseStatement; id; type; institution; separator; movement |
+- `app/Services/Documents/BancoPostaPositionedLayout.php` @ `9f95da1f2b1b`: BancoPostaPositionedLayout; normalize; header |
+- `app/Services/Documents/TradeRepublicStatementParser.php` @ `aa3f0921be8d`: TradeRepublicStatementParser; version; parseStatement; id; type; institution; separator; movement |
+- `app/Services/Documents/TradeRepublicPositionedLayout.php` @ `fda4ee7f2a24`: TradeRepublicPositionedLayout; normalize |
+- `app/Services/Documents/DelimitedStatementParser.php` @ `f6c5d5b675e4`: DelimitedStatementParser; institution; separator; movement; version; supports; date; money; parseStatement; parse |
+- `app/Contracts/Documents/StatementParser.php` @ `f87ab75bf11a`: StatementParser; parseStatement |
+- `app/Data/Documents/NormalizedStatement.php` @ `cfeef86bd0cc`: NormalizedStatement; __construct |
+- `app/Data/Documents/StatementMovement.php` @ `6124eab19299`: StatementMovement; __construct |
+- `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a0`: StatementValidator; validate; validDate |
+- `app/Data/Documents/StatementValidation.php` @ `7b062ff7bc96`: StatementValidation; __construct; balances |
+- `app/Services/Documents/ExactMoney.php` @ `411b287090d4`: ExactMoney; parse |
+
+**Migration candidates:** database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/DelimitedStatementParserTest.php; tests/Unit/StatementValidatorTest.php; tests/Unit/TradeRepublicPositionedTest.php
+
+**Gap to verify:** Native layout representative evidence, required totals and custody/MMF completeness
+
+## DOC-04 — P1 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#doc-04; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Documents/BancoPostaStatementParser.php` @ `c1194934f4f4`: BancoPostaStatementParser; version; parseStatement; id; type; institution; separator; movement |
+- `app/Services/Documents/BancoPostaPositionedLayout.php` @ `9f95da1f2b1b`: BancoPostaPositionedLayout; normalize; header |
+- `app/Services/Documents/TradeRepublicStatementParser.php` @ `aa3f0921be8d`: TradeRepublicStatementParser; version; parseStatement; id; type; institution; separator; movement |
+- `app/Services/Documents/TradeRepublicPositionedLayout.php` @ `fda4ee7f2a24`: TradeRepublicPositionedLayout; normalize |
+- `app/Services/Documents/DelimitedStatementParser.php` @ `f6c5d5b675e4`: DelimitedStatementParser; institution; separator; movement; version; supports; date; money; parseStatement; parse |
+- `app/Contracts/Documents/StatementParser.php` @ `f87ab75bf11a`: StatementParser; parseStatement |
+- `app/Data/Documents/NormalizedStatement.php` @ `cfeef86bd0cc`: NormalizedStatement; __construct |
+- `app/Data/Documents/StatementMovement.php` @ `6124eab19299`: StatementMovement; __construct |
+- `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a0`: StatementValidator; validate; validDate |
+- `app/Data/Documents/StatementValidation.php` @ `7b062ff7bc96`: StatementValidation; __construct; balances |
+- `app/Services/Documents/ExactMoney.php` @ `411b287090d4`: ExactMoney; parse |
+
+**Migration candidates:** database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/DelimitedStatementParserTest.php; tests/Unit/TradeRepublicPositionedTest.php
+
+**Gap to verify:** Native layout representative evidence, required totals and custody/MMF completeness
+
+## DOC-05 — P1 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#doc-05; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Documents/DocumentIngestionService.php` @ `447b68d7c16f`: DocumentIngestionService; ingest |
+- `app/Services/Documents/DocumentLifecycleService.php` @ `95e5ae43ac5b`: DocumentLifecycleService; transition; record |
+- `app/Services/Documents/DocumentTypeDetector.php` @ `feccedbdedab`: DocumentTypeDetector; detect |
+- `app/Services/Documents/DocumentClassificationService.php` @ `901782ad7096`: DocumentClassificationService; classify |
+- `app/Services/Documents/DocumentParserRegistry.php` @ `15b32613145c`: DocumentParserRegistry; __construct; catalog; register; select |
+- `app/Services/Documents/DocumentProcessingService.php` @ `5c9d4dc8633b`: DocumentProcessingService; __construct; process; competence; event |
+- `app/Services/Documents/DocumentReviewService.php` @ `4c01b62cdce0`: DocumentReviewService; evidence; decide |
+- `app/Services/Documents/DocumentRecoveryService.php` @ `db48b5e502bc`: DocumentRecoveryService; expire |
+- `app/Models/FinancialDocument.php` @ `9dd0b10562cf`: FinancialDocument; user |
+- `app/Models/DocumentExtraction.php` @ `605a77ee0a5e`: DocumentExtraction |
+- `app/Models/DocumentReview.php` @ `af363a698a25`: DocumentReview |
+- `app/Http/Controllers/Api/V1/DocumentController.php` @ `fe8d81269946`: DocumentController; owned; metadata; index; store; show; process; extraction; review; classify; destroy |
+- `app/Enums/DocumentStatus.php` @ `1deffdb79f99`: DocumentStatus; Received; Pending; Processing; Extracted; RequiresReview; Validated; Rejected; Failed; permits |
+- `app/Enums/FinancialDocumentType.php` @ `bbe459889439`: FinancialDocumentType; Payslip; BankStatement; BrokerStatement; EmploymentContract; TaxCertificate; TaxDocument; LoanDocument; MedicalCertificate; Unknown |
+- `app/Contracts/Documents/DocumentParser.php` @ `5b3c0e4d1a29`: DocumentParser; id; version; type; supports; parse |
+- `app/Data/Documents/DocumentParseResult.php` @ `418aa55c4cfa`: DocumentParseResult; __construct |
+- `app/Services/TransactionService.php` @ `9d70108e19c9`: TransactionService; __construct; getPaginated; create; importBatch; update; delete |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Http/Requests/Transactions/ImportTransactionsRequest.php` @ `e53be6d9653b`: ImportTransactionsRequest; authorize; rules; toDtos |
+- `app/Http/Controllers/Api/V1/TransactionController.php` @ `b2e5a4009519`: TransactionController; __construct; index; import; store; show; update; destroy |
+- `app/Data/Documents/NormalizedStatement.php` @ `cfeef86bd0cc`: NormalizedStatement; __construct |
+- `app/Data/Documents/StatementMovement.php` @ `6124eab19299`: StatementMovement; __construct |
+- `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a0`: StatementValidator; validate; validDate |
+
+**Migration candidates:** database/migrations/2026_11_29_190000_create_financial_documents_table.php; database/migrations/2026_11_29_190100_create_document_state_events_table.php; database/migrations/2026_11_29_190200_create_document_extractions_table.php; database/migrations/2026_11_29_190300_add_document_processing_metadata.php; database/migrations/2026_11_29_190400_create_document_classifications_table.php; database/migrations/2026_01_11_194500_create_transactions_table.php
+
+**Route fragments:** routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/DocumentApiTest.php; tests/Feature/DocumentDeduplicationConcurrencyTest.php; tests/Feature/DocumentIngestionTest.php; tests/Feature/DocumentRegistryAcceptanceTest.php; tests/Unit/DelimitedStatementParserTest.php; tests/Unit/StatementValidatorTest.php
+
+**Gap to verify:** Full end-to-end typed review and current acceptance per P1 ledger; Account-scoped posting idempotency, source links and overlap review
+
+## DOC-06 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#doc-06; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Transactions/TransactionTransferMatchingService.php` @ `0ef42f270248`: TransactionTransferMatchingService; __construct; matchForUser; match; findBestInflow; sameAmount |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+- `app/Services/Export/ExportDossierService.php` @ `0b9e31e4a958`: ExportDossierService; __construct; buildNetWorthSummary; renderPdf; netWorthSummaryPdf; assetsSection; transactionsByCategorySection; savingsRateSection; humanize; formatCurrency |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+
+**Migration candidates:** database/migrations/2026_01_11_194500_create_transactions_table.php; database/migrations/2026_09_23_000100_add_internal_transfer_fields_to_transactions_table.php; database/migrations/2026_01_11_193000_create_assets_table.php
+
+**Route fragments:** routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/exports.php: get dossier |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Greedy vs unique match, currency/tolerance, atomic locks and reuse; Canonical coverage-aware analytics, liabilities and classification
+
+## DOC-07 — P1 — historical DEFECTIVE
+
+Catalog: BUSINESS_RULES_CATALOG.md#doc-07; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Documents/PayslipDocumentParser.php` @ `c4cffe85c7e9`: PayslipDocumentParser; id; version; type; supports; parse; field |
+- `app/Services/Payslips/PayslipExtractionService.php` @ `a865e96b7169`: PayslipExtractionService; __construct; extractAndStore; parseAIResponse; resolveMonth |
+- `app/Services/Payslips/PayslipService.php` @ `c712cf08d296`: PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Repositories/PayslipRepository.php` @ `6cbf6d824b1d`: PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Contracts/Payslip/PayslipInterface.php` @ `1ffafa3dcd48`: PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Data/Payslips/PayslipData.php` @ `816f6a8a1441`: PayslipData; __construct |
+- `app/Models/Payslip.php` @ `bab74fb7e8ce`: Payslip; user |
+- `app/Models/PayslipSetting.php` @ `3effe6e6f5d9`: PayslipSetting; user |
+- `app/Http/Controllers/Api/V1/PayslipController.php` @ `3da18fc9fb48`: PayslipController; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Services/Documents/DocumentReviewService.php` @ `4c01b62cdce0`: DocumentReviewService; evidence; decide |
+- `app/Services/Documents/LabelledFinancialDocumentParser.php` @ `5fbfe07a10eb`: LabelledFinancialDocumentParser; __construct; id; version; type; supports; schema; parse; normalize; date |
+- `app/Services/Documents/MedicalCertificateParser.php` @ `7a737aaf7d06`: MedicalCertificateParser; id; version; type; supports; parse |
+- `app/Contracts/Documents/PdfExtractor.php` @ `ead099dedf32`: PdfExtractor; extract |
+- `app/Services/Documents/PopplerPdfExtractor.php` @ `620297cadff0`: PopplerPdfExtractor; __construct; extract; number |
+- `app/Services/Documents/SmalotPdfExtractor.php` @ `6cb132e1fd35`: SmalotPdfExtractor; extract |
+- `app/Data/Documents/PdfExtraction.php` @ `795fb9fedf3c`: PdfExtraction; __construct; text; pagesWithoutText |
+- `app/Services/Documents/PdfLayoutRows.php` @ `834e31f1fa0f`: PdfLayoutRows; rows |
+- `app/Services/Documents/BoundedDocumentProcess.php` @ `c658920acfc1`: BoundedDocumentProcess; run |
+- `app/Contracts/Documents/OcrProvider.php` @ `a1fed3e48b5d`: OcrProvider; id; isLocal; recognize |
+- `app/Services/Documents/TesseractOcrProvider.php` @ `59d808d8d5bd`: TesseractOcrProvider; __construct; id; isLocal; recognize |
+- `app/Services/Documents/LocalPdfOcrFallback.php` @ `f359eda06555`: LocalPdfOcrFallback; __construct; fill |
+
+**Migration candidates:** database/migrations/2026_09_23_100000_create_payslips_table.php; database/migrations/2026_09_23_100100_create_payslip_settings_table.php; database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/payslips.php: prefix payslips; get /; post /; get /anomalies; get /settings; put /settings |; routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/DocumentPdfIntegrationTest.php; tests/Feature/DocumentReviewWorkflowTest.php; tests/Feature/PayslipUploadTest.php; tests/Unit/LocalOcrTest.php; tests/Unit/PayslipDocumentParserTest.php; tests/Unit/PdfTextExtractionServiceTest.php
+
+**Gap to verify:** Legacy direct persistence, nullable typed review and full employment fields; Layout ambiguity, OCR integration and full isolation
+
+## DOC-08 — P2 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#doc-08; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Data/Documents/NormalizedStatement.php` @ `cfeef86bd0cc`: NormalizedStatement; __construct |
+- `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a0`: StatementValidator; validate; validDate |
+- `app/Models/FinancialDocument.php` @ `9dd0b10562cf`: FinancialDocument; user |
+- `app/Models/DocumentExtraction.php` @ `605a77ee0a5e`: DocumentExtraction |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/FinancialScenarioService.php` @ `9e1eac65e491`: FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+- `app/Services/Asset/AssetCryptoPriceService.php` @ `965c24aed5fc`: AssetCryptoPriceService; getPrices; getPrice; fetchFromApi; cacheKey; searchCoins |
+- `app/Services/AssetService.php` @ `dc3e4c31447f`: AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+- `app/Data/Assets/AssetData.php` @ `d8fc41f383e5`: AssetData; __construct |
+- `app/Contracts/Asset/AssetInterface.php` @ `2771253e6a7c`: AssetInterface; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+- `app/Repositories/AssetRepository.php` @ `b19d5ce7764b`: AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+
+**Migration candidates:** database/migrations/2026_11_29_190000_create_financial_documents_table.php; database/migrations/2026_11_29_190200_create_document_extractions_table.php; database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_09_23_000004_add_crypto_config_to_assets_table.php
+
+**Route fragments:** routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** No established coverage union or observation registry; Dated provenance, exact precision, FX and scoped valuation
+
+## DOC-09 — P2 — historical ABSENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#doc-09; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Payslips/PayslipService.php` @ `c712cf08d296`: PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Services/Payslips/PayslipAnomalyService.php` @ `eaf0ea574110`: PayslipAnomalyService; __construct; detect; detectFlatNet; isConsecutiveMonth; flushFlatRun; detectDeviationFromAverage; detectTargetShortfall |
+- `app/Repositories/PayslipRepository.php` @ `6cbf6d824b1d`: PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Contracts/Payslip/PayslipInterface.php` @ `1ffafa3dcd48`: PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Models/Payslip.php` @ `bab74fb7e8ce`: Payslip; user |
+- `app/Models/PayslipSetting.php` @ `3effe6e6f5d9`: PayslipSetting; user |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Services/Transactions/TransactionTransferMatchingService.php` @ `0ef42f270248`: TransactionTransferMatchingService; __construct; matchForUser; match; findBestInflow; sameAmount |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+
+**Migration candidates:** database/migrations/2026_09_23_100000_create_payslips_table.php; database/migrations/2026_09_23_100100_create_payslip_settings_table.php; database/migrations/2026_01_11_194500_create_transactions_table.php; database/migrations/2026_09_23_000100_add_internal_transfer_fields_to_transactions_table.php
+
+**Route fragments:** routes/api/v1/payslips.php: prefix payslips; get /; post /; get /anomalies; get /settings; put /settings |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Competence/payment separation, employer scope and salary matching; Greedy vs unique match, currency/tolerance, atomic locks and reuse
+
+## LMF-01 — P1 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-01; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Documents/DocumentIngestionService.php` @ `447b68d7c16f`: DocumentIngestionService; ingest |
+- `app/Services/Documents/DocumentLifecycleService.php` @ `95e5ae43ac5b`: DocumentLifecycleService; transition; record |
+- `app/Services/Documents/DocumentTypeDetector.php` @ `feccedbdedab`: DocumentTypeDetector; detect |
+- `app/Services/Documents/DocumentClassificationService.php` @ `901782ad7096`: DocumentClassificationService; classify |
+- `app/Services/Documents/DocumentParserRegistry.php` @ `15b32613145c`: DocumentParserRegistry; __construct; catalog; register; select |
+- `app/Services/Documents/DocumentProcessingService.php` @ `5c9d4dc8633b`: DocumentProcessingService; __construct; process; competence; event |
+- `app/Services/Documents/DocumentReviewService.php` @ `4c01b62cdce0`: DocumentReviewService; evidence; decide |
+- `app/Services/Documents/DocumentRecoveryService.php` @ `db48b5e502bc`: DocumentRecoveryService; expire |
+- `app/Models/FinancialDocument.php` @ `9dd0b10562cf`: FinancialDocument; user |
+- `app/Models/DocumentExtraction.php` @ `605a77ee0a5e`: DocumentExtraction |
+- `app/Models/DocumentReview.php` @ `af363a698a25`: DocumentReview |
+- `app/Http/Controllers/Api/V1/DocumentController.php` @ `fe8d81269946`: DocumentController; owned; metadata; index; store; show; process; extraction; review; classify; destroy |
+- `app/Enums/DocumentStatus.php` @ `1deffdb79f99`: DocumentStatus; Received; Pending; Processing; Extracted; RequiresReview; Validated; Rejected; Failed; permits |
+- `app/Enums/FinancialDocumentType.php` @ `bbe459889439`: FinancialDocumentType; Payslip; BankStatement; BrokerStatement; EmploymentContract; TaxCertificate; TaxDocument; LoanDocument; MedicalCertificate; Unknown |
+- `app/Contracts/Documents/DocumentParser.php` @ `5b3c0e4d1a29`: DocumentParser; id; version; type; supports; parse |
+- `app/Data/Documents/DocumentParseResult.php` @ `418aa55c4cfa`: DocumentParseResult; __construct |
+
+**Migration candidates:** database/migrations/2026_11_29_190000_create_financial_documents_table.php; database/migrations/2026_11_29_190100_create_document_state_events_table.php; database/migrations/2026_11_29_190200_create_document_extractions_table.php; database/migrations/2026_11_29_190300_add_document_processing_metadata.php; database/migrations/2026_11_29_190400_create_document_classifications_table.php
+
+**Route fragments:** routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/DocumentApiTest.php; tests/Feature/DocumentClassificationTest.php; tests/Feature/DocumentDeduplicationConcurrencyTest.php; tests/Feature/DocumentIngestionTest.php; tests/Feature/DocumentIntakeAcceptanceTest.php; tests/Feature/DocumentLifecycleTest.php; tests/Feature/DocumentParserRegistryIntegrationTest.php; tests/Feature/DocumentPdfIntegrationTest.php; tests/Feature/DocumentRecoveryCommandTest.php; tests/Feature/DocumentRegistryAcceptanceTest.php; tests/Feature/DocumentReviewWorkflowTest.php; tests/Unit/DocumentTypeDetectorTest.php; tests/Unit/LabelledFinancialDocumentParserTest.php; tests/Unit/MedicalCertificateParserTest.php
+
+**Gap to verify:** Full end-to-end typed review and current acceptance per P1 ledger
+
+## LMF-02 — P1 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-02; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Documents/BancoPostaStatementParser.php` @ `c1194934f4f4`: BancoPostaStatementParser; version; parseStatement; id; type; institution; separator; movement |
+- `app/Services/Documents/BancoPostaPositionedLayout.php` @ `9f95da1f2b1b`: BancoPostaPositionedLayout; normalize; header |
+- `app/Services/Documents/TradeRepublicStatementParser.php` @ `aa3f0921be8d`: TradeRepublicStatementParser; version; parseStatement; id; type; institution; separator; movement |
+- `app/Services/Documents/TradeRepublicPositionedLayout.php` @ `fda4ee7f2a24`: TradeRepublicPositionedLayout; normalize |
+- `app/Services/Documents/DelimitedStatementParser.php` @ `f6c5d5b675e4`: DelimitedStatementParser; institution; separator; movement; version; supports; date; money; parseStatement; parse |
+- `app/Contracts/Documents/StatementParser.php` @ `f87ab75bf11a`: StatementParser; parseStatement |
+- `app/Data/Documents/NormalizedStatement.php` @ `cfeef86bd0cc`: NormalizedStatement; __construct |
+- `app/Data/Documents/StatementMovement.php` @ `6124eab19299`: StatementMovement; __construct |
+- `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a0`: StatementValidator; validate; validDate |
+- `app/Data/Documents/StatementValidation.php` @ `7b062ff7bc96`: StatementValidation; __construct; balances |
+- `app/Services/Documents/ExactMoney.php` @ `411b287090d4`: ExactMoney; parse |
+- `app/Contracts/Documents/PdfExtractor.php` @ `ead099dedf32`: PdfExtractor; extract |
+- `app/Services/Documents/PopplerPdfExtractor.php` @ `620297cadff0`: PopplerPdfExtractor; __construct; extract; number |
+- `app/Services/Documents/SmalotPdfExtractor.php` @ `6cb132e1fd35`: SmalotPdfExtractor; extract |
+- `app/Data/Documents/PdfExtraction.php` @ `795fb9fedf3c`: PdfExtraction; __construct; text; pagesWithoutText |
+- `app/Services/Documents/PdfLayoutRows.php` @ `834e31f1fa0f`: PdfLayoutRows; rows |
+- `app/Services/Documents/BoundedDocumentProcess.php` @ `c658920acfc1`: BoundedDocumentProcess; run |
+- `app/Contracts/Documents/OcrProvider.php` @ `a1fed3e48b5d`: OcrProvider; id; isLocal; recognize |
+- `app/Services/Documents/TesseractOcrProvider.php` @ `59d808d8d5bd`: TesseractOcrProvider; __construct; id; isLocal; recognize |
+- `app/Services/Documents/LocalPdfOcrFallback.php` @ `f359eda06555`: LocalPdfOcrFallback; __construct; fill |
+
+**Migration candidates:** database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/DocumentParserRegistryIntegrationTest.php; tests/Unit/BancoPostaPositionedTest.php; tests/Unit/DelimitedStatementParserTest.php; tests/Unit/StatementValidatorTest.php; tests/Unit/TradeRepublicPositionedTest.php
+
+**Gap to verify:** Native layout representative evidence, required totals and custody/MMF completeness; Layout ambiguity, OCR integration and full isolation
+
+## LMF-03 — P1 — historical DEFECTIVE
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-03; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Documents/PayslipDocumentParser.php` @ `c4cffe85c7e9`: PayslipDocumentParser; id; version; type; supports; parse; field |
+- `app/Services/Payslips/PayslipExtractionService.php` @ `a865e96b7169`: PayslipExtractionService; __construct; extractAndStore; parseAIResponse; resolveMonth |
+- `app/Services/Payslips/PayslipService.php` @ `c712cf08d296`: PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Repositories/PayslipRepository.php` @ `6cbf6d824b1d`: PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Contracts/Payslip/PayslipInterface.php` @ `1ffafa3dcd48`: PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Data/Payslips/PayslipData.php` @ `816f6a8a1441`: PayslipData; __construct |
+- `app/Models/Payslip.php` @ `bab74fb7e8ce`: Payslip; user |
+- `app/Models/PayslipSetting.php` @ `3effe6e6f5d9`: PayslipSetting; user |
+- `app/Http/Controllers/Api/V1/PayslipController.php` @ `3da18fc9fb48`: PayslipController; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Services/Documents/DocumentReviewService.php` @ `4c01b62cdce0`: DocumentReviewService; evidence; decide |
+- `app/Services/Documents/LabelledFinancialDocumentParser.php` @ `5fbfe07a10eb`: LabelledFinancialDocumentParser; __construct; id; version; type; supports; schema; parse; normalize; date |
+- `app/Services/Documents/MedicalCertificateParser.php` @ `7a737aaf7d06`: MedicalCertificateParser; id; version; type; supports; parse |
+
+**Migration candidates:** database/migrations/2026_09_23_100000_create_payslips_table.php; database/migrations/2026_09_23_100100_create_payslip_settings_table.php; database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/payslips.php: prefix payslips; get /; post /; get /anomalies; get /settings; put /settings |; routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/PayslipUploadTest.php; tests/Unit/PayslipDocumentParserTest.php
+
+**Gap to verify:** Legacy direct persistence, nullable typed review and full employment fields
+
+## LMF-04 — P2 — historical ABSENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-04; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Payslips/PayslipService.php` @ `c712cf08d296`: PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Services/Payslips/PayslipAnomalyService.php` @ `eaf0ea574110`: PayslipAnomalyService; __construct; detect; detectFlatNet; isConsecutiveMonth; flushFlatRun; detectDeviationFromAverage; detectTargetShortfall |
+- `app/Repositories/PayslipRepository.php` @ `6cbf6d824b1d`: PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Contracts/Payslip/PayslipInterface.php` @ `1ffafa3dcd48`: PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Models/Payslip.php` @ `bab74fb7e8ce`: Payslip; user |
+- `app/Models/PayslipSetting.php` @ `3effe6e6f5d9`: PayslipSetting; user |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Services/Transactions/TransactionTransferMatchingService.php` @ `0ef42f270248`: TransactionTransferMatchingService; __construct; matchForUser; match; findBestInflow; sameAmount |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+
+**Migration candidates:** database/migrations/2026_09_23_100000_create_payslips_table.php; database/migrations/2026_09_23_100100_create_payslip_settings_table.php; database/migrations/2026_01_11_194500_create_transactions_table.php; database/migrations/2026_09_23_000100_add_internal_transfer_fields_to_transactions_table.php
+
+**Route fragments:** routes/api/v1/payslips.php: prefix payslips; get /; post /; get /anomalies; get /settings; put /settings |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Competence/payment separation, employer scope and salary matching; Greedy vs unique match, currency/tolerance, atomic locks and reuse
+
+## LMF-05 — P2 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-05; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Data/Documents/NormalizedStatement.php` @ `cfeef86bd0cc`: NormalizedStatement; __construct |
+- `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a0`: StatementValidator; validate; validDate |
+- `app/Models/FinancialDocument.php` @ `9dd0b10562cf`: FinancialDocument; user |
+- `app/Models/DocumentExtraction.php` @ `605a77ee0a5e`: DocumentExtraction |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+
+**Migration candidates:** database/migrations/2026_11_29_190000_create_financial_documents_table.php; database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** No established coverage union or observation registry
+
+## LMF-06 — P2 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-06; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Data/Documents/NormalizedStatement.php` @ `cfeef86bd0cc`: NormalizedStatement; __construct |
+- `app/Services/Documents/StatementValidator.php` @ `82b6cf1775a0`: StatementValidator; validate; validDate |
+- `app/Models/FinancialDocument.php` @ `9dd0b10562cf`: FinancialDocument; user |
+- `app/Models/DocumentExtraction.php` @ `605a77ee0a5e`: DocumentExtraction |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/FinancialScenarioService.php` @ `9e1eac65e491`: FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+- `app/Services/Asset/AssetCryptoPriceService.php` @ `965c24aed5fc`: AssetCryptoPriceService; getPrices; getPrice; fetchFromApi; cacheKey; searchCoins |
+- `app/Services/AssetService.php` @ `dc3e4c31447f`: AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+- `app/Data/Assets/AssetData.php` @ `d8fc41f383e5`: AssetData; __construct |
+- `app/Contracts/Asset/AssetInterface.php` @ `2771253e6a7c`: AssetInterface; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+- `app/Repositories/AssetRepository.php` @ `b19d5ce7764b`: AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+
+**Migration candidates:** database/migrations/2026_11_29_190000_create_financial_documents_table.php; database/migrations/2026_11_29_190200_create_document_extractions_table.php; database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_09_23_000004_add_crypto_config_to_assets_table.php
+
+**Route fragments:** routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** No established coverage union or observation registry; Dated provenance, exact precision, FX and scoped valuation
+
+## LMF-07 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-07; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Transactions/TransactionTransferMatchingService.php` @ `0ef42f270248`: TransactionTransferMatchingService; __construct; matchForUser; match; findBestInflow; sameAmount |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+- `app/Services/Export/ExportDossierService.php` @ `0b9e31e4a958`: ExportDossierService; __construct; buildNetWorthSummary; renderPdf; netWorthSummaryPdf; assetsSection; transactionsByCategorySection; savingsRateSection; humanize; formatCurrency |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+
+**Migration candidates:** database/migrations/2026_01_11_194500_create_transactions_table.php; database/migrations/2026_09_23_000100_add_internal_transfer_fields_to_transactions_table.php; database/migrations/2026_01_11_193000_create_assets_table.php
+
+**Route fragments:** routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/exports.php: get dossier |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/TransactionRepositoryTest.php; tests/Unit/StatementReconciliationServiceTest.php
+
+**Gap to verify:** Greedy vs unique match, currency/tolerance, atomic locks and reuse; Canonical coverage-aware analytics, liabilities and classification
+
+## LMF-08 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-08; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Export/ExportDossierService.php` @ `0b9e31e4a958`: ExportDossierService; __construct; buildNetWorthSummary; renderPdf; netWorthSummaryPdf; assetsSection; transactionsByCategorySection; savingsRateSection; humanize; formatCurrency |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+
+**Migration candidates:** database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_01_11_194500_create_transactions_table.php
+
+**Route fragments:** routes/api/v1/exports.php: get dossier |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Canonical coverage-aware analytics, liabilities and classification
+
+## LMF-09 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-09; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Payslips/PayslipService.php` @ `c712cf08d296`: PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Services/Payslips/PayslipAnomalyService.php` @ `eaf0ea574110`: PayslipAnomalyService; __construct; detect; detectFlatNet; isConsecutiveMonth; flushFlatRun; detectDeviationFromAverage; detectTargetShortfall |
+- `app/Repositories/PayslipRepository.php` @ `6cbf6d824b1d`: PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Contracts/Payslip/PayslipInterface.php` @ `1ffafa3dcd48`: PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Models/Payslip.php` @ `bab74fb7e8ce`: Payslip; user |
+- `app/Models/PayslipSetting.php` @ `3effe6e6f5d9`: PayslipSetting; user |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+
+**Migration candidates:** database/migrations/2026_09_23_100000_create_payslips_table.php; database/migrations/2026_09_23_100100_create_payslip_settings_table.php
+
+**Route fragments:** routes/api/v1/payslips.php: prefix payslips; get /; post /; get /anomalies; get /settings; put /settings |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Competence/payment separation, employer scope and salary matching
+
+## LMF-10 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-10; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/CarExpenseService.php` @ `c95bfb67f866`: CarExpenseService; __construct; createExpense |
+- `app/Repositories/CarExpenseRepository.php` @ `bd2f94741727`: CarExpenseRepository; create; getYearlyTotal; getYearlyTotalByType |
+- `app/Models/CarExpense.php` @ `6965bc50c16f`: CarExpense |
+- `app/Data/CarExpenseData.php` @ `2e1837d51944`: CarExpenseData; __construct |
+- `app/Http/Controllers/Api/V1/CarExpenseController.php` @ `0b67eef11433`: CarExpenseController; store |
+- `app/Http/Requests/StoreCarExpenseRequest.php` @ `f7f8d07a7a52`: StoreCarExpenseRequest; authorize; rules; toDto |
+- `app/Services/Export/ExportDossierService.php` @ `0b9e31e4a958`: ExportDossierService; __construct; buildNetWorthSummary; renderPdf; netWorthSummaryPdf; assetsSection; transactionsByCategorySection; savingsRateSection; humanize; formatCurrency |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+
+**Migration candidates:** database/migrations/2025_12_28_133312_create_car_expenses_table.php; database/migrations/2026_11_29_000001_scope_car_expenses_to_users.php; database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_01_11_194500_create_transactions_table.php
+
+**Route fragments:** routes/api/v1/expenses.php: prefix expenses; post /car-expenses |; routes/api/v1/exports.php: get dossier |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** General recurrence, fund linkage and budget plan not established; Canonical coverage-aware analytics, liabilities and classification
+
+## LMF-11 — P3 — historical ABSENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-11; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Export/ExportDossierService.php` @ `0b9e31e4a958`: ExportDossierService; __construct; buildNetWorthSummary; renderPdf; netWorthSummaryPdf; assetsSection; transactionsByCategorySection; savingsRateSection; humanize; formatCurrency |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/StatementReconciliationService.php` @ `20c05d69ffbc`: StatementReconciliationService; reconcile |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Contracts/Transaction/TransactionInterface.php` @ `aeb7c4a6a988`: TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Models/Transaction.php` @ `333814ab8952`: Transaction; user; fromAsset; toAsset; matchedTransfer |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+
+**Migration candidates:** database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_01_11_194500_create_transactions_table.php
+
+**Route fragments:** routes/api/v1/exports.php: get dossier |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Canonical coverage-aware analytics, liabilities and classification
+
+## LMF-12 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-12; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialPlanning/FinancialScenarioService.php` @ `9e1eac65e491`: FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+- `app/Services/FinancialPlanning/Arbitrage/LoanCashFlowBuilder.php` @ `9c2c4a94d27d`: LoanCashFlowBuilder; build; date |
+- `app/Services/FinancialPlanning/DebtCarryCoverageService.php` @ `a4562d10a27c`: DebtCarryCoverageService; evaluate |
+- `app/Services/FinancialPlanning/Arbitrage/CostAndTaxEngine.php` @ `12a2f76f4f7f`: CostAndTaxEngine; afterTaxCoupon; capitalGainAfterTax; annualCustodyCost; validate |
+
+**Migration candidates:** None dedicated identified.
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Persistent debt/receivable ledger and payment allocation not established
+
+## LMF-13 — P3 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-13; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Documents/PayslipDocumentParser.php` @ `c4cffe85c7e9`: PayslipDocumentParser; id; version; type; supports; parse; field |
+- `app/Services/Payslips/PayslipExtractionService.php` @ `a865e96b7169`: PayslipExtractionService; __construct; extractAndStore; parseAIResponse; resolveMonth |
+- `app/Services/Payslips/PayslipService.php` @ `c712cf08d296`: PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Repositories/PayslipRepository.php` @ `6cbf6d824b1d`: PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Contracts/Payslip/PayslipInterface.php` @ `1ffafa3dcd48`: PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Data/Payslips/PayslipData.php` @ `816f6a8a1441`: PayslipData; __construct |
+- `app/Models/Payslip.php` @ `bab74fb7e8ce`: Payslip; user |
+- `app/Models/PayslipSetting.php` @ `3effe6e6f5d9`: PayslipSetting; user |
+- `app/Http/Controllers/Api/V1/PayslipController.php` @ `3da18fc9fb48`: PayslipController; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Services/Documents/DocumentReviewService.php` @ `4c01b62cdce0`: DocumentReviewService; evidence; decide |
+- `app/Services/Documents/LabelledFinancialDocumentParser.php` @ `5fbfe07a10eb`: LabelledFinancialDocumentParser; __construct; id; version; type; supports; schema; parse; normalize; date |
+- `app/Services/Documents/MedicalCertificateParser.php` @ `7a737aaf7d06`: MedicalCertificateParser; id; version; type; supports; parse |
+
+**Migration candidates:** database/migrations/2026_09_23_100000_create_payslips_table.php; database/migrations/2026_09_23_100100_create_payslip_settings_table.php; database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/payslips.php: prefix payslips; get /; post /; get /anomalies; get /settings; put /settings |; routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/LabelledFinancialDocumentParserTest.php; tests/Unit/MedicalCertificateParserTest.php
+
+**Gap to verify:** Legacy direct persistence, nullable typed review and full employment fields
+
+## LMF-14 — P4 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-14; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/FinancialScenarioService.php` @ `9e1eac65e491`: FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+- `app/Services/Asset/AssetCryptoPriceService.php` @ `965c24aed5fc`: AssetCryptoPriceService; getPrices; getPrice; fetchFromApi; cacheKey; searchCoins |
+- `app/Services/AssetService.php` @ `dc3e4c31447f`: AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+- `app/Data/Assets/AssetData.php` @ `d8fc41f383e5`: AssetData; __construct |
+- `app/Contracts/Asset/AssetInterface.php` @ `2771253e6a7c`: AssetInterface; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+- `app/Repositories/AssetRepository.php` @ `b19d5ce7764b`: AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+
+**Migration candidates:** database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_09_23_000004_add_crypto_config_to_assets_table.php
+
+**Route fragments:** routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/AssetCryptoSearchTest.php; tests/Unit/AssetCryptoPriceServiceTest.php; tests/Unit/BondOpportunityScreenServiceTest.php
+
+**Gap to verify:** Dated provenance, exact precision, FX and scoped valuation
+
+## LMF-15 — P4 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-15; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/FinancialScenarioService.php` @ `9e1eac65e491`: FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+- `app/Services/Asset/AssetCryptoPriceService.php` @ `965c24aed5fc`: AssetCryptoPriceService; getPrices; getPrice; fetchFromApi; cacheKey; searchCoins |
+- `app/Services/AssetService.php` @ `dc3e4c31447f`: AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+- `app/Data/Assets/AssetData.php` @ `d8fc41f383e5`: AssetData; __construct |
+- `app/Contracts/Asset/AssetInterface.php` @ `2771253e6a7c`: AssetInterface; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+- `app/Repositories/AssetRepository.php` @ `b19d5ce7764b`: AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+- `app/Services/FinancialPlanning/Strategies/StrategyRegistry.php` @ `7982f65b08ce`: StrategyRegistry; __construct; evaluate; keys |
+- `app/Services/FinancialPlanning/Strategies/FinancialStrategy.php` @ `e4da5532fecd`: FinancialStrategy; key; evaluate |
+- `app/Services/FinancialPlanning/Strategies/FinancingInvestmentArbitrageStrategy.php` @ `daa97365896d`: FinancingInvestmentArbitrageStrategy; key; evaluate; nonnegative; cashflows |
+- `app/Trading/Domain/Risk/DecisionDisciplineGate.php` @ `ddb048c960f9`: DecisionDisciplineGate; assess; date |
+- `app/Trading/Domain/Risk/RiskGate.php` @ `2a149f5acf6f`: RiskGate; assess |
+- `app/Services/FinancialPlanning/MarketData/OpportunityMonitor.php` @ `f487270abbc9`: OpportunityMonitor; screen |
+
+**Migration candidates:** database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_09_23_000004_add_crypto_config_to_assets_table.php
+
+**Route fragments:** routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/PortfolioSnapshotServiceTest.php
+
+**Gap to verify:** Dated provenance, exact precision, FX and scoped valuation; Ordered workflow, versioned import and progress persistence not established
+
+## LMF-16 — P4 — historical DIVERGENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-16; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialGoalService.php` @ `e250b56ad017`: FinancialGoalService; __construct; getAll; create; update; delete; currentTrackedBalance |
+- `app/Services/GoalScenarioService.php` @ `bfa6a5a5c358`: GoalScenarioService; __construct; create; update; delete |
+- `app/Services/GoalProjectionService.php` @ `ead9da48a9e3`: GoalProjectionService; projectGoal; projectScenario; hasCrossedTarget; groupOneTimeCostsByMonth; sumCostsForMonth |
+- `app/Services/FinancialPlanning/WealthProjectionService.php` @ `b7babe8c26da`: WealthProjectionService; project |
+- `app/Contracts/Goal/FinancialGoalInterface.php` @ `f0df797214c6`: FinancialGoalInterface; getAll; create; update; delete |
+- `app/Contracts/Goal/GoalScenarioInterface.php` @ `a05c6afd5cdc`: GoalScenarioInterface; create; update; delete |
+- `app/Data/Goals/FinancialGoalData.php` @ `9cc711c906be`: FinancialGoalData; __construct |
+- `app/Data/Goals/GoalScenarioData.php` @ `2daa176a441f`: GoalScenarioData; __construct |
+- `app/Models/FinancialGoal.php` @ `8ddb5fd52592`: FinancialGoal; user; scenarios |
+- `app/Models/GoalScenario.php` @ `d7894799971a`: GoalScenario; goal |
+- `app/Repositories/FinancialGoalRepository.php` @ `9175bb8d9bef`: FinancialGoalRepository; getAll; create; update; delete |
+- `app/Repositories/GoalScenarioRepository.php` @ `e6ec6455c211`: GoalScenarioRepository; create; update; delete |
+- `app/Http/Controllers/Api/V1/FinancialGoalController.php` @ `522e465f0c9f`: FinancialGoalController; __construct; suggestedStartingBalance; index; store; show; update; destroy; projection; authorizeOwner |
+- `app/Http/Controllers/Api/V1/GoalScenarioController.php` @ `ff7fd2d5e49a`: GoalScenarioController; __construct; store; update; destroy; authorizeGoalOwner; authorizeScenarioBelongsToGoal |
+- `app/Services/FinancialPlanning/PortfolioSnapshotService.php` @ `e65bd33f2780`: PortfolioSnapshotService; summarize |
+- `app/Services/FinancialPlanning/FinancialScenarioService.php` @ `9e1eac65e491`: FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+- `app/Services/Asset/AssetCryptoPriceService.php` @ `965c24aed5fc`: AssetCryptoPriceService; getPrices; getPrice; fetchFromApi; cacheKey; searchCoins |
+- `app/Services/AssetService.php` @ `dc3e4c31447f`: AssetService; __construct; getAll; create; update; delete; getCryptoHoldings; searchCryptoCoins |
+- `app/Models/Asset.php` @ `ee568d3993e9`: Asset; user |
+- `app/Data/Assets/AssetData.php` @ `d8fc41f383e5`: AssetData; __construct |
+- `app/Contracts/Asset/AssetInterface.php` @ `2771253e6a7c`: AssetInterface; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+- `app/Repositories/AssetRepository.php` @ `b19d5ce7764b`: AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+
+**Migration candidates:** database/migrations/2026_09_23_000005_create_financial_goals_table.php; database/migrations/2026_09_23_000006_create_goal_scenarios_table.php; database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_09_23_000004_add_crypto_config_to_assets_table.php
+
+**Route fragments:** routes/api/v1/goals.php: get goals/suggested-starting-balance; get goals/{goal}/projection; apiResource goals; post goals/{goal}/scenarios; put goals/{goal}/scenarios/{scenario}; delete goals/{goal}/scenarios/{scenario} |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/FinancialScenarioServiceTest.php; tests/Unit/PortfolioSnapshotServiceTest.php; tests/Unit/WealthProjectionServiceTest.php
+
+**Gap to verify:** Shared exact projection kernel, scope and rate convention; Dated provenance, exact precision, FX and scoped valuation
+
+## LMF-17 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-17; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Notifications/FcmHttpProvider.php` @ `0dc5938609f4`: FcmHttpProvider; __construct; sendPush; getAccessToken |
+- `app/Contracts/NotificationProviderInterface.php` @ `df4f2621ccec`: NotificationProviderInterface; sendPush |
+- `app/Listeners/SendTransactionPushNotification.php` @ `fe4671be3b39`: SendTransactionPushNotification; __construct; handle |
+- `app/Events/NewNotificationEvent.php` @ `168244de9d15`: NewNotificationEvent; __construct; broadcastOn; broadcastAs |
+- `app/Events/TransactionCreatedEvent.php` @ `e22cc61b0347`: TransactionCreatedEvent; __construct; broadcastOn; broadcastAs; broadcastWith |
+- `app/Services/Insight/InsightService.php` @ `127faaa5908a`: InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2026_09_23_000003_add_insights_digest_enabled_to_users_table.php
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Device registry, preferences, allowlist and durable alert delivery
+
+## LMF-18 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-18; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Export/ExportDossierService.php` @ `0b9e31e4a958`: ExportDossierService; __construct; buildNetWorthSummary; renderPdf; netWorthSummaryPdf; assetsSection; transactionsByCategorySection; savingsRateSection; humanize; formatCurrency |
+- `app/Http/Controllers/Api/V1/ExportController.php` @ `dd0ccb1af456`: ExportController; __construct; dossier |
+- `app/Repositories/TransactionRepository.php` @ `bc6717b83f8a`: TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+- `app/Repositories/AssetRepository.php` @ `b19d5ce7764b`: AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
+
+**Migration candidates:** database/migrations/2026_01_11_193000_create_assets_table.php; database/migrations/2026_01_11_194500_create_transactions_table.php
+
+**Route fragments:** routes/api/v1/exports.php: get dossier |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Immutable report snapshot, privacy and cross-format equality
+
+## LMF-19 — P5 — historical DIVERGENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#lmf-19; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/AI/SmartCaptureService.php` @ `d351329c8787`: SmartCaptureService; __construct; process; parseAIResponse |
+- `app/Repositories/SmartCaptureRepository.php` @ `108e4f06e86a`: SmartCaptureRepository; createTransaction; getRecentByUser |
+- `app/Http/Controllers/Api/V1/SmartCaptureController.php` @ `16cf38a9904c`: SmartCaptureController; __construct; process |
+- `app/Http/Requests/AI/SmartCaptureRequest.php` @ `172c1f47e279`: SmartCaptureRequest; authorize; rules; messages |
+- `app/Data/AI/SmartCaptureInputData.php` @ `fa1a20d4c710`: SmartCaptureInputData; __construct |
+- `app/Data/AI/SmartCaptureResultData.php` @ `dff6405f05d8`: SmartCaptureResultData; __construct; fromAIResponse |
+- `app/Contracts/AIProviderInterface.php` @ `f535bc571ac2`: AIProviderInterface; chat; isAvailable |
+- `app/Services/Insight/InsightService.php` @ `127faaa5908a`: InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
+
+**Migration candidates:** database/migrations/2026_01_11_194500_create_transactions_table.php
+
+**Route fragments:** routes/api/v1/ai.php: post smart-capture |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/AIPrivacyTest.php
+
+**Gap to verify:** Read-only assistant and review-first draft boundaries
+
+## MOB-01 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-01; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/AuthService.php` @ `4092232c101f`: AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
+- `app/Services/TwoFactorService.php` @ `4a096783029b`: TwoFactorService; generateCode; verifyCode; sendCode; getCacheKey; isEnabled |
+- `app/Http/Controllers/Api/V1/AuthController.php` @ `0a3af3896722`: AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
+- `app/Http/Requests/Auth/LoginRequest.php` @ `80d5ee883cad`: LoginRequest; authorize; rules; toDto |
+- `app/Http/Requests/Auth/TwoFactorRequest.php` @ `d1cb0e96f9af`: TwoFactorRequest; authorize; rules; toDto |
+- `app/Data/Auth/LoginData.php` @ `8b70eea1f4bb`: LoginData; __construct |
+- `app/Data/Auth/LoginResponseData.php` @ `86e5eb0de757`: LoginResponseData; __construct; twoFactorRequired; success |
+- `app/Data/Auth/TwoFactorData.php` @ `10e52deba22d`: TwoFactorData; __construct |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+- `app/Repositories/UserRepository.php` @ `a3725f9c23bf`: UserRepository; findByEmail |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php; database/migrations/2024_01_10_000001_add_two_factor_to_users_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |
+
+**Authorization:** See indexed auth/policy/middleware candidates; actual enforcement must be inspected.
+
+**Test candidates:** tests/Feature/AuthTest.php
+
+**Gap to verify:** Stable device binding, rotation and revocation verification
+
+## MOB-02 — P5 — historical DEFECTIVE
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-02; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/AuthService.php` @ `4092232c101f`: AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
+- `app/Services/TwoFactorService.php` @ `4a096783029b`: TwoFactorService; generateCode; verifyCode; sendCode; getCacheKey; isEnabled |
+- `app/Http/Controllers/Api/V1/AuthController.php` @ `0a3af3896722`: AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
+- `app/Http/Requests/Auth/LoginRequest.php` @ `80d5ee883cad`: LoginRequest; authorize; rules; toDto |
+- `app/Http/Requests/Auth/TwoFactorRequest.php` @ `d1cb0e96f9af`: TwoFactorRequest; authorize; rules; toDto |
+- `app/Data/Auth/LoginData.php` @ `8b70eea1f4bb`: LoginData; __construct |
+- `app/Data/Auth/LoginResponseData.php` @ `86e5eb0de757`: LoginResponseData; __construct; twoFactorRequired; success |
+- `app/Data/Auth/TwoFactorData.php` @ `10e52deba22d`: TwoFactorData; __construct |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+- `app/Repositories/UserRepository.php` @ `a3725f9c23bf`: UserRepository; findByEmail |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php; database/migrations/2024_01_10_000001_add_two_factor_to_users_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |
+
+**Authorization:** See indexed auth/policy/middleware candidates; actual enforcement must be inspected.
+
+**Test candidates:** tests/Feature/AuthTest.php
+
+**Gap to verify:** Stable device binding, rotation and revocation verification
+
+## MOB-03 — P5 — historical ABSENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-03; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/AuthService.php` @ `4092232c101f`: AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
+- `app/Services/TwoFactorService.php` @ `4a096783029b`: TwoFactorService; generateCode; verifyCode; sendCode; getCacheKey; isEnabled |
+- `app/Http/Controllers/Api/V1/AuthController.php` @ `0a3af3896722`: AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
+- `app/Http/Requests/Auth/LoginRequest.php` @ `80d5ee883cad`: LoginRequest; authorize; rules; toDto |
+- `app/Http/Requests/Auth/TwoFactorRequest.php` @ `d1cb0e96f9af`: TwoFactorRequest; authorize; rules; toDto |
+- `app/Data/Auth/LoginData.php` @ `8b70eea1f4bb`: LoginData; __construct |
+- `app/Data/Auth/LoginResponseData.php` @ `86e5eb0de757`: LoginResponseData; __construct; twoFactorRequired; success |
+- `app/Data/Auth/TwoFactorData.php` @ `10e52deba22d`: TwoFactorData; __construct |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+- `app/Repositories/UserRepository.php` @ `a3725f9c23bf`: UserRepository; findByEmail |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php; database/migrations/2024_01_10_000001_add_two_factor_to_users_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |
+
+**Authorization:** See indexed auth/policy/middleware candidates; actual enforcement must be inspected.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Stable device binding, rotation and revocation verification
+
+## MOB-04 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-04; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/AuthService.php` @ `4092232c101f`: AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
+- `app/Services/TwoFactorService.php` @ `4a096783029b`: TwoFactorService; generateCode; verifyCode; sendCode; getCacheKey; isEnabled |
+- `app/Http/Controllers/Api/V1/AuthController.php` @ `0a3af3896722`: AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
+- `app/Http/Requests/Auth/LoginRequest.php` @ `80d5ee883cad`: LoginRequest; authorize; rules; toDto |
+- `app/Http/Requests/Auth/TwoFactorRequest.php` @ `d1cb0e96f9af`: TwoFactorRequest; authorize; rules; toDto |
+- `app/Data/Auth/LoginData.php` @ `8b70eea1f4bb`: LoginData; __construct |
+- `app/Data/Auth/LoginResponseData.php` @ `86e5eb0de757`: LoginResponseData; __construct; twoFactorRequired; success |
+- `app/Data/Auth/TwoFactorData.php` @ `10e52deba22d`: TwoFactorData; __construct |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+- `app/Repositories/UserRepository.php` @ `a3725f9c23bf`: UserRepository; findByEmail |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php; database/migrations/2024_01_10_000001_add_two_factor_to_users_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |
+
+**Authorization:** See indexed auth/policy/middleware candidates; actual enforcement must be inspected.
+
+**Test candidates:** tests/Feature/AuthTest.php
+
+**Gap to verify:** Stable device binding, rotation and revocation verification
+
+## MOB-05 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-05; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Policies/AssetPolicy.php` @ `c0b63fd114bb`: AssetPolicy; view; update; delete |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+- `app/Http/Controllers/Api/V1/AuthController.php` @ `0a3af3896722`: AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
+- `app/Responses/ResultResponse.php` @ `17f071de7e96`: ResultResponse; __construct |
+- `app/Responses/ErrorResponse.php` @ `c5a81a5506c4`: ErrorResponse; __construct; resolveStatus |
+- `app/Http/Controllers/Api/V1/DocumentController.php` @ `fe8d81269946`: DocumentController; owned; metadata; index; store; show; process; extraction; review; classify; destroy |
+- `app/Http/Controllers/Api/V1/FinancialGoalController.php` @ `522e465f0c9f`: FinancialGoalController; __construct; suggestedStartingBalance; index; store; show; update; destroy; projection; authorizeOwner |
+- `app/Http/Controllers/Api/V1/GoalScenarioController.php` @ `ff7fd2d5e49a`: GoalScenarioController; __construct; store; update; destroy; authorizeGoalOwner; authorizeScenarioBelongsToGoal |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |; routes/api/v1/goals.php: get goals/suggested-starting-balance; get goals/{goal}/projection; apiResource goals; post goals/{goal}/scenarios; put goals/{goal}/scenarios/{scenario}; delete goals/{goal}/scenarios/{scenario} |
+
+**Authorization:** See indexed auth/policy/middleware candidates; actual enforcement must be inspected.
+
+**Test candidates:** tests/Feature/AssetCryptoSearchTest.php; tests/Feature/AuthTest.php; tests/Feature/DocumentApiTest.php; tests/Feature/FinancialAuthorizationTest.php; tests/Feature/SystemSecurityTest.php
+
+**Gap to verify:** Full owner/role/entitlement matrix and bounded API contract
+
+## MOB-06 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-06; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Policies/AssetPolicy.php` @ `c0b63fd114bb`: AssetPolicy; view; update; delete |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+- `app/Http/Controllers/Api/V1/AuthController.php` @ `0a3af3896722`: AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
+- `app/Responses/ResultResponse.php` @ `17f071de7e96`: ResultResponse; __construct |
+- `app/Responses/ErrorResponse.php` @ `c5a81a5506c4`: ErrorResponse; __construct; resolveStatus |
+- `app/Http/Controllers/Api/V1/DocumentController.php` @ `fe8d81269946`: DocumentController; owned; metadata; index; store; show; process; extraction; review; classify; destroy |
+- `app/Http/Controllers/Api/V1/FinancialGoalController.php` @ `522e465f0c9f`: FinancialGoalController; __construct; suggestedStartingBalance; index; store; show; update; destroy; projection; authorizeOwner |
+- `app/Http/Controllers/Api/V1/GoalScenarioController.php` @ `ff7fd2d5e49a`: GoalScenarioController; __construct; store; update; destroy; authorizeGoalOwner; authorizeScenarioBelongsToGoal |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |; routes/api/v1/goals.php: get goals/suggested-starting-balance; get goals/{goal}/projection; apiResource goals; post goals/{goal}/scenarios; put goals/{goal}/scenarios/{scenario}; delete goals/{goal}/scenarios/{scenario} |
+
+**Authorization:** See indexed auth/policy/middleware candidates; actual enforcement must be inspected.
+
+**Test candidates:** tests/Feature/DocumentApiTest.php; tests/Feature/FinancialAuthorizationTest.php
+
+**Gap to verify:** Full owner/role/entitlement matrix and bounded API contract
+
+## MOB-07 — P5 — historical DIVERGENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-07; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/AI/SmartCaptureService.php` @ `d351329c8787`: SmartCaptureService; __construct; process; parseAIResponse |
+- `app/Repositories/SmartCaptureRepository.php` @ `108e4f06e86a`: SmartCaptureRepository; createTransaction; getRecentByUser |
+- `app/Http/Controllers/Api/V1/SmartCaptureController.php` @ `16cf38a9904c`: SmartCaptureController; __construct; process |
+- `app/Http/Requests/AI/SmartCaptureRequest.php` @ `172c1f47e279`: SmartCaptureRequest; authorize; rules; messages |
+- `app/Data/AI/SmartCaptureInputData.php` @ `fa1a20d4c710`: SmartCaptureInputData; __construct |
+- `app/Data/AI/SmartCaptureResultData.php` @ `dff6405f05d8`: SmartCaptureResultData; __construct; fromAIResponse |
+- `app/Contracts/AIProviderInterface.php` @ `f535bc571ac2`: AIProviderInterface; chat; isAvailable |
+- `app/Services/Insight/InsightService.php` @ `127faaa5908a`: InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
+
+**Migration candidates:** database/migrations/2026_01_11_194500_create_transactions_table.php
+
+**Route fragments:** routes/api/v1/ai.php: post smart-capture |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Feature/AIPrivacyTest.php
+
+**Gap to verify:** Read-only assistant and review-first draft boundaries
+
+## MOB-08 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-08; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/AuthService.php` @ `4092232c101f`: AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+- `app/Services/AppControl/AppVersionService.php` @ `f89b77520f68`: AppVersionService; check; update |
+- `app/Http/Controllers/Api/V1/VersionController.php` @ `48392ed997e8`: VersionController; check; update |
+- `app/Models/AppConfig.php` @ `cb2339df4f80`: AppConfig |
+- `app/Responses/ResultResponse.php` @ `17f071de7e96`: ResultResponse; __construct |
+- `app/Responses/ErrorResponse.php` @ `c5a81a5506c4`: ErrorResponse; __construct; resolveStatus |
+- `app/Events/TransactionCreatedEvent.php` @ `e22cc61b0347`: TransactionCreatedEvent; __construct; broadcastOn; broadcastAs; broadcastWith |
+
+**Migration candidates:** database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php; database/migrations/2026_01_10_043800_create_app_configs_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |; routes/api/v1/system.php: prefix system; get /version/check |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Sync, entitlement and device lifecycle integration
+
+## MOB-09 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-09; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Notifications/FcmHttpProvider.php` @ `0dc5938609f4`: FcmHttpProvider; __construct; sendPush; getAccessToken |
+- `app/Contracts/NotificationProviderInterface.php` @ `df4f2621ccec`: NotificationProviderInterface; sendPush |
+- `app/Listeners/SendTransactionPushNotification.php` @ `fe4671be3b39`: SendTransactionPushNotification; __construct; handle |
+- `app/Events/NewNotificationEvent.php` @ `168244de9d15`: NewNotificationEvent; __construct; broadcastOn; broadcastAs |
+- `app/Events/TransactionCreatedEvent.php` @ `e22cc61b0347`: TransactionCreatedEvent; __construct; broadcastOn; broadcastAs; broadcastWith |
+- `app/Services/Insight/InsightService.php` @ `127faaa5908a`: InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2026_09_23_000003_add_insights_digest_enabled_to_users_table.php
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Device registry, preferences, allowlist and durable alert delivery
+
+## MOB-10 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-10; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Notifications/FcmHttpProvider.php` @ `0dc5938609f4`: FcmHttpProvider; __construct; sendPush; getAccessToken |
+- `app/Contracts/NotificationProviderInterface.php` @ `df4f2621ccec`: NotificationProviderInterface; sendPush |
+- `app/Listeners/SendTransactionPushNotification.php` @ `fe4671be3b39`: SendTransactionPushNotification; __construct; handle |
+- `app/Events/NewNotificationEvent.php` @ `168244de9d15`: NewNotificationEvent; __construct; broadcastOn; broadcastAs |
+- `app/Events/TransactionCreatedEvent.php` @ `e22cc61b0347`: TransactionCreatedEvent; __construct; broadcastOn; broadcastAs; broadcastWith |
+- `app/Services/Insight/InsightService.php` @ `127faaa5908a`: InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2026_09_23_000003_add_insights_digest_enabled_to_users_table.php
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Device registry, preferences, allowlist and durable alert delivery
+
+## MOB-11 — P5 — historical DEFECTIVE
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-11; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/Notifications/FcmHttpProvider.php` @ `0dc5938609f4`: FcmHttpProvider; __construct; sendPush; getAccessToken |
+- `app/Contracts/NotificationProviderInterface.php` @ `df4f2621ccec`: NotificationProviderInterface; sendPush |
+- `app/Listeners/SendTransactionPushNotification.php` @ `fe4671be3b39`: SendTransactionPushNotification; __construct; handle |
+- `app/Events/NewNotificationEvent.php` @ `168244de9d15`: NewNotificationEvent; __construct; broadcastOn; broadcastAs |
+- `app/Events/TransactionCreatedEvent.php` @ `e22cc61b0347`: TransactionCreatedEvent; __construct; broadcastOn; broadcastAs; broadcastWith |
+- `app/Services/Insight/InsightService.php` @ `127faaa5908a`: InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2026_09_23_000003_add_insights_digest_enabled_to_users_table.php
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Device registry, preferences, allowlist and durable alert delivery
+
+## MOB-12 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-12; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/AuthService.php` @ `4092232c101f`: AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
+- `app/Services/TwoFactorService.php` @ `4a096783029b`: TwoFactorService; generateCode; verifyCode; sendCode; getCacheKey; isEnabled |
+- `app/Http/Controllers/Api/V1/AuthController.php` @ `0a3af3896722`: AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
+- `app/Http/Requests/Auth/LoginRequest.php` @ `80d5ee883cad`: LoginRequest; authorize; rules; toDto |
+- `app/Http/Requests/Auth/TwoFactorRequest.php` @ `d1cb0e96f9af`: TwoFactorRequest; authorize; rules; toDto |
+- `app/Data/Auth/LoginData.php` @ `8b70eea1f4bb`: LoginData; __construct |
+- `app/Data/Auth/LoginResponseData.php` @ `86e5eb0de757`: LoginResponseData; __construct; twoFactorRequired; success |
+- `app/Data/Auth/TwoFactorData.php` @ `10e52deba22d`: TwoFactorData; __construct |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+- `app/Repositories/UserRepository.php` @ `a3725f9c23bf`: UserRepository; findByEmail |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+
+**Migration candidates:** database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php; database/migrations/2024_01_10_000001_add_two_factor_to_users_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |
+
+**Authorization:** See indexed auth/policy/middleware candidates; actual enforcement must be inspected.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Stable device binding, rotation and revocation verification
+
+## MOB-13 — P5 — historical ABSENT
+
+Catalog: BUSINESS_RULES_CATALOG.md#mob-13; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- No dedicated candidate identified in snapshot.
+
+**Migration candidates:** None dedicated identified.
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** No direct candidate link in inventory.
+
+**Gap to verify:** Dedicated implementation not identified; confirm actual contract absence and acceptance tests.
+
+## PL-01 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#pl-01; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/AuthService.php` @ `4092232c101f`: AuthService; __construct; login; initiateTwoFactorFlow; verifyTwoFactor; createFullTokens; refresh; resendTwoFactorCode; forgotPassword; resetPassword; logout |
+- `app/Http/Middleware/EnsureTwoFactorVerified.php` @ `e960146a1176`: EnsureTwoFactorVerified; handle |
+- `app/Services/AppControl/AppVersionService.php` @ `f89b77520f68`: AppVersionService; check; update |
+- `app/Http/Controllers/Api/V1/VersionController.php` @ `48392ed997e8`: VersionController; check; update |
+- `app/Models/AppConfig.php` @ `cb2339df4f80`: AppConfig |
+- `app/Responses/ResultResponse.php` @ `17f071de7e96`: ResultResponse; __construct |
+- `app/Responses/ErrorResponse.php` @ `c5a81a5506c4`: ErrorResponse; __construct; resolveStatus |
+- `app/Events/TransactionCreatedEvent.php` @ `e22cc61b0347`: TransactionCreatedEvent; __construct; broadcastOn; broadcastAs; broadcastWith |
+- `app/Policies/AssetPolicy.php` @ `c0b63fd114bb`: AssetPolicy; view; update; delete |
+- `app/Policies/TransactionPolicy.php` @ `2cd4155f34cd`: TransactionPolicy; view; update; delete |
+- `app/Http/Controllers/Api/V1/AuthController.php` @ `0a3af3896722`: AuthController; __construct; login; verifyTwoFactor; resendTwoFactor; refresh; logout; me; forgotPassword; resetPassword |
+- `app/Http/Controllers/Api/V1/DocumentController.php` @ `fe8d81269946`: DocumentController; owned; metadata; index; store; show; process; extraction; review; classify; destroy |
+- `app/Http/Controllers/Api/V1/FinancialGoalController.php` @ `522e465f0c9f`: FinancialGoalController; __construct; suggestedStartingBalance; index; store; show; update; destroy; projection; authorizeOwner |
+- `app/Http/Controllers/Api/V1/GoalScenarioController.php` @ `ff7fd2d5e49a`: GoalScenarioController; __construct; store; update; destroy; authorizeGoalOwner; authorizeScenarioBelongsToGoal |
+- `app/Services/Notifications/FcmHttpProvider.php` @ `0dc5938609f4`: FcmHttpProvider; __construct; sendPush; getAccessToken |
+- `app/Contracts/NotificationProviderInterface.php` @ `df4f2621ccec`: NotificationProviderInterface; sendPush |
+- `app/Listeners/SendTransactionPushNotification.php` @ `fe4671be3b39`: SendTransactionPushNotification; __construct; handle |
+- `app/Events/NewNotificationEvent.php` @ `168244de9d15`: NewNotificationEvent; __construct; broadcastOn; broadcastAs |
+- `app/Services/Insight/InsightService.php` @ `127faaa5908a`: InsightService; __construct; list; ingestFeeds; sendWeeklyDigest |
+- `app/Models/User.php` @ `2ea093b76c18`: User; casts; assets; transactions; goals |
+
+**Migration candidates:** database/migrations/2025_12_28_133219_create_personal_access_tokens_table.php; database/migrations/2026_01_10_043800_create_app_configs_table.php; database/migrations/0001_01_01_000000_create_users_table.php; database/migrations/2026_09_23_000003_add_insights_digest_enabled_to_users_table.php
+
+**Route fragments:** routes/api/v1/auth.php: prefix auth; post /login; post /forgot-password; post /reset-password; middleware auth:sanctum; post /2fa/verify; post /2fa/resend; post /refresh; middleware two-factor; post /logout; get /me |; routes/api/v1/system.php: prefix system; get /version/check |; routes/api/v1/assets.php: get assets/crypto/holdings; get assets/crypto/search; apiResource assets |; routes/api/v1/transactions.php: post transactions/import; apiResource transactions |; routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |; routes/api/v1/goals.php: get goals/suggested-starting-balance; get goals/{goal}/projection; apiResource goals; post goals/{goal}/scenarios; put goals/{goal}/scenarios/{scenario}; delete goals/{goal}/scenarios/{scenario} |
+
+**Authorization:** See indexed auth/policy/middleware candidates; actual enforcement must be inspected.
+
+**Test candidates:** tests/Feature/SystemSecurityTest.php
+
+**Gap to verify:** Sync, entitlement and device lifecycle integration; Full owner/role/entitlement matrix and bounded API contract; Device registry, preferences, allowlist and durable alert delivery
+
+## PL-02 — P4 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#pl-02; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/FinancialPlanning/Arbitrage/BondCashFlowBuilder.php` @ `432ca52fe2e5`: BondCashFlowBuilder; build; date |
+- `app/Services/FinancialPlanning/Arbitrage/LoanCashFlowBuilder.php` @ `9c2c4a94d27d`: LoanCashFlowBuilder; build; date |
+- `app/Services/FinancialPlanning/Arbitrage/CostAndTaxEngine.php` @ `12a2f76f4f7f`: CostAndTaxEngine; afterTaxCoupon; capitalGainAfterTax; annualCustodyCost; validate |
+- `app/Services/FinancialPlanning/Arbitrage/DatedArbitrageComparator.php` @ `2676a096a303`: DatedArbitrageComparator; compare; aggregate |
+- `app/Services/FinancialPlanning/Arbitrage/DiscountedCashFlow.php` @ `a2599e933735`: DiscountedCashFlow; npv; xirr; date |
+- `app/Services/FinancialPlanning/Arbitrage/StressTestEngine.php` @ `9420838e41ef`: StressTestEngine; evaluate |
+- `app/Services/FinancialPlanning/BondOpportunityScreenService.php` @ `72d805b602ea`: BondOpportunityScreenService; screen; date |
+- `app/Services/FinancialPlanning/DebtCarryCoverageService.php` @ `a4562d10a27c`: DebtCarryCoverageService; evaluate |
+- `app/Services/FinancialPlanning/FinancialScenarioService.php` @ `9e1eac65e491`: FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+- `app/Services/FinancialPlanning/MarketData/MortgageOfferNormalizer.php` @ `05f1ecd6dfb9`: MortgageOfferNormalizer; normalize |
+- `app/Services/FinancialPlanning/MarketData/OpportunityMonitor.php` @ `f487270abbc9`: OpportunityMonitor; screen |
+- `app/Services/FinancialPlanning/MarketData/OpportunityQualificationService.php` @ `1d1ec8366c9d`: OpportunityQualificationService; qualify; date |
+- `app/Services/FinancialPlanning/Strategies/StrategyRegistry.php` @ `7982f65b08ce`: StrategyRegistry; __construct; evaluate; keys |
+- `app/Services/FinancialPlanning/Strategies/FinancialStrategy.php` @ `e4da5532fecd`: FinancialStrategy; key; evaluate |
+- `app/Services/FinancialPlanning/Strategies/FinancingInvestmentArbitrageStrategy.php` @ `daa97365896d`: FinancingInvestmentArbitrageStrategy; key; evaluate; nonnegative; cashflows |
+- `app/Trading/Application/Backtesting/DailyBarBacktester.php` @ `f7020069156d`: DailyBarBacktester; run |
+- `app/Trading/Domain/Risk/DecisionDisciplineGate.php` @ `ddb048c960f9`: DecisionDisciplineGate; assess; date |
+- `app/Trading/Domain/Risk/RiskGate.php` @ `2a149f5acf6f`: RiskGate; assess |
+- `app/Trading/Domain/Strategies/MovingAverageTrendStrategy.php` @ `6dcde2fe9990`: MovingAverageTrendStrategy; generate |
+
+**Migration candidates:** None dedicated identified.
+
+**Route fragments:** None dedicated identified; internal services may exist.
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/BondOpportunityScreenServiceTest.php; tests/Unit/DatedArbitrageComparatorTest.php; tests/Unit/DebtCarryCoverageServiceTest.php; tests/Unit/DecisionDisciplineGateTest.php; tests/Unit/FinancialArbitrageEnginesTest.php; tests/Unit/FinancialScenarioServiceTest.php; tests/Unit/FinancingInvestmentArbitrageStrategyTest.php; tests/Unit/OpportunityQualificationServiceTest.php; tests/Unit/TradingFoundationTest.php
+
+**Gap to verify:** Integrated evidence, risk, paper execution, persistent evaluation/API acceptance
+
+## PL-03 — P5 — historical PARTIAL
+
+Catalog: BUSINESS_RULES_CATALOG.md#pl-03; authoritative detailed requirement and tests remain in that document. Current links are candidate scope, not implementation acceptance.
+
+**Indexed component candidates:**
+- `app/Services/ReferenceData/ReferenceDataService.php` @ `00da08c224a6`: ReferenceDataService; __construct; taxBrackets; bankProfiles |
+- `app/Contracts/ReferenceData/ReferenceDataInterface.php` @ `bf61127c21b5`: ReferenceDataInterface; findBrackets; latestYear |
+- `app/Repositories/ReferenceData/ReferenceDataRepository.php` @ `c66bd14cc240`: ReferenceDataRepository; findBrackets; latestYear |
+- `app/Http/Controllers/Api/V1/ReferenceDataController.php` @ `1bd3fd6875d4`: ReferenceDataController; __construct; taxBrackets; bankProfiles |
+- `app/Models/TaxBracket.php` @ `b61c8a5d0e77`: TaxBracket; casts |
+- `app/Services/FinancialPlanning/Arbitrage/CostAndTaxEngine.php` @ `12a2f76f4f7f`: CostAndTaxEngine; afterTaxCoupon; capitalGainAfterTax; annualCustodyCost; validate |
+- `app/Services/Documents/PayslipDocumentParser.php` @ `c4cffe85c7e9`: PayslipDocumentParser; id; version; type; supports; parse; field |
+- `app/Services/Payslips/PayslipExtractionService.php` @ `a865e96b7169`: PayslipExtractionService; __construct; extractAndStore; parseAIResponse; resolveMonth |
+- `app/Services/Payslips/PayslipService.php` @ `c712cf08d296`: PayslipService; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Repositories/PayslipRepository.php` @ `6cbf6d824b1d`: PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Contracts/Payslip/PayslipInterface.php` @ `1ffafa3dcd48`: PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
+- `app/Data/Payslips/PayslipData.php` @ `816f6a8a1441`: PayslipData; __construct |
+- `app/Models/Payslip.php` @ `bab74fb7e8ce`: Payslip; user |
+- `app/Models/PayslipSetting.php` @ `3effe6e6f5d9`: PayslipSetting; user |
+- `app/Http/Controllers/Api/V1/PayslipController.php` @ `3da18fc9fb48`: PayslipController; __construct; index; store; anomalies; showSettings; updateSettings |
+- `app/Services/Documents/DocumentReviewService.php` @ `4c01b62cdce0`: DocumentReviewService; evidence; decide |
+- `app/Services/Documents/LabelledFinancialDocumentParser.php` @ `5fbfe07a10eb`: LabelledFinancialDocumentParser; __construct; id; version; type; supports; schema; parse; normalize; date |
+- `app/Services/Documents/MedicalCertificateParser.php` @ `7a737aaf7d06`: MedicalCertificateParser; id; version; type; supports; parse |
+
+**Migration candidates:** database/migrations/2026_09_23_000001_create_tax_brackets_table.php; database/migrations/2026_09_23_100000_create_payslips_table.php; database/migrations/2026_09_23_100100_create_payslip_settings_table.php; database/migrations/2026_11_29_190200_create_document_extractions_table.php
+
+**Route fragments:** routes/api/v1/reference.php: prefix reference; get /tax-brackets; get /bank-profiles; get /insights |; routes/api/v1/payslips.php: prefix payslips; get /; post /; get /anomalies; get /settings; put /settings |; routes/api/v1/documents.php: prefix documents; get /; post /; get /{id}; post /{id}/process; post /{id}/reprocess; get /{id}/extractions/{revision}; post /{id}/classification; post /{id}/review; delete /{id} |
+
+**Authorization:** Owner scope and full-session policy required; exact route/command enforcement pending verification.
+
+**Test candidates:** tests/Unit/LabelledFinancialDocumentParserTest.php
+
+**Gap to verify:** Dated statutory calculation and eligibility registry; Legacy direct persistence, nullable typed review and full employment fields
+
+## Validation
+65 rule rows; 61 with indexed component candidates, 4 without dedicated candidates; 35 with direct candidate test links. Unresolved named components: []. Next: exact per-rule method/body, schema constraints, route middleware, assertions and current HEAD delta.
