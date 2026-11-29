@@ -8,7 +8,7 @@ Preparation only; do not count as completed verification.
 - [ ] Protected backup created and recovery verified; branch freeze coordinated and fresh refs pinned.
 - [ ] Remote rewrite executed and all writable refs verified; PR/cache retention handled.
 - [ ] Independent scan of fresh remote clone succeeds; report any retained false positives explicitly.
-- [ ] SQLite and PostgreSQL tests pass on rewritten backend; runtime privacy regressions verified.
+- [ ] PostgreSQL 17 tests pass on rewritten backend; runtime privacy regressions verified.
 - [ ] Prevention gate integrated into target branches and required by branch protection.
 - [ ] Remaining exposure surfaces reviewed, final evidence ledger updated, deployment decision recorded.
 
