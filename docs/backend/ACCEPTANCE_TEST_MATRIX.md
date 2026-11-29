@@ -93,3 +93,18 @@ Existing observed CI [46305255503](https://github.com/Rhaegal222/VaultFlow/actio
 | BR-04/05; G-01/G-04 | No direct balance mutation from P2; authorization before replay, generic API success not acceptance, no raw Throwable message or sensitive internal code in exposed error, safe typed failure and rollback. |
 
 No new test implementation or execution by QA. P1 supported-scope status, P2 task status and all 65 parity states unchanged.
+
+## Cycle 51 — scoped security assertions and mandatory residual regression
+
+Existing observed CI 46305759905 job 141480598997 at ff08fa94ffc23980a4ce9046f845b64fcab5e0ef: 217 passed, 838 assertions, one notice, PostgreSQL 17.12. Exact tests and blobs recorded in traceability C51. Existing evidence classification and canonical states retained; the following scenarios are additional or refined acceptance obligations, not executed regressions.
+
+| Scope | Required assertions |
+|---|---|
+| BR-04 / P2-C01 | Force failure on second valid staged row or subsequent match: no partial accepted import, no definitive posting; same operation key/digest replay exactly once; changed digest rejected; separate legitimate equal rows preserved. |
+| BR-05 / P2-C02 / P3-C04 | Concurrent competing matchers cannot reuse leg; delete/reversal and amount/account/date edit cannot leave flagged orphan or stale counterpart; totals conserved; no nearest-wins or cross-owner pair. |
+| G-04 / P2.18–19 | Reject foreign asset/document/extraction/matched leg in direct command as well as HTTP; reauthorize before replay, reject revoked/limited token; constraints and lock order on PostgreSQL; cap batch size and list limit. |
+| G-02 / LMF-06 | Reject fractional minor unit and incompatible currency/scale, overflow and untrusted reconciliation flag; no float conversion of authoritative monetary evidence. |
+| DOC-05/LMF-05/06/DOC-09 | Exact owner/document/extraction/review lineage; reject mismatched or stale parent under concurrent reprocess/delete; preserve historical approval and downstream references; no deletion cascade of posted audit. |
+| G-04 / P0.06 | No raw internal exception or sensitive metadata in client response; no-store on sensitive success, validation, authorization and replay failures; generic server errors; verify actual call sites. |
+
+No P2 package accepted. No new test authored or executed by QA; static findings are not confirmed exploits. Retain all 65 rule rows and 325 existing scenario groups.
