@@ -46,4 +46,4 @@ jobs:
           rc=0
           "$RUNNER_TEMP/security-bin/gitleaks" git --log-opts="--all" --redact=100 --report-format=json --report-path="$report" --no-banner . >/dev/null 2>&1 || rc=$?
           if [ "$rc" -gt 1 ]; then echo 'independent_scan_error=1'; exit 2; fi
-          python3 -c 'import json,sys; print("independent_findings="+str(len(json.load(open(sys.argv[1])))))' "$report"
+          python3 scripts/security/summarize_gitleaks.py "$report"
