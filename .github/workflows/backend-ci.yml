@@ -53,6 +53,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng poppler-utils util-linux gcc linux-libc-dev
           sudo gcc -O2 -Wall -Wextra -Werror docker/document-sandbox.c -o /usr/local/bin/vaultflow-document-sandbox
+          sudo gcc -O2 -Wall -Wextra -Werror tests/Support/document-resource-probe.c -o /usr/local/bin/vaultflow-document-resource-probe
           /usr/local/bin/vaultflow-document-sandbox /usr/bin/true
       - name: Tests
         env:

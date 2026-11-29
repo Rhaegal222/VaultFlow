@@ -118,3 +118,5 @@ P1.11: mandatory native Linux sandbox launcher using Landlock ABI >=3 read-only 
 P1.11: CI 46301602355 compiled and exercised mandatory sandbox; 208 passed, one old resource test failed because /proc/self/limits is correctly denied. Replace procfs inspection with POSIX getrlimit, retaining exact soft/hard assertions and explicit procfs denial. No permissions relaxed. CI pending.
 
 P1.11/P1.15: added dedicated production Docker image build and unprivileged smoke workflow, network none, read-only root, no capabilities, no-new-privileges. Synthetic PDF constructed without dev dependencies, exercises native extraction and OCR plus private file/environment/procfs/network denial. No deployment or production data access. Docker CI pending. Resource-limit CI 46301876709: failure.
+
+P1.11: replace failing PHP POSIX resource probe with dedicated C getrlimit() probe compiled in test CI only; exact AS/core/nofile soft/hard values and EACCES/EPERM for procfs asserted. No sandbox permission changes. Docker smoke workflow remains separate. CI pending.
