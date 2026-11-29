@@ -45,4 +45,34 @@ class FinancialAuthorizationTest extends TestCase
         $this->withToken($user->createToken('synthetic', ['issue:2fa'])->plainTextToken);
         $this->postJson('/api/v1/auth/2fa/resend')->assertOk()->assertJsonMissingPath('data.code');
     }
+    public function test_foreign_goals_and_transactions_are_not_accessible(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $goal = \App\Models\FinancialGoal::create([
+            'user_id' => $owner->id, 'name' => 'Synthetic goal',
+            'target_amount' => 80, 'starting_balance' => 0,
+        ]);
+        $tx = \App\Models\Transaction::create([
+            'user_id' => $owner->id, 'date' => '2025-03-01',
+            'amount' => 12, 'type' => 'INCOME', 'description' => 'Synthetic',
+        ]);
+        $this->withToken($other->createToken('synthetic', ['*'])->plainTextToken);
+        $this->getJson('/api/v1/goals/'.$goal->id)->assertForbidden();
+        $this->getJson('/api/v1/goals/'.$goal->id.'/projection')->assertForbidden();
+        $this->deleteJson('/api/v1/goals/'.$goal->id)->assertForbidden();
+        $this->getJson('/api/v1/transactions/'.$tx->id)->assertForbidden();
+        $this->deleteJson('/api/v1/transactions/'.$tx->id)->assertForbidden();
+        $this->assertDatabaseHas('financial_goals', ['id' => $goal->id]);
+        $this->assertDatabaseHas('transactions', ['id' => $tx->id]);
+    }
+
+    public function test_limited_tokens_cannot_export_or_process_documents(): void
+    {
+        $user = User::factory()->create();
+        $this->withToken($user->createToken('synthetic', ['issue-access-token'])->plainTextToken);
+        $this->getJson('/api/v1/exports/dossier')->assertForbidden();
+        $this->getJson('/api/v1/payslips')->assertForbidden();
+        $this->postJson('/api/v1/smart-capture', ['text' => 'Synthetic transaction'])->assertForbidden();
+    }
 }
