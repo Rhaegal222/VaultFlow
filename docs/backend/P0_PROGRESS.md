@@ -48,7 +48,7 @@ Evidence: fd4df5639cb6bc61251af1862d7f0b957ab3db99 (classification), 3a751022bc0
 | P0.10.08 | PARTIAL | Domain completeness requires residual source coverage |
 | P0.10.09 | PARTIAL | 65/65 contracts drafted; consistency review 22 findings; source locators, formula/policy validation and new rules pending |
 | P0.10.10 | OPEN | Historical coverage gate: 1381 unreviewed, 43 partial in selected blob register; broader scope outstanding |
-| P0.11.01 | PARTIAL | 282/282 pinned structural/symbol inventory; delta at b1eb424: 20 added, 35 changed, 0 removed; current symbol/body validation pending |
+| P0.11.01 | PARTIAL | Structural inventory 303/303 exact path/blob matches at 15021df003a3a9bbf2f941dd5825790ecab0d920; 57 changed/new paths reconciled, no missing/extra/duplicate rows; method-level body/schema/assertion verification and subsequent HEAD delta remain |
 | P0.11.02 | PARTIAL | 65/65 candidate mappings; exact method/schema/endpoint/policy/test links and current delta pending |
 | P0.11.03 | PARTIAL | 65/65 refreshed classifications in cycles 36–40; new source IDs and current delta pending |
 | P0.11.04 | PARTIAL | Divergences and regression findings recorded; historical residual comparison pending |
@@ -69,3 +69,6 @@ Catalog commit 3f6af5ace87aa31a87cf00c8fe164d05ba317290: validated 65 unique IDs
 
 ## Cycle 43 — current completion ledger
 P0.11.08 completed for known scope as a planning deliverable (c6ecde9); no missing P1–P6 implementation is required to close P0.11 audit tasks once gaps, evidence and acceptance are properly mapped. Do not equate complete audit with full implemented parity. Catalog and traceability headings corrected by 5492e30 and 05307bd; acceptance matrix b86e77f. Cross-document 65 IDs and phases consistent at b1eb4245e5adce8f4b4e79601c2d1ce628b62028 before heading fixes; current state drift corrected for two rules. Current tree at that commit: 302 files, 247 unchanged, 35 changed, 20 added, none removed. 1/20 focused tasks completed, 18 partial, 1 open. Overall P0.10/P0.11 partial. P0.06 and P1 statuses controlled by dedicated owners, not overwritten here. PostgreSQL 17 future acceptance only. See BACKEND_COMPLETION_REPORT.md for residual gates and evidence. No new test execution or application changes.
+
+## Cycle 45 — backend delta inventory
+Completed the structural refresh at pinned 15021df003a3a9bbf2f941dd5825790ecab0d920: 303/303 exact path/blob matches, 246 unchanged, 36 changed and 21 new, no missing/extra/duplicate rows. Remaining 41 delta paths indexed in commits c9b8e3c, 258e01b and 3d937c0. P0.11.01 structural deliverable complete for this snapshot, full task PARTIAL because symbol extraction does not establish semantic method/schema/test evidence and concurrent changes may supersede it. No new application changes or tests. Next prioritize historical evidence reconciliation and only affected backend contracts. Overall focused task status unchanged: 1 completed, 18 partial, 1 open.
