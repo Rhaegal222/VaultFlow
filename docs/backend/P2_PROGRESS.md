@@ -307,3 +307,8 @@ CI 46317589112/job 141517938801 on 76b1d71 passed 311/1720, one notice, no depen
 ## P2-C02 acceptance checkpoint and API matrix
 
 CI 46317639394/job 141518105006: 312 passed/1745 assertions, one notice, no dependency advisories. Added P2_C02_ACCEPTANCE.md, explicit remaining criteria and dependencies; P2.20 initiated, no package accepted. Added synthetic full-token/foreign owner manual review route tests and reviewed residual source invalidation/reversal test. CI pending. No P3 changes.
+
+
+## Legacy mutation and batch safety — P2.02/.05
+
+CI 46317945297/job 141519109421 passed 315/1760; CI 46318128784/job 141519714820 passed 317/1797, one notice, no dependency advisories. Legacy repository update/delete now locks persisted owner and row and rejects linked or flagged rows, including one-sided incoming references; no automatic unlink or loss of history. Conservative temporary choice blocks even metadata updates of linked rows until explicit review workflow exists. Repository writes recheck owned account IDs; createMany bounded to 1000 rows and atomic, service wraps batch creation and matching in a single owner-locked transaction. Request list cap matches service. No change to existing legacy amount float DTO or client reconciliation flag; replay not yet guaranteed, direct ORM/SQL and asset deletion remain outside guards, explicit legacy unlink workflow and historical flag classification pending. Tests authored for stale model, inbound orphan prevention, second-row SQL failure rollback and foreign account batch. No P3 posting. CI pending.

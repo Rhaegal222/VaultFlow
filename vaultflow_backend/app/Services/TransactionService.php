@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Services\Transactions\TransactionTransferMatchingService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class TransactionService
 {
@@ -48,24 +50,24 @@ class TransactionService
      */
     public function importBatch(User $user, array $items): array
     {
-        $rows = array_map(
-            fn (TransactionData $data) => array_merge($data->toArray(), ['user_id' => $user->id]),
-            $items
-        );
+        if ($items === [] || ! array_is_list($items) || count($items) > 1000) {
+            throw ValidationException::withMessages(['transactions' => 'A bounded non-empty batch is required.']);
+        }
 
-        $created = $this->repository->createMany($rows);
+        return DB::transaction(function () use ($user, $items): array {
+            User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $rows = array_map(
+                fn (TransactionData $data) => array_merge($data->toArray(), ['user_id' => $user->id]),
+                $items
+            );
+            $created = $this->repository->createMany($rows);
+            $matchedCount = $this->transferMatcher->matchForUser($user);
 
-        $matchedCount = $this->transferMatcher->matchForUser($user);
-
-        // Refresh the just-created rows so callers see any flags applied by
-        // the matcher above (it may have paired a brand new transaction
-        // with another brand new transaction from this same batch).
-        $created = $created->map(fn (Transaction $tx) => $tx->refresh());
-
-        return [
-            'transactions' => $created,
-            'matched_count' => $matchedCount,
-        ];
+            return [
+                'transactions' => $created->map(fn (Transaction $tx) => $tx->refresh()),
+                'matched_count' => $matchedCount,
+            ];
+        }, 3);
     }
 
     public function update(Transaction $transaction, TransactionData $data): Transaction

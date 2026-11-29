@@ -186,4 +186,79 @@ class TransactionRepositoryTest extends TestCase
         $repository->delete($updated);
         $this->assertDatabaseMissing('transactions', ['id' => $transaction->id]);
     }
+
+    public function test_linked_legacy_rows_cannot_be_mutated_or_deleted_even_from_stale_models(): void
+    {
+        $owner = User::factory()->create();
+        $a = $this->makeAsset($owner);
+        $b = $this->makeAsset($owner);
+        $out = Transaction::create(['user_id' => $owner->id, 'date' => '2053-01-03',
+            'amount' => '27.00', 'currency' => 'EUR', 'type' => 'EXPENSE',
+            'description' => 'Synthetic debit', 'from_asset_id' => $a->id]);
+        $in = Transaction::create(['user_id' => $owner->id, 'date' => '2053-01-04',
+            'amount' => '27.00', 'currency' => 'EUR', 'type' => 'INCOME',
+            'description' => 'Synthetic credit', 'to_asset_id' => $b->id]);
+        (new \App\Services\Transactions\TransactionTransferMatchingService())->matchForUser($owner);
+        $repository = new TransactionRepository();
+        foreach ([
+            fn () => $repository->update($out, ['amount' => '28.00']),
+            fn () => $repository->delete($in),
+        ] as $command) {
+            try {
+                $command();
+                $this->fail('Linked transaction was modified.');
+            } catch (\Illuminate\Validation\ValidationException) {
+                $this->assertDatabaseCount('transactions', 2);
+            }
+        }
+        $this->assertSame($in->id, $out->refresh()->matched_transfer_id);
+        $this->assertSame($out->id, $in->refresh()->matched_transfer_id);
+        $this->assertSame('27.00', $out->amount);
+        // A corrupt one-sided incoming link must not be silently broken either.
+        $out->update(['matched_transfer_id' => null, 'is_internal_transfer' => false]);
+        try {
+            $repository->delete($out);
+            $this->fail('Inbound link was orphaned.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertSame($out->id, $in->refresh()->matched_transfer_id);
+        }
+    }
+
+    public function test_atomic_legacy_batch_rolls_back_after_second_insert_failure(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->makeAsset($owner);
+        $service = app(\App\Services\TransactionService::class);
+        $dto = fn (string $description) => new \App\Data\Transactions\TransactionData(
+            date: '2053-02-01', value_date: null, amount: 17.0, type: 'INCOME',
+            description: $description, category_id: null, from_asset_id: null, to_asset_id: $asset->id,
+            currency: 'EUR');
+        try {
+            $service->importBatch($owner, [$dto('Synthetic valid'), $dto(str_repeat('x', 256))]);
+            $this->fail('Invalid batch accepted.');
+        } catch (\Illuminate\Database\QueryException $e) {
+            $this->assertSame('22001', $e->errorInfo[0]);
+            $this->assertDatabaseCount('transactions', 0);
+        }
+        $result = $service->importBatch($owner, [$dto('Synthetic valid')]);
+        $this->assertCount(1, $result['transactions']);
+        $this->assertDatabaseCount('transactions', 1);
+    }
+
+    public function test_repository_rejects_foreign_account_before_any_batch_write(): void
+    {
+        $owner = User::factory()->create();
+        $owned = $this->makeAsset($owner);
+        $foreign = $this->makeAsset(User::factory()->create());
+        $repository = new TransactionRepository();
+        $row = ['user_id' => $owner->id, 'date' => '2053-03-01', 'amount' => '31.00',
+            'type' => 'INCOME', 'description' => 'Synthetic credit', 'to_asset_id' => $owned->id];
+        try {
+            $repository->createMany([$row, array_replace($row, ['to_asset_id' => $foreign->id])]);
+            $this->fail('Foreign account was accepted.');
+        } catch (\Illuminate\Validation\ValidationException) {
+            $this->assertDatabaseCount('transactions', 0);
+        }
+    }
+
 }

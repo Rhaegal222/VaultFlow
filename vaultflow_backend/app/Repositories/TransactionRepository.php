@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Contracts\Transaction\TransactionInterface;
+use App\Models\Asset;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class TransactionRepository implements TransactionInterface
 {
@@ -55,7 +58,12 @@ class TransactionRepository implements TransactionInterface
 
     public function create(array $data): Transaction
     {
-        return Transaction::create($data);
+        return DB::transaction(function () use ($data): Transaction {
+            $owner = User::query()->whereKey($data['user_id'] ?? null)->lockForUpdate()->firstOrFail();
+            $this->validateAssets((int) $owner->getKey(), $data);
+
+            return Transaction::create($data);
+        }, 3);
     }
 
     /**
@@ -64,18 +72,78 @@ class TransactionRepository implements TransactionInterface
      */
     public function createMany(array $rows): \Illuminate\Support\Collection
     {
-        return collect($rows)->map(fn (array $row) => Transaction::create($row));
+        if ($rows === []) {
+            return collect();
+        }
+        $owners = array_unique(array_column($rows, 'user_id'));
+        if (count($owners) !== 1 || count($rows) > 1000) {
+            $this->fail();
+        }
+
+        return DB::transaction(function () use ($rows): \Illuminate\Support\Collection {
+            $owner = User::query()->whereKey($rows[0]['user_id'] ?? null)->lockForUpdate()->firstOrFail();
+            foreach ($rows as $row) {
+                if ((string) ($row['user_id'] ?? '') !== (string) $owner->getKey()) {
+                    $this->fail();
+                }
+                $this->validateAssets((int) $owner->getKey(), $row);
+            }
+
+            return collect($rows)->map(fn (array $row) => Transaction::create($row));
+        }, 3);
     }
 
     public function update(Transaction $transaction, array $data): Transaction
     {
-        $transaction->update($data);
-        return $transaction->refresh();
+        return DB::transaction(function () use ($transaction, $data): Transaction {
+            $row = $this->lockMutable($transaction);
+            foreach (['user_id', 'matched_transfer_id', 'is_internal_transfer'] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $this->fail();
+                }
+            }
+            $this->validateAssets((int) $row->user_id, $data);
+            $row->update($data);
+
+            return $row->refresh();
+        }, 3);
     }
 
     public function delete(Transaction $transaction): void
     {
-        $transaction->delete();
+        DB::transaction(function () use ($transaction): void {
+            $this->lockMutable($transaction)->delete();
+        }, 3);
+    }
+
+    /** Existing legacy links are not canonical decisions. Never silently break them. */
+    private function lockMutable(Transaction $transaction): Transaction
+    {
+        $id = $transaction->getRawOriginal('id');
+        $ownerId = $transaction->getRawOriginal('user_id');
+        User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+        $row = Transaction::query()->where('user_id', $ownerId)->whereKey($id)->lockForUpdate()->firstOrFail();
+        // An inbound one-sided reference is also unsafe, including corrupt foreign links.
+        if ($row->matched_transfer_id !== null || $row->is_internal_transfer
+            || Transaction::query()->where('matched_transfer_id', $row->id)->exists()) {
+            throw ValidationException::withMessages(['transaction' => 'Linked legacy transfers require explicit review before modification or deletion.']);
+        }
+
+        return $row;
+    }
+
+    private function validateAssets(int $ownerId, array $data): void
+    {
+        $ids = array_values(array_unique(array_filter([$data['from_asset_id'] ?? null, $data['to_asset_id'] ?? null], fn ($id) => $id !== null)));
+        if ($ids !== [] && Asset::query()->where('user_id', $ownerId)->whereIn('id', $ids)
+            ->orderBy('id')->lockForUpdate()->pluck('id')->count() !== count($ids)) {
+            $this->fail();
+        }
+    }
+
+    private function fail(): never
+    {
+        throw ValidationException::withMessages(['transaction' => 'A consistent owned legacy transaction scope is required.']);
     }
 
     /**
@@ -85,11 +153,9 @@ class TransactionRepository implements TransactionInterface
      * assigned yet (manually entered TRANSFER rows and already-matched
      * pairs are excluded by these same conditions).
      *
-     * Ordered by date then created_at so the matcher can resolve ties
-     * deterministically (earliest imported / most stable candidate wins);
-     * amount, asset and date-window comparisons are done in-memory by the
-     * matcher itself since they require pairwise comparison, not a single
-     * filter predicate.
+     * Compatibility query only; it is not sufficient to prove reciprocal
+     * uniqueness. The canonical policy also considers already-linked and
+     * competing rows. Ordering is for presentation, never a tie-break.
      *
      * @return Collection<int, Transaction>
      */
