@@ -182,4 +182,77 @@ final class LedgerJournalTest extends TestCase
         $this->expectException(ValidationException::class);
         $journal->post($owner, $this->command('backdated', LedgerOperation::Deposit, $asset, 8, '2025-01-31'));
     }
+
+    public function test_reversal_preserves_original_and_restores_both_legs(): void
+    {
+        $owner = User::factory()->create();
+        $a = $this->asset($owner);
+        $b = $this->asset($owner);
+        $journal = app(LedgerJournal::class);
+        $journal->post($owner, $this->command('open-a', LedgerOperation::Opening, $a, 83));
+        $journal->post($owner, $this->command('open-b', LedgerOperation::Opening, $b, 11));
+        $transfer = $journal->post($owner, $this->command('transfer', LedgerOperation::Transfer, $a, 29, '2025-02-02', $b));
+        $receipt = $journal->reverse($owner, $transfer->postingId, 'reverse', '2025-02-03', 'Synthetic correction');
+        self::assertSame(83, $journal->balance($owner, $a->id)->minor);
+        self::assertSame(11, $journal->balance($owner, $b->id)->minor);
+        self::assertSame(54, $journal->balance($owner, $a->id, '2025-02-02')->minor);
+        self::assertSame(40, $journal->balance($owner, $b->id, '2025-02-02')->minor);
+        $this->assertDatabaseHas('ledger_postings', ['id' => $transfer->postingId, 'delta_minor' => -29]);
+        $this->assertDatabaseHas('ledger_postings', ['id' => $receipt->postingId, 'reversal_of' => $transfer->postingId, 'effective_on' => '2025-02-02', 'booked_on' => '2025-02-03']);
+        self::assertSame('Synthetic correction', \Illuminate\Support\Facades\Crypt::decryptString(DB::table('ledger_postings')->where('id', $receipt->postingId)->value('encrypted_reason')));
+        $replay = $journal->reverse($owner, $transfer->postingId, 'reverse', '2025-02-03', 'Synthetic correction');
+        self::assertTrue($replay->replayed);
+        self::assertSame($receipt->postingId, $replay->postingId);
+        foreach ([
+            ['reverse', 'Different reason'],
+            ['different-key', 'Synthetic correction'],
+        ] as [$key, $reason]) {
+            try {
+                $journal->reverse($owner, $transfer->postingId, $key, '2025-02-03', $reason);
+                self::fail('Expected reversal conflict.');
+            } catch (ValidationException) {
+                self::assertSame(4, DB::table('ledger_postings')->count());
+            }
+        }
+    }
+
+    public function test_opening_and_foreign_posting_cannot_be_reversed(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $a = $this->asset($owner);
+        $journal = app(LedgerJournal::class);
+        $opening = $journal->post($owner, $this->command('open', LedgerOperation::Opening, $a, 23));
+        try {
+            $journal->reverse($owner, $opening->postingId, 'reverse', '2025-02-02', 'Synthetic correction');
+            self::fail('Expected opening guard.');
+        } catch (ValidationException) {
+            self::assertSame(23, $journal->balance($owner, $a->id)->minor);
+        }
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $journal->reverse($other, $opening->postingId, 'reverse', '2025-02-02', 'Synthetic correction');
+    }
+
+    public function test_database_rejects_forged_inverse(): void
+    {
+        $owner = User::factory()->create();
+        $a = $this->asset($owner);
+        $journal = app(LedgerJournal::class);
+        $journal->post($owner, $this->command('open', LedgerOperation::Opening, $a, 11));
+        $deposit = $journal->post($owner, $this->command('deposit', LedgerOperation::Deposit, $a, 19));
+        $row = (array) DB::table('ledger_postings')->where('id', $deposit->postingId)->first();
+        $row['id'] = (string) \Illuminate\Support\Str::uuid();
+        $row['operation_key'] = 'forged';
+        $row['kind'] = 'reversal';
+        $row['reversal_of'] = $deposit->postingId;
+        $row['encrypted_reason'] = 'synthetic ciphertext';
+        $row['delta_minor'] = -18;
+        try {
+            DB::transaction(fn () => DB::table('ledger_postings')->insert($row));
+            self::fail('Expected database reversal guard.');
+        } catch (QueryException $error) {
+            self::assertSame('23514', $error->errorInfo[0]);
+        }
+        self::assertSame(30, $journal->balance($owner, $a->id)->minor);
+    }
 }

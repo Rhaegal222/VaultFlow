@@ -13,6 +13,8 @@ use App\Models\Asset;
 use App\Models\User;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use OverflowException;
@@ -87,6 +89,71 @@ final class LedgerJournal
                 'currency' => $amount->currency, 'currency_scale' => $amount->scale,
                 'booked_on' => $command->bookedOn, 'effective_on' => $command->bookedOn,
                 'provenance' => 'manual_declared', 'contract_version' => 1,
+            ]);
+
+            return new PostingReceipt($id, false);
+        }, 3);
+    }
+
+    /** Append the exact inverse of a non-opening manual posting, never mutate history. */
+    public function reverse(User $owner, string $postingId, string $operationKey, string $bookedOn, string $reason): PostingReceipt
+    {
+        DateRange::date($bookedOn);
+        $reason = trim($reason);
+        if (! Str::isUuid($postingId) || strtolower($postingId) !== $postingId
+            || ! preg_match('/^[A-Za-z0-9._:-]{1,128}$/D', $operationKey)
+            || $reason === '' || strlen($reason) > 1024) {
+            $this->fail('Invalid reversal command.');
+        }
+        $digest = hash('sha256', json_encode([1, 'reversal', $postingId, $bookedOn, $reason], JSON_THROW_ON_ERROR));
+
+        return DB::transaction(function () use ($owner, $postingId, $operationKey, $bookedOn, $reason, $digest): PostingReceipt {
+            $ownerId = (int) $owner->getKey();
+            User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+            $original = DB::table('ledger_postings')->where('user_id', $ownerId)->where('id', $postingId)->first();
+            if ($original === null) {
+                throw new ModelNotFoundException();
+            }
+            $ids = array_values(array_filter([$original->asset_id, $original->counter_asset_id]));
+            sort($ids, SORT_STRING);
+            $owned = Asset::query()->where('user_id', $ownerId)->whereIn('id', $ids)
+                ->orderBy('id')->lockForUpdate()->pluck('id')->all();
+            if ($owned !== $ids) {
+                $this->fail('Owned accounts are required.');
+            }
+            $existing = DB::table('ledger_postings')->where('user_id', $ownerId)->where('operation_key', $operationKey)->first();
+            if ($existing !== null) {
+                if (! hash_equals($existing->payload_digest, $digest)) {
+                    $this->fail('Operation key already used with a different payload.');
+                }
+
+                return new PostingReceipt($existing->id, true);
+            }
+            if (in_array($original->kind, ['opening', 'reversal'], true)
+                || $bookedOn < $original->booked_on || $bookedOn > gmdate('Y-m-d')
+                || DB::table('ledger_postings')->where('user_id', $ownerId)->where('reversal_of', $postingId)->exists()) {
+                $this->fail('Posting cannot be reversed under the current journal contract.');
+            }
+            $delta = $this->math->reverse(new MinorAmount((int) $original->delta_minor, $original->currency, (int) $original->currency_scale));
+            $current = $this->currentForWrite($ownerId, $original->asset_id, $delta, $bookedOn);
+            $this->math->apply($current, $delta);
+            $counterDelta = null;
+            if ($original->counter_asset_id !== null) {
+                $inverse = $this->math->reverse(new MinorAmount((int) $original->counter_delta_minor, $original->currency, (int) $original->currency_scale));
+                $counter = $this->currentForWrite($ownerId, $original->counter_asset_id, $inverse, $bookedOn);
+                $this->math->apply($counter, $inverse);
+                $counterDelta = $inverse->minor;
+            }
+            $id = (string) Str::uuid();
+            DB::table('ledger_postings')->insert([
+                'id' => $id, 'user_id' => $ownerId, 'operation_key' => $operationKey,
+                'payload_digest' => $digest, 'kind' => 'reversal',
+                'asset_id' => $original->asset_id, 'delta_minor' => $delta->minor,
+                'counter_asset_id' => $original->counter_asset_id, 'counter_delta_minor' => $counterDelta,
+                'currency' => $original->currency, 'currency_scale' => $original->currency_scale,
+                'booked_on' => $bookedOn, 'effective_on' => $original->effective_on,
+                'provenance' => 'manual_declared', 'contract_version' => 1,
+                'reversal_of' => $postingId, 'encrypted_reason' => Crypt::encryptString($reason),
             ]);
 
             return new PostingReceipt($id, false);
