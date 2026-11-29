@@ -35,8 +35,11 @@ return new class extends Migration
                 booked_on date NOT NULL,
                 effective_on date NOT NULL,
                 recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-                provenance varchar(32) NOT NULL CHECK (provenance = 'manual_declared'),
+                provenance varchar(32) NOT NULL CHECK (provenance IN ('manual_declared', 'p2_reconciled')),
                 contract_version smallint NOT NULL CHECK (contract_version = 1),
+                reconciliation_id uuid UNIQUE REFERENCES staged_transfer_reconciliations (id) ON DELETE RESTRICT,
+                CHECK ((provenance = 'p2_reconciled' AND kind = 'transfer' AND reconciliation_id IS NOT NULL)
+                    OR (provenance = 'manual_declared' AND reconciliation_id IS NULL)),
                 reversal_of uuid,
                 encrypted_reason text,
                 UNIQUE (user_id, id),
@@ -65,6 +68,71 @@ return new class extends Migration
                 )
             );
 
+            CREATE TABLE ledger_posting_sources (
+                source_row_id uuid PRIMARY KEY REFERENCES statement_import_rows (id) ON DELETE RESTRICT,
+                user_id bigint NOT NULL,
+                posting_id uuid NOT NULL,
+                canonical_row_id uuid NOT NULL REFERENCES statement_import_rows (id) ON DELETE RESTRICT,
+                extraction_id uuid NOT NULL REFERENCES document_extractions (id) ON DELETE RESTRICT,
+                FOREIGN KEY (user_id, posting_id) REFERENCES ledger_postings (user_id, id) ON DELETE RESTRICT
+            );
+            CREATE INDEX ledger_sources_owner ON ledger_posting_sources (user_id, posting_id);
+
+            CREATE OR REPLACE FUNCTION ledger_validate_p2_source() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM ledger_postings p
+                    JOIN staged_transfer_reconciliations t ON t.id = p.reconciliation_id AND t.user_id = p.user_id
+                    JOIN statement_import_rows r ON r.id = NEW.source_row_id
+                    JOIN statement_imports i ON i.id = r.statement_import_id
+                    JOIN statement_import_rows c ON c.id = NEW.canonical_row_id
+                    JOIN statement_imports ci ON ci.id = c.statement_import_id
+                    WHERE p.id = NEW.posting_id AND p.user_id = NEW.user_id
+                        AND i.user_id = NEW.user_id AND ci.user_id = NEW.user_id
+                        AND i.document_extraction_id = NEW.extraction_id
+                        AND c.id IN (t.outflow_row_id, t.inflow_row_id)
+                        AND i.asset_id = ci.asset_id AND r.amount_minor = c.amount_minor
+                        AND r.booking_date = c.booking_date AND i.currency = ci.currency AND i.currency_scale = ci.currency_scale
+                        AND (r.id = c.id OR EXISTS (SELECT 1 FROM statement_overlap_lineage l
+                            WHERE l.source_row_id = r.id AND l.target_row_id = c.id))
+                ) THEN
+                    RAISE EXCEPTION 'Invalid ledger source relationship' USING ERRCODE = '23514';
+                END IF;
+                RETURN NEW;
+            END;
+            $$;
+
+            CREATE OR REPLACE FUNCTION ledger_validate_p2_transfer() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF NEW.provenance = 'p2_reconciled' AND NOT EXISTS (
+                    SELECT 1 FROM staged_transfer_reconciliations t
+                    JOIN statement_import_rows o ON o.id = t.outflow_row_id
+                    JOIN statement_imports oi ON oi.id = o.statement_import_id
+                    JOIN statement_import_rows i ON i.id = t.inflow_row_id
+                    JOIN statement_imports ii ON ii.id = i.statement_import_id
+                    WHERE t.id = NEW.reconciliation_id AND t.user_id = NEW.user_id
+                        AND oi.user_id = NEW.user_id AND ii.user_id = NEW.user_id
+                        AND t.decision_kind IN ('exact', 'reviewed_exact') AND t.residual_minor = 0
+                        AND oi.asset_id = NEW.asset_id AND ii.asset_id = NEW.counter_asset_id
+                        AND o.amount_minor = NEW.delta_minor AND i.amount_minor = NEW.counter_delta_minor
+                        AND oi.currency = NEW.currency AND ii.currency = NEW.currency
+                        AND oi.currency_scale = NEW.currency_scale AND ii.currency_scale = NEW.currency_scale
+                        AND o.booking_date = NEW.booked_on AND i.booking_date = NEW.booked_on
+                        AND NOT EXISTS (SELECT 1 FROM staged_transfer_reversals r WHERE r.reconciliation_id = t.id)
+                        AND (SELECT count(*) FROM staged_transfer_active_legs a WHERE a.reconciliation_id = t.id
+                            AND a.statement_import_row_id IN (o.id, i.id)) = 2
+                ) THEN
+                    RAISE EXCEPTION 'Invalid reconciled ledger transfer' USING ERRCODE = '23514';
+                END IF;
+                RETURN NEW;
+            END;
+            $$;
+
+            CREATE TRIGGER ledger_postings_p2_guard BEFORE INSERT ON ledger_postings
+                FOR EACH ROW EXECUTE FUNCTION ledger_validate_p2_transfer();
+            CREATE TRIGGER ledger_source_guard BEFORE INSERT ON ledger_posting_sources
+                FOR EACH ROW EXECUTE FUNCTION ledger_validate_p2_source();
+
             CREATE UNIQUE INDEX ledger_single_opening ON ledger_postings (user_id, asset_id) WHERE kind = 'opening';
             CREATE INDEX ledger_primary_history ON ledger_postings (user_id, asset_id, booked_on, recorded_at);
             CREATE INDEX ledger_counter_history ON ledger_postings (user_id, counter_asset_id, booked_on, recorded_at)
@@ -85,12 +153,12 @@ return new class extends Migration
             END;
             $$;
 
-            CREATE OR REPLACE FUNCTION ledger_validate_reversal() RETURNS trigger LANGUAGE plpgsql AS $
+            CREATE OR REPLACE FUNCTION ledger_validate_reversal() RETURNS trigger LANGUAGE plpgsql AS $$
             DECLARE original ledger_postings%ROWTYPE;
             BEGIN
                 IF NEW.kind = 'reversal' THEN
                     SELECT * INTO original FROM ledger_postings WHERE user_id = NEW.user_id AND id = NEW.reversal_of;
-                    IF NOT FOUND OR original.kind IN ('opening', 'reversal')
+                    IF NOT FOUND OR original.kind IN ('opening', 'reversal') OR original.provenance <> 'manual_declared'
                         OR NEW.asset_id IS DISTINCT FROM original.asset_id
                         OR NEW.counter_asset_id IS DISTINCT FROM original.counter_asset_id
                         OR NEW.currency IS DISTINCT FROM original.currency
@@ -104,11 +172,13 @@ return new class extends Migration
                 END IF;
                 RETURN NEW;
             END;
-            $;
+            $$;
 
             CREATE TRIGGER ledger_postings_reversal BEFORE INSERT ON ledger_postings
                 FOR EACH ROW EXECUTE FUNCTION ledger_validate_reversal();
             CREATE TRIGGER ledger_postings_immutable BEFORE UPDATE OR DELETE ON ledger_postings
+                FOR EACH ROW EXECUTE FUNCTION ledger_reject_mutation();
+            CREATE TRIGGER ledger_sources_immutable BEFORE UPDATE OR DELETE ON ledger_posting_sources
                 FOR EACH ROW EXECUTE FUNCTION ledger_reject_mutation();
             CREATE TRIGGER ledger_accounts_immutable BEFORE UPDATE OR DELETE ON ledger_accounts
                 FOR EACH ROW EXECUTE FUNCTION ledger_reject_mutation();
@@ -120,6 +190,6 @@ return new class extends Migration
         if (DB::table('ledger_postings')->exists() || DB::table('ledger_accounts')->exists()) {
             throw new \RuntimeException('Refusing to remove a populated accounting journal.');
         }
-        DB::unprepared('DROP VIEW ledger_entries; DROP TABLE ledger_postings; DROP TABLE ledger_accounts; DROP FUNCTION ledger_reject_mutation(); DROP FUNCTION ledger_validate_reversal();');
+        DB::unprepared('DROP VIEW ledger_entries; DROP TABLE ledger_posting_sources; DROP TABLE ledger_postings; DROP TABLE ledger_accounts; DROP FUNCTION ledger_reject_mutation(); DROP FUNCTION ledger_validate_reversal(); DROP FUNCTION ledger_validate_p2_source(); DROP FUNCTION ledger_validate_p2_transfer();');
     }
 };

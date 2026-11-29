@@ -109,7 +109,7 @@ final class LedgerConcurrencyTest extends TestCase
         } finally {
             // Only committed synthetic rows in the isolated test database.
             // Production rollback remains guarded and no trigger is disabled.
-            DB::statement('TRUNCATE TABLE ledger_postings, ledger_accounts');
+            DB::statement('TRUNCATE TABLE ledger_posting_sources, ledger_postings, ledger_accounts');
         }
     }
 }

@@ -8,6 +8,10 @@ use App\Data\Accounting\ManualLedgerCommand;
 use App\Data\Reconciliation\DateRange;
 use App\Data\Reconciliation\MinorAmount;
 use App\Data\Reconciliation\PostingReceipt;
+use App\Data\Reconciliation\PostingRequest;
+use App\Models\FinancialDocument;
+use App\Services\Reconciliation\CanonicalStatementMovements;
+use App\Services\Reconciliation\CurrentTransferDecision;
 use App\Enums\LedgerOperation;
 use App\Models\Asset;
 use App\Models\User;
@@ -26,7 +30,12 @@ final class LedgerJournal
 
     public function post(User $owner, ManualLedgerCommand $command): PostingReceipt
     {
-        return DB::transaction(function () use ($owner, $command): PostingReceipt {
+        return $this->persist($owner, $command, $command->digest());
+    }
+
+    private function persist(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null): PostingReceipt
+    {
+        return DB::transaction(function () use ($owner, $command, $digest, $reconciliationId): PostingReceipt {
             $ownerId = (int) $owner->getKey();
             User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
             $ids = [$command->assetId];
@@ -42,7 +51,7 @@ final class LedgerJournal
             $existing = DB::table('ledger_postings')->where('user_id', $ownerId)
                 ->where('operation_key', $command->operationKey)->first();
             if ($existing !== null) {
-                if (! hash_equals($existing->payload_digest, $command->digest())) {
+                if (! hash_equals($existing->payload_digest, $digest)) {
                     $this->fail('Operation key already used with a different payload.');
                 }
 
@@ -83,16 +92,155 @@ final class LedgerJournal
             $id = (string) Str::uuid();
             DB::table('ledger_postings')->insert([
                 'id' => $id, 'user_id' => $ownerId, 'operation_key' => $command->operationKey,
-                'payload_digest' => $command->digest(), 'kind' => $command->kind->value,
+                'payload_digest' => $digest, 'kind' => $command->kind->value,
                 'asset_id' => $command->assetId, 'delta_minor' => $delta->minor,
                 'counter_asset_id' => $command->counterAssetId, 'counter_delta_minor' => $counterDelta,
                 'currency' => $amount->currency, 'currency_scale' => $amount->scale,
                 'booked_on' => $command->bookedOn, 'effective_on' => $command->bookedOn,
-                'provenance' => 'manual_declared', 'contract_version' => 1,
+                'provenance' => $reconciliationId === null ? 'manual_declared' : 'p2_reconciled', 'contract_version' => 1,
+                'reconciliation_id' => $reconciliationId,
             ]);
 
             return new PostingReceipt($id, false);
         }, 3);
+    }
+
+    /** Internal preparation only: produces a version-bound command, not authorization or posting. */
+    public function prepareReconciledTransfer(User $owner, string $movementId, string $operationKey): PostingRequest
+    {
+        return DB::transaction(function () use ($owner, $movementId, $operationKey): PostingRequest {
+            $basis = $this->reconciledBasis($owner, $movementId, $operationKey);
+
+            return new PostingRequest((int) $owner->getKey(), $movementId, $basis['revision'], $operationKey, $basis['digest']);
+        }, 3);
+    }
+
+    /** Posting port implementation target. Only a current, confirmed same-day exact pair is supported. */
+    public function postReconciledTransfer(PostingRequest $request): PostingReceipt
+    {
+        return DB::transaction(function () use ($request): PostingReceipt {
+            $owner = User::query()->findOrFail($request->ownerId);
+            $basis = $this->reconciledBasis($owner, $request->stagedMovementId, $request->operationKey);
+            if ($request->expectedRevisionId !== $basis['revision'] || ! hash_equals($basis['digest'], $request->payloadDigest)) {
+                $this->fail('Posting evidence has changed or the command is invalid.');
+            }
+            $existing = DB::table('ledger_postings')->where('user_id', $request->ownerId)
+                ->where('reconciliation_id', $basis['pair'])->first();
+            if ($existing !== null && ($existing->operation_key !== $request->operationKey
+                || ! hash_equals($existing->payload_digest, $basis['digest']))) {
+                $this->fail('Reconciliation already has a posting.');
+            }
+            $sources = $basis['sources'];
+            foreach (array_chunk(array_keys($sources), 500) as $ids) {
+                $used = DB::table('ledger_posting_sources')->whereIn('source_row_id', $ids)->get();
+                foreach ($used as $row) {
+                    if ($existing === null || $row->posting_id !== $existing->id
+                        || $row->user_id != $request->ownerId
+                        || $row->canonical_row_id !== $sources[$row->source_row_id]['canonical_row_id']
+                        || $row->extraction_id !== $sources[$row->source_row_id]['extraction_id']) {
+                        $this->fail('Evidence already used or changed.');
+                    }
+                }
+            }
+            $receipt = $this->persist($owner, $basis['command'], $basis['digest'], $basis['pair']);
+            if ($receipt->replayed) {
+                if ($existing === null || DB::table('ledger_posting_sources')->where('posting_id', $receipt->postingId)->count() !== count($sources)) {
+                    $this->fail('Posting source set requires review.');
+                }
+
+                return $receipt;
+            }
+            $rows = [];
+            foreach ($sources as $id => $source) {
+                $rows[] = $source + ['source_row_id' => $id, 'user_id' => $request->ownerId, 'posting_id' => $receipt->postingId];
+            }
+            foreach (array_chunk($rows, 500) as $chunk) {
+                DB::table('ledger_posting_sources')->insert($chunk);
+            }
+
+            return $receipt;
+        }, 3);
+    }
+
+    private function reconciledBasis(User $owner, string $movementId, string $operationKey): array
+    {
+        if (! Str::isUuid($movementId) || strtolower($movementId) !== $movementId) {
+            $this->fail('A canonical movement identity is required.');
+        }
+        $ownerId = (int) $owner->getKey();
+        $scope = DB::table('statement_imports')->where('user_id', $ownerId)->distinct()->orderBy('financial_document_id');
+        $docs = (clone $scope)->limit(10001)->pluck('financial_document_id')->all();
+        if (count($docs) > 10000) {
+            $this->fail('Evidence scope exceeds the supported bound.');
+        }
+        // Match P2's lock ordering; all locks remain held through the outer transaction.
+        $locked = FinancialDocument::query()->where('user_id', $ownerId)->whereIn('id', $docs)
+            ->orderBy('id')->lockForUpdate()->pluck('id')->all();
+        User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+        if ($locked !== $docs || $docs !== (clone $scope)->limit(10001)->pluck('financial_document_id')->all()) {
+            $this->fail('Evidence scope changed.');
+        }
+        $pair = DB::table('staged_transfer_reconciliations as t')
+            ->join('staged_transfer_active_legs as a', 'a.reconciliation_id', '=', 't.id')
+            ->where('t.user_id', $ownerId)->where('a.statement_import_row_id', $movementId)->value('t.id');
+        if ($pair === null) {
+            $this->fail('A current confirmed transfer is required.');
+        }
+        $decision = (new CurrentTransferDecision())->forDecision($owner, $pair);
+        if ($decision['current_status'] !== 'reconciled' || $decision['residual_minor'] !== 0
+            || ! in_array($decision['historical_kind'], ['exact', 'reviewed_exact'], true)) {
+            $this->fail('Transfer requires accounting review.');
+        }
+        $projection = (new CanonicalStatementMovements())->forOwner($owner);
+        $out = $projection['movements'][$decision['outflow_id']] ?? null;
+        $in = $projection['movements'][$decision['inflow_id']] ?? null;
+        if ($projection['unresolved_import_ids'] !== [] || $out === null || $in === null
+            || $out['booking_date'] !== $in['booking_date']) {
+            $this->fail('Only same-day exact transfers with resolved evidence are supported.');
+        }
+
+        // Recheck every previously booked source for current identity. A corrected or
+        // withdrawn revision must enter review rather than silently posting again.
+        $prior = DB::table('ledger_posting_sources')->where('user_id', $ownerId)
+            ->orderBy('source_row_id')->limit(10001)->get();
+        if ($prior->count() > 10000) {
+            $this->fail('Posted evidence review scope exceeds the supported bound.');
+        }
+        foreach ($prior as $row) {
+            $canonical = $projection['movements'][$row->canonical_row_id] ?? null;
+            if ($canonical === null || ! in_array($row->source_row_id, $canonical['source_ids'], true)) {
+                $this->fail('Previously posted evidence requires review.');
+            }
+        }
+        if (DB::table('ledger_postings as p')->join('staged_transfer_reversals as r', 'r.reconciliation_id', '=', 'p.reconciliation_id')
+            ->where('p.user_id', $ownerId)->exists()) {
+            $this->fail('Previously posted reconciliation has been reversed and requires accounting review.');
+        }
+
+        $sources = [];
+        foreach ([$out, $in] as $leg) {
+            foreach (array_chunk($leg['source_ids'], 500) as $ids) {
+                $rows = DB::table('statement_import_rows as r')->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
+                    ->where('i.user_id', $ownerId)->whereIn('r.id', $ids)->get(['r.id', 'i.document_extraction_id']);
+                if ($rows->count() !== count($ids)) {
+                    $this->fail('Source identity changed.');
+                }
+                foreach ($rows as $row) {
+                    if (isset($sources[$row->id])) {
+                        $this->fail('Duplicate source identity.');
+                    }
+                    $sources[$row->id] = ['canonical_row_id' => $leg['id'], 'extraction_id' => $row->document_extraction_id];
+                }
+            }
+        }
+        ksort($sources, SORT_STRING);
+        $command = new ManualLedgerCommand($operationKey, LedgerOperation::Transfer, $out['asset_id'],
+            new MinorAmount(-$out['amount_minor'], $out['currency'], $out['currency_scale']), $out['booking_date'], $in['asset_id']);
+        $revision = $sources[$movementId]['extraction_id'];
+        $digest = hash('sha256', json_encode([1, 'p2_reconciled', $ownerId, $movementId, $revision,
+            $pair, $decision['policy_version'], $decision['transfer_window_id'], $command->digest(), $sources], JSON_THROW_ON_ERROR));
+
+        return ['revision' => $revision, 'digest' => $digest, 'pair' => $pair, 'command' => $command, 'sources' => $sources];
     }
 
     /** Append the exact inverse of a non-opening manual posting, never mutate history. */
@@ -129,7 +277,7 @@ final class LedgerJournal
 
                 return new PostingReceipt($existing->id, true);
             }
-            if (in_array($original->kind, ['opening', 'reversal'], true)
+            if ($original->provenance !== 'manual_declared' || in_array($original->kind, ['opening', 'reversal'], true)
                 || $bookedOn < $original->booked_on || $bookedOn > gmdate('Y-m-d')
                 || DB::table('ledger_postings')->where('user_id', $ownerId)->where('reversal_of', $postingId)->exists()) {
                 $this->fail('Posting cannot be reversed under the current journal contract.');
