@@ -4,3 +4,18 @@ node_modules
 !.env.example
 .DS_Store
 Thumbs.db
+
+# Legacy private/generated data; use synthetic fixtures instead.
+*.p12
+*.pfx
+*.vaultflow
+/personal/
+/le_mie_finanze/verifica/img/
+/le_mie_finanze/verifica/txt/
+/le_mie_finanze/verifica/out/
+/le_mie_finanze/verifica/buste.json
+/le_mie_finanze/screenshots/**/*.png
+/le_mie_finanze/screenshots/**/*.jpg
+/le_mie_finanze/screenshots/**/*.jpeg
+/le_mie_finanze/screenshots/**/*.webp
+/vaultflow_frontend/ListaMovimenti - Tutti.csv

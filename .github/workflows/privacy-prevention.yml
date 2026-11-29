@@ -1,0 +1,29 @@
+name: Prevent new historical privacy exposures
+on:
+  pull_request:
+  push:
+    branches: [features/security-remediation, features/backend-development, develop, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prevention:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+          persist-credentials: false
+      - name: Synthetic policy tests
+        run: python3 scripts/security/prevent_private_paths.py selftest
+      - name: Reject new or changed risky paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
+            BASE=$(git hash-object -t tree -w --stdin </dev/null)
+          fi
+          python3 scripts/security/prevent_private_paths.py "$BASE" "$HEAD_SHA"
