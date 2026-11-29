@@ -62,18 +62,19 @@ def main():
                 counts["font_decoded"]+=1
             else:
                 with Image.open(io.BytesIO(raw)) as im:
+                    im.verify()
+                with Image.open(io.BytesIO(raw)) as im:
+                    im.load()
                     inspect_metadata(im.info,local)
                     inspect_metadata(dict(im.getexif()),local)
-                    im.verify()
-                with Image.open(io.BytesIO(raw)) as im:im.load()
                 counts["image_decoded"]+=1
                 counts["visual_review_required"]+=1
                 if "design" in groups:counts["design_visual_review_required"]+=1
             if local:counts["assets_with_metadata_flags"]+=1
             counts.update(local)
-        except Exception:
+        except Exception as exc:
             counts["decode_failures"]+=1
-            print("asset_decode_failure="+oid.decode())
+            print("asset_decode_failure="+oid.decode()+" error_type="+type(exc).__name__)
     for k in ("assets_examined","font_decoded","image_decoded","visual_review_required","design_visual_review_required","assets_with_metadata_flags","metadata_review_fields","metadata_priority_candidates","metadata_email_candidates","decode_failures","oversize_review"):
         print("asset_"+k+"="+str(counts[k]))
     print("asset_visual_certification=0")
