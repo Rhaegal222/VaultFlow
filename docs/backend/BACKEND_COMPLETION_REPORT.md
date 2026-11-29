@@ -26,3 +26,42 @@ For each source function: source ref, inputs/outputs, invariants, examples using
 All relevant unique files reviewed or excluded with reason; every rule has traceable implementation or explicit deferral; all critical tests and dependency/security checks pass; tenant boundaries and sensitive processing verified; no personal data copied. No frontend or mobile changes.
 
 P1 incremental scope: bank statements, payslips and medical certificates explicitly prioritized; medical adapter under P1.13. Shared PDF and parser abstractions introduced; full parser coverage and acceptance remain open. See P1_PROGRESS.md.
+
+
+## Cycle 43 — current audit report (supersedes historical status above)
+
+Status: IN_PROGRESS; audit deliverables are not backend implementation or production completion. Historical status above retained as chronology. Scope is shared VaultFlow only.
+
+| Deliverable | Result | Evidence |
+|---|---|---|
+| Canonical catalog | 65 IDs and contract drafts | BUSINESS_RULES_CATALOG.md; 5492e30 |
+| Functional classifications | 49 PARTIAL, 10 ABSENT, 4 DIVERGENT, 2 DEFECTIVE | FUNCTIONAL_PARITY_MATRIX.md; cycles 36–40 |
+| Backend inventory | 282/282 indexed at pinned snapshot | BACKEND_IMPLEMENTATION_INVENTORY.md |
+| Rule traceability | 65 candidate mappings, 61 with component candidates | RULE_IMPLEMENTATION_TRACEABILITY.md; 05307bd |
+| Contract consistency | 22 findings and proposed resolutions | CONTRACT_CONSISTENCY_REVIEW.md |
+| Planning | 9 P1 rules in existing plan, 56 rules in 38 packages; 4 interface gates; DAG validated | CANONICAL_BACKLOG.md; c6ecde9 |
+| Acceptance matrix | 325 scenario groups, 24 rules with partial reviewed assertions, 14 candidate-only, 27 without direct candidate | ACCEPTANCE_TEST_MATRIX.md; b86e77f |
+| Observed CI | 202 passed, 1 notice, 764 assertions | run 46300650345, job 141464515601, pinned d2dbebac674c5fa205f11a42f127985992009a07 |
+
+Cross-register validation at b1eb4245e5adce8f4b4e79601c2d1ce628b62028 found no ID or phase mismatches; two stale parity headings (DOC-07 and LMF-03) corrected in catalog and traceability. Historical evidence preserved. Existing CI is not rule-specific acceptance, nor claimed latest run.
+
+### Focused task closure
+
+P0.11.08 COMPLETED for known scope: planning deliverable validated, not implementation completion. 18 other tasks PARTIAL, P0.10.10 OPEN. See P0_PROGRESS.md (fee6fed5). Both top-level gates remain partial. Missing implementation assigned to P1–P6 does not by itself block P0.11 audit closure if faithfully documented and test obligations are explicit; audit completeness still blocks it. Do not require implementation of all 65 rules in P0.
+
+### Outstanding source coverage (P0.10)
+
+Selected pinned source matrix contains 1466 unique blobs and 7136 aliases: 1381 UNREVIEWED, 43 PARTIALLY_REVIEWED, 41 REVIEWED, 1 EXCLUDED_WITH_REASON. These are blob-level evidence states, not proof previous audits never happened. HTML monolith is separate: 315 regex declaration occurrences triaged, 275 partial and 40 excluded; historical count 314 unresolved; non-declaration handlers remain. Selected roots/extensions do not exhaust historical sources; security branch unique application changes must be reconciled in coordination with P0.06. Exact blob dedup is not semantic equivalence.
+
+### Outstanding backend audit (P0.11)
+
+At b1eb4245e5adce8f4b4e79601c2d1ce628b62028, untruncated tree: 302 scoped files, 247 unchanged from original inventory, 35 changed, 20 added, none removed. Reindex 55 changed/new blobs only; preserve prior evidence and mark superseded records. Then reconcile exact method/schema/endpoint/policy/test links, assertion evidence and regression obligations. Resolve or explicitly delegate proposed policy decisions and cross-phase contracts. Existing CI notice not diagnosed. Reconcile P0.10 newly discovered rules before final cross-register validation.
+
+### Remaining audit execution order
+
+1. Incremental backend delta register at pinned snapshot; verify changed/new symbols and affected rules, not whole-tree repeat.
+2. Reconcile source audit evidence to immutable blob locators. Review remaining high-risk Next/React/Flutter/domain and historical monolith code; classify residual sources and document scope.
+3. Refresh catalog/traceability/acceptance/backlog only for newly identified or changed rules; record exact evidence, remaining gaps, policy decisions and owners.
+4. Validate final source coverage and audit traceability; certify individual tasks only when their defined deliverables pass. Preserve P1 owner numbering, P0.06 owner remediation and P6 deployment gate. PostgreSQL 17 future acceptance only.
+
+No code or tests changed or executed this cycle. No private repository, real financial records, client implementation, production approval, historical erasure claim or live orders.
