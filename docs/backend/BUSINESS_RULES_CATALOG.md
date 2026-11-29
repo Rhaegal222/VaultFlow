@@ -328,6 +328,10 @@ EntitlementService: input authenticated owner, requested feature, server time an
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-036 lines (L1476); LMF-SRC-042 pages (L1594).
 
+**Proposed implementation contract (P1):**
+
+Reuse Poppler positioned extraction and bounded local OCR (P1.05/11), not legacy plain-text extractor as primary. Input bounded PDF/image bytes and processing limits; output page-indexed text/words with coordinates, units, page dimensions, extraction method and warnings. Native PDF points and OCR pixels remain distinct; transform only with explicit geometry. Group by configured vertical tolerance, sort horizontal order, preserve source offsets/pages and ambiguous columns; do not silently concatenate unrelated rows. Reject protected/malformed/oversized inputs safely; fixed subprocess arguments, timeout/resource limits, no network fetch or raw logs; resource limits are not full sandbox. OCR confidence and uncertain page evidence require review. Tests multi-page geometry, wrapped text, empty/mixed pages, protected PDF, timeout/resource rejection, coordinate units and OCR confidence. P1 register reports positioned extraction and Linux prlimit implemented, full isolation/native layout validation pending.
+
 ## DOC-02 — P1 — PARTIAL
 
 **Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; BP.parse.
@@ -338,6 +342,10 @@ EntitlementService: input authenticated owner, requested feature, server time an
 - StatementValidator::validate supports exact closing, debit/credit totals if supplied, date and provenance; no verified BancoPosta extraction, mandatory printed total presence depends on parser contract. P1 adapter and review.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-038 parse (L1499).
+
+**Proposed implementation contract (P1):**
+
+BancoPosta adapter contract under P1.08. Input positioned pages and verified issuer/profile; output LMF-02 normalized statement with account/period/currency evidence, opening/closing, printed debit/credit totals, row references and booking/value dates. Detect columns from supported layout and headers, join wrapped descriptions only within unambiguous row context, preserve page boundaries and legitimate repeats. Mandatory totals and exact balance equation independently validated; missing/ambiguous columns or incomplete rows fail closed to review. Intermediate delimited adapter already documented, native positioned PDF support not certified. Version parser profiles; no hardcoded personal identifiers. Tests synthetic representative native layout, wrapped rows across pages, negative opening, year boundary, malformed amount, false totals, repeated legitimate rows and unknown layout. Dependency DOC-01, LMF-02, DOC-05; no posting.
 
 ## DOC-03 — P1 — PARTIAL
 
@@ -350,6 +358,10 @@ EntitlementService: input authenticated owner, requested feature, server time an
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-045 parse (L1629).
 
+**Proposed implementation contract (P1):**
+
+Trade Republic adapter contract under P1.09. Input positioned pages, issuer evidence and supported statement section; output normalized cash statement plus separately typed custody/MMF evidence where supported. Extract period, currency, opening/closing, credit/debit/running balance columns per page, split dates and descriptions. Require exact running balance per supported cash layout and declared aggregate totals when mandated; reject missing/ambiguous required rows. Cash movements must not be conflated with securities holdings or MMF assets. Existing delimited cash adapter and fractional metadata are foundations; native layouts/custody/MMF coverage remain open. Tests multi-page column changes, split dates, incorrect intermediate balance despite correct close, fractional trades, cash/custody distinction, unknown sections and repeated rows. Dependencies DOC-01/04/05, LMF-02.
+
 ## DOC-04 — P1 — PARTIAL
 
 **Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; TR.trade, TR.cat.
@@ -361,6 +373,10 @@ EntitlementService: input authenticated owner, requested feature, server time an
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-043 cat (L1609); LMF-SRC-044 trade (L1623); LMF-SRC-048 movTrade (L1751); LMF-SRC-058 trHoldings (L1872).
 
+**Proposed implementation contract (P1):**
+
+Typed StatementMovement trade semantics under P1.09 and future valuation interface. Input normalized source row, explicit movement kind, instrument ID, signed exact quantity, currency, signed cash amount and evidence. Output typed trade/contribution/interest/dividend/refund/tax/card/unknown classification with provenance; validate instrument identifier and quantity scale, separate cash effect from security quantity, fees and tax when evidenced. Missing quantity or instrument remains unknown/review; no inference of holdings from incomplete transaction history. Preserve fractional quantities as decimal strings, no float rounding; custody/MMF separate from ordinary cash and no double-count. P1 DTO/delimited adapter support partial metadata; P2/P3 classification and P4 valuation consume reviewed evidence. Tests buy/sell signs, fractional quantity, zero/missing, invalid ID, dividends/fees, custody/MMF, unsupported kind and repeated rows.
+
 ## DOC-05 — P1 — PARTIAL
 
 **Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; BP.clean, BP.hash, mergeStmts, importBP, importTR.
@@ -371,6 +387,10 @@ EntitlementService: input authenticated owner, requested feature, server time an
 - DocumentIngestionService owner+content digest and registry exist; TransactionService batch lacks explicit account-scoped movement replay protection. P1/P2 interface: statement lineage, overlap reconciliation and stable reference without collapsing legitimate repeated rows.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-037 clean (L1483); LMF-SRC-039 hash (L1544); LMF-SRC-049 cleanImp (L1755); LMF-SRC-051 persistImp (L1784); LMF-SRC-052 saveImpFolder (L1789); LMF-SRC-053 loadImpFolder (L1796); LMF-SRC-054 mergeStmts (L1806); LMF-SRC-097 importBP (L2216); LMF-SRC-098 importTR (L2233); LMF-SRC-134 regMark (L2781).
+
+**Proposed implementation contract (P1):**
+
+Document identity and movement lineage contract shared with LMF-01 and BR-04. Input owner, content digest, document revision, validated account/statement scope, row ordinal and stable bank reference when available. Output intake replay or new immutable revision plus candidate source links; owner+SHA-256 document identity, unique revision/row identity, account-scoped movement reconciliation in P2. Never collapse equal legitimate rows solely by date/amount/description; changed content requires review and explicit supersession link when established. Overlap matching is P2 responsibility; preserve evidence from multiple statements and never delete supported movement merely on document removal. Encrypted canonical evidence, redacted logs, audit and atomic constraints. P1.04 register reports concurrent PostgreSQL dedup and revision replay certified; cross-statement movement dedup remains P2. Tests same bytes concurrent upload, different owners, changed content, same-day identical rows, overlapping statements, deletion with other evidence and stale review.
 
 ## DOC-06 — P3 — PARTIAL
 
@@ -397,6 +417,10 @@ Proposed ClassificationPolicy and InstallmentDetectionService shared with LMF-07
 - Same evidence as LMF-03; AI extraction invents missing zero/current month, extra fields allowlist does not preserve structured leave/TFR, no confirmation before persistence. P1 correction; test unknown versus zero, extra salary, strict calendar and multiple employers.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-050 cleanBusta (L1771); LMF-SRC-082 docPeriod (L2107); LMF-SRC-083 periodBlock (L2119); LMF-SRC-099 renderPdfImages (L2257); LMF-SRC-100 validateBusta (L2267); LMF-SRC-101 importBusta (L2281); LMF-SRC-115 bustaFromForm (L2491); LMF-SRC-154 bustaReview (L3060).
+
+**Proposed implementation contract (P1):**
+
+Payroll extraction/review contract shared with LMF-03; P1.10/11/12/13. Input document revision, local text/positioned/OCR evidence, employer and explicit competence/payment-kind or annual certificate year. Output typed nullable draft with observed and computed amounts distinguished, gross/net/deductions/contributions/withholding, leave/hours and cumulative metrics where supported, provenance and validation warnings. CU is distinct annual document, not monthly payslip. Reject contradictory dates, unknown required fields and unsupported layouts from confirmation; no fabricated net/month, no automatic posting. OCR confidence and typed corrections require review and revision CAS; legacy AI direct persistence must be reconciled by P1 owner without undocumented API break. Medical certificate extension remains separate, administrative absence dates only, no clinical extraction or payroll adjustment. Tests regular/extra/CU distinction, missing and explicit zero, arithmetic discrepancy, conflicting employer/period, OCR uncertain, stale revision, consent and no posting. Existing labelled parsers and review API are partial foundations; native layouts and full acceptance remain in P1 register.
 
 ## DOC-08 — P2 — PARTIAL
 
@@ -439,6 +463,10 @@ Contract: same SalaryReconciliationService as LMF-04; this ID owns document-to-b
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-091 addScript (L2189); LMF-SRC-092 pdfLib (L2190); LMF-SRC-093 openPdf (L2200); LMF-SRC-094 b64bytes (L2201); LMF-SRC-095 deskBytes (L2202); LMF-SRC-127 docKind (L2737); LMF-SRC-128 docStatus (L2741); LMF-SRC-129 docDetect (L2750); LMF-SRC-130 docImport (L2758); LMF-SRC-131 regLoadLocal (L2772); LMF-SRC-132 regLoad (L2774); LMF-SRC-133 regSave (L2775); LMF-SRC-134 regMark (L2781); LMF-SRC-135 scanDocs (L2782); LMF-SRC-153 scanBox (L3043); LMF-SRC-155 importBox (L3079); LMF-SRC-156 archiveBox (L3087).
 
+**Proposed implementation contract (P1):**
+
+Reuse DocumentIngestionService, DocumentLifecycleService, detector, registry and review API under P1.01–04/06/12/14. Input authenticated owner, bounded original bytes, optional type hint and request correlation. Output owner-scoped document ID, digest, classification evidence, processing state and extraction revision. Content MIME and type evidence are authoritative over filenames; unknown/competing types require review; manual classification cannot bypass parser support. Preserve encrypted originals, immutable revisions and audited state transitions; owner+SHA-256 unique intake, same bytes replay returns existing document without resetting review. Changed bytes separate document with explicit lineage when established. Processing never posts financial movements. Bound inputs and pagination, sanitize errors, use CAS for late results and recovery. Tests same-owner concurrent replay, cross-owner, misleading filename, unknown/ambiguous type, unsupported format, stale processing result and unauthorized access. P1 register reports intake/registry/detection/dedup completed; remaining acceptance is tracked there, not reopened by this specification.
+
 ## LMF-02 — P1 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; BP.parse, TR.parse, pages, lines, mergeStmts.
@@ -450,6 +478,10 @@ Contract: same SalaryReconciliationService as LMF-04; this ID owns document-to-b
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-001 parseIt (L985).
 
+**Proposed implementation contract (P1):**
+
+Use P1 normalized statement contract and StatementValidator with institution-specific adapters. Input accepted extraction revision, institution/account evidence, statement period, currency, ordered source rows, opening/closing and required printed totals. Output normalized statement or typed incomplete/invalid/review result. Exact signed minor units: closing=opening+sum movements; credits=sum positive, debits=sum absolute negative; compare declared totals independently, validate each supplied running balance and require fields mandated by adapter. Preserve booking/value dates, page/row provenance and repeated legitimate rows; explicit normalization for reverse chronology. No posting on extraction or validation failure; hand validated revision to BR-04/P2 only through approved integration. P1.07 has exact validator; P1.08/09 intermediate delimited adapters do not prove native PDF compatibility. Tests missing opening, false totals with correct closing, wrong intermediate balance, invalid dates, bounds overflow, repeated rows, unsupported layouts and multi-page provenance.
+
 ## LMF-03 — P1 — DEFECTIVE
 
 **Source:** docs/backend/FEATURE_MATRIX.md; importBusta, renderPdfImages, validateBusta, docPeriod, confirmBusta.
@@ -460,6 +492,10 @@ Contract: same SalaryReconciliationService as LMF-04; this ID owns document-to-b
 - PayslipExtractionService::extractAndStore instructs AI to substitute unknown required amounts with zero, defaults invalid/absent competence to current month via resolveMonth, casts to float and persists immediately. P1: nullable unknowns, strict competence, evidence review, no posting before confirmation.
 
 **Additional historical source locators (partial evidence only):** LMF-SRC-050 cleanBusta (L1771); LMF-SRC-090 confirmBusta (L2181); LMF-SRC-115 bustaFromForm (L2491); LMF-SRC-154 bustaReview (L3060).
+
+**Proposed implementation contract (P1):**
+
+Use P1.10 local labelled payroll parser and P1.12 immutable extraction review; input owner, document revision, bounded local text/OCR evidence, explicit employer, competence and payment kind. Output nullable typed payroll draft, gross/net/deductions/contributions/withholding/hours/leave/cumulative fields where supported, page evidence and warnings. Separate observed net from computed net; unknown never zero/current month; regular/additional pay and annual certificates separate. Review checks calendar, contradictory period, identity and arithmetic; typed corrections create new revision and revalidate, stale confirmation rejected. Confirmation is document evidence, not bank receipt or ledger posting; P2 handles matching. External processing only with explicit authorization if separately supported. Legacy direct-persistence AI route remains a documented integration gap. Tests zero vs missing, extra salary, multiple employers, conflicting period, gross/net discrepancy, OCR uncertainty, stale correction and owner isolation. P1 register owns actual implementation and acceptance.
 
 ## LMF-04 — P2 — ABSENT
 
@@ -958,3 +994,6 @@ LMF-14 instrument/quote/FX contracts -> BR-09 valuation and LMF-16 shared projec
 
 ## P5 integration order (proposed)
 MOB-01/02/04/05/06 session and API boundaries, coordinated with security -> MOB-03/12/13 and BR-21 -> BR-20/MOB-08 sync -> MOB-09/10/11 and BR-14/LMF-17 alerts -> LMF-18 reports, MOB-07 capture drafts and LMF-19 read-only assistant; BR-15/PL-03 fiscal registry in parallel. PL-01 integrates these contracts, not a second implementation. Policy decisions remain proposed: refresh replay response, QR expiry, notification defaults, retention, support transitions, tax rounding and provider event ordering. No application or test changes. Historical parity states not refreshed.
+
+## P1 reconciliation and database acceptance update
+P1_PROGRESS.md inspected at blob 08548f82e4aa3a8951b999c921fc2b001808d184. P1.01–04 COMPLETED per dedicated session; P1.05–07 IMPLEMENTED; P1.08–15 IN_PROGRESS at that snapshot. Poppler geometry, local OCR, tagged parser registry, immutable review revisions and authenticated API supersede earlier foundation-only descriptions, but native bank layouts and legacy payroll integration remain open. Historical parity labels retained pending independent current body/assertion audit. User-approved PostgreSQL 17-only architecture supersedes earlier dual-database future acceptance statements throughout this catalog: SQLite results are historical evidence only, new tests/CI target PostgreSQL. P1 numbering and scope unchanged. All 65 canonical contracts now drafted, not certified. No code or test execution.
