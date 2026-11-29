@@ -48,6 +48,16 @@ final class DocumentIntakeAcceptanceTest extends TestCase
             ->assertOk()->assertJsonPath('data.mime_type', 'image/png');
     }
 
+    public function test_jpeg_intake_preserves_original_bytes(): void
+    {
+        $this->authenticate();
+        $jpeg = hex2bin('ffd8ffe000104a46494600010100000100010000ffc0000b080001000101011100ffd9');
+        $id = $this->postJson('/api/v1/documents', ['file' =>
+            UploadedFile::fake()->createWithContent('example.jpg', $jpeg)])
+            ->assertOk()->assertJsonPath('data.mime_type', 'image/jpeg')->json('data.id');
+        $this->assertSame($jpeg, base64_decode(\App\Models\FinancialDocument::findOrFail($id)->encrypted_content, true));
+    }
+
     public static function invalidFiles(): array
     {
         return [

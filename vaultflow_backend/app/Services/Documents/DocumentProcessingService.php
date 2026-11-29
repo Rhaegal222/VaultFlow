@@ -27,7 +27,7 @@ final class DocumentProcessingService
         }
         DB::transaction(function () use ($query, $document, $revision, $previous, $id) {
             if ((clone $query)->where('revision', $document->revision)->where('status', $previous)
-                ->update(['revision' => $revision, 'status' => 'processing', 'validation_status' => 'unvalidated', 'updated_at' => now()]) !== 1) {
+                ->update(['revision' => $revision, 'status' => 'processing', 'validation_status' => 'unvalidated', 'processing_started_at' => now(), 'processing_error' => null, 'period_start' => null, 'period_end' => null, 'parser_version' => null, 'updated_at' => now()]) !== 1) {
                 throw ValidationException::withMessages(['status' => 'Document changed.']);
             }
             $this->event($id, $previous, 'processing');
@@ -84,16 +84,18 @@ final class DocumentProcessingService
         } catch (\Throwable) {
             DB::transaction(function () use ($query, $revision, $id) {
                 if ((clone $query)->where('revision', $revision)->where('status', 'processing')
-                    ->update(['status' => 'failed', 'updated_at' => now()]) === 1) {
+                    ->update(['status' => 'failed', 'processing_started_at' => null, 'processing_error' => 'extraction_failed', 'updated_at' => now()]) === 1) {
                     $this->event($id, 'processing', 'failed');
                 }
             });
             throw new RuntimeException('Document processing failed; manual review required.');
         }
 
-        return DB::transaction(function () use ($query, $revision, $id, $payload, $parserId, $version) {
+        $period = $this->competence($payload);
+
+        return DB::transaction(function () use ($query, $revision, $id, $payload, $parserId, $version, $period) {
             if ((clone $query)->where('revision', $revision)->where('status', 'processing')
-                ->update(['status' => 'requires_review', 'type' => $payload['type'], 'parser_version' => $version, 'updated_at' => now()]) !== 1) {
+                ->update(['status' => 'requires_review', 'type' => $payload['type'], 'parser_version' => $version, 'processing_started_at' => null, 'processing_error' => null, 'period_start' => $period[0], 'period_end' => $period[1], 'updated_at' => now()]) !== 1) {
                 throw ValidationException::withMessages(['status' => 'Document changed.']);
             }
             DocumentExtraction::create(['financial_document_id' => $id, 'revision' => $revision,
@@ -101,6 +103,31 @@ final class DocumentProcessingService
             $this->event($id, 'processing', 'requires_review');
             return (clone $query)->firstOrFail();
         });
+    }
+
+    /** Unverified competence metadata; confirmation remains separate. */
+    private function competence(array $payload): array
+    {
+        $fields = $payload['fields'];
+        $start = $end = null;
+        if ($payload['type'] === 'medical_certificate') {
+            $start = $fields['absence_start'] ?? null;
+            $end = $fields['absence_end'] ?? null;
+        } elseif ($payload['type'] === 'payslip' && isset($fields['period'])
+            && preg_match('/^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/D', $fields['period'])) {
+            $start = $fields['period'].'-01';
+            $end = (new \DateTimeImmutable($start))->format('Y-m-t');
+        } elseif (in_array($payload['type'], ['bank_statement', 'broker_statement'], true)) {
+            $start = $fields['statement']['periodStart'] ?? null;
+            $end = $fields['statement']['periodEnd'] ?? null;
+        }
+        foreach ([$start, $end] as $date) {
+            if ($date !== null && (! is_string($date) || ! preg_match('/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/D', $date)
+                || ! checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4)))) {
+                return [null, null];
+            }
+        }
+        return $start !== null && $end !== null && $start > $end ? [null, null] : [$start, $end];
     }
 
     private function event(string $id, string $from, string $to): void
