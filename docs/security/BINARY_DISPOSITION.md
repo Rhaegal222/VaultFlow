@@ -1,0 +1,18 @@
+# Binary disposition — historical inventory 46295379605
+
+194 NUL-detected binary objects: 117 already excluded by candidate cleanup policy, 77 retained for review. Of those 77, 42 were localized using branch-tip trees, 34 additional objects using historical trees. One remains unlocalized (e6a6e18bd9ae9f4d3fe045d196454cd021da2182, image, 344134 bytes).
+
+| Class | Count | Proposed disposition |
+|---|---:|---|
+| Previously excluded screenshots and verification images | 117 | Remove under existing trial policy |
+| Current app icons, logos, launch images | 26 | Preserve, functional path evidence |
+| Historical ValueFlow icons | 18 | Preserve, functional path evidence |
+| Historical ValueFlow logos | 3 | Preserve, functional path evidence |
+| Fonts | 10 | Preserve, functional path and MIME evidence |
+| Figma design references | 6 | Preserve pending content review |
+| Historical Fastlane screenshots | 10 | Trial removal, privacy-risk precaution |
+| Historical iOS certificate and provisioning profile | 2 | Trial removal, obsolete signing material |
+| Python bytecode cache | 1 | Trial removal, retain source |
+| Unlocalized image | 1 | Review; no blanket removal |
+
+Additional candidate paths: valueflow_app/ios/fastlane/screenshots/it/ (images only), valueflow_app/ios/Y8278V7FXX.cer, valueflow_app/ios/AppStore_it.kernel.kmsmobile.mobileprovision, le_mie_finanze/patch_v11/__pycache__/lib.cpython-313.pyc. Signing files localized at 156c286; screenshots at 156c286 and 65105de. These additions are proposed, not applied to the rewrite script while reconstruction is deferred. 130 objects would be excluded if the 13 additional candidates are approved and applied, leaving 64. 193/194 localized or policy-associated; not a semantic certification. The image contents have not been independently visually reviewed. No external credentials or personal repository accessed. No remote rewrite.
