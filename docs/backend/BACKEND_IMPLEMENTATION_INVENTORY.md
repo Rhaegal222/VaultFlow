@@ -108,10 +108,10 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Repositories/GoalScenarioRepository.php | e6ec6455c211fc72e7723a2c10c10662a3e7ed52 | SYMBOL_INDEXED | GoalScenarioRepository; create; update; delete |
 | app/Repositories/Insight/InsightRepository.php | 04afbcb4e94dcde5b09f485f3be5a90d85e082f4 | SYMBOL_INDEXED | InsightRepository; list; existsByUrlHash; create; recentlyCreatedSince; chunkDigestRecipients |
 | app/Repositories/PayslipRepository.php | 6cbf6d824b1d5a35118a8c80253f1816ca8e54b4 | SYMBOL_INDEXED | PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
-| app/Repositories/ReferenceData/ReferenceDataRepository.php | c66bd14cc2407014af9115b67395d0d3e05e02ec | TREE_INDEXED | Pending symbol/body review |
-| app/Repositories/SmartCaptureRepository.php | 108e4f06e86a77ee457104de390090e78243728a | TREE_INDEXED | Pending symbol/body review |
-| app/Repositories/TransactionRepository.php | bc6717b83f8a03a605c3f3e26b43ddf08c0babce | TREE_INDEXED | Pending symbol/body review |
-| app/Repositories/UserRepository.php | a3725f9c23bf8d85e07faa85eaa274b53edfcbde | TREE_INDEXED | Pending symbol/body review |
+| app/Repositories/ReferenceData/ReferenceDataRepository.php | c66bd14cc2407014af9115b67395d0d3e05e02ec | SYMBOL_INDEXED | ReferenceDataRepository; findBrackets; latestYear |
+| app/Repositories/SmartCaptureRepository.php | 108e4f06e86a77ee457104de390090e78243728a | SYMBOL_INDEXED | SmartCaptureRepository; createTransaction; getRecentByUser |
+| app/Repositories/TransactionRepository.php | bc6717b83f8a03a605c3f3e26b43ddf08c0babce | SYMBOL_INDEXED | TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+| app/Repositories/UserRepository.php | a3725f9c23bf8d85e07faa85eaa274b53edfcbde | SYMBOL_INDEXED | UserRepository; findByEmail |
 | app/Responses/ErrorResponse.php | c5a81a5506c4c7965b0307be15188a9d137f4717 | TREE_INDEXED | Pending symbol/body review |
 | app/Responses/ResultResponse.php | 17f071de7e9673048b436ccc2bfa01bd49971de2 | TREE_INDEXED | Pending symbol/body review |
 | app/Services/AI/SmartCaptureService.php | d351329c8787d08014bd7120fa52953a08d9a0d3 | SYMBOL_INDEXED | SmartCaptureService; __construct; process; parseAIResponse |
@@ -302,3 +302,5 @@ Cycle 31 contract/data symbol increment 1: 18 files; declaration names only.
 Cycle 31 contract/data symbol increment 2: 18 files; declaration names only.
 
 Cycle 31 model/repository symbol increment 3: 18 files; declaration names only.
+
+Cycle 31 final repository increment: 4 files; all 58 contract/data/model/repository files symbol-indexed. Current row counts: {"TREE_INDEXED":156,"SYMBOL_INDEXED":126}. Declaration names only; properties, validation rules, SQL constraints and method behavior require separate review.
