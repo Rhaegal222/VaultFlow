@@ -48,6 +48,29 @@ final class InstrumentCatalogRepositoryTest extends TestCase
         $fresh->record($this->metadata(version: 3));
     }
 
+    public function test_numeric_identifiers_are_exact_and_equivalent_timezone_replay_is_idempotent(): void
+    {
+        $repo = new InstrumentCatalogRepository();
+        $repo->record($this->metadata(ticker: '001', aliases: ['test-provider' => '007']));
+        self::assertFalse($repo->record($this->metadata(ticker: '001', effective: '2020-01-01T01:00:00+01:00', known: '2020-01-02T01:00:00+01:00', aliases: ['test-provider' => '007'])));
+
+        foreach ([
+            $this->metadata(ticker: '1', aliases: ['test-provider' => '007']),
+            $this->metadata(ticker: '001', aliases: ['test-provider' => '7']),
+        ] as $conflict) {
+            try {
+                $repo->record($conflict);
+                self::fail('Distinct numeric-looking identifier accepted as replay.');
+            } catch (InvalidArgumentException) {
+                $this->assertDatabaseCount('instrument_catalog_versions', 1);
+            }
+        }
+        $cutoff = $this->date('2020-02-01');
+        self::assertNull($repo->resolveTicker('TEST-A', '1', $cutoff, $cutoff));
+        self::assertNull($repo->resolveExternal('test-provider', '7', $cutoff, $cutoff));
+        self::assertSame('001', $repo->resolveTicker('TEST-A', '001', $cutoff, $cutoff)?->ticker);
+    }
+
     public function test_temporal_selection_does_not_resurrect_retired_aliases(): void
     {
         $repo = new InstrumentCatalogRepository();

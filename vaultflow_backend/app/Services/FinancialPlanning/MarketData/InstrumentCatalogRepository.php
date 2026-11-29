@@ -28,7 +28,7 @@ final class InstrumentCatalogRepository
             $history = DB::table(self::TABLE)->where('instrument_id', $metadata->instrumentId);
             $existing = (clone $history)->where('version', $metadata->version)->first();
             if ($existing !== null) {
-                if ($this->hydrate($existing) != $metadata) {
+                if ($this->revisionPayload($this->hydrate($existing)) !== $this->revisionPayload($metadata)) {
                     throw new InvalidArgumentException('Conflicting instrument revision replay.');
                 }
 
@@ -123,6 +123,21 @@ final class InstrumentCatalogRepository
             $row->market, $row->ticker, json_decode($row->external_identifiers, true, 512, JSON_THROW_ON_ERROR),
             $row->status, new DateTimeImmutable($row->effective_at), new DateTimeImmutable($row->known_at), $row->source,
         );
+    }
+
+    /** Canonical strict comparison: numeric-looking aliases must not compare loosely. */
+    private function revisionPayload(InstrumentVersion $metadata): array
+    {
+        $aliases = $metadata->externalIdentifiers;
+        ksort($aliases, SORT_STRING);
+        $utc = new \DateTimeZone('UTC');
+
+        return [
+            $metadata->instrumentId, $metadata->version, $metadata->assetClass, $metadata->currency,
+            $metadata->market, $metadata->ticker, $aliases, $metadata->status,
+            $this->timestamp($metadata->effectiveAt->setTimezone($utc)),
+            $this->timestamp($metadata->knownAt->setTimezone($utc)), $metadata->source,
+        ];
     }
 
     private function timestamp(DateTimeImmutable $date): string
