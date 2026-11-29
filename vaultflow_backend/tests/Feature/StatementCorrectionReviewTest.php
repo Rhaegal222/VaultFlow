@@ -35,7 +35,7 @@ final class StatementCorrectionReviewTest extends TestCase
         $this->postJson($url.'/review', ['revision' => 1, 'decision' => 'confirm', 'corrections' => $corrections])
             ->assertOk()->assertJsonPath('data.status', 'validated');
         $this->assertSame($original, $this->getJson($url.'/extractions/1')->assertOk()->json('data.evidence'));
-        $this->assertSame($corrections, DocumentReview::firstOrFail()->corrections);
+        $this->assertSame($corrections, DocumentReview::query()->where('document_extraction_id', \App\Models\DocumentExtraction::query()->where('financial_document_id', $id)->where('revision', 1)->firstOrFail()->id)->firstOrFail()->corrections);
         $this->assertDatabaseCount('transactions', 0);
     }
 }

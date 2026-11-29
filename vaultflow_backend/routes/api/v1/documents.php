@@ -13,6 +13,7 @@ Route::prefix('documents')->middleware(['auth:sanctum', 'two-factor', 'throttle:
     Route::post('/{id}/classification', [DocumentController::class, 'classify'])->whereUuid('id');
     Route::get('/{id}/history', [DocumentController::class, 'history'])->whereUuid('id');
     Route::get('/{id}/extractions/{revision}/review', [DocumentController::class, 'reviewDetail'])->whereUuid('id')->where('revision', '[1-9][0-9]{0,8}');
+    Route::post('/{id}/import-payslip', [DocumentController::class, 'importPayslip'])->whereUuid('id');
     Route::post('/{id}/review', [DocumentController::class, 'review'])->whereUuid('id');
     Route::delete('/{id}', [DocumentController::class, 'destroy'])->whereUuid('id');
 });

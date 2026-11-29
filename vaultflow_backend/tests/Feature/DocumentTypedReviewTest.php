@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 final class DocumentTypedReviewTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_corrected_medical_dates_preserve_original_and_reject_invalid_fields(): void
     {
         Sanctum::actingAs(User::factory()->create(), ['*']);

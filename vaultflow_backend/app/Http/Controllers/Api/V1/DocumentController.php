@@ -118,6 +118,13 @@ final class DocumentController extends Controller
             (int) $input['revision'], $input['decision'], $input['corrections'] ?? [])));
     }
 
+    public function importPayslip(Request $request, string $id, \App\Services\Payslips\ReviewedPayslipImportService $service): ResultResponse
+    {
+        $this->show($request, $id);
+        $input = $request->validate(['revision' => ['required', 'integer', 'min:1', 'max:2147483647']]);
+        return new ResultResponse($service->import($request->user(), $id, (int) $input['revision']));
+    }
+
     public function classify(Request $request, string $id, DocumentClassificationService $service): ResultResponse
     {
         $this->show($request, $id);

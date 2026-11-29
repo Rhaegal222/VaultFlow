@@ -18,6 +18,9 @@ class Payslip extends Model
 
     protected $fillable = [
         'user_id',
+        'financial_document_id',
+        'document_extraction_id',
+        'payment_kind',
         'month',
         'employer',
         'gross_amount',
