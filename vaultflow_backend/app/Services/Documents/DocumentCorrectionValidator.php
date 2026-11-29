@@ -13,6 +13,9 @@ final class DocumentCorrectionValidator
     public function validate(array $payload, array $corrections): array
     {
         $type = $payload['type'];
+        if ($type === 'broker_statement' && isset($payload['fields']['custody'])) {
+            return (new CustodyReviewValidator())->validate($payload, $corrections);
+        }
         if (in_array($type, ['bank_statement', 'broker_statement'], true)) {
             return (new StatementCorrectionValidator())->validate($payload, $corrections);
         }
