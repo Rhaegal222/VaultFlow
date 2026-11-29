@@ -299,4 +299,43 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertDatabaseCount('p2_active_movement_reservations', 0);
     }
 
+    public function test_reopening_preserves_rejection_and_requires_explicit_reconsideration(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $service = new StagedTransferReconciliation();
+        $rejection = $service->rejectCandidate($owner, $out, $in, 'Synthetic rejection')['id'];
+        $this->assertDatabaseCount('p2_transfer_pair_decisions', 1);
+        $this->rejectSql(fn () => DB::table('staged_transfer_reconciliations')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => $owner->id,
+            'outflow_row_id' => $out, 'inflow_row_id' => $in, 'policy_version' => '1',
+            'window_days' => 3, 'decided_at' => now(),
+        ]));
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $base = '/api/v1/documents/reconciliation/transfers';
+        $url = $base.'/'.$rejection.'/reopen-candidate';
+        $payload = ['reason' => 'Synthetic reconsideration'];
+        $receipt = $this->postJson($url, $payload)->assertOk()->assertJsonPath('data.replayed', false);
+        $this->assertStringContainsString('no-store', $receipt->headers->get('Cache-Control'));
+        $this->postJson($url, $payload)->assertOk()->assertJsonPath('data.replayed', true);
+        $this->getJson($base.'/'.$rejection)->assertOk()->assertJsonPath('data.current_status', 'reopened');
+        $this->assertDatabaseCount('p2_transfer_pair_decisions', 0);
+        $this->postJson($base.'/confirm-exact', ['outflow_id' => $out, 'inflow_id' => $in])->assertUnprocessable();
+        $this->rejectSql(fn () => DB::table('staged_transfer_reconciliations')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => $owner->id,
+            'outflow_row_id' => $out, 'inflow_row_id' => $in, 'policy_version' => '1',
+            'window_days' => 3, 'decided_at' => now(),
+        ]));
+        $id = $this->postJson($base.'/confirm-reviewed-exact', ['outflow_id' => $out, 'inflow_id' => $in,
+            'reason' => 'Synthetic confirmed reconsideration'])->assertOk()->json('data.id');
+        $this->getJson($base.'/'.$rejection)->assertOk()->assertJsonPath('data.current_status', 'superseded')
+            ->assertJsonPath('data.subsequent_confirmation_id', $id);
+        $this->assertDatabaseCount('staged_transfer_rejections', 1);
+        $this->assertDatabaseCount('staged_transfer_reopenings', 1);
+        $this->assertDatabaseCount('p2_transfer_pair_decisions', 1);
+        $this->assertDatabaseCount('p2_active_movement_reservations', 2);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
 }

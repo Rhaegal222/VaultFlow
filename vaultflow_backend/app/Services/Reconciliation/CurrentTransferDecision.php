@@ -40,6 +40,9 @@ final class CurrentTransferDecision
             if ($pair === null) {
                 throw new ModelNotFoundException();
             }
+            $reopening = $rejected ? DB::table('staged_transfer_reopenings')->where('rejection_id', $id)->first(['id', 'reopened_at']) : null;
+            $subsequent = $reopening === null ? null : DB::table('staged_transfer_reconciliations')->where('user_id', $ownerId)
+                ->where('outflow_row_id', $pair->outflow_row_id)->where('inflow_row_id', $pair->inflow_row_id)->value('id');
             $kind = $rejected ? 'rejected_candidate' : $pair->decision_kind;
             $outId = $pair->outflow_row_id;
             $inId = $pair->inflow_row_id;
@@ -78,7 +81,8 @@ final class CurrentTransferDecision
                 'residual_classification' => $rejected ? null : $pair->residual_classification,
                 'policy_version' => $pair->policy_version, 'window_days' => (int) $pair->window_days,
                 'source_current' => $valid, 'active_membership' => $membership,
-                'current_status' => $rejected ? 'rejected' : ($reversal !== null ? 'reversed' : ($blocker === null ? 'reconciled' : 'requires_review')),
+                'current_status' => $rejected ? ($reopening === null ? 'rejected' : ($subsequent === null ? 'reopened' : 'superseded')) : ($reversal !== null ? 'reversed' : ($blocker === null ? 'reconciled' : 'requires_review')),
+                'reopening_id' => $reopening?->id, 'reopened_at' => $reopening?->reopened_at, 'subsequent_confirmation_id' => $subsequent,
                 'reversal_id' => $reversal?->id, 'reversed_at' => $reversal?->reversed_at,
                 'blocker' => $blocker, 'basis' => 'current_canonical_evidence_and_historical_review',
                 'posting_authority' => false,

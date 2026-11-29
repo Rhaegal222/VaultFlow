@@ -113,7 +113,11 @@ final class StagedTransferReconciliation
                 if ($reject && hash_equals($rejected->review_digest, $digest)) {
                     return ['id' => $rejected->id, 'replayed' => true];
                 }
-                $this->fail();
+                // A reopening preserves the rejection but allows explicit reconsideration.
+                // Never promote a previously rejected pair automatically.
+                if ($reject || ! $reviewed || ! DB::table('staged_transfer_reopenings')->where('rejection_id', $rejected->id)->exists()) {
+                    $this->fail();
+                }
             }
 
             if (DB::table('salary_receipt_active')->whereIn('movement_id', [$outflowId, $inflowId])->exists()) {
@@ -163,6 +167,39 @@ final class StagedTransferReconciliation
             DB::table('staged_transfer_active_legs')->insert([
                 ['statement_import_row_id' => $outflowId, 'reconciliation_id' => $id],
                 ['statement_import_row_id' => $inflowId, 'reconciliation_id' => $id],
+            ]);
+
+            return ['id' => $id, 'replayed' => false];
+        }, 3);
+    }
+
+    /** Reopen a historical rejection for explicit review only; no movement is reserved. */
+    public function reopenCandidate(User $owner, string $rejectionId, string $reason): array
+    {
+        if (! Str::isUuid($rejectionId) || trim($reason) === '' || mb_strlen($reason) > 1000) {
+            $this->fail();
+        }
+        $reason = trim($reason);
+        $digest = hash('sha256', $reason);
+
+        return DB::transaction(function () use ($owner, $rejectionId, $reason, $digest): array {
+            User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
+            $rejection = DB::table('staged_transfer_rejections')->where('user_id', $owner->getKey())
+                ->where('id', $rejectionId)->first();
+            if ($rejection === null) {
+                $this->fail();
+            }
+            $prior = DB::table('staged_transfer_reopenings')->where('rejection_id', $rejectionId)->first();
+            if ($prior !== null) {
+                if (! hash_equals($prior->reason_digest, $digest)) {
+                    $this->fail();
+                }
+                return ['id' => $prior->id, 'replayed' => true];
+            }
+            $id = (string) Str::uuid();
+            DB::table('staged_transfer_reopenings')->insert([
+                'id' => $id, 'rejection_id' => $rejectionId, 'reason_digest' => $digest,
+                'encrypted_reason' => Crypt::encryptString($reason), 'reopened_at' => now(),
             ]);
 
             return ['id' => $id, 'replayed' => false];

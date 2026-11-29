@@ -23,6 +23,7 @@ Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResp
         Route::post('/transfers/confirm-residual', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'confirmResidual'])->middleware('throttle:10,1,p2-transfer:');
         Route::post('/transfers/confirm-reviewed-exact', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'confirmReviewedExact'])->middleware('throttle:10,1,p2-transfer:');
         Route::post('/transfers/reject-candidate', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'rejectCandidate'])->middleware('throttle:10,1,p2-transfer:');
+        Route::post('/transfers/{id}/reopen-candidate', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reopenCandidate'])->whereUuid('id')->middleware('throttle:10,1,p2-transfer:');
         Route::get('/transfers/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'transferState'])->whereUuid('id');
         Route::post('/transfers/{id}/reverse', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reverseTransfer'])->whereUuid('id')->middleware('throttle:10,1,p2-transfer:');
         Route::post('/coverage', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'completeness']);
