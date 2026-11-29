@@ -19,9 +19,11 @@ final class StatementReconciliationOrchestrator
         // Durable idempotent import first. If the read phase fails, rerun safely.
         $receipt = (new StatementImportApplication())->import($owner, $documentId, $revision, $assetId);
         $projection = (new CanonicalStatementMovements())->forOwner($owner);
+        $configuration = (new TransferWindowRegistry())->current($owner);
         $batch = $projection['imports'][$receipt->id] ?? null;
         $result = [
             'workflow_version' => self::VERSION, 'transfer_policy_version' => TransferMatchingPolicy::VERSION,
+            'transfer_window' => $configuration,
             'import_id' => $receipt->id, 'import_replayed' => $receipt->replayed,
             'status' => 'requires_review', 'basis' => 'current_evidence_proposals',
             'unresolved_import_ids' => $projection['unresolved_import_ids'],
@@ -47,7 +49,7 @@ final class StatementReconciliationOrchestrator
 
         $ownerId = (int) $owner->getKey();
         $legs = (new CanonicalTransferLegs())->fromProjection($ownerId, $projection);
-        $decisions = (new TransferMatchingPolicy())->evaluate($ownerId, array_values($legs));
+        $decisions = (new TransferMatchingPolicy($configuration['window_days']))->evaluate($ownerId, array_values($legs));
         $ids = array_keys($legs);
         // Advisory reservation information; the write service always rechecks.
         $reserved = [];

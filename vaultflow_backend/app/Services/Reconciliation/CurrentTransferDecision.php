@@ -58,6 +58,7 @@ final class CurrentTransferDecision
                 && $out->amount->compatibleWith($in->amount)
                 && $out->amount->minor + $in->amount->minor === (int) $pair->residual_minor
                 && DateRange::date($out->bookedOn)->diff(DateRange::date($in->bookedOn))->days <= (int) $pair->window_days;
+            $configuration = (new TransferWindowRegistry())->current($owner);
             $blocker = null;
             if (! $valid) {
                 $blocker = 'source_no_longer_current';
@@ -65,6 +66,8 @@ final class CurrentTransferDecision
                 $blocker = 'unresolved_overlap';
             } elseif ($pair->policy_version !== TransferMatchingPolicy::VERSION) {
                 $blocker = 'policy_version_changed';
+            } elseif ($pair->transfer_window_id !== $configuration['id'] || (int) $pair->window_days !== $configuration['window_days']) {
+                $blocker = 'window_configuration_changed';
             } elseif (! $rejected && $reversal === null && ! $membership) {
                 $blocker = 'active_membership_changed';
             } elseif ($kind === 'exact' && $reversal === null) {
@@ -80,6 +83,7 @@ final class CurrentTransferDecision
                 'outflow_id' => $outId, 'inflow_id' => $inId, 'residual_minor' => (int) $pair->residual_minor,
                 'residual_classification' => $rejected ? null : $pair->residual_classification,
                 'policy_version' => $pair->policy_version, 'window_days' => (int) $pair->window_days,
+                'transfer_window_id' => $pair->transfer_window_id, 'current_window' => $configuration,
                 'source_current' => $valid, 'active_membership' => $membership,
                 'current_status' => $rejected ? ($reopening === null ? 'rejected' : ($subsequent === null ? 'reopened' : 'superseded')) : ($reversal !== null ? 'reversed' : ($blocker === null ? 'reconciled' : 'requires_review')),
                 'reopening_id' => $reopening?->id, 'reopened_at' => $reopening?->reopened_at, 'subsequent_confirmation_id' => $subsequent,
