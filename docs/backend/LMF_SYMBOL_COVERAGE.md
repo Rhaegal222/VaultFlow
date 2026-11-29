@@ -4,19 +4,19 @@ Pinned source: le-mie-finanze @ e74ea0b34fc29bbdd104f487553561bd1290413c, le_mie
 
 Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy unresolved until syntax-aware verification. Duplicate names are distinguished by line. IDs here are source locators, not new business rules. Domain is a preliminary location-based grouping, not a semantic certification. Existing rule references indicate historical extracted evidence; remaining symbols require body review, including event handlers and non-function expressions. No raw literals, personal records or source bodies copied.
 
-{"PARTIALLY_REVIEWED":186,"UNREVIEWED":129}
+{"PARTIALLY_REVIEWED":275,"EXCLUDED_WITH_REASON":34,"UNREVIEWED":6}
 
 | Locator | Symbol | Line | Candidate domain | State | Existing rule |
 |---|---|---:|---|---|---|
 | LMF-SRC-001 | parseIt | 985 | foundation | PARTIALLY_REVIEWED | LMF-02 |
-| LMF-SRC-002 | mkNF | 997 | foundation | UNREVIEWED | — |
-| LMF-SRC-003 | money | 1010 | foundation | UNREVIEWED | — |
-| LMF-SRC-004 | ageStr | 1026 | foundation | UNREVIEWED | — |
+| LMF-SRC-002 | mkNF | 997 | foundation | EXCLUDED_WITH_REASON | Locale display formatter |
+| LMF-SRC-003 | money | 1010 | foundation | EXCLUDED_WITH_REASON | Currency display formatter; adjacent date helpers remain separate |
+| LMF-SRC-004 | ageStr | 1026 | foundation | EXCLUDED_WITH_REASON | Age label presentation; no personal date ported |
 | LMF-SRC-005 | cleanObs | 1126 | foundation | PARTIALLY_REVIEWED | LMF-06 |
-| LMF-SRC-006 | themeMode | 1163 | foundation | UNREVIEWED | — |
-| LMF-SRC-007 | applyTheme | 1164 | foundation | UNREVIEWED | — |
-| LMF-SRC-008 | setTheme | 1173 | foundation | UNREVIEWED | — |
-| LMF-SRC-009 | catFromName | 1175 | foundation | UNREVIEWED | — |
+| LMF-SRC-006 | themeMode | 1163 | foundation | EXCLUDED_WITH_REASON | Client theme preference |
+| LMF-SRC-007 | applyTheme | 1164 | foundation | EXCLUDED_WITH_REASON | DOM theme and animation |
+| LMF-SRC-008 | setTheme | 1173 | foundation | EXCLUDED_WITH_REASON | Client theme preference only |
+| LMF-SRC-009 | catFromName | 1175 | foundation | PARTIALLY_REVIEWED | BR-09 |
 | LMF-SRC-010 | cleanAsset | 1176 | foundation | PARTIALLY_REVIEWED | BR-09/LMF-06 |
 | LMF-SRC-011 | migrate | 1186 | foundation | PARTIALLY_REVIEWED | BR-02/LMF-06/LMF-17 |
 | LMF-SRC-012 | defLink | 1235 | foundation | PARTIALLY_REVIEWED | LMF-06 |
@@ -31,15 +31,15 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-021 | pacStats | 1335 | foundation | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-022 | nextPac | 1343 | foundation | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-023 | next15 | 1348 | foundation | PARTIALLY_REVIEWED | LMF-15 |
-| LMF-SRC-024 | liveDD | 1349 | foundation | UNREVIEWED | — |
+| LMF-SRC-024 | liveDD | 1349 | foundation | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-025 | effDD | 1350 | foundation | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-026 | triggerState | 1352 | foundation | PARTIALLY_REVIEWED | LMF-15 |
-| LMF-SRC-027 | carIdx | 1358 | foundation | UNREVIEWED | — |
+| LMF-SRC-027 | carIdx | 1358 | foundation | PARTIALLY_REVIEWED | LMF-16 |
 | LMF-SRC-028 | simulate | 1359 | foundation | PARTIALLY_REVIEWED | LMF-16 |
 | LMF-SRC-029 | projectAll | 1364 | foundation | PARTIALLY_REVIEWED | LMF-16 |
-| LMF-SRC-030 | tipShow | 1379 | visualization | UNREVIEWED | — |
-| LMF-SRC-031 | tipHide | 1385 | visualization | UNREVIEWED | — |
-| LMF-SRC-032 | niceStep | 1387 | visualization | UNREVIEWED | — |
+| LMF-SRC-030 | tipShow | 1379 | visualization | EXCLUDED_WITH_REASON | Tooltip positioning |
+| LMF-SRC-031 | tipHide | 1385 | visualization | EXCLUDED_WITH_REASON | Tooltip visibility |
+| LMF-SRC-032 | niceStep | 1387 | visualization | EXCLUDED_WITH_REASON | Chart axis spacing |
 | LMF-SRC-033 | lineChart | 1390 | visualization | UNREVIEWED | — |
 | LMF-SRC-034 | donut | 1450 | visualization | UNREVIEWED | — |
 | LMF-SRC-035 | gauge | 1457 | visualization | UNREVIEWED | — |
@@ -53,9 +53,9 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-043 | cat | 1609 | document/finance | PARTIALLY_REVIEWED | DOC-04 |
 | LMF-SRC-044 | trade | 1623 | document/finance | PARTIALLY_REVIEWED | DOC-04 |
 | LMF-SRC-045 | parse | 1629 | document/finance | PARTIALLY_REVIEWED | DOC-03 |
-| LMF-SRC-046 | srcDesc | 1713 | document/finance | UNREVIEWED | — |
-| LMF-SRC-047 | fc | 1731 | document/finance | UNREVIEWED | — |
-| LMF-SRC-048 | movTrade | 1751 | document/finance | UNREVIEWED | — |
+| LMF-SRC-046 | srcDesc | 1713 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-047 | fc | 1731 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-048 | movTrade | 1751 | document/finance | PARTIALLY_REVIEWED | DOC-04 |
 | LMF-SRC-049 | cleanImp | 1755 | document/finance | PARTIALLY_REVIEWED | DOC-05/LMF-07 |
 | LMF-SRC-050 | cleanBusta | 1771 | document/finance | PARTIALLY_REVIEWED | LMF-03/DOC-07 |
 | LMF-SRC-051 | persistImp | 1784 | document/finance | PARTIALLY_REVIEWED | DOC-05/LMF-06 |
@@ -65,8 +65,8 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-055 | movs | 1815 | document/finance | PARTIALLY_REVIEWED | LMF-07 |
 | LMF-SRC-056 | fullMonths | 1829 | document/finance | PARTIALLY_REVIEWED | LMF-05 |
 | LMF-SRC-057 | monthStats | 1841 | document/finance | PARTIALLY_REVIEWED | LMF-07/08 |
-| LMF-SRC-058 | trHoldings | 1872 | document/finance | UNREVIEWED | — |
-| LMF-SRC-059 | quoteEur | 1881 | document/finance | UNREVIEWED | — |
+| LMF-SRC-058 | trHoldings | 1872 | document/finance | PARTIALLY_REVIEWED | DOC-04 |
+| LMF-SRC-059 | quoteEur | 1881 | document/finance | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-060 | reg | 1882 | document/finance | PARTIALLY_REVIEWED | DOC-08/LMF-06 |
 | LMF-SRC-061 | qtyOf | 1933 | document/finance | PARTIALLY_REVIEWED | LMF-06/LMF-14 |
 | LMF-SRC-062 | bindAssets | 1935 | document/finance | PARTIALLY_REVIEWED | LMF-06 |
@@ -98,33 +98,33 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-088 | invciv | 2168 | document/finance | PARTIALLY_REVIEWED | LMF-09/LMF-05 |
 | LMF-SRC-089 | bpGaps | 2174 | document/finance | PARTIALLY_REVIEWED | LMF-05 |
 | LMF-SRC-090 | confirmBusta | 2181 | document/finance | PARTIALLY_REVIEWED | LMF-03 |
-| LMF-SRC-091 | addScript | 2189 | document/finance | UNREVIEWED | — |
-| LMF-SRC-092 | pdfLib | 2190 | document/finance | UNREVIEWED | — |
-| LMF-SRC-093 | openPdf | 2200 | document/finance | UNREVIEWED | — |
-| LMF-SRC-094 | b64bytes | 2201 | document/finance | UNREVIEWED | — |
-| LMF-SRC-095 | deskBytes | 2202 | document/finance | UNREVIEWED | — |
-| LMF-SRC-096 | sampleLimits | 2209 | document/finance | UNREVIEWED | — |
+| LMF-SRC-091 | addScript | 2189 | document/finance | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-092 | pdfLib | 2190 | document/finance | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-093 | openPdf | 2200 | document/finance | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-094 | b64bytes | 2201 | document/finance | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-095 | deskBytes | 2202 | document/finance | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-096 | sampleLimits | 2209 | document/finance | PARTIALLY_REVIEWED | LMF-19 |
 | LMF-SRC-097 | importBP | 2216 | document/finance | PARTIALLY_REVIEWED | DOC-05 |
 | LMF-SRC-098 | importTR | 2233 | document/finance | PARTIALLY_REVIEWED | DOC-05 |
 | LMF-SRC-099 | renderPdfImages | 2257 | document/finance | PARTIALLY_REVIEWED | DOC-07 |
 | LMF-SRC-100 | validateBusta | 2267 | document/finance | PARTIALLY_REVIEWED | DOC-07 |
 | LMF-SRC-101 | importBusta | 2281 | document/finance | PARTIALLY_REVIEWED | DOC-07 |
 | LMF-SRC-102 | aiCategorize | 2304 | document/finance | PARTIALLY_REVIEWED | LMF-07 |
-| LMF-SRC-103 | vCash | 2329 | finance/document | UNREVIEWED | — |
+| LMF-SRC-103 | vCash | 2329 | finance/document | PARTIALLY_REVIEWED | LMF-08 |
 | LMF-SRC-104 | docCoverage | 2373 | finance/document | PARTIALLY_REVIEWED | LMF-05 |
-| LMF-SRC-105 | covBox | 2375 | finance/document | UNREVIEWED | — |
-| LMF-SRC-106 | c1Box | 2383 | finance/document | UNREVIEWED | — |
+| LMF-SRC-105 | covBox | 2375 | finance/document | PARTIALLY_REVIEWED | LMF-05 |
+| LMF-SRC-106 | c1Box | 2383 | finance/document | PARTIALLY_REVIEWED | LMF-07 |
 | LMF-SRC-107 | merchant | 2410 | finance/document | PARTIALLY_REVIEWED | LMF-07 |
-| LMF-SRC-108 | c2Box | 2419 | finance/document | UNREVIEWED | — |
-| LMF-SRC-109 | c3Box | 2431 | finance/document | UNREVIEWED | — |
-| LMF-SRC-110 | c6Box | 2441 | finance/document | UNREVIEWED | — |
-| LMF-SRC-111 | mvBox | 2449 | finance/document | UNREVIEWED | — |
-| LMF-SRC-112 | mvListHtml | 2462 | finance/document | UNREVIEWED | — |
-| LMF-SRC-113 | salChart | 2473 | finance/document | UNREVIEWED | — |
-| LMF-SRC-114 | rateChart | 2480 | finance/document | UNREVIEWED | — |
-| LMF-SRC-115 | bustaFromForm | 2491 | finance/document | UNREVIEWED | — |
-| LMF-SRC-116 | recDetail | 2503 | finance/document | UNREVIEWED | — |
-| LMF-SRC-117 | recBox | 2521 | finance/document | UNREVIEWED | — |
+| LMF-SRC-108 | c2Box | 2419 | finance/document | PARTIALLY_REVIEWED | LMF-10 |
+| LMF-SRC-109 | c3Box | 2431 | finance/document | PARTIALLY_REVIEWED | LMF-11 |
+| LMF-SRC-110 | c6Box | 2441 | finance/document | PARTIALLY_REVIEWED | LMF-08 |
+| LMF-SRC-111 | mvBox | 2449 | finance/document | PARTIALLY_REVIEWED | LMF-07 |
+| LMF-SRC-112 | mvListHtml | 2462 | finance/document | PARTIALLY_REVIEWED | LMF-07 |
+| LMF-SRC-113 | salChart | 2473 | finance/document | PARTIALLY_REVIEWED | LMF-09 |
+| LMF-SRC-114 | rateChart | 2480 | finance/document | PARTIALLY_REVIEWED | LMF-08 |
+| LMF-SRC-115 | bustaFromForm | 2491 | finance/document | PARTIALLY_REVIEWED | LMF-03/DOC-07 |
+| LMF-SRC-116 | recDetail | 2503 | finance/document | PARTIALLY_REVIEWED | LMF-04/DOC-09 |
+| LMF-SRC-117 | recBox | 2521 | finance/document | PARTIALLY_REVIEWED | LMF-04/DOC-09 |
 | LMF-SRC-118 | merchKey | 2584 | finance/document | PARTIALLY_REVIEWED | LMF-11 |
 | LMF-SRC-119 | subs | 2589 | finance/document | PARTIALLY_REVIEWED | LMF-11 |
 | LMF-SRC-120 | cashWeeks | 2611 | finance/document | PARTIALLY_REVIEWED | LMF-11 |
@@ -142,77 +142,77 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-132 | regLoad | 2774 | finance/document | PARTIALLY_REVIEWED | LMF-01/BR-20 |
 | LMF-SRC-133 | regSave | 2775 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
 | LMF-SRC-134 | regMark | 2781 | finance/document | PARTIALLY_REVIEWED | LMF-01/DOC-05 |
-| LMF-SRC-135 | scanDocs | 2782 | finance/document | UNREVIEWED | — |
+| LMF-SRC-135 | scanDocs | 2782 | finance/document | PARTIALLY_REVIEWED | LMF-01 |
 | LMF-SRC-136 | e1Months | 2813 | assistant/workflow | PARTIALLY_REVIEWED | LMF-18 |
 | LMF-SRC-137 | askTools | 2825 | assistant/workflow | PARTIALLY_REVIEWED | LMF-19 |
 | LMF-SRC-138 | askSend | 2853 | assistant/workflow | PARTIALLY_REVIEWED | LMF-19 |
 | LMF-SRC-139 | todoBox | 2882 | assistant/workflow | PARTIALLY_REVIEWED | LMF-17 |
 | LMF-SRC-140 | vAlerts | 2888 | assistant/workflow | PARTIALLY_REVIEWED | LMF-17 |
 | LMF-SRC-141 | sheetHtml | 2901 | assistant/workflow | PARTIALLY_REVIEWED | LMF-17 |
-| LMF-SRC-142 | sheetOpen | 2922 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-143 | sheetClose | 2928 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-144 | sheetBind | 2934 | assistant/workflow | UNREVIEWED | — |
+| LMF-SRC-142 | sheetOpen | 2922 | assistant/workflow | EXCLUDED_WITH_REASON | DOM modal opening and focus |
+| LMF-SRC-143 | sheetClose | 2928 | assistant/workflow | EXCLUDED_WITH_REASON | DOM modal closing and focus |
+| LMF-SRC-144 | sheetBind | 2934 | assistant/workflow | PARTIALLY_REVIEWED | PL-01 |
 | LMF-SRC-145 | ntfList | 2941 | assistant/workflow | PARTIALLY_REVIEWED | LMF-17/MOB-10 |
-| LMF-SRC-146 | payBox | 2944 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-147 | leaveBox | 2953 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-148 | subsBox | 2969 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-149 | cashBox | 2983 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-150 | carBox | 2996 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-151 | d4Box | 3011 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-152 | credBox | 3023 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-153 | scanBox | 3043 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-154 | bustaReview | 3060 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-155 | importBox | 3079 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-156 | archiveBox | 3087 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-157 | reportBox | 3101 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-158 | filesBox | 3111 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-159 | dataBox | 3122 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-160 | chgLink | 3138 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-161 | vDocs | 3140 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-162 | vChat | 3148 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-163 | askBox | 3153 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-164 | paintChat | 3165 | assistant/workflow | UNREVIEWED | — |
-| LMF-SRC-165 | paintBubble | 3174 | assistant/workflow | UNREVIEWED | — |
+| LMF-SRC-146 | payBox | 2944 | assistant/workflow | PARTIALLY_REVIEWED | LMF-10 |
+| LMF-SRC-147 | leaveBox | 2953 | assistant/workflow | PARTIALLY_REVIEWED | LMF-13 |
+| LMF-SRC-148 | subsBox | 2969 | assistant/workflow | PARTIALLY_REVIEWED | LMF-11 |
+| LMF-SRC-149 | cashBox | 2983 | assistant/workflow | PARTIALLY_REVIEWED | LMF-10 |
+| LMF-SRC-150 | carBox | 2996 | assistant/workflow | PARTIALLY_REVIEWED | LMF-16 |
+| LMF-SRC-151 | d4Box | 3011 | assistant/workflow | PARTIALLY_REVIEWED | LMF-12 |
+| LMF-SRC-152 | credBox | 3023 | assistant/workflow | PARTIALLY_REVIEWED | LMF-12 |
+| LMF-SRC-153 | scanBox | 3043 | assistant/workflow | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-154 | bustaReview | 3060 | assistant/workflow | PARTIALLY_REVIEWED | LMF-03/DOC-07 |
+| LMF-SRC-155 | importBox | 3079 | assistant/workflow | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-156 | archiveBox | 3087 | assistant/workflow | PARTIALLY_REVIEWED | LMF-01 |
+| LMF-SRC-157 | reportBox | 3101 | assistant/workflow | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-158 | filesBox | 3111 | assistant/workflow | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-159 | dataBox | 3122 | assistant/workflow | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-160 | chgLink | 3138 | assistant/workflow | PARTIALLY_REVIEWED | LMF-06 |
+| LMF-SRC-161 | vDocs | 3140 | assistant/workflow | PARTIALLY_REVIEWED | LMF-18 |
+| LMF-SRC-162 | vChat | 3148 | assistant/workflow | PARTIALLY_REVIEWED | LMF-19 |
+| LMF-SRC-163 | askBox | 3153 | assistant/workflow | PARTIALLY_REVIEWED | LMF-19 |
+| LMF-SRC-164 | paintChat | 3165 | assistant/workflow | EXCLUDED_WITH_REASON | Chat presentation and control state |
+| LMF-SRC-165 | paintBubble | 3174 | assistant/workflow | EXCLUDED_WITH_REASON | Chat text rendering |
 | LMF-SRC-166 | credEdit | 3178 | assistant/workflow | PARTIALLY_REVIEWED | LMF-12 |
-| LMF-SRC-167 | parseRoute | 3229 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-168 | setHash | 3236 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-169 | go | 3243 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-170 | ovCloseAll | 3263 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-171 | ovDone | 3265 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-172 | onHash | 3269 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-173 | applyView | 3277 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-174 | routeInit | 3291 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-175 | shell | 3298 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-176 | paintNav | 3304 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-177 | cfgSummary | 3312 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-178 | paintHeader | 3318 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-179 | toast | 3324 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-180 | render | 3329 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-181 | softRender | 3344 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-182 | bigMoney | 3357 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-183 | crossDate | 3359 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-184 | vHome | 3360 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-185 | roadNotes | 3424 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-186 | drawRoad | 3430 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-187 | goalsHtml | 3454 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-188 | nextPacHtml | 3478 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-189 | histData | 3489 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-190 | histChart | 3493 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-191 | xetraState | 3506 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-192 | srcLine | 3514 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-193 | vInv | 3520 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-194 | vMkt | 3525 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-195 | etfCard | 3545 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-196 | ddBlock | 3572 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-197 | sparkChart | 3577 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-198 | trigBox | 3588 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-199 | budgetBox | 3600 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-200 | vPac | 3631 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-201 | pacBars | 3694 | navigation/planning | UNREVIEWED | — |
+| LMF-SRC-167 | parseRoute | 3229 | navigation/planning | EXCLUDED_WITH_REASON | Client hash route parsing |
+| LMF-SRC-168 | setHash | 3236 | navigation/planning | EXCLUDED_WITH_REASON | Browser navigation history |
+| LMF-SRC-169 | go | 3243 | navigation/planning | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-170 | ovCloseAll | 3263 | navigation/planning | EXCLUDED_WITH_REASON | Close overlays |
+| LMF-SRC-171 | ovDone | 3265 | navigation/planning | EXCLUDED_WITH_REASON | Browser overlay history |
+| LMF-SRC-172 | onHash | 3269 | navigation/planning | EXCLUDED_WITH_REASON | Hash navigation |
+| LMF-SRC-173 | applyView | 3277 | navigation/planning | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-174 | routeInit | 3291 | navigation/planning | EXCLUDED_WITH_REASON | Client route bootstrap and legacy tab preference |
+| LMF-SRC-175 | shell | 3298 | navigation/planning | EXCLUDED_WITH_REASON | Page shell rendering |
+| LMF-SRC-176 | paintNav | 3304 | navigation/planning | EXCLUDED_WITH_REASON | Navigation presentation consumes shared alert state |
+| LMF-SRC-177 | cfgSummary | 3312 | navigation/planning | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-178 | paintHeader | 3318 | navigation/planning | EXCLUDED_WITH_REASON | Header presentation |
+| LMF-SRC-179 | toast | 3324 | navigation/planning | EXCLUDED_WITH_REASON | Transient client feedback |
+| LMF-SRC-180 | render | 3329 | navigation/planning | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-181 | softRender | 3344 | navigation/planning | EXCLUDED_WITH_REASON | DOM refresh avoiding focused input |
+| LMF-SRC-182 | bigMoney | 3357 | navigation/planning | EXCLUDED_WITH_REASON | Formatted display markup |
+| LMF-SRC-183 | crossDate | 3359 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
+| LMF-SRC-184 | vHome | 3360 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
+| LMF-SRC-185 | roadNotes | 3424 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
+| LMF-SRC-186 | drawRoad | 3430 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
+| LMF-SRC-187 | goalsHtml | 3454 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
+| LMF-SRC-188 | nextPacHtml | 3478 | navigation/planning | PARTIALLY_REVIEWED | LMF-15 |
+| LMF-SRC-189 | histData | 3489 | navigation/planning | PARTIALLY_REVIEWED | BR-11 |
+| LMF-SRC-190 | histChart | 3493 | navigation/planning | PARTIALLY_REVIEWED | BR-11 |
+| LMF-SRC-191 | xetraState | 3506 | navigation/planning | PARTIALLY_REVIEWED | LMF-14 |
+| LMF-SRC-192 | srcLine | 3514 | navigation/planning | PARTIALLY_REVIEWED | LMF-14 |
+| LMF-SRC-193 | vInv | 3520 | navigation/planning | PARTIALLY_REVIEWED | LMF-15 |
+| LMF-SRC-194 | vMkt | 3525 | navigation/planning | PARTIALLY_REVIEWED | LMF-14 |
+| LMF-SRC-195 | etfCard | 3545 | navigation/planning | PARTIALLY_REVIEWED | LMF-14 |
+| LMF-SRC-196 | ddBlock | 3572 | navigation/planning | PARTIALLY_REVIEWED | LMF-14 |
+| LMF-SRC-197 | sparkChart | 3577 | navigation/planning | PARTIALLY_REVIEWED | LMF-14 |
+| LMF-SRC-198 | trigBox | 3588 | navigation/planning | PARTIALLY_REVIEWED | LMF-15 |
+| LMF-SRC-199 | budgetBox | 3600 | navigation/planning | PARTIALLY_REVIEWED | LMF-15 |
+| LMF-SRC-200 | vPac | 3631 | navigation/planning | PARTIALLY_REVIEWED | LMF-15 |
+| LMF-SRC-201 | pacBars | 3694 | navigation/planning | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-202 | barChart | 3702 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-203 | vGoal | 3735 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-204 | savePanel | 3771 | navigation/planning | UNREVIEWED | — |
-| LMF-SRC-205 | paintGoal | 3785 | navigation/planning | UNREVIEWED | — |
+| LMF-SRC-203 | vGoal | 3735 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
+| LMF-SRC-204 | savePanel | 3771 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
+| LMF-SRC-205 | paintGoal | 3785 | navigation/planning | PARTIALLY_REVIEWED | LMF-16 |
 | LMF-SRC-206 | syncText | 3813 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
 | LMF-SRC-207 | sanitize | 3818 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01/BR-09 |
 | LMF-SRC-208 | setPath | 3827 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01/BR-09 |
@@ -220,9 +220,9 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-210 | onSlider | 3855 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-16 |
 | LMF-SRC-211 | routeClick | 3862 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
 | LMF-SRC-212 | bindEvents | 3868 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-07/10/15/17 |
-| LMF-SRC-213 | filterVoci | 3931 | events/provenance/persistence | UNREVIEWED | — |
+| LMF-SRC-213 | filterVoci | 3931 | events/provenance/persistence | EXCLUDED_WITH_REASON | Client-only filtering of visible DOM rows |
 | LMF-SRC-214 | showReceipt | 3938 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-215 | closeReceipt | 3949 | events/provenance/persistence | UNREVIEWED | — |
+| LMF-SRC-215 | closeReceipt | 3949 | events/provenance/persistence | EXCLUDED_WITH_REASON | Receipt overlay closure |
 | LMF-SRC-216 | receiptRata | 3953 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-15 |
 | LMF-SRC-217 | relBar | 4075 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-218 | relBox | 4080 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
@@ -235,21 +235,21 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-225 | lvLegend | 4184 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-226 | voceEdit | 4186 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
 | LMF-SRC-227 | fonteSubmit | 4210 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-06 |
-| LMF-SRC-228 | normPerm | 4225 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-229 | sh | 4232 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-230 | resolveFolder | 4233 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-231 | curlErr | 4243 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-232 | curlJSON | 4244 | events/provenance/persistence | UNREVIEWED | — |
+| LMF-SRC-228 | normPerm | 4225 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-229 | sh | 4232 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-230 | resolveFolder | 4233 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-231 | curlErr | 4243 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
+| LMF-SRC-232 | curlJSON | 4244 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-233 | cached | 4252 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
-| LMF-SRC-234 | tgNum | 4259 | events/provenance/persistence | UNREVIEWED | — |
+| LMF-SRC-234 | tgNum | 4259 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-235 | fetchYahoo | 4261 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-236 | fetchTradegate | 4274 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-237 | fetchTwelve | 4282 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-238 | fetchFx | 4289 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-239 | toEur | 4290 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-240 | getQuote | 4291 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
-| LMF-SRC-241 | applyQuotes | 4303 | events/provenance/persistence | UNREVIEWED | — |
-| LMF-SRC-242 | refreshMarket | 4304 | events/provenance/persistence | UNREVIEWED | — |
+| LMF-SRC-241 | applyQuotes | 4303 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
+| LMF-SRC-242 | refreshMarket | 4304 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-14 |
 | LMF-SRC-243 | parseCSV | 4321 | events/provenance/persistence | PARTIALLY_REVIEWED | BR-11 |
 | LMF-SRC-244 | loadFolder | 4325 | events/provenance/persistence | PARTIALLY_REVIEWED | BR-20/PL-01 |
 | LMF-SRC-245 | listReports | 4338 | events/provenance/persistence | PARTIALLY_REVIEWED | LMF-18 |
@@ -259,22 +259,22 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-249 | saveFolder | 4376 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01/LMF-18 |
 | LMF-SRC-250 | saveFolderSoon | 4390 | events/provenance/persistence | PARTIALLY_REVIEWED | PL-01 |
 | LMF-SRC-251 | drawIcon | 4395 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-252 | showWin | 4407 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-253 | updateDesk | 4408 | alerts/configuration | UNREVIEWED | — |
+| LMF-SRC-252 | showWin | 4407 | alerts/configuration | EXCLUDED_WITH_REASON | Desktop window focus |
+| LMF-SRC-253 | updateDesk | 4408 | alerts/configuration | PARTIALLY_REVIEWED | PL-01 |
 | LMF-SRC-254 | notify | 4417 | alerts/configuration | PARTIALLY_REVIEWED | LMF-17 |
 | LMF-SRC-255 | checkNotify | 4418 | alerts/configuration | PARTIALLY_REVIEWED | LMF-17 |
-| LMF-SRC-256 | cfgSteps | 4435 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-257 | cfStep | 4451 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-258 | cfSum | 4454 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-259 | cfRes | 4459 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-260 | cfTestTable | 4460 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-261 | cfgHtml | 4471 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-262 | cfgPaint | 4533 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-263 | cfgStatus | 4541 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-264 | trapTab | 4547 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-265 | cfgOpen | 4552 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-266 | cfgScroll | 4561 | alerts/configuration | UNREVIEWED | — |
-| LMF-SRC-267 | cfgClose | 4565 | alerts/configuration | UNREVIEWED | — |
+| LMF-SRC-256 | cfgSteps | 4435 | alerts/configuration | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-257 | cfStep | 4451 | alerts/configuration | EXCLUDED_WITH_REASON | Configuration step markup |
+| LMF-SRC-258 | cfSum | 4454 | alerts/configuration | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-259 | cfRes | 4459 | alerts/configuration | EXCLUDED_WITH_REASON | Configuration status markup |
+| LMF-SRC-260 | cfTestTable | 4460 | alerts/configuration | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-261 | cfgHtml | 4471 | alerts/configuration | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-262 | cfgPaint | 4533 | alerts/configuration | EXCLUDED_WITH_REASON | Configuration modal repaint |
+| LMF-SRC-263 | cfgStatus | 4541 | alerts/configuration | EXCLUDED_WITH_REASON | Configuration status presentation |
+| LMF-SRC-264 | trapTab | 4547 | alerts/configuration | EXCLUDED_WITH_REASON | Keyboard accessibility |
+| LMF-SRC-265 | cfgOpen | 4552 | alerts/configuration | PARTIALLY_REVIEWED | PL-01 |
+| LMF-SRC-266 | cfgScroll | 4561 | alerts/configuration | EXCLUDED_WITH_REASON | Configuration scroll positioning |
+| LMF-SRC-267 | cfgClose | 4565 | alerts/configuration | PARTIALLY_REVIEWED | PL-01 |
 | LMF-SRC-268 | rpOpts | 4617 | reporting | PARTIALLY_REVIEWED | LMF-18 |
 | LMF-SRC-269 | rpKeep | 4630 | reporting | PARTIALLY_REVIEWED | LMF-18 |
 | LMF-SRC-270 | rpPeriod | 4639 | reporting | PARTIALLY_REVIEWED | LMF-18 |
@@ -322,7 +322,7 @@ Regex declaration occurrences: 315. Earlier inventory reported 314; discrepancy 
 | LMF-SRC-312 | startAuto | 5197 | lifecycle | PARTIALLY_REVIEWED | LMF-14/17 |
 | LMF-SRC-313 | requestPermissions | 5210 | lifecycle | PARTIALLY_REVIEWED | PL-01/LMF-17 |
 | LMF-SRC-314 | deactivate | 5221 | lifecycle | PARTIALLY_REVIEWED | PL-01/LMF-17 |
-| LMF-SRC-315 | boot | 5227 | lifecycle | UNREVIEWED | — |
+| LMF-SRC-315 | boot | 5227 | lifecycle | PARTIALLY_REVIEWED | PL-01 |
 
 ## Persistence and migration semantic increment
 Source body spans inspected with literal redaction; spans may include adjacent statements, therefore retain PARTIALLY_REVIEWED until syntax-aware boundaries and complete behavior checked.
@@ -515,3 +515,37 @@ Pinned monolith lines 3178–3228, 3813–3930, 3953–4074; literal-redacted in
 | LMF-OBJ-014 | ACT.scanign, scanimp, scanall | LMF-01/DOC-05 | Ignore with recorded reason, single/batch import, per-document outcomes; no silent failure and no implicit payroll confirmation. |
 
 Acceptance proposals: concurrent extra contributions cannot exceed budget; replay same command produces one ledger effect; reversal preserves history; deletion of one statement preserves movements supported by other explicit source links; different employers in same period remain isolated; AI bulk confirmation cannot overwrite newer human decisions; export/reset/restore require explicit scope and audit. No application changes, no personal literals retained. These grouped locators are not declaration counts.
+
+## Residual declaration triage
+Pinned source spans inspected with literal redaction and bounded previews. Exclusions limited to clear presentation/navigation functions; truncated or mixed bodies retained PARTIALLY_REVIEWED. Adjacent declarations/callbacks not automatically excluded. Remaining unreviewed: lineChart, donut, gauge, barChart, showReceipt, drawIcon.
+
+| Symbol | Rule | Additional semantic evidence / proposed correction |
+|---|---|---|
+| catFromName | BR-09 | Name heuristic is migration hint only; unknown type requires explicit classification. |
+| trHoldings | DOC-04 | Signed quantities grouped by instrument; separate purchase/sale cash, no inferred zero for incomplete opening holdings. |
+| movTrade | DOC-04 | Prefer typed instrument and signed quantity; legacy description parser fallback must carry provenance. |
+| quoteEur | LMF-14 | Reject unavailable price/FX; currency conversion must use dated compatible quote. |
+| crossDate | LMF-16 | Target crossing excludes periods before planned expense; sustained crossing needs explicit horizon definition. |
+| histData | BR-11 | Merge same-date snapshots with precedence; canonical revisions must retain both sources. |
+| xetraState | LMF-14 | Weekday/time heuristic lacks holiday calendar; use venue calendar and explicit timezone. |
+| refreshMarket | LMF-14 | Preserve last valid quote on failure with error/freshness; do not mark failed attempt as fresh. |
+| curlJSON | LMF-14 | Use restricted HTTP adapter, no shell execution; validate provider URLs and response bounds. |
+| sh | PL-01 | Desktop shell adapter excluded from backend design; use typed providers, no arbitrary command contract. |
+| resolveFolder | PL-01 | Desktop filesystem path resolution not a server API; use owner-scoped storage. |
+| bustaFromForm | LMF-03/DOC-07 | Nullable payroll inputs; strict amount/period validation rather than bitwise coercion. |
+| recBox | LMF-04/DOC-09 | Manual matching and confirmation workflow; verify ownership, evidence and revision at command boundary. |
+| scanDocs | LMF-01 | Bounded scan, per-file status and metadata; content hash rather than path/mtime identity. |
+| c1Box | LMF-07 | Category means and refunds; do not treat absent coverage as zero. |
+| c6Box | LMF-08 | Weighted savings ratio across observed periods; undefined with zero income. |
+| rateChart | LMF-08 | Weighted ratio must come from canonical analytics, not chart computation. |
+| vPac | LMF-15 | Market-value allocations when all quotes available; otherwise cost allocation separately labelled. |
+| pacBars | LMF-15 | Planned vs recorded monthly/cumulative amounts; future unexecuted values null. |
+| budgetBox | LMF-15 | Residual budget and same-month extra restriction. |
+| savePanel | LMF-16 | Compare measured versus configured savings without mutating shared state. |
+| leaveBox | LMF-13 | Hours and days conversion must use contractual work schedule, not hardcoded factor. |
+| carBox | LMF-16 | Exclude protected reserve from funding candidates. |
+| srcDesc | LMF-06 | Generic source labels must not substitute for actual evidence timestamp. |
+| cfgClose | PL-01 | Adjacent configuration callbacks include explicit permission, provider tests, cadence and opt-out; separate locator. |
+| boot | PL-01 | Capability discovery and startup snapshot; server scheduler requires authorization and idempotence. |
+
+LMF-OBJ-015: configuration ACT callbacks (4565–4616), provider diagnostics, explicit permission, bounded refresh settings and disable path. PL-01/LMF-14/17; server adapters use allowlisted providers, never shell commands; test outcomes separate from live quote state. No execution of historical source or personal data copying.
