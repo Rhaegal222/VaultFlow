@@ -12,8 +12,8 @@
 | P0.07 authorization | verified for current API access-control scope | f505ee6; dual database run 46287656336 passed; ongoing security audit under P0.06 |
 | P0.08 architecture | backend standards documented | BACKEND_STANDARDS.md; legacy client-first workflow superseded for this branch |
 | P0.09 branch tree inventory | complete at pinned heads | BRANCH_INVENTORY.md |
-| P0.10 semantic census | partial | 65 recorded IDs (including overlapping groups); canonical backlog and outstanding coverage recorded |
-| P0.11 parity matrix | partial | CANONICAL_BACKLOG.md; all 60 earlier IDs mapped; 5 additional platform IDs; service parity evidence incomplete |
+| P0.10 semantic census | partial | SOURCE_COVERAGE_MATRIX.md: 1466 selected unique blobs, historical evidence reconciliation and HTML census pending |
+| P0.11 parity matrix | partial | FUNCTIONAL_PARITY_MATRIX.md: 65/65 historical IDs classified; 47 PARTIAL, 10 ABSENT, 4 DIVERGENT, 4 DEFECTIVE; full acceptance traceability pending |
 | P0.12 PostgreSQL | verified | 46285911933 and 46285980597 succeeded |
 
 No historical erasure claimed. No personal repository checkout. Do not copy raw old source records. P1 remains gated on actual P0 acceptance.
@@ -31,3 +31,32 @@ Privacy increment: explicit per-request AI processing authorization, bounded tex
 P0.06: AI privacy tests passed (46288290311); all six branch heads checked for risky path classes. Historical exposure inventory workflow and incident review added. Historical remediation remains blocked on confidential assessment and coordinated authorization; no force pushes.
 
 User authorized progress on nonblocked work while historical privacy remediation remains a deployment blocker. Proceed with independent P1 foundations after preserving source mapping; no claim that outstanding P0 gates passed.
+
+## P0.10 / P0.11 focused progress
+
+Evidence: fd4df5639cb6bc61251af1862d7f0b957ab3db99 (classification), 3a751022bc0f543253db3f4880ff5d954eb4e244 (CI/test mapping), a131e2b0fdc735168fac53ec31ede3f633eb8edd (file-level coverage). CI 46292482906: SQLite and PostgreSQL test jobs succeeded; not full semantic acceptance. No personal repository access or changes to P1/P0.06 implementation.
+
+| Task | State | Residual |
+|---|---|---|
+| P0.10.01 | PARTIAL | File register created for selected source extensions; reconcile older audits, HTML and docs |
+| P0.10.02 | PARTIAL | Exact SHA dedup done within selected scope; semantic variants pending |
+| P0.10.03 | PARTIAL | Next UI increment, remaining hooks/components |
+| P0.10.04 | PARTIAL | React unique UI bodies |
+| P0.10.05 | PARTIAL | Flutter residual contracts |
+| P0.10.06 | PARTIAL | HTML function-level classification |
+| P0.10.07 | PARTIAL | Unique historical variants |
+| P0.10.08 | PARTIAL | Domain completeness |
+| P0.10.09 | PARTIAL | Detailed canonical specifications |
+| P0.10.10 | OPEN | Final coverage gate |
+| P0.11.01 | PARTIAL | Complete backend body inventory and tests |
+| P0.11.02 | PARTIAL | All 65 IDs mapped at contract level; full source-method-schema trace pending |
+| P0.11.03 | PARTIAL | All known IDs classified; new census rules and full verification pending |
+| P0.11.04 | PARTIAL | Divergences recorded; exhaustive comparison pending |
+| P0.11.05 | PARTIAL | Financial services partially audited |
+| P0.11.06 | PARTIAL | CI and selected test method evidence; per-rule assertion coverage pending |
+| P0.11.07 | PARTIAL | Gaps documented; detailed architecture contracts pending |
+| P0.11.08 | PARTIAL | Phase assignments retained; backlog dependencies and acceptance reconciliation pending |
+| P0.11.09 | PARTIAL | Transfer ambiguity and rate convention conflicts identified |
+| P0.11.10 | PARTIAL | 65 distinct IDs preserved; final validation pending |
+
+No new task certified complete yet. The initial coverage register marks 12 blobs REVIEWED, 1 PARTIALLY_REVIEWED, 1 EXCLUDED_WITH_REASON and 1452 UNREVIEWED (including previously reviewed sources not yet linked at blob level). These are not counts of all historical reviews. Next: reconcile known audits to immutable blob IDs before reviewing new source variants.
