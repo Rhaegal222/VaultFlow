@@ -12,8 +12,8 @@
 | P0.07 authorization | verified for current API access-control scope | f505ee6; dual database run 46287656336 passed; ongoing security audit under P0.06 |
 | P0.08 architecture | backend standards documented | BACKEND_STANDARDS.md; legacy client-first workflow superseded for this branch |
 | P0.09 branch tree inventory | complete at pinned heads | BRANCH_INVENTORY.md |
-| P0.10 semantic census | partial | SOURCE_COVERAGE_MATRIX.md: 1466 selected unique blobs, historical evidence reconciliation and HTML census pending |
-| P0.11 parity matrix | partial | FUNCTIONAL_PARITY_MATRIX.md: 65/65 historical IDs classified; 47 PARTIAL, 10 ABSENT, 4 DIVERGENT, 4 DEFECTIVE; full acceptance traceability pending |
+| P0.10 semantic census | partial | 1466 selected blobs: 41 REVIEWED, 43 PARTIALLY_REVIEWED, 1 EXCLUDED_WITH_REASON, 1381 UNREVIEWED; monolith triage separate |
+| P0.11 parity matrix | partial | 65/65 classified and refreshed; 49 PARTIAL, 10 ABSENT, 4 DIVERGENT, 2 DEFECTIVE; one planning subtask completed |
 | P0.12 PostgreSQL | verified | 46285911933 and 46285980597 succeeded |
 
 No historical erasure claimed. No personal repository checkout. Do not copy raw old source records. P1 remains gated on actual P0 acceptance.
@@ -38,31 +38,34 @@ Evidence: fd4df5639cb6bc61251af1862d7f0b957ab3db99 (classification), 3a751022bc0
 
 | Task | State | Residual |
 |---|---|---|
-| P0.10.01 | PARTIAL | File register created for selected source extensions; reconcile older audits, HTML and docs |
-| P0.10.02 | PARTIAL | Exact SHA dedup done within selected scope; semantic variants pending |
-| P0.10.03 | PARTIAL | Next UI increment, remaining hooks/components |
-| P0.10.04 | PARTIAL | React unique UI bodies |
-| P0.10.05 | PARTIAL | Flutter residual contracts |
-| P0.10.06 | PARTIAL | 315/315 declaration occurrences triaged: 275 partial, 40 excluded; syntax-aware count and full semantic validation pending |
-| P0.10.07 | PARTIAL | Unique historical variants |
-| P0.10.08 | PARTIAL | Domain completeness |
-| P0.10.09 | PARTIAL | 65/65 canonical contract drafts, validated unique IDs and phase-aligned contract markers; source/formula validation and proposed policy decisions pending |
-| P0.10.10 | OPEN | Final coverage gate |
-| P0.11.01 | PARTIAL | Complete backend body inventory and tests |
-| P0.11.02 | PARTIAL | All 65 IDs mapped at contract level; full source-method-schema trace pending |
-| P0.11.03 | PARTIAL | All known IDs classified; new census rules and full verification pending |
-| P0.11.04 | PARTIAL | Divergences recorded; exhaustive comparison pending |
-| P0.11.05 | PARTIAL | Financial services partially audited |
-| P0.11.06 | PARTIAL | CI and selected test method evidence; per-rule assertion coverage pending |
-| P0.11.07 | PARTIAL | Gaps documented; detailed architecture contracts pending |
-| P0.11.08 | PARTIAL | Phase assignments retained; backlog dependencies and acceptance reconciliation pending |
-| P0.11.09 | PARTIAL | Transfer ambiguity and rate convention conflicts identified |
-| P0.11.10 | PARTIAL | 65 distinct IDs preserved; final validation pending |
+| P0.10.01 | PARTIAL | 1466 selected unique blobs / 7136 aliases; expand beyond selected roots/extensions, reconcile historical evidence and security branch |
+| P0.10.02 | PARTIAL | Exact-blob dedup complete within selected scope; semantic equivalence and residual variants pending |
+| P0.10.03 | PARTIAL | Next.js UI/application residual body review and rule extraction |
+| P0.10.04 | PARTIAL | React unique/differing bodies; existing 25-variant audit not full equivalence |
+| P0.10.05 | PARTIAL | Flutter residual bodies beyond reviewed auth/sync/notification groups |
+| P0.10.06 | PARTIAL | 315 declaration occurrences triaged: 275 partial, 40 excluded; syntax-aware count and non-declaration handlers pending |
+| P0.10.07 | PARTIAL | Unique historical source, tests, migrations and API variants |
+| P0.10.08 | PARTIAL | Domain completeness requires residual source coverage |
+| P0.10.09 | PARTIAL | 65/65 contracts drafted; consistency review 22 findings; source locators, formula/policy validation and new rules pending |
+| P0.10.10 | OPEN | Historical coverage gate: 1381 unreviewed, 43 partial in selected blob register; broader scope outstanding |
+| P0.11.01 | PARTIAL | 282/282 pinned structural/symbol inventory; delta at b1eb424: 20 added, 35 changed, 0 removed; current symbol/body validation pending |
+| P0.11.02 | PARTIAL | 65/65 candidate mappings; exact method/schema/endpoint/policy/test links and current delta pending |
+| P0.11.03 | PARTIAL | 65/65 refreshed classifications in cycles 36–40; new source IDs and current delta pending |
+| P0.11.04 | PARTIAL | Divergences and regression findings recorded; historical residual comparison pending |
+| P0.11.05 | PARTIAL | All known domains audited, exact method coverage and current delta pending |
+| P0.11.06 | PARTIAL | 65 rules, 325 planned scenario groups, 24 rules with partial reviewed assertions, 14 candidate-only, 27 no direct candidate; exact current assertion links pending; missing implementation tests delegated to packages |
+| P0.11.07 | PARTIAL | 65 contract drafts and 22 consistency findings; unresolved policy and interface decisions; new source scope pending |
+| P0.11.08 | COMPLETED | Known 65 IDs assigned once: P1 existing plan, 38 P2–P5 packages, 4 shared gates; explicit DAG validated, acceptance specified; reopen only for scope changes, not implementation completion |
+| P0.11.09 | PARTIAL | 22 conflicts/dependencies documented; proposals require policy approval and remaining historical source reconciliation |
+| P0.11.10 | PARTIAL | Cross-register 65-ID/phase alignment validated; DOC-07/LMF-03 state drift corrected; exact links, delta and historical completeness pending |
 
-No new task certified complete yet. The initial coverage register marks 12 blobs REVIEWED, 1 PARTIALLY_REVIEWED, 1 EXCLUDED_WITH_REASON and 1452 UNREVIEWED (including previously reviewed sources not yet linked at blob level). These are not counts of all historical reviews. Next: reconcile known audits to immutable blob IDs before reviewing new source variants.
+Historical baseline (superseded by cycle 43 reconciliation). The initial coverage register marks 12 blobs REVIEWED, 1 PARTIALLY_REVIEWED, 1 EXCLUDED_WITH_REASON and 1452 UNREVIEWED (including previously reviewed sources not yet linked at blob level). These are not counts of all historical reviews. Next: reconcile known audits to immutable blob IDs before reviewing new source variants.
 
 ## Cycle 22 consolidation
 BUSINESS_RULES_CATALOG.md: a88532a76682c5f7640def389b8c0f009fd8b9b8 and d93366dd5610c75f3db2892898d37ee74cd39bbe. Validated 65 distinct rule headings; 34 rules have 325 declaration associations. LMF declaration triage: 315/315, 275 partial, 40 excluded. No new implementation, test execution or P0 gate completion. Existing parity states are historical snapshots, not fresh verification of concurrent changes.
 
 ## Cycle 27 — canonical contract draft coverage
 Catalog commit 3f6af5ace87aa31a87cf00c8fe164d05ba317290: validated 65 unique IDs, exactly one phase-aligned contract marker each (P1 9, P2 7, P3 18, P4 9, P5 22). Draft coverage complete, not semantic acceptance. P1 progress consulted; no changes to P1 task states or implementation. PostgreSQL 17-only user-approved architecture in P1_PROGRESS.md supersedes future dual-database acceptance references; previous SQLite CI retained as historical evidence. Next: validate catalog policy conflicts, dependency/interface ordering, source-to-rule and actual method/schema/API/test traceability. No new test execution. P0.10/11 remain partial.
+
+## Cycle 43 — current completion ledger
+P0.11.08 completed for known scope as a planning deliverable (c6ecde9); no missing P1–P6 implementation is required to close P0.11 audit tasks once gaps, evidence and acceptance are properly mapped. Do not equate complete audit with full implemented parity. Catalog and traceability headings corrected by 5492e30 and 05307bd; acceptance matrix b86e77f. Cross-document 65 IDs and phases consistent at b1eb4245e5adce8f4b4e79601c2d1ce628b62028 before heading fixes; current state drift corrected for two rules. Current tree at that commit: 302 files, 247 unchanged, 35 changed, 20 added, none removed. 1/20 focused tasks completed, 18 partial, 1 open. Overall P0.10/P0.11 partial. P0.06 and P1 statuses controlled by dedicated owners, not overwritten here. PostgreSQL 17 future acceptance only. See BACKEND_COMPLETION_REPORT.md for residual gates and evidence. No new test execution or application changes.
