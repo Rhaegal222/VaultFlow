@@ -13,7 +13,7 @@ final class BoundedDocumentProcess
     {
         // Linux resource limits apply before the native parser starts. Fail closed
         // if prlimit is unavailable; no unbounded fallback.
-        $limited = array_merge(['prlimit', '--as=536870912', '--cpu='.($timeout + 2),
+        $limited = array_merge(['/usr/local/bin/vaultflow-document-sandbox', 'prlimit', '--as=536870912', '--cpu='.($timeout + 2),
             '--fsize=16777216', '--nofile=64', '--core=0', '--'], $command);
         // env -i clears inherited credentials and application configuration before
         // native tools start. No shell is involved; PATH is fixed, not inherited.

@@ -45,7 +45,7 @@ class LocalOcrTest extends TestCase
     public function test_process_output_limit_is_enforced(): void
     {
         $this->expectException(RuntimeException::class);
-        (new BoundedDocumentProcess())->run([PHP_BINARY, '-r', 'echo str_repeat("x", 10000);'], '', 5, 100);
+        (new BoundedDocumentProcess())->run([PHP_BINARY, '-n', '-r', 'echo str_repeat("x", 10000);'], '', 5, 100);
     }
     public function test_native_process_does_not_inherit_application_secrets(): void
     {
@@ -53,12 +53,26 @@ class LocalOcrTest extends TestCase
         $previous = getenv($key);
         putenv($key.'=synthetic-secret');
         try {
-            $result = (new BoundedDocumentProcess())->run([PHP_BINARY, '-r',
+            $result = (new BoundedDocumentProcess())->run([PHP_BINARY, '-n', '-r',
                 'echo json_encode([getenv("VF_SYNTHETIC_ISOLATION_SECRET"), getenv("DB_PASSWORD"), getenv("APP_KEY"), getcwd()]);'],
                 '', 5, 1024);
             $this->assertSame([false, false, false, '/tmp'], json_decode($result, true, 512, JSON_THROW_ON_ERROR));
         } finally {
             putenv($previous === false ? $key : $key.'='.$previous);
+        }
+    }
+    public function test_native_sandbox_denies_private_files_and_network(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'vf-synthetic-secret-');
+        file_put_contents($path, 'synthetic secret');
+        try {
+            $result = (new BoundedDocumentProcess())->run([PHP_BINARY, '-n', '-r',
+                'echo json_encode([@file_get_contents($argv[1]), @stream_socket_client("tcp://127.0.0.1:5432", $errno, $errstr, 1) !== false, @file_put_contents($argv[1], "changed")]);',
+                $path], '', 5, 1024);
+            $this->assertSame([false, false, false], json_decode($result, true, 512, JSON_THROW_ON_ERROR));
+            $this->assertSame('synthetic secret', file_get_contents($path));
+        } finally {
+            unlink($path);
         }
     }
 }

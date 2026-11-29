@@ -13,6 +13,12 @@ WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-interaction --prefer-dist --optimize-autoloader
 
+# Native Linux sandbox, built separately from runtime.
+FROM alpine:3.23 AS document-sandbox
+RUN apk add --no-cache build-base linux-headers
+COPY docker/document-sandbox.c /tmp/document-sandbox.c
+RUN cc -O2 -Wall -Wextra -Werror /tmp/document-sandbox.c -o /usr/local/bin/vaultflow-document-sandbox
+
 # Stage 2: Production image
 FROM php:8.4.27-fpm-alpine AS production
 
@@ -28,6 +34,8 @@ RUN apk add --no-cache \
     libpq-dev \
     libzip-dev \
     && docker-php-ext-install pdo pdo_pgsql zip opcache bcmath
+
+COPY --from=document-sandbox /usr/local/bin/vaultflow-document-sandbox /usr/local/bin/vaultflow-document-sandbox
 
 # Copy PHP configuration
 COPY docker/php.ini /usr/local/etc/php/conf.d/app.ini
