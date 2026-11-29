@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Reconciliation;
 
-use App\Data\Reconciliation\MinorAmount;
-use App\Data\Reconciliation\TransferLeg;
 use App\Enums\ReconciliationStatus;
 use App\Models\FinancialDocument;
 use App\Models\User;
@@ -43,19 +41,7 @@ final class StagedTransferReconciliation
                 $this->fail();
             }
 
-            $legs = [];
-            foreach ($projection['movements'] as $row) {
-                $eligible = true;
-                foreach ($row['source_evidence'] as $encrypted) {
-                    $evidence = json_decode(Crypt::decryptString($encrypted), true, 512, JSON_THROW_ON_ERROR);
-                    $kind = $evidence['kind'] ?? 'unclassified';
-                    if (! in_array($kind, ['unclassified', 'transfer', 'internal_transfer'], true)) {
-                        $eligible = false;
-                    }
-                }
-                $legs[$row['id']] = new TransferLeg($ownerId, $row['id'], $row['asset_id'], $row['booking_date'],
-                    new MinorAmount($row['amount_minor'], $row['currency'], $row['currency_scale']), $eligible);
-            }
+            $legs = (new CanonicalTransferLegs())->fromProjection($ownerId, $projection);
             if (! isset($legs[$outflowId], $legs[$inflowId]) || $legs[$outflowId]->amount->minor >= 0
                 || $legs[$inflowId]->amount->minor <= 0) {
                 $this->fail();

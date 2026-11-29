@@ -230,4 +230,33 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_orchestrator_reuses_import_and_reports_overlap_without_posting(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $id = $this->document($owner);
+        $workflow = new \App\Services\Reconciliation\StatementReconciliationOrchestrator();
+        $first = $workflow->run($owner, $id, 1, $asset->id);
+        $this->assertSame('evaluated', $first['status']);
+        $this->assertFalse($first['import_replayed']);
+        $this->assertSame('complete', $first['coverage']['resolved_evidence']['status']);
+        $this->assertCount(1, $first['balance_observation_ids']);
+        $this->assertCount(2, $first['transfer_proposals']);
+        $this->assertSame('unreconciled', $first['transfer_proposals'][0]['status']);
+        $this->assertArrayNotHasKey('encrypted_evidence', $first['transfer_proposals'][0]);
+        $again = $workflow->run($owner, $id, 1, $asset->id);
+        $this->assertTrue($again['import_replayed']);
+        $this->assertSame($first['import_id'], $again['import_id']);
+        $second = $workflow->run($owner, $this->document($owner, '01/02/2040', '15/04/2040'), 1, $asset->id);
+        $this->assertSame('requires_review', $second['status']);
+        $this->assertSame([], $second['transfer_proposals']);
+        $this->assertContains($second['import_id'], $second['unresolved_import_ids']);
+        $this->assertNull($second['coverage']['posted']);
+        $this->assertDatabaseCount('statement_imports', 2);
+        $this->assertDatabaseCount('statement_import_rows', 4);
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 0);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertSame('17.00', $asset->refresh()->balance);
+    }
+
 }
