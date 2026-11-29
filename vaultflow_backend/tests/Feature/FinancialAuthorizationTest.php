@@ -31,4 +31,18 @@ class FinancialAuthorizationTest extends TestCase
         $this->postJson('/api/v1/transactions', $row)->assertUnprocessable();
         $this->postJson('/api/v1/transactions/import', ['transactions' => [$row]])->assertUnprocessable();
     }
+    public function test_refresh_token_cannot_request_or_verify_otp(): void
+    {
+        $user = User::factory()->create(['two_factor_enabled' => true]);
+        $this->withToken($user->createToken('synthetic', ['issue-access-token'])->plainTextToken);
+        $this->postJson('/api/v1/auth/2fa/resend')->assertUnauthorized();
+        $this->postJson('/api/v1/auth/2fa/verify', ['code' => '123456'])->assertUnauthorized();
+    }
+
+    public function test_otp_resend_does_not_disclose_code(): void
+    {
+        $user = User::factory()->create(['two_factor_enabled' => true]);
+        $this->withToken($user->createToken('synthetic', ['issue:2fa'])->plainTextToken);
+        $this->postJson('/api/v1/auth/2fa/resend')->assertOk()->assertJsonMissingPath('data.code');
+    }
 }

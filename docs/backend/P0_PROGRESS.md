@@ -21,3 +21,5 @@ No historical erasure claimed. No personal repository checkout. Do not copy raw 
 Semantic review extended: Next.js income, funds, goals, strategy import, sync and subscription services. See SOURCE_REVIEW_INCREMENT.md. Remaining semantic and parity gates stay open.
 
 Document parser and payroll/provenance audit: DOCUMENT_SOURCE_AUDIT.md (DOC-01–09). P0.10/11 remain partial; no claim of full parity.
+
+Security increment: 2835130 restricts OTP operations, removes OTP disclosure and redacts provider errors. Added OTP regression tests and removed raw SmartCapture error payloads/logs. Dual database CI pending. Remaining: full authorization and external processing consent review, historical exposure and semantic parity. React comparison at 2d54e26: 298 TS/TSX files, 108 identical to Next.js corresponding paths; 25 differing application/domain/context/service paths need review. Counts are structural, not semantic acceptance.
