@@ -338,3 +338,7 @@ Owner reviewed the five groups of the 22 Gitleaks findings from run 46292493044:
 ### C79 selective integration alternative
 
 Full-history candidate 50350b367d8995dec99bfb19f1ea43cc62cb95a9 blocked by exact push and PR prevention (one credential-URL heuristic flag, #16; origin not attributed). Preserve it and all source branches separately; this alternative incorporates the same current-tree security contribution without making the older security branch a Git ancestor. P3 and P4 histories retained as merge parents. This does not certify privacy, erase historical exposure or weaken any gate. Fresh full-history scan of the actual alternative and exact CI/PR acceptance required; keep draft until verified. #14 parent check passed for PR #15, not general resolution.
+
+### Exact candidate refresh
+
+Selective PR #17 initial candidate 8937b71 passed both unchanged privacy scans 46323873520 and 46323880823. Refresh includes shared 215ff67b2ae5542fb84ca70d6b56fe676b44655e (P2 migration lifecycle tests; P5 branch at same pin), P3 6c5e47a11256ba271a6989360dcd09a7b87f1307 (corrected PHP migration, standalone CI 46323670123 success), P4 41b162ea7b6959c9d1bc04012e13fd94d7eb7e35 (additive typed metadata). No path conflicts in three-way refresh; fresh combined CI and exact privacy gates required. Original historical candidate remains blocked (#16); source branches untouched.

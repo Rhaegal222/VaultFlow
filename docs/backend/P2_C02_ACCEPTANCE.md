@@ -72,3 +72,5 @@ Transfer decision/event history UPDATE/DELETE and causal chronology safeguards a
 C73 P2 synthetic historical acquisition scenario authored: clean financial tables, two owner scopes/order permutations, exact movement oracle, gap and overlap resolution, transfer replay and later source invalidation. CI pending. Full P2-C04 salary and correction scenarios remain separate; no release acceptance.
 
 C73 historical statement test verified 619bb1c CI 46323229430 (351/2399). P2-C04 historical salary subset authored: missing competence evidence, out-of-order receipts/payroll, split late receipts, replay, correction/reversal/reallocation, exact cents and no posting. CI pending; overdue/coverage policy remains separate, no independent acceptance.
+
+C73 payroll subset verified at 83c6567 CI 46323540019 (352/2502). Explicit #10/#13 migration lifecycle tests authored, actual migration methods on isolated synthetic transaction: populated refusal, non-destructive guard reapply, retained function, empty down/up. CI pending; no full migration-batch rollback or release acceptance.
