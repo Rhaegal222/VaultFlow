@@ -280,3 +280,8 @@ Adds owner-scoped current decision view for confirmed, rejected and reversed his
 ## Independent candidate-review race — P2.19
 
 Extend existing PostgreSQL independent worker test harness to exercise concurrent explicit exact confirmation and rejection of the same candidate. Expected exactly one persisted outcome, and reservations only if confirmed; no accounting changes. Owner/document locks serialize cooperative writers. Direct SQL cross-table exclusivity and historical reopen remain separate open criteria. CI pending.
+
+
+## Independent review test teardown correction
+
+CI 46316918350/job 141515803748: 309 passed/1686 assertions, one notice, no dependency advisories. CI 46316986808/job 141516023507: 309 passed, one failed during DatabaseMigrations teardown (1698 assertions); the rollback guard deliberately refuses to discard reviewed decisions. Clean only the committed synthetic fixture owner's review rows in the test finally block, preserving production migration guards. Re-run before accepting concurrent review test. CI 46316822025: 307/1659. No production data accessed.

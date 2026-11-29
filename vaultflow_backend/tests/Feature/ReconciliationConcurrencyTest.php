@@ -283,16 +283,24 @@ final class ReconciliationConcurrencyTest extends TestCase
         $owner = User::factory()->create();
         $out = $this->stage($owner, '23,00', false, 'Synthetic debit');
         $in = $this->stage($owner, '23,00', true, 'Synthetic credit');
-        $results = $this->race($owner, [
-            ['reviewed_transfer', [$out, $in, 'Synthetic confirmation']],
-            ['reject_transfer', [$out, $in, 'Synthetic rejection']],
-        ]);
-        $this->assertSame(['ok', 'rejected'], $this->outcomes($results));
-        $confirmed = DB::table('staged_transfer_reconciliations')->count();
-        $rejected = DB::table('staged_transfer_rejections')->count();
-        $this->assertSame(1, $confirmed + $rejected);
-        $this->assertDatabaseCount('p2_active_movement_reservations', $confirmed * 2);
-        $this->assertDatabaseCount('transactions', 0);
+        try {
+            $results = $this->race($owner, [
+                ['reviewed_transfer', [$out, $in, 'Synthetic confirmation']],
+                ['reject_transfer', [$out, $in, 'Synthetic rejection']],
+            ]);
+            $this->assertSame(['ok', 'rejected'], $this->outcomes($results));
+            $confirmed = DB::table('staged_transfer_reconciliations')->count();
+            $rejected = DB::table('staged_transfer_rejections')->count();
+            $this->assertSame(1, $confirmed + $rejected);
+            $this->assertDatabaseCount('p2_active_movement_reservations', $confirmed * 2);
+            $this->assertDatabaseCount('transactions', 0);
+        } finally {
+            // Committed fixtures must be removed before DatabaseMigrations rolls back.
+            // Never relax the production migration's historical-data guard.
+            $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+            DB::table('staged_transfer_rejections')->where('user_id', $owner->id)->delete();
+            DB::table('staged_transfer_reconciliations')->where('user_id', $owner->id)->delete();
+        }
     }
 
 }
