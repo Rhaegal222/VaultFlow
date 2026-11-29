@@ -14,7 +14,7 @@ from git_content_audit import classify
 PRIORITY={"private_key","provider_token","iban_candidate","tax_id_candidate"}
 def obsolete(path,mode):
     low=path.lower()
-    return (mode==b"160000" and low==b"personal" or low.rsplit(b"/",1)[-1]==b".env" or low.endswith((b".vaultflow",b".p12",b".pfx")) or low.startswith(b"le_mie_finanze/verifica/img/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp",b".pdf")) or low.startswith(b"le_mie_finanze/screenshots/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp")) or low.startswith((b"le_mie_finanze/verifica/txt/",b"le_mie_finanze/verifica/out/")) and low.endswith((b".txt",b".json",b".csv")) or low==b"le_mie_finanze/verifica/buste.json")
+    return (mode==b"160000" and low==b"personal" or low.rsplit(b"/",1)[-1]==b".env" or low.endswith((b".vaultflow",b".p12",b".pfx")) or low.startswith(b"le_mie_finanze/verifica/img/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp",b".pdf")) or low.startswith(b"le_mie_finanze/screenshots/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp")) or low.startswith((b"le_mie_finanze/verifica/txt/",b"le_mie_finanze/verifica/out/")) and low.endswith((b".txt",b".json",b".csv")) or low==b"le_mie_finanze/verifica/buste.json" or low==b"vaultflow_frontend/listamovimenti - tutti.csv")
 def history_inventory(root):
     paths=set()
     counts=collections.Counter()
@@ -48,11 +48,50 @@ def scan(root):
 def commit_tree(root,commit):
     rows=git("ls-tree","-r","-z",commit,cwd=root).split(b"\0")
     return {row.split(b"\t",1)[1]:tuple(row.split(b"\t",1)[0].split()) for row in rows if row}
-def verify_history(source,root,original_commits,selected,obsolete_paths):
+def exact_rewrite(root,selected,obsolete_paths,temp):
+    # Reconstruct each complete tree from its original snapshot, not from
+    # filtered incremental diffs, so merge commits cannot resurrect paths.
     mapping={}
-    for line in (root/"filter-repo"/"commit-map").read_bytes().splitlines()[1:]:
-        old,new=line.split()
+    refs=git("for-each-ref","--format=%(refname) %(objectname)",cwd=root).splitlines()
+    commits=git("rev-list","--all","--topo-order","--reverse",cwd=root).splitlines()
+    index=str(pathlib.Path(temp)/"rewrite.index")
+    env=dict(os.environ,GIT_INDEX_FILE=index)
+    def idx(*args,data=None):
+        return subprocess.check_output(["git",*args],cwd=root,input=data,env=env,stderr=subprocess.DEVNULL)
+    signatures=0
+    for old in commits:
+        prior=commit_tree(root,old.decode())
+        removed=[p for p,e in prior.items() if p in obsolete_paths or e[2] in selected]
+        idx("read-tree",old.decode())
+        if removed:idx("update-index","--force-remove","-z","--stdin",data=b"\0".join(removed)+b"\0")
+        tree=idx("write-tree").strip()
+        raw=git("cat-file","commit",old.decode(),cwd=root)
+        header,body=raw.split(b"\n\n",1)
+        fields=[]
+        for line in header.split(b"\n"):
+            if line.startswith(b" "):
+                if not fields:raise RuntimeError("invalid commit header")
+                fields[-1]+=b"\n"+line
+            else:fields.append(line)
+        out=[]
+        for field in fields:
+            key=field.split(b" ",1)[0]
+            if key==b"tree":out.append(b"tree "+tree)
+            elif key==b"parent":out.append(b"parent "+mapping[field.split(b" ",1)[1]])
+            elif key in {b"gpgsig",b"gpgsig-sha256",b"mergetag"}:signatures+=1
+            else:out.append(field)
+        new=git("hash-object","-t","commit","-w","--stdin",cwd=root,data=b"\n".join(out)+b"\n\n"+body).strip()
         mapping[old]=new
+    commands=[]
+    for row in refs:
+        ref,old=row.split(b" ",1)
+        if old not in mapping:raise RuntimeError("noncommit ref requires separate review")
+        commands.append(b"update "+ref+b" "+mapping[old]+b" "+old)
+    git("update-ref","--stdin",cwd=root,data=b"\n".join(commands)+b"\n")
+    print("historical_signature_headers_removed="+str(signatures))
+    return mapping
+
+def verify_history(source,root,original_commits,selected,obsolete_paths,mapping):
     counts=collections.Counter()
     for old in original_commits:
         new=mapping.get(old)
@@ -61,6 +100,9 @@ def verify_history(source,root,original_commits,selected,obsolete_paths):
             continue
         prior=commit_tree(source,old.decode())
         actual=commit_tree(root,new.decode())
+        parents=git("show","-s","--format=%P",old.decode(),cwd=source).split()
+        newparents=git("show","-s","--format=%P",new.decode(),cwd=root).split()
+        if [mapping[p] for p in parents]!=newparents:counts["historical_parent_mismatches"]+=1
         expected={p:e for p,e in prior.items() if p not in obsolete_paths and e[2] not in selected}
         counts["verified_commits"]+=1
         counts["historical_expected_removals"]+=len(prior)-len(expected)
@@ -75,9 +117,9 @@ def verify_history(source,root,original_commits,selected,obsolete_paths):
         for p in set(prior)-set(expected):
             if p.lower().endswith((b".php",b".ts",b".tsx",b".js",b".dart",b".py",b".java",b".kt",b".sql",b".vue",b".go",b".rs",b".cs",b".sh")):
                 counts["historical_source_removals"]+=1
-    for k in ("verified_commits","unmapped_commits","historical_expected_removals","historical_unexpected_changes","historical_source_removals"):
+    for k in ("verified_commits","unmapped_commits","historical_expected_removals","historical_unexpected_changes","historical_source_removals","historical_parent_mismatches"):
         print(k+"="+str(counts[k]))
-    if counts["unmapped_commits"] or counts["historical_unexpected_changes"] or counts["historical_source_removals"]:
+    if counts["unmapped_commits"] or counts["historical_unexpected_changes"] or counts["historical_source_removals"] or counts["historical_parent_mismatches"]:
         raise RuntimeError("historical preservation gate failed")
 
 def trees(root):
@@ -117,15 +159,10 @@ def main():
         obsolete_paths,inventory=history_inventory(root)
         for k,v in sorted(inventory.items()):print("obsolete_history_paths_"+k+"="+str(v))
         original_commits=git("rev-list","--all",cwd=root).splitlines()
-        args=["git","filter-repo","--force","--prune-empty","never","--prune-degenerate","never"]
-        if selected:args+=["--strip-blobs-with-ids",str(path)]
-        if obsolete_paths:
-            args+=["--invert-paths"]
-            for name in sorted(obsolete_paths):
-                args+=["--path",os.fsdecode(name)]
-        if not selected and not obsolete_paths:raise RuntimeError("no candidates")
-        subprocess.check_call(args,cwd=root,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        verify_history(source,root,original_commits,selected,obsolete_paths)
+        mapping=exact_rewrite(root,selected,obsolete_paths,temp)
+        verify_history(source,root,original_commits,selected,obsolete_paths,mapping)
+        git("reflog","expire","--expire=now","--all",cwd=root)
+        git("gc","--prune=now",cwd=root)
         residual_paths,_=history_inventory(root)
         print("obsolete_history_paths_remaining="+str(len(residual_paths)))
         if residual_paths:raise RuntimeError("obsolete paths remain")
