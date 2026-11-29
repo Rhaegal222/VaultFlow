@@ -9,6 +9,16 @@ use InvalidArgumentException;
 
 final class TradeRepublicStatementParser extends DelimitedStatementParser
 {
+    public function version(): string { return '0.2.0'; }
+
+    public function parseStatement(\App\Data\Documents\PdfExtraction $document): \App\Data\Documents\NormalizedStatement
+    {
+        if (preg_match('/^\s*(?:\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\s*\|/m', $document->text())) {
+            return parent::parseStatement($document);
+        }
+        return parent::parseStatement((new TradeRepublicPositionedLayout())->normalize($document));
+    }
+
     public function id(): string { return 'trade_republic_delimited'; }
     public function type(): FinancialDocumentType { return FinancialDocumentType::BrokerStatement; }
     protected function institution(): string { return 'Trade Republic'; }
@@ -20,16 +30,16 @@ final class TradeRepublicStatementParser extends DelimitedStatementParser
             throw new InvalidArgumentException('Unsupported broker row.');
         }
         [$date, $kind, $description, $amount, $balance, $instrument, $quantity] = $columns;
-        $allowed = ['transfer', 'card_payment', 'interest', 'dividend', 'buy', 'sell', 'savings_plan', 'tax', 'refund'];
+        $allowed = ['transfer', 'card_payment', 'interest', 'dividend', 'buy', 'sell', 'savings_plan', 'tax', 'refund', 'money_market_buy', 'money_market_sell'];
         if (! in_array($kind, $allowed, true)) {
             throw new InvalidArgumentException('Unknown broker movement kind.');
         }
         $signed = $this->money($amount);
-        $trade = in_array($kind, ['buy', 'sell', 'savings_plan'], true);
+        $trade = in_array($kind, ['buy', 'sell', 'savings_plan', 'money_market_buy', 'money_market_sell'], true);
         if ($trade && (! preg_match('/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/D', $instrument)
             || ! preg_match('/^[0-9]{1,12}(?:\.[0-9]{1,12})?$/D', $quantity)
             || ! preg_match('/[1-9]/', $quantity)
-            || ($kind === 'sell' ? $signed <= 0 : $signed >= 0))) {
+            || (in_array($kind, ['sell', 'money_market_sell'], true) ? $signed <= 0 : $signed >= 0))) {
             throw new InvalidArgumentException('Invalid trade evidence.');
         }
         if (! $trade && ($instrument !== '' || $quantity !== '')) {
@@ -37,6 +47,6 @@ final class TradeRepublicStatementParser extends DelimitedStatementParser
         }
         return new StatementMovement($this->date($date), null, $signed, 'EUR', $description,
             $page, $row, $this->money($balance), null, $trade ? 'investment_trade' : $kind,
-            $trade ? $instrument : null, $trade ? $quantity : null);
+            $trade ? $instrument : null, $trade ? $quantity : null, $trade ? $kind : null);
     }
 }

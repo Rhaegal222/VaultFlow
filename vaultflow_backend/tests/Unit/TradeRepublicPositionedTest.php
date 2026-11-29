@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use App\Data\Documents\PdfExtraction;
+use App\Services\Documents\TradeRepublicStatementParser;
+use PHPUnit\Framework\TestCase;
+
+final class TradeRepublicPositionedTest extends TestCase
+{
+    private function layout(bool $badBalance = false, bool $custody = false): PdfExtraction
+    {
+        // Synthetic geometry, independent of any actual customer document.
+        $page = static function (array $rows): array {
+            $words = [];
+            foreach ($rows as $i => $cells) {
+                foreach ($cells as $column => $text) {
+                    if ($text === '') {
+                        continue;
+                    }
+                    $x = 10 + $column * 100;
+                    foreach (explode(' ', $text) as $word) {
+                        $width = strlen($word) * 4;
+                        $words[] = ['text' => $word, 'x_min' => $x, 'x_max' => $x + $width,
+                            'y_min' => 10 + 16 * $i, 'y_max' => 20 + 16 * $i];
+                        $x += $width + 3;
+                    }
+                }
+            }
+            return ['width' => 850, 'height' => 600, 'words' => $words];
+        };
+        $header = ['Date', 'Type', 'Description', 'Debit', 'Credit', 'Balance', 'ISIN', 'Quantity'];
+        return new PdfExtraction(["Trade Republic Statement", "Statement"], [
+            1 => $page([['Trade Republic'], ['Statement'], ['Period: 2035-01-01 - 2035-01-31'],
+                ['Currency: EUR'], ['Opening balance: 20.00'], ['Cash activity'], $header,
+                ['2035-01-02', 'Savings plan', 'Synthetic trade', '5.00', '', '15.00', 'XS0000000001', '0.125']]),
+            2 => $page([$header, ['', '', 'wrapped detail'],
+                ['2035-01-03', 'MMF buy', 'Synthetic fund', '3.00', '', $badBalance ? '11.00' : '12.00', 'XS0000000002', '0.03'],
+                ['2035-01-04', 'Interest', 'Synthetic interest', '', '1.00', '13.00', '', ''],
+                ['Closing balance: 13.00'], ['Total credits: 1.00'], ['Total debits: 8.00'],
+                ...($custody ? [['Custody']] : [])]),
+        ]);
+    }
+
+    public function test_positioned_broker_cash_preserves_trade_action_and_fractional_quantity(): void
+    {
+        $result = (new TradeRepublicStatementParser())->parse($this->layout());
+        $movements = $result->fields['statement']->movements;
+        $this->assertTrue($result->fields['validation']->balances());
+        $this->assertCount(3, $movements);
+        $this->assertSame('investment_trade', $movements[0]->kind);
+        $this->assertSame('savings_plan', $movements[0]->tradeAction);
+        $this->assertSame('0.125', $movements[0]->quantity);
+        $this->assertSame('Synthetic trade wrapped detail', $movements[0]->description);
+        $this->assertSame('money_market_buy', $movements[1]->tradeAction);
+        $this->assertSame('interest', $movements[2]->kind);
+    }
+
+    public function test_running_balance_mismatch_requires_review(): void
+    {
+        $result = (new TradeRepublicStatementParser())->parse($this->layout(true));
+        $this->assertContains('running_balance_mismatch:1', $result->warnings);
+        $this->assertFalse($result->fields['validation']->balances());
+    }
+
+    public function test_custody_is_not_silently_treated_as_cash(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        (new TradeRepublicStatementParser())->parse($this->layout(false, true));
+    }
+}
