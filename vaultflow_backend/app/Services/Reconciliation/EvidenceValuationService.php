@@ -13,30 +13,30 @@ use Illuminate\Validation\ValidationException;
 final class EvidenceValuationService
 {
     public function cashPreview(User $owner, string $assetId, string $sourceCurrency, string $reportCurrency,
-        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $policyId): array
+        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $policyId, ?string $fxRevisionId = null, ?int $fxMaxAgeDays = null): array
     {
         $this->validateOutput($sourceCurrency, $reportCurrency, $outputScale);
 
-        return DB::transaction(function () use ($owner, $assetId, $sourceCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $policyId): array {
+        return DB::transaction(function () use ($owner, $assetId, $sourceCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $policyId, $fxRevisionId, $fxMaxAgeDays): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $cash = (new ObservationSelection())->select($owner, $assetId, 'cash_balance', $sourceCurrency, $effectiveCutoff, $knowledgeCutoff, $policyId);
 
-            return $this->preview('cash_snapshot', [$cash], $sourceCurrency, $reportCurrency, $outputScale);
+            return $this->preview('cash_snapshot', [$cash], $sourceCurrency, $reportCurrency, $outputScale, $owner, $fxRevisionId, $fxMaxAgeDays, $knowledgeCutoff);
         }, 3);
     }
 
     public function positionPreview(User $owner, string $assetId, string $quoteCurrency, string $reportCurrency,
-        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $quantityPolicyId, string $quotePolicyId): array
+        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $quantityPolicyId, string $quotePolicyId, ?string $fxRevisionId = null, ?int $fxMaxAgeDays = null): array
     {
         $this->validateOutput($quoteCurrency, $reportCurrency, $outputScale);
 
-        return DB::transaction(function () use ($owner, $assetId, $quoteCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $quantityPolicyId, $quotePolicyId): array {
+        return DB::transaction(function () use ($owner, $assetId, $quoteCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $quantityPolicyId, $quotePolicyId, $fxRevisionId, $fxMaxAgeDays): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $selector = new ObservationSelection();
             $quantity = $selector->select($owner, $assetId, 'quantity', null, $effectiveCutoff, $knowledgeCutoff, $quantityPolicyId);
             $quote = $selector->select($owner, $assetId, 'quote', $quoteCurrency, $effectiveCutoff, $knowledgeCutoff, $quotePolicyId);
 
-            return $this->preview('quantity_quote', [$quantity, $quote], $quoteCurrency, $reportCurrency, $outputScale);
+            return $this->preview('quantity_quote', [$quantity, $quote], $quoteCurrency, $reportCurrency, $outputScale, $owner, $fxRevisionId, $fxMaxAgeDays, $knowledgeCutoff);
         }, 3);
     }
 
@@ -91,7 +91,7 @@ final class EvidenceValuationService
         ];
     }
 
-    private function preview(string $basis, array $selections, string $sourceCurrency, string $reportCurrency, int $scale): array
+    private function preview(string $basis, array $selections, string $sourceCurrency, string $reportCurrency, int $scale, User $owner, ?string $fxRevisionId, ?int $fxMaxAgeDays, DateTimeImmutable $knowledgeCutoff): array
     {
         $missing = [];
         $components = [];
@@ -119,13 +119,33 @@ final class EvidenceValuationService
                 $discrepancies[] = ['metric' => $metric] + $conflict;
             }
         }
+        $fx = null;
+        if ($sourceCurrency === $reportCurrency && ($fxRevisionId !== null || $fxMaxAgeDays !== null)) {
+            throw ValidationException::withMessages(['fx' => 'FX is not applicable to an identical currency pair.']);
+        }
         if ($sourceCurrency !== $reportCurrency) {
-            $missing[] = 'fx';
+            if ($fxRevisionId === null && $fxMaxAgeDays === null) {
+                $missing[] = 'fx';
+            } elseif ($fxRevisionId === null || $fxMaxAgeDays === null) {
+                throw ValidationException::withMessages(['fx' => 'An explicit rate revision and maximum age are required.']);
+            } else {
+                $fx = (new FxEvidenceRegistry())->resolve($owner, $sourceCurrency, $reportCurrency, $fxRevisionId,
+                    $selections[0]['effective_cutoff'], $knowledgeCutoff, $fxMaxAgeDays);
+                if ($fx === null || $fx['rate'] === null) {
+                    $missing[] = 'fx';
+                } else {
+                    $dates[] = $fx['effective_on'];
+                    $stale = $stale || $fx['freshness'] === 'stale';
+                }
+            }
         }
         $amount = $minor = null;
         if ($missing === []) {
             // Registry inputs have <=18 fractional digits; product is exact at 36.
             $exact = $basis === 'cash_snapshot' ? $values[0] : bcmul($values[0], $values[1], 36);
+            if ($fx !== null) {
+                $exact = bcmul($exact, $fx['rate'], 54);
+            }
             $amount = bcround($exact, $scale, \RoundingMode::HalfEven);
             $minor = bcmul($amount, '1'.str_repeat('0', $scale), 0);
         }
@@ -137,7 +157,7 @@ final class EvidenceValuationService
             'effective_on' => $amount === null ? null : min($dates),
             'freshness' => $stale ? 'stale' : ($missing === [] ? 'fresh' : 'unknown'),
             'effective_cutoff' => $selections[0]['effective_cutoff'], 'knowledge_cutoff' => $selections[0]['knowledge_cutoff'],
-            'missing' => $missing, 'components' => $components, 'discrepancies' => $discrepancies,
+            'missing' => $missing, 'components' => $components, 'discrepancies' => $discrepancies, 'fx' => $fx,
             'rounding' => 'half_even', 'posting_authority' => false,
         ];
     }
