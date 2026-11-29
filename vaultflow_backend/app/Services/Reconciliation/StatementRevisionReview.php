@@ -6,6 +6,7 @@ namespace App\Services\Reconciliation;
 
 use App\Models\FinancialDocument;
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -99,18 +100,54 @@ final class StatementRevisionReview
             $existing = DB::table('statement_revision_reviews')->where('current_import_id', $currentId)->first();
             if ($existing !== null) {
                 if ($existing->previous_import_id !== $previousId || ! hash_equals($existing->payload_digest, $digest)
-                    || ! hash_equals($payload, Crypt::decryptString($existing->encrypted_evidence))) {
+                    || ! $this->matches($existing, $payload)) {
                     $this->fail();
                 }
                 return $this->receipt($existing->id, true);
             }
             $id = (string) Str::uuid();
             DB::table('statement_revision_reviews')->insert(['id' => $id,
-                'current_import_id' => $currentId, 'previous_import_id' => $previousId,
+                'user_id' => $owner->getKey(), 'current_import_id' => $currentId, 'previous_import_id' => $previousId,
                 'payload_digest' => $digest, 'encrypted_evidence' => Crypt::encryptString($payload),
                 'created_at' => now()]);
             return $this->receipt($id, false);
         }, 3);
+    }
+
+    /** Minimal historical receipt, not the current identity or posting state. */
+    public function status(User $owner, string $currentId): array
+    {
+        $current = $this->batch($owner, $currentId);
+        abort_if($current === null, 404);
+        $review = DB::table('statement_revision_reviews')->where('user_id', $owner->getKey())
+            ->where('current_import_id', $currentId)->first();
+        if ($review === null) {
+            return ['status' => 'not_recorded', 'identity_promoted' => false, 'posting_authority' => false];
+        }
+        try {
+            $plain = Crypt::decryptString($review->encrypted_evidence);
+            $payload = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
+        } catch (DecryptException|\JsonException) {
+            $this->fail();
+        }
+        if (! hash_equals($review->payload_digest, hash('sha256', $plain))
+            || ($payload['current_import_id'] ?? null) !== $currentId
+            || ($payload['previous_import_id'] ?? null) !== $review->previous_import_id
+            || $this->batch($owner, $review->previous_import_id) === null) {
+            $this->fail();
+        }
+        return ['id' => $review->id, 'status' => 'revision_review_recorded', 'basis' => 'historical_review_receipt',
+            'current_import_id' => $currentId, 'previous_import_id' => $review->previous_import_id,
+            'created_at' => $review->created_at, 'identity_promoted' => false, 'posting_authority' => false];
+    }
+
+    private function matches(object $review, string $payload): bool
+    {
+        try {
+            return hash_equals($payload, Crypt::decryptString($review->encrypted_evidence));
+        } catch (DecryptException) {
+            return false;
+        }
     }
 
     private function batch(User $owner, string $id): ?object

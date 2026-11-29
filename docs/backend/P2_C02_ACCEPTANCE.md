@@ -60,3 +60,5 @@ Mandatory protocol intake recorded in #7 (comment 7264101815), dependencies #6/#
 Multiple explicit overlap dependencies authored: authenticated dependency graph, stable roots, one root per reviewed batch, fail-closed cycles and transitive invalidation, bounded document locks. CI pending. Source supersession and historical as-of remain open; #6/#9 unlink dependencies unchanged.
 
 Revision replacement intake authored: same-document later revisions remain unresolved, ordinary overlap cannot bypass, explicit complete proposed correspondence stored encrypted, no identity promotion. CI pending; activation, historical as-of and dependent decision reconciliation open; #6/#9 unchanged.
+
+Revision receipt owner constraints, SQL lifecycle guard and private GET/POST receipt API authored. CI pending; no source identity promotion, no historical reconstruction, privileged-role bypass and source metadata lifecycle remain open.

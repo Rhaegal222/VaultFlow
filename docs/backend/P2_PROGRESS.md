@@ -399,3 +399,10 @@ Same-document later extraction is always requires_review even when corrected per
 
 
 Cycle exit: implementation 28fd568f215fe76b406607ef9fbacf08172b3fe4; workflow state at check 46321637619 in_progress; 46321637650 completed / success. Existing #6 producer update comment 7264228018, no duplicate issue; #7 adoption and #8/#9 dependencies retained. No independent acceptance. Next: certify revision intake and strengthen immutable review/ownership constraints; explicit identity activation requires P3 consumer agreement on dependent decisions and historical source membership. No source deletion.
+
+
+## Revision receipt API and PostgreSQL scope — P2-C01/C02
+
+Intake 891395b: canonical coordination protocol and AGENTS, progress/acceptance, open/recent issues #6/#7/#8/#9 and PR #5 comments reviewed. No new P2 assignment; #6/#9 still block activation/unlink. CI 46321637619/job 141530860700 at 28fd568: 345 passed/2116 assertions/one notice, no dependency advisories; reprocessed revision test PASS, privacy 46321637650 success.
+
+Add explicit owner to revision receipts, migrate existing rows only after structural scope validation, composite owner foreign keys and insert trigger checking same document/account/denomination, revision order/latest earlier import and confirmed current source. Reject ordinary UPDATE/DELETE while owner exists (including cascade from import deletion); owner cascade exception retained, full owner deletion not independently certified here. Encrypted payload authenticity remains application scoped; not a protection against privileged trigger bypass or coordinated source metadata changes. Add private bounded authenticated GET historical receipt metadata and POST explicit correspondence under documents/reconciliation/imports/{id}/review-revision, 201 first/200 replay; no ciphertext/reason returned, no identity activation. Invalid ciphertext replay fails closed. Synthetic API/SQL regression covers reversed revision, mutation/deletion, partial mapping, replay, foreign/limited tokens, no posting. CI pending. No new business rule. #6 producer update at cycle exit.
