@@ -36,6 +36,9 @@ final readonly class MarketDataProviderGateway
             || ($result->effectiveAt !== null && $result->effectiveAt > $request->effectiveCutoff)) {
             return new MarketDataFailure('outside_cutoff');
         }
+        if ($result->effectiveAt !== null && $result->effectiveAt < $request->instrument->effectiveAt) {
+            return new MarketDataFailure('invalid_response');
+        }
         if ($result->price === null) {
             return new MarketDataFailure('missing');
         }
