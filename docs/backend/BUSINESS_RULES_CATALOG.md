@@ -407,7 +407,7 @@ Document identity and movement lineage contract shared with LMF-01 and BR-04. In
 
 Proposed ClassificationPolicy and InstallmentDetectionService shared with LMF-07/11. Input normalized movement, bank reference, normalized merchant/provider, explicit owned-account evidence, category rules/version, amount/date tolerances and observation coverage. Output classification with source/rule/confidence, candidate installment group and review status. Deterministic rules configurable and versioned; transfer classification requires BR-05 ownership evidence; recurring installment grouping by provider, amount and interval with unique supporting occurrences; multiple plausible groups remain review, never fabricate remaining balance or count. Human decisions preserved, AI only accepted suggestion. Persist classifications/revisions and installment source links with unique movement membership where applicable. Dependencies P1 normalized data, BR-05, LMF-07/11. Tests repeated legitimate payments, ambiguous installments, refund, unknown provider, cross-account transfer candidate and changed rule version.
 
-## DOC-07 — P1 — DEFECTIVE
+## DOC-07 — P1 — PARTIAL
 
 **Source:** docs/backend/DOCUMENT_SOURCE_AUDIT.md; importBusta, renderPdfImages, validateBusta, docPeriod.
 
@@ -482,7 +482,7 @@ Reuse DocumentIngestionService, DocumentLifecycleService, detector, registry and
 
 Use P1 normalized statement contract and StatementValidator with institution-specific adapters. Input accepted extraction revision, institution/account evidence, statement period, currency, ordered source rows, opening/closing and required printed totals. Output normalized statement or typed incomplete/invalid/review result. Exact signed minor units: closing=opening+sum movements; credits=sum positive, debits=sum absolute negative; compare declared totals independently, validate each supplied running balance and require fields mandated by adapter. Preserve booking/value dates, page/row provenance and repeated legitimate rows; explicit normalization for reverse chronology. No posting on extraction or validation failure; hand validated revision to BR-04/P2 only through approved integration. P1.07 has exact validator; P1.08/09 intermediate delimited adapters do not prove native PDF compatibility. Tests missing opening, false totals with correct closing, wrong intermediate balance, invalid dates, bounds overflow, repeated rows, unsupported layouts and multi-page provenance.
 
-## LMF-03 — P1 — DEFECTIVE
+## LMF-03 — P1 — PARTIAL
 
 **Source:** docs/backend/FEATURE_MATRIX.md; importBusta, renderPdfImages, validateBusta, docPeriod, confirmBusta.
 
@@ -997,3 +997,7 @@ MOB-01/02/04/05/06 session and API boundaries, coordinated with security -> MOB-
 
 ## P1 reconciliation and database acceptance update
 P1_PROGRESS.md inspected at blob 08548f82e4aa3a8951b999c921fc2b001808d184. P1.01–04 COMPLETED per dedicated session; P1.05–07 IMPLEMENTED; P1.08–15 IN_PROGRESS at that snapshot. Poppler geometry, local OCR, tagged parser registry, immutable review revisions and authenticated API supersede earlier foundation-only descriptions, but native bank layouts and legacy payroll integration remain open. Historical parity labels retained pending independent current body/assertion audit. User-approved PostgreSQL 17-only architecture supersedes earlier dual-database future acceptance statements throughout this catalog: SQLite results are historical evidence only, new tests/CI target PostgreSQL. P1 numbering and scope unchanged. All 65 canonical contracts now drafted, not certified. No code or test execution.
+
+
+## Cycle 43 — classification reconciliation
+DOC-07 and LMF-03 headings aligned to the latest reviewed classification PARTIAL in FUNCTIONAL_PARITY_MATRIX.md cycle 36. Historical defective behavior/evidence retained as history, not current implementation. This heading update does not reverify source bodies or certify parity. Current backend delta still pending.
