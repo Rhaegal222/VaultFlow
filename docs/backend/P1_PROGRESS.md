@@ -19,7 +19,7 @@ Status is evidence-based; IMPLEMENTED means code exists, not acceptance complete
 | P1.12 | Review | IN_PROGRESS | Integrated processing, encrypted immutable extraction revisions, owner-scoped confirm/reject, stale revision protection | 3 synthetic feature tests; CI 46293088285 passed | Review increment | Typed corrections, manual classification, OCR review, API and legacy migration |
 | P1.13 | Other adapters | IN_PROGRESS | Medical certificate and labelled employment contract, CU, tax and loan adapters registered in processing workflow | 5 additional synthetic unit tests; CI 46293733660 passed | Additional adapters increment | Native layouts, field coverage, per-type review validation and representative fixtures |
 | P1.14 | API authorization | IN_PROGRESS | Versioned upload/list/status/process/reprocess/extraction/review/delete routes; Sanctum, full-access token, owner checks, throttling and pagination | 5 synthetic feature tests added; CI pending | API increment | Typed corrections, queue, explicit policy consolidation, retention and legacy migration |
-| P1.15 | Integration tests | IN_PROGRESS | Initial synthetic feature tests | Not run | Initial foundation commit | CI evidence |
+| P1.15 | Integration tests | IN_PROGRESS | End-to-end generated PDF suite for medical, payroll and intermediate bank formats; malformed PDF and encrypted evidence | 5 parameterized cases/tests added; CI pending | Integration increment | Native layouts, concurrency, corrections, OCR and full acceptance coverage |
 
 Design choice: bounded encrypted database payloads avoid public URLs and file/DB atomicity mismatch; this is a foundation, not a finalized retention or high-volume storage design. No endpoint or posting path is added. Only authenticated callers with a verified owner may use the service once API integration is implemented. No real financial data or personal repository access.
 
@@ -40,3 +40,5 @@ P1.12: processing links registry to PDF/text/image extraction, local OCR and exi
 P1.13: four schema-specific labelled-text adapters use exact minor units, explicit tax years and dates, exact loan rate basis points, nullable optional fields and page evidence. They are initial deterministic adapters, not claims of full CU/730/contract/loan PDF compatibility. Medical certificate remains limited to administrative dates. No clinical data extraction or external providers. No automatic financial posting. CI 46293088285 passed for the preceding review increment.
 
 P1.14 initial API documented in P1_DOCUMENT_API.md. Existing endpoints unchanged. Processing synchronous; validated/processing deletion blocked. No external AI or financial posting. CI for preceding adapters 46293733660 passed.
+
+P1.15: closure gates are enumerated in P1_ACCEPTANCE.md. End-to-end PDF tests exercise the authenticated API and assert no financial posting. Native bank layout compatibility is explicitly not claimed. Existing API CI was pending at initial verification.
