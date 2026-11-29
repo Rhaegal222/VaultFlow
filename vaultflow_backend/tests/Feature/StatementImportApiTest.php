@@ -82,4 +82,47 @@ final class StatementImportApiTest extends TestCase
         $this->postJson($url, ['revision' => 1, 'asset_id' => $asset->id])->assertForbidden();
         $this->assertDatabaseCount('statement_imports', 0);
     }
+
+    public function test_reconciliation_run_and_history_api_is_private_bounded_and_replayable(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $document = $this->approvedDocument($owner);
+        $base = '/api/v1/documents/reconciliation';
+        $input = ['document_id' => $document, 'revision' => 1, 'asset_id' => $asset->id,
+            'operation_id' => (string) \Illuminate\Support\Str::uuid()];
+        $submitted = $this->postJson($base.'/runs', $input)->assertStatus(202);
+        $id = $submitted->json('data.id');
+        $this->assertStringContainsString('no-store', $submitted->headers->get('Cache-Control'));
+        $this->postJson($base.'/runs', $input)->assertStatus(202)->assertJsonPath('data.id', $id);
+        $this->getJson($base.'/runs/'.$id)->assertOk()->assertJsonPath('data.status', 'queued');
+        (new \App\Jobs\ProcessStatementReconciliation($id))->handle(new \App\Services\Reconciliation\StatementProcessingRuns());
+        $receipt = $this->getJson($base.'/runs/'.$id)->assertOk()->assertJsonPath('data.status', 'succeeded');
+        $import = $receipt->json('data.historical_result.import_id');
+        $this->assertNotNull($import);
+        $this->assertStringContainsString('no-store', $receipt->headers->get('Cache-Control'));
+        $this->getJson($base.'/imports?per_page=1')->assertOk()->assertJsonPath('data.items.0.id', $import)
+            ->assertJsonPath('data.basis', 'historical_ingestion');
+        $rows = $this->getJson($base.'/imports/'.$import.'/rows')->assertOk()
+            ->assertJsonPath('data.items.0.amount_minor', -100)
+            ->assertJsonMissingPath('data.items.0.encrypted_evidence');
+        $this->assertStringContainsString('no-store', $rows->headers->get('Cache-Control'));
+        $this->getJson($base.'/imports?per_page=101')->assertUnprocessable();
+        $this->postJson($base.'/coverage', ['start' => '2040-01-16', 'end' => '2040-03-20',
+            'account_ids' => [$asset->id]])->assertOk()->assertJsonPath('data.resolved_status', 'complete');
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $failure = $this->getJson($base.'/runs/'.$id)->assertNotFound();
+        $this->assertStringContainsString('no-store', $failure->headers->get('Cache-Control'));
+        $this->getJson($base.'/imports/'.$import.'/rows')->assertNotFound();
+        $this->postJson($base.'/runs', $input)->assertNotFound();
+        $this->getJson($base.'/imports')->assertOk()->assertJsonCount(0, 'data.items');
+        Sanctum::actingAs($owner, ['issue:2fa']);
+        $limited = $this->getJson($base.'/runs/'.$id)->assertForbidden();
+        $this->assertStringContainsString('no-store', $limited->headers->get('Cache-Control'));
+        $this->postJson($base.'/runs', $input)->assertForbidden();
+        $this->assertDatabaseCount('statement_processing_runs', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
 }

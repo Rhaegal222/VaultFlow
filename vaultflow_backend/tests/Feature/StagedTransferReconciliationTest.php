@@ -120,4 +120,29 @@ final class StagedTransferReconciliationTest extends TestCase
         $service->confirmExact($owner, $alias, $in);
     }
 
+
+    public function test_exact_transfer_api_requires_full_token_and_preserves_history(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $base = '/api/v1/documents/reconciliation/transfers';
+        $payload = ['outflow_id' => $out, 'inflow_id' => $in];
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['issue:2fa']);
+        $this->postJson($base.'/confirm-exact', $payload)->assertForbidden();
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $this->postJson($base.'/confirm-exact', $payload + ['window_days' => 90])->assertUnprocessable();
+        $pair = $this->postJson($base.'/confirm-exact', $payload)->assertOk()->assertJsonPath('data.replayed', false);
+        $this->assertStringContainsString('no-store', $pair->headers->get('Cache-Control'));
+        $id = $pair->json('data.id');
+        $this->postJson($base.'/confirm-exact', $payload)->assertOk()->assertJsonPath('data.replayed', true);
+        \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->postJson($base.'/'.$id.'/reverse', ['reason' => 'Synthetic foreign'])->assertUnprocessable();
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $this->postJson($base.'/'.$id.'/reverse', ['reason' => 'Synthetic reversal'])->assertOk()->assertJsonPath('data.replayed', false);
+        $this->assertDatabaseCount('staged_transfer_active_legs', 0);
+        $this->assertDatabaseCount('staged_transfer_reversals', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
 }

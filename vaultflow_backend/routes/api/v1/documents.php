@@ -13,6 +13,17 @@ Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResp
     Route::post('/{id}/classification', [DocumentController::class, 'classify'])->whereUuid('id');
     Route::get('/{id}/history', [DocumentController::class, 'history'])->whereUuid('id');
     Route::get('/{id}/extractions/{revision}/review', [DocumentController::class, 'reviewDetail'])->whereUuid('id')->where('revision', '[1-9][0-9]{0,8}');
+    Route::prefix('reconciliation')->group(function () {
+        Route::get('/imports', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'imports']);
+        Route::get('/imports/{id}/rows', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'rows'])->whereUuid('id');
+        Route::post('/imports/{id}/review-overlap', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reviewOverlap'])->whereUuid('id')->middleware('throttle:10,1,p2-overlap:');
+        Route::post('/runs', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'submit'])->middleware('throttle:10,1,p2-run:');
+        Route::get('/runs/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'runStatus'])->whereUuid('id');
+        Route::post('/transfers/confirm-exact', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'confirmTransfer'])->middleware('throttle:10,1,p2-transfer:');
+        Route::post('/transfers/{id}/reverse', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'reverseTransfer'])->whereUuid('id')->middleware('throttle:10,1,p2-transfer:');
+        Route::post('/coverage', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'completeness']);
+        Route::get('/salary/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'salary'])->whereUuid('id');
+    });
     Route::post('/{id}/import-statement', [\App\Http\Controllers\Api\V1\StatementImportController::class, 'store'])->whereUuid('id')->middleware('throttle:10,1,statement-import:');
     Route::get('/statement-coverage/{assetId}', [\App\Http\Controllers\Api\V1\StatementImportController::class, 'coverage'])->whereUuid('assetId');
     Route::post('/{id}/import-payslip', [DocumentController::class, 'importPayslip'])->whereUuid('id');
