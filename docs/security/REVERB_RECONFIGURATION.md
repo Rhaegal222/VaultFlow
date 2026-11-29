@@ -13,3 +13,12 @@ Read-only review of backend-development at 9640227f0cdcd59d0ba256d122827b49e3cfc
 - Record configuration identifiers and test results only, never actual secrets.
 
 Actual production domains, secret-store access and deployment topology are unavailable in this session. No runtime configuration change made; this is a readiness checklist, not evidence of deployment or completed reconfiguration.
+
+## Implemented code and owner-reported CI evidence
+- 84336da: local default bind and explicit origin allowlist; wildcard entries rejected.
+- 0c3080e: sample environment disables broadcasting rather than logging event payloads.
+- a0bc90d: origin configuration regression test.
+- cb0d2f2: four broadcaster authorization tests for owner, cross-user, pending 2FA and anonymous scenarios.
+- 96d4bcf: existing /broadcasting/auth endpoint explicitly uses api, auth:sanctum, two-factor and throttle:60,1 middleware.
+- bbc7a3d: seven HTTP bearer-token lifecycle and channel ownership regression tests.
+Owner subsequently reported Backend CI success; latest run identifier, tested commit and individual test outcomes were not supplied. Treat as owner-reported CI status, not independent evidence that each regression ran. Rate limit and compatibility are provisional until staging. Production credentials, origin list, TLS/proxy configuration and WebSocket runtime remain unverified. No deployment approval.
