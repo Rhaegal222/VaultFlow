@@ -14,7 +14,38 @@ from git_content_audit import classify
 PRIORITY={"private_key","provider_token","iban_candidate","tax_id_candidate"}
 def obsolete(path,mode):
     low=path.lower()
+    # Exact additional dispositions authorized in OWNER_VALIDATION.md.
+    if low in {
+        b"valueflow_app/ios/y8278v7fxx.cer",
+        b"valueflow_app/ios/appstore_it.kernel.kmsmobile.mobileprovision",
+        b"le_mie_finanze/patch_v11/__pycache__/lib.cpython-313.pyc",
+        b"vaultflow_frontend/vaultflow_strategy_2025-12-24.json",
+    }:
+        return True
+    if low.startswith(b"valueflow_app/ios/fastlane/screenshots/it/") and low.endswith((b".png", b".jpg", b".jpeg", b".webp")):
+        return True
     return (mode==b"160000" and low==b"personal" or low.rsplit(b"/",1)[-1]==b".env" or low.endswith((b".vaultflow",b".p12",b".pfx")) or low.startswith(b"le_mie_finanze/verifica/img/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp",b".pdf")) or low.startswith(b"le_mie_finanze/screenshots/") and low.endswith((b".png",b".jpg",b".jpeg",b".webp")) or low.startswith((b"le_mie_finanze/verifica/txt/",b"le_mie_finanze/verifica/out/")) and low.endswith((b".txt",b".json",b".csv")) or low==b"le_mie_finanze/verifica/buste.json" or low==b"vaultflow_frontend/listamovimenti - tutti.csv")
+def policy_selftest():
+    approved = (
+        b"valueflow_app/ios/Y8278V7FXX.cer",
+        b"valueflow_app/ios/AppStore_it.kernel.kmsmobile.mobileprovision",
+        b"le_mie_finanze/patch_v11/__pycache__/lib.cpython-313.pyc",
+        b"vaultflow_frontend/VaultFlow_Strategy_2025-12-24.json",
+        b"valueflow_app/ios/fastlane/screenshots/it/example.png",
+    )
+    preserved = (
+        b"le_mie_finanze/patch_v11/lib.py",
+        b"valueflow_app/ios/fastlane/screenshots/it/README.md",
+        b"valueflow_app/ios/fastlane/screenshots/en/example.png",
+        b"vaultflow_frontend/src/features/strategy/domain/logic.ts",
+        b"vaultflow_app/assets/logo/icon.png",
+    )
+    if not all(obsolete(p,b"100644") for p in approved):
+        raise RuntimeError("approved removal policy regression")
+    if any(obsolete(p,b"100644") for p in preserved):
+        raise RuntimeError("preservation policy regression")
+    print("approved_policy_selftest=1")
+
 def history_inventory(root):
     paths=set()
     counts=collections.Counter()
@@ -129,6 +160,7 @@ def trees(root):
         result[ref]={row.split(b"\t",1)[1]:tuple(row.split(b"\t",1)[0].split()) for row in rows if row}
     return result
 def main():
+    policy_selftest()
     source=git("rev-parse","--show-toplevel").strip().decode()
     with tempfile.TemporaryDirectory() as temp:
         root=pathlib.Path(temp)/"mirror.git"
