@@ -22,7 +22,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - Asset/Transaction models and migrations persist current balances and dates; no accounting period entity or period service found in reviewed backend inventory; FinanceContext historical requirement remains. P3 period closing, prior-year carry, corrections, idempotent interest.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-011 migrate (L1186).
 
 ## BR-03 — P3 — ABSENT
 
@@ -99,7 +99,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - AssetService::getCryptoHoldings, AssetCryptoPriceService::getPrices and PortfolioSnapshotService::summarize. Null price and zero-basis percentage handled; float quantity/cost arithmetic, missing config defaults zero, provider receipt time labelled updated_at; simple yield scope incomplete. P4: explicit precision, unknown quantity/basis, source timestamp and yield convention; test zero and stale.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-009 catFromName (L1175); LMF-SRC-010 cleanAsset (L1176); LMF-SRC-207 sanitize (L3818); LMF-SRC-208 setPath (L3827); LMF-SRC-209 onBind (L3834).
 
 ## BR-10 — P3 — PARTIAL
 
@@ -121,7 +121,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - ExportDossierService::buildNetWorthSummary aggregates owner assets, income and expenses, excludes flagged internal transfers, returns null ratio without income; float amounts, rolling window without observed coverage or dated net worth, no debt subtraction. P3 canonical exact analytics with coverage and historical snapshots.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-016 snap (L1305); LMF-SRC-020 prevSnap (L1334); LMF-SRC-189 histData (L3489); LMF-SRC-190 histChart (L3493); LMF-SRC-223 sumLine (L4144); LMF-SRC-243 parseCSV (L4321); LMF-SRC-248 writeHist (L4370).
 
 ## BR-12 — P4 — PARTIAL
 
@@ -220,7 +220,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - Next syncService blob 2db64e090c2b5e795409ab515038ce4ba7f87f4d queues offline pushes, retries, uses truncated base64 checksum, lacks durable server conflict semantics. Backend v1 routes and TransactionCreatedEvent provide no versioned push/pull contract; broadcast is not durable sync. P5 idempotency, version preconditions, explicit conflicts and owner scope.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-014 loadInitial (L1284); LMF-SRC-017 persist (L1312); LMF-SRC-053 loadImpFolder (L1796); LMF-SRC-132 regLoad (L2774); LMF-SRC-244 loadFolder (L4325); LMF-SRC-247 loadObsFile (L4365).
 
 ## BR-21 — P5 — ABSENT
 
@@ -242,7 +242,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - SmalotPdfExtractor::extract returns page text with size/page/text caps, no coordinates; P1 positioned extraction and isolated bounded execution.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-036 lines (L1476); LMF-SRC-042 pages (L1594).
 
 ## DOC-02 — P1 — PARTIAL
 
@@ -253,7 +253,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - StatementValidator::validate supports exact closing, debit/credit totals if supplied, date and provenance; no verified BancoPosta extraction, mandatory printed total presence depends on parser contract. P1 adapter and review.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-038 parse (L1499).
 
 ## DOC-03 — P1 — PARTIAL
 
@@ -264,7 +264,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - StatementValidator checks supplied running balances and aggregate totals; does not extract Trade Republic columns or require a running balance for each row. P1 adapter must establish institution-specific completeness and fail closed.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-045 parse (L1629).
 
 ## DOC-04 — P1 — PARTIAL
 
@@ -275,7 +275,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - StatementMovement DTO exposes kind, instrumentId, quantity string and reference; StatementValidator checks currency/amount/dates, not trade quantity semantics. No institution trade parser verified. P1 distinguish cash/custody and trade categories.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-043 cat (L1609); LMF-SRC-044 trade (L1623); LMF-SRC-048 movTrade (L1751); LMF-SRC-058 trHoldings (L1872).
 
 ## DOC-05 — P1 — PARTIAL
 
@@ -286,7 +286,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - DocumentIngestionService owner+content digest and registry exist; TransactionService batch lacks explicit account-scoped movement replay protection. P1/P2 interface: statement lineage, overlap reconciliation and stable reference without collapsing legitimate repeated rows.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-037 clean (L1483); LMF-SRC-039 hash (L1544); LMF-SRC-049 cleanImp (L1755); LMF-SRC-051 persistImp (L1784); LMF-SRC-052 saveImpFolder (L1789); LMF-SRC-053 loadImpFolder (L1796); LMF-SRC-054 mergeStmts (L1806); LMF-SRC-097 importBP (L2216); LMF-SRC-098 importTR (L2233); LMF-SRC-134 regMark (L2781).
 
 ## DOC-06 — P3 — PARTIAL
 
@@ -297,7 +297,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - Transaction model and requests accept category ID; transfer matcher exists. No verified category precedence or installment grouping; P3 extend transaction categorization with stable recurring plan and unknown balances.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-040 categorize (L1569); LMF-SRC-041 plans (L1576).
 
 ## DOC-07 — P1 — DEFECTIVE
 
@@ -308,7 +308,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - Same evidence as LMF-03; AI extraction invents missing zero/current month, extra fields allowlist does not preserve structured leave/TFR, no confirmation before persistence. P1 correction; test unknown versus zero, extra salary, strict calendar and multiple employers.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-050 cleanBusta (L1771); LMF-SRC-082 docPeriod (L2107); LMF-SRC-083 periodBlock (L2119); LMF-SRC-099 renderPdfImages (L2257); LMF-SRC-100 validateBusta (L2267); LMF-SRC-101 importBusta (L2281); LMF-SRC-115 bustaFromForm (L2491); LMF-SRC-154 bustaReview (L3060).
 
 ## DOC-08 — P2 — PARTIAL
 
@@ -319,7 +319,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - PortfolioSnapshotService::summarize and FinancialScenarioService::snapshot aggregate supplied values; no observation version selection, freshness or source pinning in these methods. P2 observation registry, explicit effective date and ingestion time, discrepancy review.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-060 reg (L1882); LMF-SRC-063 incObs (L1938); LMF-SRC-071 regSnap (L1993).
 
 ## DOC-09 — P2 — ABSENT
 
@@ -330,7 +330,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - PayslipInterface and repository only provide create/list/settings, StatementReconciliationService matches opposite owned-account movements, not salary competence. No salary reconciliation contract/model/API in pinned inventory. P2 explicit competence first, reciprocal uniqueness, split payments, employer scope, no reused payment, manual decisions.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-085 payMatch (L2131); LMF-SRC-086 reconRow (L2145); LMF-SRC-087 reconAll (L2162); LMF-SRC-116 recDetail (L2503); LMF-SRC-117 recBox (L2521).
 
 ## LMF-01 — P1 — PARTIAL
 
@@ -341,7 +341,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - DocumentIngestionService::ingest verifies size and content MIME, owner+SHA256 createOrFirst; DocumentLifecycleService::transition uses owner CAS and atomic events; parser registry selects unique supported version. Changed-file lineage, review and API integration remain P1; see P1_PROGRESS.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-091 addScript (L2189); LMF-SRC-092 pdfLib (L2190); LMF-SRC-093 openPdf (L2200); LMF-SRC-094 b64bytes (L2201); LMF-SRC-095 deskBytes (L2202); LMF-SRC-127 docKind (L2737); LMF-SRC-128 docStatus (L2741); LMF-SRC-129 docDetect (L2750); LMF-SRC-130 docImport (L2758); LMF-SRC-131 regLoadLocal (L2772); LMF-SRC-132 regLoad (L2774); LMF-SRC-133 regSave (L2775); LMF-SRC-134 regMark (L2781); LMF-SRC-135 scanDocs (L2782); LMF-SRC-153 scanBox (L3043); LMF-SRC-155 importBox (L3079); LMF-SRC-156 archiveBox (L3087).
 
 ## LMF-02 — P1 — PARTIAL
 
@@ -352,7 +352,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - StatementValidator::validate checks exact minor-unit totals, opening/closing and supplied running balances, strict dates and row provenance. SmalotPdfExtractor preserves page text only; institution adapters and overlapping import not verified. P1 acceptance: malformed columns, missing mandatory printed totals, legitimate duplicates.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-001 parseIt (L985).
 
 ## LMF-03 — P1 — DEFECTIVE
 
@@ -363,7 +363,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - PayslipExtractionService::extractAndStore instructs AI to substitute unknown required amounts with zero, defaults invalid/absent competence to current month via resolveMonth, casts to float and persists immediately. P1: nullable unknowns, strict competence, evidence review, no posting before confirmation.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-050 cleanBusta (L1771); LMF-SRC-090 confirmBusta (L2181); LMF-SRC-115 bustaFromForm (L2491); LMF-SRC-154 bustaReview (L3060).
 
 ## LMF-04 — P2 — ABSENT
 
@@ -374,7 +374,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - Same gap as DOC-09; reuse one salary matching service. P2 test multiple employers, extra salary, ambiguous amount/window, missing coverage and corrections.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-063 incObs (L1938); LMF-SRC-074 compFromDesc (L2019); LMF-SRC-075 stipList (L2025); LMF-SRC-084 explicitComp (L2128); LMF-SRC-116 recDetail (L2503); LMF-SRC-117 recBox (L2521).
 
 ## LMF-05 — P2 — PARTIAL
 
@@ -385,7 +385,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - NormalizedStatement exposes period bounds and StatementValidator checks booking dates within bounds; no persisted coverage interval union or coverage-aware missing receipt status in inspected contracts. P2 union inclusive intervals, gaps and unknown vs zero.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-056 fullMonths (L1829); LMF-SRC-078 dataEnd (L2063); LMF-SRC-083 periodBlock (L2119); LMF-SRC-088 invciv (L2168); LMF-SRC-089 bpGaps (L2174); LMF-SRC-104 docCoverage (L2373); LMF-SRC-105 covBox (L2375).
 
 ## LMF-06 — P2 — PARTIAL
 
@@ -396,7 +396,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - Same evidence as DOC-08; no verified versioned observations in inspected valuation services. P2 shared registry and reproducible as-of queries.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-005 cleanObs (L1126); LMF-SRC-010 cleanAsset (L1176); LMF-SRC-011 migrate (L1186); LMF-SRC-012 defLink (L1235); LMF-SRC-013 toV10 (L1243); LMF-SRC-014 loadInitial (L1284); LMF-SRC-017 persist (L1312); LMF-SRC-046 srcDesc (L1713); LMF-SRC-047 fc (L1731); LMF-SRC-051 persistImp (L1784); LMF-SRC-060 reg (L1882); LMF-SRC-061 qtyOf (L1933); LMF-SRC-062 bindAssets (L1935); LMF-SRC-063 incObs (L1938); LMF-SRC-064 reliab (L1958); LMF-SRC-065 regTodo (L1965); LMF-SRC-066 addObservation (L1975); LMF-SRC-067 confirmValue (L1984); LMF-SRC-068 useVerified (L1985); LMF-SRC-069 linkSource (L1986); LMF-SRC-070 openSourceDetail (L1989); LMF-SRC-071 regSnap (L1993); LMF-SRC-072 chgBegin (L2001); LMF-SRC-073 chgEnd (L2002); LMF-SRC-160 chgLink (L3138); LMF-SRC-217 relBar (L4075); LMF-SRC-218 relBox (L4080); LMF-SRC-219 chgBox (L4086); LMF-SRC-220 obsTable (L4098); LMF-SRC-221 updForm (L4104); LMF-SRC-222 voceDetail (L4113); LMF-SRC-224 vFonti (L4145); LMF-SRC-225 lvLegend (L4184); LMF-SRC-226 voceEdit (L4186); LMF-SRC-227 fonteSubmit (L4210); LMF-SRC-246 writeObsFile (L4353); LMF-SRC-247 loadObsFile (L4365).
 
 ## LMF-07 — P3 — PARTIAL
 
@@ -407,7 +407,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - StatementReconciliationService::reconcile excludes matched internal transfers and declared special movements from external totals; ambiguous unmatched rows are classified by sign, refund/category precedence not implemented in this method. Existing unit tests cover transfers and third-party loan exclusion; inspect remaining transaction/category services before concluding full gap. P3: accepted categorization precedence, refund handling, explicit actual/expected and ambiguity evidence. Test nominal, refund, ambiguous, trade and missing evidence cases.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-049 cleanImp (L1755); LMF-SRC-055 movs (L1815); LMF-SRC-057 monthStats (L1841); LMF-SRC-102 aiCategorize (L2304); LMF-SRC-106 c1Box (L2383); LMF-SRC-107 merchant (L2410); LMF-SRC-111 mvBox (L2449); LMF-SRC-112 mvListHtml (L2462); LMF-SRC-212 bindEvents (L3868).
 
 ## LMF-08 — P3 — PARTIAL
 
@@ -418,7 +418,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - WealthProjectionService::project accepts supplied monthly savings; does not measure observed complete months. P3: coverage-aware observed average, explicit estimate fallback, undefined ratio without income; test partial month and missing income. Other analytics paths not exhausted.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-057 monthStats (L1841); LMF-SRC-081 measuredSaving (L2084); LMF-SRC-103 vCash (L2329); LMF-SRC-110 c6Box (L2441); LMF-SRC-114 rateChart (L2480).
 
 ## LMF-09 — P3 — PARTIAL
 
@@ -429,7 +429,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - PayslipAnomalyService::detect analyzes historical net deviations and target shortfall; no verified contractual due date, actual receipt or coverage-aware late status here. P3 income calendar depends on P2 salary reconciliation.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-075 stipList (L2025); LMF-SRC-076 salary (L2037); LMF-SRC-077 salaryLate (L2057); LMF-SRC-079 incomeCal (L2064); LMF-SRC-088 invciv (L2168); LMF-SRC-113 salChart (L2473); LMF-SRC-126 payday (L2662).
 
 ## LMF-10 — P3 — PARTIAL
 
@@ -440,7 +440,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - CarExpenseService enforces one yearly cap; financial scenario inputs support planned expenses, but no verified configurable allocation/checklist/residual transfer protocol. P3 explicit plan vs actual, tolerance, owned accounts and no personal defaults.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-080 protocol (L2077); LMF-SRC-108 c2Box (L2419); LMF-SRC-126 payday (L2662); LMF-SRC-146 payBox (L2944); LMF-SRC-149 cashBox (L2983); LMF-SRC-212 bindEvents (L3868).
 
 ## LMF-11 — P3 — ABSENT
 
@@ -451,7 +451,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - TransactionInterface offers CRUD, date filters, unmatched transfer candidates only; no recurring merchant/instalment detector contract in app/routes/migrations. P3 normalize merchant, configurable gap/amount tolerance, coverage-aware cessation, annualization and ambiguous grouping review.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-041 plans (L1576); LMF-SRC-109 c3Box (L2431); LMF-SRC-118 merchKey (L2584); LMF-SRC-119 subs (L2589); LMF-SRC-120 cashWeeks (L2611); LMF-SRC-125 newPlans (L2659); LMF-SRC-148 subsBox (L2969).
 
 ## LMF-12 — P3 — PARTIAL
 
@@ -462,7 +462,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - FinancialScenarioService::snapshot includes supplied receivable balances; CostAndTaxEngine handles configured coupon and custody taxes; no verified repayment history or daily weighted interest. P3 exact ledger and realized vs accrued return.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-013 toV10 (L1243); LMF-SRC-122 credStats (L2633); LMF-SRC-123 interest (L2636); LMF-SRC-151 d4Box (L3011); LMF-SRC-152 credBox (L3023); LMF-SRC-166 credEdit (L3178).
 
 ## LMF-13 — P3 — PARTIAL
 
@@ -473,7 +473,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - PayslipExtractionService stores only allowlisted gross/net/hours/contributions/withholding; leave/TFR requested in prompt but extra excluded from persisted JSON. P3 typed employment balances with units and provenance; P1 extraction prerequisite.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-124 leave (L2649); LMF-SRC-147 leaveBox (L2953).
 
 ## LMF-14 — P4 — PARTIAL
 
@@ -484,7 +484,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - AssetCryptoPriceService::getPrices/fetchFromApi uses EUR spot, bounded HTTP timeout, cache and null/stale miss; receipt timestamp not provider quote time. No FX, 52-week high or drawdown in inspected adapter. P4: provider timestamp, source currency, stale policy, instrument registry and FX; test cache expiry and provider omission.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-015 saveMkt (L1303); LMF-SRC-024 liveDD (L1349); LMF-SRC-059 quoteEur (L1881); LMF-SRC-061 qtyOf (L1933); LMF-SRC-191 xetraState (L3506); LMF-SRC-192 srcLine (L3514); LMF-SRC-194 vMkt (L3525); LMF-SRC-195 etfCard (L3545); LMF-SRC-196 ddBlock (L3572); LMF-SRC-197 sparkChart (L3577); LMF-SRC-222 voceDetail (L4113); LMF-SRC-231 curlErr (L4243); LMF-SRC-232 curlJSON (L4244); LMF-SRC-233 cached (L4252); LMF-SRC-234 tgNum (L4259); LMF-SRC-235 fetchYahoo (L4261); LMF-SRC-236 fetchTradegate (L4274); LMF-SRC-237 fetchTwelve (L4282); LMF-SRC-238 fetchFx (L4289); LMF-SRC-239 toEur (L4290); LMF-SRC-240 getQuote (L4291); LMF-SRC-241 applyQuotes (L4303); LMF-SRC-242 refreshMarket (L4304); LMF-SRC-312 startAuto (L5197).
 
 ## LMF-15 — P4 — PARTIAL
 
@@ -495,7 +495,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - PortfolioSnapshotService::summarize validates monthly EUR plans and aggregates contribution amounts, no schedule/drawdown/eligibility in this service. P4: scheduled due/overdue, budget and drawdown gates, no auto orders; remaining opportunity services need review.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-021 pacStats (L1335); LMF-SRC-022 nextPac (L1343); LMF-SRC-023 next15 (L1348); LMF-SRC-025 effDD (L1350); LMF-SRC-026 triggerState (L1352); LMF-SRC-188 nextPacHtml (L3478); LMF-SRC-193 vInv (L3520); LMF-SRC-198 trigBox (L3588); LMF-SRC-199 budgetBox (L3600); LMF-SRC-200 vPac (L3631); LMF-SRC-201 pacBars (L3694); LMF-SRC-212 bindEvents (L3868); LMF-SRC-216 receiptRata (L3953).
 
 ## LMF-16 — P4 — DIVERGENT
 
@@ -506,7 +506,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - WealthProjectionService::project uses nominal annual rate /12, opening balance interest, end-month contributions, explicit reserve and bounded horizon; historical effective monthly rate differs. GoalProjectionService handles signed costs but uses floats; PortfolioSnapshotService separates cash/investments and monthly PAC. P4: distinguish effective vs nominal, explicit dated cash flows and inclusion scope, precise arithmetic; test zero rate, reserve breach, month-zero costs, rate conversions. WealthProjectionServiceTest and PortfolioSnapshotServiceTest paths exist; execution unverified.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-016 snap (L1305); LMF-SRC-019 totals (L1323); LMF-SRC-027 carIdx (L1358); LMF-SRC-028 simulate (L1359); LMF-SRC-029 projectAll (L1364); LMF-SRC-121 carFund (L2624); LMF-SRC-150 carBox (L2996); LMF-SRC-183 crossDate (L3359); LMF-SRC-184 vHome (L3360); LMF-SRC-185 roadNotes (L3424); LMF-SRC-186 drawRoad (L3430); LMF-SRC-187 goalsHtml (L3454); LMF-SRC-203 vGoal (L3735); LMF-SRC-204 savePanel (L3771); LMF-SRC-205 paintGoal (L3785); LMF-SRC-209 onBind (L3834); LMF-SRC-210 onSlider (L3855); LMF-SRC-248 writeHist (L4370); LMF-SRC-274 goalStatus (L4685).
 
 ## LMF-17 — P5 — PARTIAL
 
@@ -517,7 +517,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - SendTransactionPushNotification::handle sends SmartCapture event only; InsightService::sendWeeklyDigest handles opted-in digest. No canonical alert registry, resolution or delivery dedup in inspected methods. P5 deterministic IDs and preferences, no sensitive default push.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-011 migrate (L1186); LMF-SRC-065 regTodo (L1965); LMF-SRC-077 salaryLate (L2057); LMF-SRC-125 newPlans (L2659); LMF-SRC-126 payday (L2662); LMF-SRC-139 todoBox (L2882); LMF-SRC-140 vAlerts (L2888); LMF-SRC-141 sheetHtml (L2901); LMF-SRC-145 ntfList (L2941); LMF-SRC-212 bindEvents (L3868); LMF-SRC-254 notify (L4417); LMF-SRC-255 checkNotify (L4418); LMF-SRC-312 startAuto (L5197); LMF-SRC-313 requestPermissions (L5210); LMF-SRC-314 deactivate (L5221).
 
 ## LMF-18 — P5 — PARTIAL
 
@@ -528,7 +528,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - ExportDossierService builds shared payload and PDF renderer; includes identity by default, rolling period and unverified totals, no evidenced cross-format equality or field inclusion controls. P5 typed report with redaction, evidence status, bounded periods, equivalent outputs.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-018 exportState (L1318); LMF-SRC-136 e1Months (L2813); LMF-SRC-157 reportBox (L3101); LMF-SRC-158 filesBox (L3111); LMF-SRC-159 dataBox (L3122); LMF-SRC-161 vDocs (L3140); LMF-SRC-245 listReports (L4338); LMF-SRC-249 saveFolder (L4376); LMF-SRC-268 rpOpts (L4617); LMF-SRC-269 rpKeep (L4630); LMF-SRC-270 rpPeriod (L4639); LMF-SRC-271 rpBars (L4648); LMF-SRC-272 rpLines (L4663); LMF-SRC-273 rpProg (L4676); LMF-SRC-274 goalStatus (L4685); LMF-SRC-275 rpSecPat (L4700); LMF-SRC-276 rpSecObj (L4725); LMF-SRC-277 rpSecPac (L4736); LMF-SRC-278 rpSecMkt (L4751); LMF-SRC-279 rpSecInc (L4762); LMF-SRC-280 rpSecExp (L4792); LMF-SRC-281 rpSecSav (L4835); LMF-SRC-282 rpSecCar (L4851); LMF-SRC-283 rpSecCred (L4858); LMF-SRC-284 rpSecInt (L4864); LMF-SRC-285 rpSecPay (L4871); LMF-SRC-286 rpSecMov (L4876); LMF-SRC-287 rpModel (L4885); LMF-SRC-288 rpTag (L4924); LMF-SRC-289 rpCellH (L4925); LMF-SRC-290 rpBlockH (L4926); LMF-SRC-291 rpBody (L4939); LMF-SRC-292 rpDoc (L4951); LMF-SRC-293 rpMd (L4957); LMF-SRC-294 rpTables (L4982); LMF-SRC-295 rpJson (L5000); LMF-SRC-296 crc32 (L5010); LMF-SRC-297 zipStore (L5011); LMF-SRC-298 u8b64 (L5029); LMF-SRC-299 rpFile (L5031); LMF-SRC-300 rpStep (L5052); LMF-SRC-301 rpHtml (L5055); LMF-SRC-302 rpPaint (L5103); LMF-SRC-303 rpOpen (L5108); LMF-SRC-304 rpClose (L5116); LMF-SRC-305 rpMsg (L5121); LMF-SRC-306 rpUnprint (L5122); LMF-SRC-307 rpCssOnce (L5123); LMF-SRC-308 rpDownload (L5124); LMF-SRC-309 rpFree (L5135); LMF-SRC-310 rpWrite (L5136); LMF-SRC-311 rpBind (L5175).
 
 ## LMF-19 — P5 — DIVERGENT
 
@@ -539,7 +539,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - SmartCaptureService::process calls AI and creates transaction immediately, not a read-only evidence tool. InsightService::ingestFeeds stores public suggestions, not personalized evidence queries. P5 separate capture review from read-only assistant; no hidden writes; owner-scoped bounded evidence tools.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-096 sampleLimits (L2209); LMF-SRC-137 askTools (L2825); LMF-SRC-138 askSend (L2853); LMF-SRC-162 vChat (L3148); LMF-SRC-163 askBox (L3153).
 
 ## MOB-01 — P5 — PARTIAL
 
@@ -649,7 +649,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - InsightService::sendWeeklyDigest has opt-in recipient contract; SmartCapture push listener checks token only. P5 category preferences and delivery opt-out enforcement.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-145 ntfList (L2941).
 
 ## MOB-11 — P5 — DEFECTIVE
 
@@ -693,7 +693,7 @@ Consolidation snapshot: 8ecaf0cf51acad1c6336d2e54690b82ccf8828c9. 65 existing id
 **Backend inspection and acceptance evidence:**
 - AuthService limited token abilities and expiry, push/digest components present; stable device session, paired revocation, conflict sync and entitlement not certified. P5 shared platform workstream.
 
-**Additional historical source locators (partial evidence only):** None linked in declaration register.
+**Additional historical source locators (partial evidence only):** LMF-SRC-018 exportState (L1318); LMF-SRC-052 saveImpFolder (L1789); LMF-SRC-144 sheetBind (L2934); LMF-SRC-169 go (L3243); LMF-SRC-173 applyView (L3277); LMF-SRC-177 cfgSummary (L3312); LMF-SRC-180 render (L3329); LMF-SRC-206 syncText (L3813); LMF-SRC-207 sanitize (L3818); LMF-SRC-208 setPath (L3827); LMF-SRC-211 routeClick (L3862); LMF-SRC-228 normPerm (L4225); LMF-SRC-229 sh (L4232); LMF-SRC-230 resolveFolder (L4233); LMF-SRC-244 loadFolder (L4325); LMF-SRC-249 saveFolder (L4376); LMF-SRC-250 saveFolderSoon (L4390); LMF-SRC-253 updateDesk (L4408); LMF-SRC-256 cfgSteps (L4435); LMF-SRC-258 cfSum (L4454); LMF-SRC-260 cfTestTable (L4460); LMF-SRC-261 cfgHtml (L4471); LMF-SRC-265 cfgOpen (L4552); LMF-SRC-267 cfgClose (L4565); LMF-SRC-313 requestPermissions (L5210); LMF-SRC-314 deactivate (L5221); LMF-SRC-315 boot (L5227).
 
 ## PL-02 — P4 — PARTIAL
 
