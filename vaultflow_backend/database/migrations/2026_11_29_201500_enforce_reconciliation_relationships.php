@@ -26,7 +26,7 @@ return new class extends Migration
         DB::statement("ALTER TABLE p2_active_movement_reservations ADD CONSTRAINT p2_reservation_role CHECK (role IN ('transfer','salary'))");
 
         DB::unprepared(<<<'SQL'
-CREATE FUNCTION p2_validate_transfer_pair() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION p2_validate_transfer_pair() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM statement_import_rows o
@@ -48,7 +48,7 @@ $$;
 CREATE TRIGGER p2_transfer_pair_guard BEFORE INSERT OR UPDATE ON staged_transfer_reconciliations
     FOR EACH ROW EXECUTE FUNCTION p2_validate_transfer_pair();
 
-CREATE FUNCTION p2_validate_salary_allocation() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION p2_validate_salary_allocation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM salary_receipt_decisions d
@@ -67,7 +67,7 @@ $$;
 CREATE TRIGGER p2_salary_allocation_guard BEFORE INSERT OR UPDATE ON salary_receipt_allocations
     FOR EACH ROW EXECUTE FUNCTION p2_validate_salary_allocation();
 
-CREATE FUNCTION p2_reserve_active_movement() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION p2_reserve_active_movement() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     movement uuid;
     movement_role text;

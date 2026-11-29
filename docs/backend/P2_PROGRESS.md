@@ -255,3 +255,8 @@ New additive migration validates existing decision/active rows (fails closed, no
 ## Actual database queue transport — P2.17/.19
 
 Added independent test-only Laravel queue worker bootstrap guarded by APP_ENV=testing, PostgreSQL vaultflow_test, explicit test queue name and connection, no database URL. Test commits fixtures, submits an encrypted job through the actual database driver (no queue fake), checks opaque payload, simulates a lost dispatch, redispatches via recovery and replays command, consumes two duplicate messages with independent queue:work --once processes. Expected one effective attempt, one durable result, one import, no failed jobs or balance/ledger mutations. Sequential transport consumption is deliberate; independent concurrent claim behavior already covered in previous process race suite. Production queue scheduling, worker configuration and crash during execution still require deployment rehearsal. CI pending.
+
+
+## Correction of PostgreSQL migration lifecycle — P2.19
+
+Backend CI 46316104306/job 141513221914 failed (293 passed, 10 failed, 1459 assertions). Eight failures reported SQLSTATE 42723: migrate:fresh drops tables but leaves standalone PostgreSQL trigger functions. The remaining two direct-write tests reported missing rejection after the failed refresh; root cause not independently confirmed for those tests. Make all three owned trigger function definitions CREATE OR REPLACE, retaining all guards, unique constraints and rollback logic. Re-run complete suite, including direct invalid write tests, before claiming database integrity acceptance. No weakening of constraints, no removal of historical decisions, no production deployment. CI pending.
