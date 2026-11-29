@@ -30,4 +30,22 @@ class DocumentTypeDetectorTest extends TestCase
         $this->assertSame(FinancialDocumentType::Unknown, $detector->detect('Generic note')->type);
         $this->assertSame(FinancialDocumentType::Unknown, $detector->detect("\xff")->type);
     }
+    public function test_broker_cash_statement_with_balances_is_not_mistaken_for_bank(): void
+    {
+        $result = (new DocumentTypeDetector())->detect("Trade Republic\nEstratto conto\nSaldo iniziale: 10,00\nSaldo finale: 9,00");
+        $this->assertSame(FinancialDocumentType::BrokerStatement, $result->type);
+        $this->assertTrue($result->requiresReview);
+    }
+
+    public function test_bancoposta_statement_is_bank(): void
+    {
+        $result = (new DocumentTypeDetector())->detect("BancoPosta\nEstratto conto\nSaldo finale: 9,00");
+        $this->assertSame(FinancialDocumentType::BankStatement, $result->type);
+    }
+
+    public function test_conflicting_issuers_remain_ambiguous(): void
+    {
+        $result = (new DocumentTypeDetector())->detect("BancoPosta\nTrade Republic\nEstratto conto\nSaldo finale: 9,00");
+        $this->assertSame(FinancialDocumentType::Unknown, $result->type);
+    }
 }

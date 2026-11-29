@@ -38,6 +38,15 @@ final class DocumentTypeDetector
             }
         }
 
+        // A broker cash statement can contain ordinary bank balance labels.
+        // Resolve only when exactly one known issuer is explicitly identified;
+        // documents with conflicting issuers or unrelated document types remain ambiguous.
+        $broker = preg_match('/\btrade republic\b/u', $text) === 1;
+        $bank = preg_match('/\bbancoposta\b/u', $text) === 1;
+        if ($broker && ! $bank && $matches === ['bank_statement', 'broker_statement']) {
+            $matches = ['broker_statement'];
+        }
+
         if (count($matches) !== 1) {
             return new DocumentClassification(FinancialDocumentType::Unknown, 'none', $matches, true);
         }
