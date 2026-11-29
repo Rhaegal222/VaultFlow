@@ -146,24 +146,24 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Documents/TradeRepublicStatementParser.php | aa3f0921be8d66f430f7f454faa79e16d2a59dad | TREE_INDEXED | Pending symbol/body review |
 | app/Services/Export/ExportDossierService.php | 0b9e31e4a95853ca6679785b3441343adda19455 | TREE_INDEXED | Pending symbol/body review |
 | app/Services/FinancialGoalService.php | e250b56ad01746ae54ddaae08fd2fdc87ea02441 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/Arbitrage/BondCashFlowBuilder.php | 432ca52fe2e5cec43b25aca89d3cf55008938217 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/Arbitrage/CostAndTaxEngine.php | 12a2f76f4f7f3ff4b36299a7078b139babbe99f4 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/Arbitrage/DatedArbitrageComparator.php | 2676a096a30344e743c7eb4ca3c0205fbe2befbb | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/Arbitrage/DiscountedCashFlow.php | a2599e93373580f4abeec500814a304675556d10 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/Arbitrage/LoanCashFlowBuilder.php | 9c2c4a94d27d63e5b5454037405bc05a7ac4169b | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/Arbitrage/StressTestEngine.php | 9420838e41efa64b5ceb13caeffcb0b104beac4f | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/BondOpportunityScreenService.php | 72d805b602eaa5f8c1e8a580b1c7b80d8fcd0098 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/DebtCarryCoverageService.php | a4562d10a27c43be8360ffad2f157823e96be101 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/FinancialScenarioService.php | 9e1eac65e49129d5a7d7766655f1833bf0869914 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/MarketData/MortgageOfferNormalizer.php | 05f1ecd6dfb99af264f4f505501ca6284ada05d8 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/MarketData/OpportunityMonitor.php | f487270abbc902e73c4eb52b496c4328f361a36c | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/MarketData/OpportunityQualificationService.php | 1d1ec8366c9d76efeb864d2f657ffb824662d1c8 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/PortfolioSnapshotService.php | e65bd33f2780a0adc828c6ffd67dc6404ea5b947 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc70e19a5bf59b89d7b81a1a411c48 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/Strategies/FinancialStrategy.php | e4da5532fecdea9b365f989eace51be9c4f18f59 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/Strategies/FinancingInvestmentArbitrageStrategy.php | daa97365896d0839c1a207739cfed7e0b87ede09 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/Strategies/StrategyRegistry.php | 7982f65b08ce7dcb6685ab6b295dd6b0e4b314e1 | TREE_INDEXED | Pending symbol/body review |
-| app/Services/FinancialPlanning/WealthProjectionService.php | b7babe8c26da9ca1cab5624ce8889b5d5f82847c | TREE_INDEXED | Pending symbol/body review |
+| app/Services/FinancialPlanning/Arbitrage/BondCashFlowBuilder.php | 432ca52fe2e5cec43b25aca89d3cf55008938217 | SYMBOL_INDEXED | BondCashFlowBuilder; build; date |
+| app/Services/FinancialPlanning/Arbitrage/CostAndTaxEngine.php | 12a2f76f4f7f3ff4b36299a7078b139babbe99f4 | SYMBOL_INDEXED | CostAndTaxEngine; afterTaxCoupon; capitalGainAfterTax; annualCustodyCost; validate |
+| app/Services/FinancialPlanning/Arbitrage/DatedArbitrageComparator.php | 2676a096a30344e743c7eb4ca3c0205fbe2befbb | SYMBOL_INDEXED | DatedArbitrageComparator; compare; aggregate |
+| app/Services/FinancialPlanning/Arbitrage/DiscountedCashFlow.php | a2599e93373580f4abeec500814a304675556d10 | SYMBOL_INDEXED | DiscountedCashFlow; npv; xirr; date |
+| app/Services/FinancialPlanning/Arbitrage/LoanCashFlowBuilder.php | 9c2c4a94d27d63e5b5454037405bc05a7ac4169b | SYMBOL_INDEXED | LoanCashFlowBuilder; build; date |
+| app/Services/FinancialPlanning/Arbitrage/StressTestEngine.php | 9420838e41efa64b5ceb13caeffcb0b104beac4f | SYMBOL_INDEXED | StressTestEngine; evaluate |
+| app/Services/FinancialPlanning/BondOpportunityScreenService.php | 72d805b602eaa5f8c1e8a580b1c7b80d8fcd0098 | SYMBOL_INDEXED | BondOpportunityScreenService; screen; date |
+| app/Services/FinancialPlanning/DebtCarryCoverageService.php | a4562d10a27c43be8360ffad2f157823e96be101 | SYMBOL_INDEXED | DebtCarryCoverageService; evaluate |
+| app/Services/FinancialPlanning/FinancialScenarioService.php | 9e1eac65e49129d5a7d7766655f1833bf0869914 | SYMBOL_INDEXED | FinancialScenarioService; snapshot; assess; fixedRateMortgage; nonNegativeCents |
+| app/Services/FinancialPlanning/MarketData/MortgageOfferNormalizer.php | 05f1ecd6dfb99af264f4f505501ca6284ada05d8 | SYMBOL_INDEXED | MortgageOfferNormalizer; normalize |
+| app/Services/FinancialPlanning/MarketData/OpportunityMonitor.php | f487270abbc902e73c4eb52b496c4328f361a36c | SYMBOL_INDEXED | OpportunityMonitor; screen |
+| app/Services/FinancialPlanning/MarketData/OpportunityQualificationService.php | 1d1ec8366c9d76efeb864d2f657ffb824662d1c8 | SYMBOL_INDEXED | OpportunityQualificationService; qualify; date |
+| app/Services/FinancialPlanning/PortfolioSnapshotService.php | e65bd33f2780a0adc828c6ffd67dc6404ea5b947 | SYMBOL_INDEXED | PortfolioSnapshotService; summarize |
+| app/Services/FinancialPlanning/StatementReconciliationService.php | 20c05d69ffbc70e19a5bf59b89d7b81a1a411c48 | SYMBOL_INDEXED | StatementReconciliationService; reconcile |
+| app/Services/FinancialPlanning/Strategies/FinancialStrategy.php | e4da5532fecdea9b365f989eace51be9c4f18f59 | SYMBOL_INDEXED | FinancialStrategy; key; evaluate |
+| app/Services/FinancialPlanning/Strategies/FinancingInvestmentArbitrageStrategy.php | daa97365896d0839c1a207739cfed7e0b87ede09 | SYMBOL_INDEXED | FinancingInvestmentArbitrageStrategy; key; evaluate; nonnegative; cashflows |
+| app/Services/FinancialPlanning/Strategies/StrategyRegistry.php | 7982f65b08ce7dcb6685ab6b295dd6b0e4b314e1 | SYMBOL_INDEXED | StrategyRegistry; __construct; evaluate; keys |
+| app/Services/FinancialPlanning/WealthProjectionService.php | b7babe8c26da9ca1cab5624ce8889b5d5f82847c | SYMBOL_INDEXED | WealthProjectionService; project |
 | app/Services/GoalProjectionService.php | ead9da48a9e31422d2969e796f5e928064109c42 | TREE_INDEXED | Pending symbol/body review |
 | app/Services/GoalScenarioService.php | bfa6a5a5c3581551d0b8986df66427ce067632d1 | TREE_INDEXED | Pending symbol/body review |
 | app/Services/Insight/InsightFeedFetcherService.php | 120da8536a6a0cc4bb2983d714eb8b68644aa29a | TREE_INDEXED | Pending symbol/body review |
@@ -288,3 +288,5 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Unit/WealthProjectionServiceTest.php | 3b22407c1cf253e92f715a0ac0c8a9e41598ba4e | TREE_INDEXED | Pending symbol/body review |
 
 Total: 282 files. Initial tree inventory only.
+
+Cycle 29 symbol increment: 18 FinancialPlanning files indexed; declaration names only, not full behavior review.
