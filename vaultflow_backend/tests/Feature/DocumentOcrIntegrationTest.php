@@ -52,4 +52,28 @@ final class DocumentOcrIntegrationTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
         $this->assertDatabaseCount('payslips', 0);
     }
+    public function test_recognized_medical_scan_requires_explicit_review_of_both_dates(): void
+    {
+        $source = new \Dompdf\Dompdf();
+        $source->loadHtml('<body style="font-family:DejaVu Sans;font-size:24pt"><p>Certificato medico</p><p>Inizio malattia: 01/02/2035</p><p>Prognosi fino al: 03/02/2035</p></body>');
+        $source->render();
+        $png = app(BoundedDocumentProcess::class)->run(
+            ['pdftoppm', '-f', '1', '-l', '1', '-scale-to', '2000', '-singlefile', '-png', '-'],
+            $source->output(), 20, 16 * 1024 * 1024);
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $id = $this->postJson('/api/v1/documents', ['file' =>
+            UploadedFile::fake()->createWithContent('scan.png', $png)])->assertOk()->json('data.id');
+        $url = '/api/v1/documents/'.$id;
+        $this->postJson($url.'/process')->assertOk()->assertJsonPath('data.type', 'medical_certificate');
+        $original = $this->getJson($url.'/extractions/1')->assertOk()->json('data.evidence');
+        $this->assertTrue($original['ocr_used']);
+        $this->postJson($url.'/review', ['revision' => 1, 'decision' => 'confirm',
+            'corrections' => ['absence_start' => '2035-02-01']])->assertUnprocessable();
+        $this->postJson($url.'/review', ['revision' => 1, 'decision' => 'confirm',
+            'corrections' => ['absence_start' => '2035-02-01', 'absence_end' => '2035-02-03']])
+            ->assertOk()->assertJsonPath('data.status', 'validated');
+        $this->assertSame($original, $this->getJson($url.'/extractions/1')->assertOk()->json('data.evidence'));
+        $this->assertDatabaseCount('payslips', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
 }

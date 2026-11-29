@@ -23,6 +23,12 @@ final class DocumentProcessingService
         $document = (clone $query)->firstOrFail();
         $revision = (int) $document->revision + 1;
         $previous = $document->status;
+        // Explicit retries only; prevent repeated expensive parsing of the same
+        // failed bytes. The existing revision compare-and-swap serializes claims.
+        if (DB::table('document_state_events')->where('financial_document_id', $id)
+            ->where('from_status', 'processing')->where('to_status', 'failed')->count() >= 3) {
+            throw ValidationException::withMessages(['status' => 'Document failure limit reached.']);
+        }
         if (! DocumentStatus::from($previous)->permits(DocumentStatus::Processing)) {
             throw ValidationException::withMessages(['status' => 'Document cannot be processed.']);
         }
