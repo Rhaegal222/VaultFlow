@@ -87,6 +87,30 @@ final class AccountingPeriodVerificationService
         return $row === null ? null : $this->result($row, false);
     }
 
+    /** Read-only revalidation of the immutable attestation; never creates a closure. */
+    public function currentVerification(User $owner, string $assetId, string $month): ?array
+    {
+        $range = $this->range($month);
+
+        return DB::transaction(function () use ($owner, $assetId, $month, $range): ?array {
+            $this->lockScope((int) $owner->getKey(), $assetId);
+            $receipt = $this->snapshot($owner, $assetId, $month);
+            if ($receipt === null) {
+                return null;
+            }
+            $closure = $this->periods->snapshot($owner, $assetId, $month);
+            try {
+                $manifest = $this->evidence($owner, $assetId, $range, $closure);
+                $matches = hash_equals($receipt['evidence_digest'], hash('sha256', json_encode($manifest, JSON_THROW_ON_ERROR)));
+            } catch (ValidationException) {
+                $matches = false;
+            }
+            $receipt['current_validity'] = $matches ? 'current' : 'review_required';
+
+            return $receipt;
+        }, 3);
+    }
+
     private function evidence(User $owner, string $assetId, DateRange $range, array $closure): array
     {
         $ownerId = (int) $owner->getKey();
