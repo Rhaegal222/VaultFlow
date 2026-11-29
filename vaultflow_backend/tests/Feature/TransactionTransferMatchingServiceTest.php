@@ -206,4 +206,47 @@ class TransactionTransferMatchingServiceTest extends TestCase
         $this->assertNull($out->refresh()->matched_transfer_id);
     }
 
+    public function test_legacy_matcher_obeys_owner_window_and_blocks_unknown_competitor(): void
+    {
+        $owner = User::factory()->create();
+        $a = $this->makeAsset($owner, 'Synthetic window A');
+        $b = $this->makeAsset($owner, 'Synthetic window B');
+        $c = $this->makeAsset($owner, 'Synthetic window C');
+        $out = Transaction::create(['user_id' => $owner->id, 'date' => '2052-02-01', 'amount' => '23.00',
+            'type' => 'EXPENSE', 'description' => 'Synthetic debit', 'from_asset_id' => $a->id, 'currency' => 'EUR']);
+        $in = Transaction::create(['user_id' => $owner->id, 'date' => '2052-02-06', 'amount' => '23.00',
+            'type' => 'INCOME', 'description' => 'Synthetic credit', 'to_asset_id' => $b->id, 'currency' => 'EUR']);
+        $unknown = Transaction::create(['user_id' => $owner->id, 'date' => '2052-02-05', 'amount' => '23.00',
+            'type' => 'INCOME', 'description' => 'Synthetic unknown credit', 'to_asset_id' => $c->id]);
+        $service = new TransactionTransferMatchingService();
+        $this->assertSame(0, $service->matchForUser($owner));
+        (new \App\Services\Reconciliation\TransferWindowRegistry())->record($owner, 5, 0, 'Synthetic window');
+        $this->assertSame(0, $service->matchForUser($owner));
+        $unknown->update(['amount' => '27.00']);
+        try {
+            (new TransactionTransferMatchingService(windowDays: 9))->matchForUser($owner);
+            $this->fail('Caller override accepted.');
+        } catch (\InvalidArgumentException) {
+            $this->assertNull($out->refresh()->matched_transfer_id);
+        }
+        $this->assertSame(2, $service->matchForUser($owner));
+        $this->assertSame($in->id, $out->refresh()->matched_transfer_id);
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 0);
+    }
+
+    public function test_collection_owner_is_resolved_from_persisted_records(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $a = $this->makeAsset($owner, 'Synthetic A');
+        $b = $this->makeAsset($other, 'Synthetic B');
+        $x = Transaction::create(['user_id' => $owner->id, 'date' => '2052-03-01', 'amount' => '13.00',
+            'type' => 'EXPENSE', 'description' => 'Synthetic debit', 'from_asset_id' => $a->id, 'currency' => 'EUR']);
+        $y = Transaction::create(['user_id' => $other->id, 'date' => '2052-03-01', 'amount' => '13.00',
+            'type' => 'INCOME', 'description' => 'Synthetic credit', 'to_asset_id' => $b->id, 'currency' => 'EUR']);
+        $y->user_id = $owner->id;
+        $this->expectException(\InvalidArgumentException::class);
+        (new TransactionTransferMatchingService())->match(collect([$x, $y]));
+    }
+
 }

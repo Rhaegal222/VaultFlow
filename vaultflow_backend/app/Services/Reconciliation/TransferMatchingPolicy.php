@@ -24,6 +24,11 @@ final readonly class TransferMatchingPolicy
         }
     }
 
+    public function windowDays(): int
+    {
+        return $this->windowDays;
+    }
+
     /** @param list<TransferLeg> $legs
      * @return array<string, TransferMatchDecision> keyed by unique stable leg ID
      */

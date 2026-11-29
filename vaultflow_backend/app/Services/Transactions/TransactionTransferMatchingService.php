@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Repositories\TransactionRepository;
 use App\Services\Documents\ExactMoney;
 use App\Services\Reconciliation\TransferMatchingPolicy;
+use App\Services\Reconciliation\TransferWindowRegistry;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -24,16 +25,19 @@ readonly class TransactionTransferMatchingService
 {
     public function __construct(
         private TransactionInterface $repository = new TransactionRepository(),
-        private int $windowDays = 3,
+        private ?int $windowDays = null,
     ) {}
 
     public function matchForUser(User $user): int
     {
-        $policy = new TransferMatchingPolicy($this->windowDays);
-
-        return DB::transaction(function () use ($user, $policy): int {
+        return DB::transaction(function () use ($user): int {
             $ownerId = (int) $user->getKey();
             User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+            $window = (new TransferWindowRegistry())->current($user)['window_days'];
+            if ($this->windowDays !== null && $this->windowDays !== $window) {
+                throw new InvalidArgumentException('Legacy matcher cannot override the configured transfer window.');
+            }
+            $policy = new TransferMatchingPolicy($window);
             $rows = Transaction::query()->where('user_id', $ownerId)
                 ->whereIn('type', ['INCOME', 'EXPENSE'])
                 ->where(function ($query) {
@@ -49,7 +53,7 @@ readonly class TransactionTransferMatchingService
             $assetIds = $rows->flatMap(fn ($row) => [$row->from_asset_id, $row->to_asset_id])->filter()->unique()->values();
             $owned = Asset::query()->where('user_id', $ownerId)->whereIn('id', $assetIds)
                 ->orderBy('id')->lockForUpdate()->pluck('id')->flip();
-            $legs = $unknown = $byId = [];
+            $legs = $unknown = $byId = $legById = [];
             foreach ($rows as $row) {
                 $out = $row->type === 'EXPENSE' && $row->from_asset_id !== null && $row->to_asset_id === null;
                 $in = $row->type === 'INCOME' && $row->to_asset_id !== null && $row->from_asset_id === null;
@@ -75,6 +79,7 @@ readonly class TransactionTransferMatchingService
                     continue;
                 }
                 $legs[] = $leg;
+                $legById[$leg->id] = $leg;
                 $byId[$row->id] = $row;
             }
             $decisions = $policy->evaluate($ownerId, $legs);
@@ -92,14 +97,8 @@ readonly class TransactionTransferMatchingService
                 if ($a->is_internal_transfer || $b->is_internal_transfer || $a->matched_transfer_id || $b->matched_transfer_id) {
                     continue;
                 }
-                $other = null;
-                foreach ($legs as $candidate) {
-                    if ($candidate->id === $decision->matchedId) {
-                        $other = $candidate;
-                        break;
-                    }
-                }
-                if ($other === null || $this->uncertain($leg, $unknown) || $this->uncertain($other, $unknown)) {
+                $other = $legById[$decision->matchedId] ?? null;
+                if ($other === null || $this->uncertain($leg, $unknown, $window) || $this->uncertain($other, $unknown, $window)) {
                     continue;
                 }
                 $a->forceFill(['is_internal_transfer' => true, 'matched_transfer_id' => $b->id])->save();
@@ -122,7 +121,16 @@ readonly class TransactionTransferMatchingService
                 throw new InvalidArgumentException('Persisted transaction scope required.');
             }
         }
-        $owners = $candidates->pluck('user_id')->unique()->values();
+        // Never derive authority from a mutable in-memory model attribute.
+        $ids = $candidates->map(fn (Transaction $row) => $row->getRawOriginal('id'))->unique()->values();
+        if ($ids->count() > TransferMatchingPolicy::MAX_LEGS) {
+            throw new InvalidArgumentException('Transaction scope exceeds supported limit.');
+        }
+        $persisted = Transaction::query()->whereIn('id', $ids)->get(['id', 'user_id']);
+        if ($persisted->count() !== $ids->count()) {
+            throw new InvalidArgumentException('Persisted transaction scope required.');
+        }
+        $owners = $persisted->pluck('user_id')->unique()->values();
         if ($owners->count() !== 1) {
             throw new InvalidArgumentException('Single owner scope required.');
         }
@@ -131,13 +139,13 @@ readonly class TransactionTransferMatchingService
     }
 
     /** @param list<TransferLeg> $unknown */
-    private function uncertain(TransferLeg $leg, array $unknown): bool
+    private function uncertain(TransferLeg $leg, array $unknown, int $windowDays): bool
     {
         foreach ($unknown as $candidate) {
             if ($leg->accountId !== $candidate->accountId
                 && ($leg->amount->minor > 0) !== ($candidate->amount->minor > 0)
                 && abs($leg->amount->minor + $candidate->amount->minor) <= 1
-                && DateRange::date($leg->bookedOn)->diff(DateRange::date($candidate->bookedOn))->days <= $this->windowDays) {
+                && DateRange::date($leg->bookedOn)->diff(DateRange::date($candidate->bookedOn))->days <= $windowDays) {
                 return true;
             }
         }
