@@ -38,4 +38,31 @@ class PayslipDocumentParserTest extends TestCase
         $this->assertSame(9000, $result->fields['computed_net_minor']);
         $this->assertContains('net_mismatch', $result->warnings);
     }
+    public function test_extended_fields_preserve_units_zero_and_annual_scope(): void
+    {
+        $document = new PdfExtraction(["Busta paga\nCompetenza: 12/2035\nDatore di lavoro: Synthetic Employer\nTipo retribuzione: tredicesima\nRetribuzione lorda: 100,00\nNetto a pagare: 80,00\nOre lavorate: 12,50\nOre straordinarie: 0,00\nFerie residue giorni: 2,25\nProgressivo lordo: 1.200,00",
+            "Addizionale regionale: 3,00\nTFR accantonato complessivo: 50,00"]);
+        $result = (new PayslipDocumentParser())->parse($document);
+        $this->assertSame('thirteenth', $result->fields['payment_kind']);
+        $this->assertSame('12.5', $result->fields['worked_hours']);
+        $this->assertSame('0', $result->fields['overtime_hours']);
+        $this->assertSame('2.25', $result->fields['holiday_remaining_days']);
+        $this->assertNull($result->fields['holiday_remaining_hours']);
+        $this->assertSame(120000, $result->fields['annual_gross_minor']);
+        $this->assertSame(300, $result->fields['regional_tax_minor']);
+        $this->assertSame([2], $result->evidencePages['regional_tax_minor']);
+        $this->assertSame('unverified', $result->fields['verification_state']);
+    }
+
+    public function test_conflicting_or_malformed_optional_quantities_are_not_invented(): void
+    {
+        $result = (new PayslipDocumentParser())->parse(new PdfExtraction([
+            "Cedolino\nNetto a pagare: 10,00\nOre lavorate: 12,50\nOre lavorate: 13,50\nGiorni malattia: -2\nFerie residue ore: 3,5"
+        ]));
+        $this->assertNull($result->fields['worked_hours']);
+        $this->assertNull($result->fields['sickness_days']);
+        $this->assertSame('3.5', $result->fields['holiday_remaining_hours']);
+        $this->assertContains('worked_hours_missing_or_ambiguous', $result->warnings);
+        $this->assertContains('sickness_days_missing_or_ambiguous', $result->warnings);
+    }
 }
