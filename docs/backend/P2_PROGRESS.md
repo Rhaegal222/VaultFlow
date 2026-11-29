@@ -389,3 +389,10 @@ Extend explicit overlap mapping to current resolved source aliases and distinct 
 
 
 Cycle exit: published implementation 619d59587b75bdf59beb38638be39e6b4e366ba0; Backend CI 46321212498 and Privacy CI 46321212503 pending at check. Existing #6 updated with producer evidence (comment 7264168111), no duplicate issue; #7 adoption retained, #8/#9 consumer obligations remain open. No independent acceptance claimed. Next: explicit source revision supersession and invalidation without automatic identity reassignment; historical as-of remains separate.
+
+
+## Explicit statement revision replacement intake — P2-C01/C02
+
+Intake ddce548: canonical protocol and AGENTS, progress, open/recent issues #6/#7/#8/#9 and PR #5 reviewed. P3 candidate read model and source-group revalidation at 2c715a7 acknowledged as in progress, not acceptance. Backend 46321212498/job 141529518035 at 619d595: 344 passed/2092 assertions/one notice, no dependency advisories; multi-overlap and cyclic dependency tests PASS; privacy 46321212503 success. No new unlink authorization.
+
+Same-document later extraction is always requires_review even when corrected period no longer overlaps. Current projection marks replacement explicitly and excludes it atomically; ordinary overlap review cannot bypass this hold. StatementRevisionReview internal service captures authenticated complete proposed row correspondence with latest earlier staged revision, exact date/value-date/cents, one-to-one references and explicit unmatched prior IDs, encrypted reason, current confirmed document and owner lock; replay checks identical encrypted payload. No automatic root promotion, posting, deletion, or change to old source rows. New synthetic test actually reprocesses and confirms revision 2 (pending transition fixture), rejects partial/reused mappings and ordinary overlap bypass, checks current unresolved state, owner isolation and replay. CI pending. Receipt is proposal only: actual identity activation, supersession of prior alias chains/decisions, corrected-amount policy, public API and DB immutability remain open; P3 must not consume proposal as valid posting. #6/#9 still block unlink.

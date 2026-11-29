@@ -74,7 +74,8 @@ final class StatementImportApplication
             $overlap = (clone $imports)->where('asset_id', $assetId)
                 ->where('period_start', '<=', $statement['periodEnd'])
                 ->where('period_end', '>=', $statement['periodStart'])->exists();
-            $status = $overlap ? 'requires_review' : 'staged';
+            $replacement = (clone $imports)->where('financial_document_id', $documentId)->exists();
+            $status = ($overlap || $replacement) ? 'requires_review' : 'staged';
             $id = (string) Str::uuid();
             DB::table('statement_imports')->insert([
                 'id' => $id,

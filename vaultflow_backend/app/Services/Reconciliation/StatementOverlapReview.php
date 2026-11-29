@@ -65,6 +65,10 @@ final class StatementOverlapReview
                 $this->fail();
             }
             $projection = (new CanonicalStatementMovements())->forOwner($owner, $batch->asset_id);
+            if ($projection['imports'][$importId]['requires_revision_review'] ?? true) {
+                // A revision replacement is not an ordinary cross-document overlap.
+                $this->fail();
+            }
             $roots = [];
             foreach ($projection['movements'] as $root => $movement) {
                 foreach ($movement['source_ids'] as $sourceId) {

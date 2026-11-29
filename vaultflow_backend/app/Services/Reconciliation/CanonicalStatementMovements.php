@@ -38,6 +38,9 @@ final class CanonicalStatementMovements
         $records = $query->orderBy('i.id')->orderBy('r.id')->limit(self::MAX_RECORDS + 1)->get([
             'i.id as import_id', 'i.document_extraction_id', 'i.asset_id', 'i.currency', 'i.currency_scale', 'i.period_start', 'i.period_end',
             'i.status', 'i.row_count', 'r.id as row_id', 'r.booking_date', 'r.amount_minor', 'r.encrypted_evidence',
+            DB::raw("EXISTS (SELECT 1 FROM statement_imports p JOIN document_extractions pe ON pe.id = p.document_extraction_id
+                WHERE p.user_id = i.user_id AND p.financial_document_id = i.financial_document_id
+                AND pe.revision < e.revision) AS requires_revision_review"),
             'o.lineage_recorded_at', 'o.encrypted_decisions', 'o.payload_digest', 'l.source_row_id as linked_source_id', 'l.target_row_id',
         ]);
         if ($records->count() > self::MAX_RECORDS) {
@@ -50,11 +53,12 @@ final class CanonicalStatementMovements
             $batch = $group->first();
             $rows = $group->filter(fn ($row) => $row->row_id !== null)->values();
             $imports[$id] = ['asset_id' => $batch->asset_id, 'period_start' => $batch->period_start,
-                'period_end' => $batch->period_end, 'status' => $batch->status, 'document_extraction_id' => $batch->document_extraction_id];
+                'period_end' => $batch->period_end, 'status' => $batch->status, 'document_extraction_id' => $batch->document_extraction_id,
+                'requires_revision_review' => (bool) $batch->requires_revision_review];
             foreach ($rows as $row) {
                 $allRows[$row->row_id] = $row;
             }
-            if ($rows->count() !== (int) $batch->row_count) {
+            if ($batch->requires_revision_review || $rows->count() !== (int) $batch->row_count) {
                 $unresolved[$id] = true;
                 continue;
             }
