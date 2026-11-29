@@ -13,6 +13,9 @@ def reason(p,mode=b""):
     if p.endswith((b".p12",b".pfx",b".vaultflow")):return "obsolete_private_format"
     if p.startswith((b"le_mie_finanze/verifica/img/",b"le_mie_finanze/verifica/txt/",b"le_mie_finanze/verifica/out/",b"le_mie_finanze/screenshots/")) and p.endswith((b".png",b".jpg",b".jpeg",b".webp",b".pdf",b".txt",b".json",b".csv")):return "legacy_generated_data"
     if p in {b"le_mie_finanze/verifica/buste.json",b"vaultflow_frontend/listamovimenti - tutti.csv"}:return "legacy_financial_data"
+    if p in {b"valueflow_app/ios/y8278v7fxx.cer", b"valueflow_app/ios/appstore_it.kernel.kmsmobile.mobileprovision", b"vaultflow_frontend/vaultflow_strategy_2025-12-24.json"}:return "owner_approved_private_path"
+    if p.startswith(b"valueflow_app/ios/fastlane/screenshots/it/") and p.endswith((b".png",b".jpg",b".jpeg",b".webp")):return "legacy_store_screenshot"
+    if b"__pycache__" in p.split(b"/") or p.endswith((b".pyc",b".pyo")):return "python_cache"
     return None
 def tree(ref):
     out={}
@@ -30,6 +33,13 @@ def main():
         assert reason(b"le_mie_finanze/verifica/out/example.json")=="legacy_generated_data"
         assert reason(b"le_mie_finanze/verifica/analyze.py") is None
         assert reason(b"app/assets/logo.png") is None
+        assert reason(b"valueflow_app/ios/Y8278V7FXX.cer")=="owner_approved_private_path"
+        assert reason(b"valueflow_app/ios/AppStore_it.kernel.kmsmobile.mobileprovision")=="owner_approved_private_path"
+        assert reason(b"vaultflow_frontend/VaultFlow_Strategy_2025-12-24.json")=="owner_approved_private_path"
+        assert reason(b"valueflow_app/ios/fastlane/screenshots/it/test.png")=="legacy_store_screenshot"
+        assert reason(b"valueflow_app/ios/fastlane/screenshots/it/README.md") is None
+        assert reason(b"lib/__pycache__/example.pyc")=="python_cache"
+        assert reason(b"lib/example.py") is None
         print("prevention_selftest=passed")
         return
     if len(sys.argv)!=3:raise ValueError("base and head required")
