@@ -79,3 +79,17 @@ Each scenario group must be refined into deterministic fixtures, expected output
 ## Cycle 49 — P2 evidence refresh (supersedes historical evidence count above)
 
 65 rules and 325 scenario groups unchanged; evidence class counts {"ASSERTIONS_REVIEWED_PARTIAL":29,"NO_DIRECT_CANDIDATE":22,"CANDIDATE_ONLY":14}. Supporting DTO assertions do not establish direct matcher or valuation acceptance; ABSENT states retained for DOC-09/LMF-04. CI [46304534153](https://github.com/Rhaegal222/VaultFlow/actions/runs/46304534153) job 141476744025 at 46cdc00: 217 passed, 838 assertions, one notice; reviewed test blob SHAs in P0_PROGRESS and P0_11_RESIDUAL_INTAKE. Both mutually conflicting transfer tests pass; no regression certification from green CI. Required new regression scenarios: quoted CSV and malformed fields, same amount/date/description across different accounts or legitimate repeated rows, tolerance candidate not confirmation, reciprocal ambiguity and no mixed currency sum, late payroll evidence without receipt, missing FX not rate 1 and static fallback not fresh. No new tests executed by QA; all seven P2 rule states unchanged. No promotion.
+
+## Cycle 50 — shared boundary regression obligations
+
+Existing observed CI [46305255503](https://github.com/Rhaegal222/VaultFlow/actions/runs/46305255503), job 141479012606, pinned 4f3a7a9f94cdb440c41152a1aa74f1dd71414aed: 217 passed, 838 assertions, one notice; PostgreSQL 17.12. StatementValidatorTest::test_money_parsing_is_exact_and_locale_explicit (blob c9496a8ae2e0f1f2402dc675cd67149d442e875d) and StatementCorrectionReviewTest::test_statement_corrections_require_full_reconciliation_and_preserve_original (25204041bfd1552b281a599c14df438d59bcffd1) observed passing, bodies reviewed prior cycles. Foundation and interval tests observed passing again. Existing evidence count/class and canonical statuses unchanged.
+
+| Scope | New/clarified required scenario (not executed) |
+|---|---|
+| BR-04/LMF-05/06; G-02 | Unsupported scale at parser-to-stage boundary; same currency incompatible scale; large aggregate bounds; malformed/blank date or invalid amount never converted to zero; sourceRows and booking/value date preserved. |
+| BR-04/DOC-05/LMF-06 | Current confirmed corrected revision imported exactly once; stale/revoked extraction, unknown parser version, changed profile or payload digest rejected or explicit new review; repeated legitimate rows preserved; approval alone no posting. |
+| LMF-04/05/06/DOC-09; BR-03 | Month-end/leap boundaries, date-only versus instants/timezone, late acquired evidence, unknown due not overdue, invalid min/max and cleared date rejected or nullable according to contract. No implicit client clock. |
+| DOC-08/LMF-06; BR-15/PL-03/G-03 | Offline or stale reference data not fresh, wrong/omitted year not qualified, unverified revision/no FX not a value, exact decimal fiscal rate; label estimates. |
+| BR-04/05; G-01/G-04 | No direct balance mutation from P2; authorization before replay, generic API success not acceptance, no raw Throwable message or sensitive internal code in exposed error, safe typed failure and rollback. |
+
+No new test implementation or execution by QA. P1 supported-scope status, P2 task status and all 65 parity states unchanged.

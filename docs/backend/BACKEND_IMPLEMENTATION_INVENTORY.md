@@ -19,8 +19,8 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Contracts/Insight/InsightInterface.php | 0e2fcd8b342ef85af2f73e9821d7082a854e8d22 | SYMBOL_INDEXED | InsightInterface; list; existsByUrlHash; create; recentlyCreatedSince; chunkDigestRecipients |
 | app/Contracts/NotificationProviderInterface.php | df4f2621ccecb04e898bbc8d357fef5b36e98b62 | SYMBOL_INDEXED | NotificationProviderInterface; sendPush |
 | app/Contracts/Payslip/PayslipInterface.php | 1ffafa3dcd48331bc6d285651ac9f1f5bf30d27a | SYMBOL_INDEXED | PayslipInterface; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
-| app/Contracts/ReferenceData/ReferenceDataInterface.php | bf61127c21b5d9ffe76bc26640bf442858758cf4 | SYMBOL_INDEXED | ReferenceDataInterface; findBrackets; latestYear |
-| app/Contracts/Transaction/TransactionInterface.php | aeb7c4a6a988ac4da3d17ad9f83106b4dda9506a | SYMBOL_INDEXED | TransactionInterface; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
+| app/Contracts/ReferenceData/ReferenceDataInterface.php | bf61127c21b5d9ffe76bc26640bf442858758cf4 | BODY_REVIEWED | findBrackets/latestYear; exact query contract, not versioned fiscal registry (C50 scoped static body evidence, not full acceptance) |
+| app/Contracts/Transaction/TransactionInterface.php | aeb7c4a6a988ac4da3d17ad9f83106b4dda9506a | BODY_REVIEWED | create/createMany/update/delete; not posting authority (C50 scoped static body evidence, not full acceptance) |
 | app/Data/AI/SmartCaptureInputData.php | fa1a20d4c7107709e554bae2807cabef3257836b | SYMBOL_INDEXED | SmartCaptureInputData; __construct |
 | app/Data/AI/SmartCaptureResultData.php | dff6405f05d824422e06d0a6106263c73865dc50 | SYMBOL_INDEXED | SmartCaptureResultData; __construct; fromAIResponse |
 | app/Data/AppControl/CheckAppVersionData.php | 7db1b5051980ffa64f16906a7b050e513570bfda | SYMBOL_INDEXED | CheckAppVersionData; __construct |
@@ -32,10 +32,10 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Data/CarExpenseData.php | 2e1837d51944fefac75db0fe02206ae549d1ab7d | SYMBOL_INDEXED | CarExpenseData; __construct |
 | app/Data/Documents/DocumentClassification.php | 30ba92f5c192ae06aecd1bb7bd447bcada94fa02 | SYMBOL_INDEXED | DocumentClassification; __construct |
 | app/Data/Documents/DocumentParseResult.php | 418aa55c4cfa24d5de301979795892ea5e491976 | SYMBOL_INDEXED | DocumentParseResult; __construct |
-| app/Data/Documents/NormalizedStatement.php | cfeef86bd0cc837fee76c382c56cdf74b95da83b | SYMBOL_INDEXED | NormalizedStatement; __construct |
+| app/Data/Documents/NormalizedStatement.php | cfeef86bd0cc837fee76c382c56cdf74b95da83b | BODY_REVIEWED | constructor; nullable bounds and totals, movement list, no explicit scale (C50 scoped static body evidence, not full acceptance) |
 | app/Data/Documents/OcrPage.php | 76b074ef50c64df1bfabc1800570a9ef722fd45c | SYMBOL_INDEXED | OcrPage; __construct |
 | app/Data/Documents/PdfExtraction.php | 4ba0f8a96e8a8de3fff8129071e6a1d42c11ae88 | SYMBOL_INDEXED | PdfExtraction; __construct; text; pagesWithoutText |
-| app/Data/Documents/StatementMovement.php | 4332a4583f65b60115c58d98fdbe8526d8656755 | SYMBOL_INDEXED | StatementMovement; __construct |
+| app/Data/Documents/StatementMovement.php | 4332a4583f65b60115c58d98fdbe8526d8656755 | BODY_REVIEWED | constructor; booking/value dates, currency, source row data (C50 scoped static body evidence, not full acceptance) |
 | app/Data/Documents/StatementValidation.php | 7b062ff7bc9679bc087b89c169e35da29d3b641a | SYMBOL_INDEXED | StatementValidation; __construct; balances |
 | app/Data/Goals/FinancialGoalData.php | 9cc711c906befde561cbb03b17c9978f54c6738c | SYMBOL_INDEXED | FinancialGoalData; __construct |
 | app/Data/Goals/GoalScenarioData.php | 2daa176a441fa06f3fcb4abbda6a7e7782d9933e | SYMBOL_INDEXED | GoalScenarioData; __construct |
@@ -56,7 +56,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Http/Controllers/Api/V1/FinancialInsightController.php | 1b0961f797e8e1e20cdda0f7210ccd3b35b333e0 | SYMBOL_INDEXED | FinancialInsightController; __construct; index |
 | app/Http/Controllers/Api/V1/GoalScenarioController.php | ff7fd2d5e49a25f51eaeee39e320451939799ae2 | SYMBOL_INDEXED | GoalScenarioController; __construct; store; update; destroy; authorizeGoalOwner; authorizeScenarioBelongsToGoal |
 | app/Http/Controllers/Api/V1/PayslipController.php | 2dda105793be9f439fb400527213ac1cda3aefd9 | SYMBOL_INDEXED | PayslipController; __construct; index; store; anomalies; showSettings; updateSettings |
-| app/Http/Controllers/Api/V1/ReferenceDataController.php | 1bd3fd6875d463c32387bff98d16c9b104aa0247 | SYMBOL_INDEXED | ReferenceDataController; __construct; taxBrackets; bankProfiles |
+| app/Http/Controllers/Api/V1/ReferenceDataController.php | 1bd3fd6875d463c32387bff98d16c9b104aa0247 | BODY_REVIEWED | taxBrackets/bankProfiles; optional year and public reference envelope (C50 scoped static body evidence, not full acceptance) |
 | app/Http/Controllers/Api/V1/SmartCaptureController.php | 16cf38a9904cdc101cfe4832972b1c9a8a8f5b0d | SYMBOL_INDEXED | SmartCaptureController; __construct; process |
 | app/Http/Controllers/Api/V1/TransactionController.php | b2e5a400951932178691e18c5635312139226015 | SYMBOL_INDEXED | TransactionController; __construct; index; import; store; show; update; destroy |
 | app/Http/Controllers/Api/V1/VersionController.php | 48392ed997e88fd3148b77dc8199bbaf1f2ac634 | SYMBOL_INDEXED | VersionController; check; update |
@@ -92,28 +92,28 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Models/GoalScenario.php | d7894799971ad7f73daf6f17b34b8249737ac093 | SYMBOL_INDEXED | GoalScenario; goal |
 | app/Models/Payslip.php | d786b79ef746843e84d3e0bf64eb3a313d84055b | SYMBOL_INDEXED | Payslip; user |
 | app/Models/PayslipSetting.php | 3effe6e6f5d97b639f658c387ef264027f474261 | SYMBOL_INDEXED | PayslipSetting; user |
-| app/Models/TaxBracket.php | b61c8a5d0e775633714684b049edbd9b0d70a30a | SYMBOL_INDEXED | TaxBracket; casts |
+| app/Models/TaxBracket.php | b61c8a5d0e775633714684b049edbd9b0d70a30a | BODY_REVIEWED | casts; float rate, fiscal authority pending (C50 scoped static body evidence, not full acceptance) |
 | app/Models/Transaction.php | 333814ab8952890fb0ef84ef217b4fe85088f6a9 | SYMBOL_INDEXED | Transaction; user; fromAsset; toAsset; matchedTransfer |
 | app/Models/User.php | 2ea093b76c18888d7b0d5558b7a1de2514ce1334 | SYMBOL_INDEXED | User; casts; assets; transactions; goals |
 | app/Policies/AssetPolicy.php | c0b63fd114bb6158af5ecf07331284aaa6a91ac9 | SYMBOL_INDEXED | AssetPolicy; view; update; delete |
 | app/Policies/TransactionPolicy.php | 2cd4155f34cd972ce3ec29682a8e6401f0982674 | SYMBOL_INDEXED | TransactionPolicy; view; update; delete |
 | app/Providers/AnthropicProvider.php | 0aa12845705b027c5c56ce1c433074ece49cf608 | SYMBOL_INDEXED | AnthropicProvider; __construct; chat; isAvailable |
-| app/Providers/AppServiceProvider.php | 74d33d80e2d4dac91692a6c9c48b91df07718a76 | SYMBOL_INDEXED | AppServiceProvider; register; boot |
+| app/Providers/AppServiceProvider.php | 74d33d80e2d4dac91692a6c9c48b91df07718a76 | BODY_REVIEWED | register; tagged parsers; no posting binding in shown provider (C50 scoped static body evidence, not full acceptance) |
 | app/Providers/OllamaProvider.php | 9aac268adb59f846dc60b7be2b7093d3a2a13ea3 | SYMBOL_INDEXED | OllamaProvider; __construct; chat; isAvailable |
 | app/Providers/OpenAIProvider.php | d0d7fefb632f840e0435a46e4d5b378d43239c21 | SYMBOL_INDEXED | OpenAIProvider; __construct; chat; isAvailable |
-| app/Providers/RepositoryServiceProvider.php | 798c704190d58beb2cd6bd6217ed5ce2fd20e011 | SYMBOL_INDEXED | RepositoryServiceProvider |
+| app/Providers/RepositoryServiceProvider.php | 798c704190d58beb2cd6bd6217ed5ce2fd20e011 | BODY_REVIEWED | bindings; current transaction interface binding (C50 scoped static body evidence, not full acceptance) |
 | app/Repositories/AssetRepository.php | b19d5ce7764b6e2ec180d5c375ca03433f738110 | SYMBOL_INDEXED | AssetRepository; getAll; create; update; delete; findCryptoAssetsForUser; findAllCryptoAssets |
 | app/Repositories/CarExpenseRepository.php | bd2f94741727bdecee358a0c97344627b6ef5455 | SYMBOL_INDEXED | CarExpenseRepository; create; getYearlyTotal; getYearlyTotalByType |
 | app/Repositories/FinancialGoalRepository.php | 9175bb8d9bef302d09cd5791562b863a4bc53d24 | SYMBOL_INDEXED | FinancialGoalRepository; getAll; create; update; delete |
 | app/Repositories/GoalScenarioRepository.php | e6ec6455c211fc72e7723a2c10c10662a3e7ed52 | SYMBOL_INDEXED | GoalScenarioRepository; create; update; delete |
 | app/Repositories/Insight/InsightRepository.php | 04afbcb4e94dcde5b09f485f3be5a90d85e082f4 | SYMBOL_INDEXED | InsightRepository; list; existsByUrlHash; create; recentlyCreatedSince; chunkDigestRecipients |
 | app/Repositories/PayslipRepository.php | 6cbf6d824b1d5a35118a8c80253f1816ca8e54b4 | SYMBOL_INDEXED | PayslipRepository; getAllForUser; create; getSettingsForUser; upsertSettingsForUser |
-| app/Repositories/ReferenceData/ReferenceDataRepository.php | c66bd14cc2407014af9115b67395d0d3e05e02ec | SYMBOL_INDEXED | ReferenceDataRepository; findBrackets; latestYear |
+| app/Repositories/ReferenceData/ReferenceDataRepository.php | c66bd14cc2407014af9115b67395d0d3e05e02ec | BODY_REVIEWED | findBrackets/latestYear; country/year query (C50 scoped static body evidence, not full acceptance) |
 | app/Repositories/SmartCaptureRepository.php | 108e4f06e86a77ee457104de390090e78243728a | SYMBOL_INDEXED | SmartCaptureRepository; createTransaction; getRecentByUser |
 | app/Repositories/TransactionRepository.php | bc6717b83f8a03a605c3f3e26b43ddf08c0babce | SYMBOL_INDEXED | TransactionRepository; getPaginated; getSince; create; createMany; update; delete; findUnmatchedTransferCandidates |
 | app/Repositories/UserRepository.php | a3725f9c23bf8d85e07faa85eaa274b53edfcbde | SYMBOL_INDEXED | UserRepository; findByEmail |
-| app/Responses/ErrorResponse.php | c5a81a5506c4c7965b0307be15188a9d137f4717 | SYMBOL_INDEXED | ErrorResponse; __construct; resolveStatus |
-| app/Responses/ResultResponse.php | 17f071de7e9673048b436ccc2bfa01bd49971de2 | SYMBOL_INDEXED | ResultResponse; __construct |
+| app/Responses/ErrorResponse.php | c5a81a5506c4c7965b0307be15188a9d137f4717 | BODY_REVIEWED | constructor/resolveStatus; Throwable forwarding risk, call sites pending (C50 scoped static body evidence, not full acceptance) |
+| app/Responses/ResultResponse.php | 17f071de7e9673048b436ccc2bfa01bd49971de2 | BODY_REVIEWED | constructor; generic success envelope (C50 scoped static body evidence, not full acceptance) |
 | app/Services/AI/SmartCaptureService.php | d351329c8787d08014bd7120fa52953a08d9a0d3 | SYMBOL_INDEXED | SmartCaptureService; __construct; process; parseAIResponse |
 | app/Services/AppControl/AppVersionService.php | f89b77520f684a003834c18ccc4e9714d4f0dc6b | SYMBOL_INDEXED | AppVersionService; check; update |
 | app/Services/Asset/AssetCryptoPriceService.php | 965c24aed5fcfc7be6cddb3d384788f39489af79 | SYMBOL_INDEXED | AssetCryptoPriceService; getPrices; getPrice; fetchFromApi; cacheKey; searchCoins |
@@ -127,12 +127,12 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Documents/DocumentClassificationService.php | 901782ad7096e4e59914b675493a709ba58ff983 | SYMBOL_INDEXED | DocumentClassificationService; classify |
 | app/Services/Documents/DocumentIngestionService.php | 447b68d7c16fe1705b42d21574d318c3c4e34fa1 | SYMBOL_INDEXED | DocumentIngestionService; ingest |
 | app/Services/Documents/DocumentLifecycleService.php | 5fc6cdf7591759724571ccf5f0f5c2b91bec9373 | SYMBOL_INDEXED | DocumentLifecycleService; transition; record |
-| app/Services/Documents/DocumentParserRegistry.php | 15b32613145c50b62c335ee4e188a3214ad17e01 | SYMBOL_INDEXED | DocumentParserRegistry; __construct; catalog; register; select |
+| app/Services/Documents/DocumentParserRegistry.php | 15b32613145c50b62c335ee4e188a3214ad17e01 | BODY_REVIEWED | register/select/catalog; unique parser version selection (C50 scoped static body evidence, not full acceptance) |
 | app/Services/Documents/DocumentProcessingService.php | 59aefb67f138587845d11f505c22834b2104d62d | SYMBOL_INDEXED | DocumentProcessingService; __construct; process; competence; event |
 | app/Services/Documents/DocumentRecoveryService.php | db48b5e502bc754aa823cab8709296f3b01754c0 | SYMBOL_INDEXED | DocumentRecoveryService; expire |
-| app/Services/Documents/DocumentReviewService.php | b79d543e24094dd9fa770c322ada71bdb790aa52 | SYMBOL_INDEXED | DocumentReviewService; evidence; decide |
+| app/Services/Documents/DocumentReviewService.php | b79d543e24094dd9fa770c322ada71bdb790aa52 | BODY_REVIEWED | evidence/decide; scoped source/current revision conditional update (C50 scoped static body evidence, not full acceptance) |
 | app/Services/Documents/DocumentTypeDetector.php | 2482f739b233ad4159917e8f4ac437cfe72b2503 | SYMBOL_INDEXED | DocumentTypeDetector; detect |
-| app/Services/Documents/ExactMoney.php | 411b287090d4d863776f59624dd85f000ab08011 | SYMBOL_INDEXED | ExactMoney; parse |
+| app/Services/Documents/ExactMoney.php | 411b287090d4d863776f59624dd85f000ab08011 | BODY_REVIEWED | parse; explicit locale/scale 0–3 and bounded minor units (C50 scoped static body evidence, not full acceptance) |
 | app/Services/Documents/LabelledFinancialDocumentParser.php | b93faaeda112cc84e98dba6054f7bb05d6d4668c | SYMBOL_INDEXED | LabelledFinancialDocumentParser; __construct; id; version; type; supports; schema; parse; normalize; date |
 | app/Services/Documents/LocalPdfOcrFallback.php | 568ff181f64139af3cb1f01224e2ce86199b4e5c | SYMBOL_INDEXED | LocalPdfOcrFallback; __construct; fill |
 | app/Services/Documents/MedicalCertificateParser.php | 7a737aaf7d06826aa1afdce78c90a7c98f0c04d5 | SYMBOL_INDEXED | MedicalCertificateParser; id; version; type; supports; parse |
@@ -140,7 +140,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Documents/PdfLayoutRows.php | 834e31f1fa0fcbdffc176e17a71adb233cb92ad0 | SYMBOL_INDEXED | PdfLayoutRows; rows |
 | app/Services/Documents/PopplerPdfExtractor.php | 620297cadff090b0f1f3002a6df42a3346c8a7ab | SYMBOL_INDEXED | PopplerPdfExtractor; __construct; extract; number |
 | app/Services/Documents/SmalotPdfExtractor.php | 6cb132e1fd35ae4ad087106d03dd8559aa7deddf | SYMBOL_INDEXED | SmalotPdfExtractor; extract |
-| app/Services/Documents/StatementValidator.php | 82b6cf1775a071b6a932885aed6e5e82b6fb80b3 | SYMBOL_INDEXED | StatementValidator; validate; validDate |
+| app/Services/Documents/StatementValidator.php | 82b6cf1775a071b6a932885aed6e5e82b6fb80b3 | BODY_REVIEWED | validate/validDate; exact signed totals, dates, source order, bound (C50 scoped static body evidence, not full acceptance) |
 | app/Services/Documents/TesseractOcrProvider.php | 04273686c9ec1903a13cbcd55af82c7e42b0c53e | SYMBOL_INDEXED | TesseractOcrProvider; __construct; id; isLocal; recognize |
 | app/Services/Documents/TradeRepublicPositionedLayout.php | cae886819b34c412758914ad9baacede37f247ea | SYMBOL_INDEXED | TradeRepublicPositionedLayout; normalize |
 | app/Services/Documents/TradeRepublicStatementParser.php | eba07db2658f9ce276a1ceaec7548ee81f2058be | SYMBOL_INDEXED | TradeRepublicStatementParser; version; parseStatement; parse; id; type; institution; separator; movement |
@@ -174,7 +174,7 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | app/Services/Payslips/PayslipExtractionService.php | 5a320252e59baf9746ed5d47fc56d2294511532a | SYMBOL_INDEXED | PayslipExtractionService; extractAndStore |
 | app/Services/Payslips/PayslipService.php | bd4396cecc405a1118d0de7d7089258d1ff8b2ad | SYMBOL_INDEXED | PayslipService; __construct; index; submit; anomalies; showSettings; updateSettings |
 | app/Services/Payslips/PdfTextExtractionService.php | d994e211029abf6a95b16351dec8984b5065f9ad | SYMBOL_INDEXED | PdfTextExtractionService; extractText |
-| app/Services/ReferenceData/ReferenceDataService.php | 00da08c224a65a15de48ddd454ea90c28dfc3b59 | SYMBOL_INDEXED | ReferenceDataService; __construct; taxBrackets; bankProfiles |
+| app/Services/ReferenceData/ReferenceDataService.php | 00da08c224a65a15de48ddd454ea90c28dfc3b59 | BODY_REVIEWED | taxBrackets/bankProfiles; omitted year latest and unversioned config return (C50 scoped static body evidence, not full acceptance) |
 | app/Services/TransactionService.php | 9d70108e19c9efdf5eb1631f64f074f89d43257c | SYMBOL_INDEXED | TransactionService; __construct; getPaginated; create; importBatch; update; delete |
 | app/Services/Transactions/TransactionTransferMatchingService.php | 0ef42f270248860a8287f9fcdeeadf56b89a8cbb | SYMBOL_INDEXED | TransactionTransferMatchingService; __construct; matchForUser; match; findBestInflow; sameAmount |
 | app/Services/TwoFactorService.php | 4a096783029be54e51181be24045fc1b78b013e7 | SYMBOL_INDEXED | TwoFactorService; generateCode; verifyCode; sendCode; getCacheKey; isEnabled |
@@ -288,11 +288,11 @@ Pinned commit: 0cf28f2ee758bbcb00a1b2d49fbd657b753db9da. Scope: app, routes, con
 | tests/Unit/WealthProjectionServiceTest.php | 3b22407c1cf253e92f715a0ac0c8a9e41598ba4e | SYMBOL_INDEXED | WealthProjectionServiceTest; input; test_matches_independent_monthly_compounding_formula; test_tax_and_expense_reduction_are_separate; test_floor_is_checked_at_opening; test_zero_interest_is_just_deposits; test_tax_rate_over_100_percent_fails |
 | app/Http/Middleware/PrivateDocumentResponse.php | 0963df1224a291bce2bae754c02136edb85cf7f6 | SYMBOL_INDEXED | PrivateDocumentResponse; handle; protect |
 | app/Services/Documents/CustodyReviewValidator.php | 5d9478029198bffb349086e0ee1e882c5dd0120c | SYMBOL_INDEXED | CustodyReviewValidator; validate; money; fail |
-| app/Services/Documents/DocumentCorrectionValidator.php | eab382661de996522f28d74411901bca0fffa791 | SYMBOL_INDEXED | DocumentCorrectionValidator; validate; date; fail |
+| app/Services/Documents/DocumentCorrectionValidator.php | eab382661de996522f28d74411901bca0fffa791 | BODY_REVIEWED | validate/date; per-type correction dispatch and payroll/date checks (C50 scoped static body evidence, not full acceptance) |
 | app/Services/Documents/DocumentRetentionService.php | 133b8ca85b988a71ab82666eddcf0a8c7c5d32d5 | SYMBOL_INDEXED | DocumentRetentionService; delete |
 | app/Services/Documents/LabelledCorrectionValidator.php | 216184582e28f5091af131a98e34c3810f780ef4 | SYMBOL_INDEXED | LabelledCorrectionValidator; validate; valid; fail |
 | app/Services/Documents/OcrEvidence.php | 82fae99ea30ac3eb2b6de8d134118ecdf01a4bbb | SYMBOL_INDEXED | OcrEvidence; summarize |
-| app/Services/Documents/StatementCorrectionValidator.php | 009aea1bd40068d08ae51c7cf07e411568242efa | SYMBOL_INDEXED | StatementCorrectionValidator; validate; money; fail |
+| app/Services/Documents/StatementCorrectionValidator.php | 009aea1bd40068d08ae51c7cf07e411568242efa | BODY_REVIEWED | validate; bounded changes and full revalidation (C50 scoped static body evidence, not full acceptance) |
 | app/Services/Documents/TradeRepublicCustodyLayout.php | fe2e1a8927814bd34d4e08cddab97d59bba34ca4 | SYMBOL_INDEXED | TradeRepublicCustodyLayout; split |
 | app/Services/Payslips/ReviewedPayslipImportService.php | b08c9e339bde242b4d3c7ac55cc8035236a1de32 | SYMBOL_INDEXED | ReviewedPayslipImportService; import; decimal; fail |
 | database/migrations/2026_11_29_190500_link_payslips_to_reviewed_documents.php | f33a1af1341cc2cb7e76da28bd69d087e697ed79 | SYMBOL_INDEXED | up; down |
@@ -426,3 +426,7 @@ Cycle 45 final delta batch at 15021df003a3a9bbf2f941dd5825790ecab0d920: 9 paths 
 ## Cycle 49 — current backend delta
 
 At 77ab7b6163f3e1c84c39777ffd58a4a1290eab77, 314 scoped files, 303 unchanged, 11 added, none removed or modified since cycle 46. Exact path/blob set validated against untruncated tree. Added P2 symbols reviewed in cycles 47–49; test logs 46303866109 and 46304534153 observed; no posting/persistence/authorization/completeness certification. See P0_11_RESIDUAL_INTAKE.md for source gates.
+
+## Cycle 50 — shared contract body evidence
+
+18 current indexed source bodies reviewed; path and SHA unchanged; 314 indexed files retained. See traceability and residual intake cycle 50. No full implementation acceptance inferred. Historical source variants are not indexed as current files.
