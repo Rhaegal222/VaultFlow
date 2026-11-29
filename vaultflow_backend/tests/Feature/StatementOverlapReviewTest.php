@@ -140,4 +140,31 @@ final class StatementOverlapReviewTest extends TestCase
         $this->assertCount(3, $projection->forOwner($owner)['movements']);
     }
 
+
+    public function test_coverage_distinguishes_reviewed_overlap_from_source_and_posting(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        [, $baseline, $document] = $this->stage($owner, $asset, '01/01/2042', '31/03/2042');
+        [$id, $rows] = $this->stage($owner, $asset, '01/02/2042', '20/04/2042');
+        $coverage = new \App\Services\Reconciliation\CurrentStatementCoverage();
+        $range = new \App\Data\Reconciliation\DateRange('2042-01-01', '2042-04-20');
+        $before = $coverage->forAccount($owner, $asset->id, $range);
+        $this->assertSame('complete', $before['source']['status']);
+        $this->assertSame('partial', $before['resolved_evidence']['status']);
+        $this->assertSame('partial', $before['review_required']['status']);
+        $this->assertNull($before['posted']);
+        (new StatementOverlapReview())->review($owner, $id, [$rows[0] => $baseline[0], $rows[1] => null], 'Synthetic reviewed linkage');
+        $after = $coverage->forAccount($owner, $asset->id, $range);
+        $this->assertSame('complete', $after['resolved_evidence']['status']);
+        $this->assertSame('unobserved', $after['review_required']['status']);
+        $this->assertSame('partial', $after['staged']['status']);
+        $this->assertNull($after['posted']);
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $stale = $coverage->forAccount($owner, $asset->id, $range);
+        $this->assertSame('unobserved', $stale['resolved_evidence']['status']);
+        $this->assertSame('partial', $stale['review_required']['status']);
+        $this->assertNull($stale['posted']);
+    }
+
 }
