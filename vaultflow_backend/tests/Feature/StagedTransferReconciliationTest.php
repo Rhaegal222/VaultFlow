@@ -485,4 +485,52 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertDatabaseCount('staged_transfer_active_legs', 0);
         $this->assertDatabaseCount('transactions', 0);
     }
+
+    public function test_timeline_cutoff_excludes_later_events_and_does_not_infer_source_validity(): void
+    {
+        $owner = User::factory()->create();
+        [$out, $document] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $service = new StagedTransferReconciliation();
+        $t = now()->subMinutes(30)->startOfSecond();
+        $this->travelTo($t);
+        $rejection = $service->rejectCandidate($owner, $out, $in, 'Synthetic rejection')['id'];
+        $this->travelTo($t->copy()->addMinutes(1));
+        $reopen = $service->reopenCandidate($owner, $rejection, 'Synthetic reopening')['id'];
+        $this->travelTo($t->copy()->addMinutes(2));
+        $pair = $service->confirmReviewedExact($owner, $out, $in, 'Synthetic confirmed pair')['id'];
+        $this->travelTo($t->copy()->addMinutes(3));
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $this->travelTo($t->copy()->addMinutes(4));
+        $reverse = $service->reverse($owner, $pair, 'Synthetic reversal')['id'];
+        $this->travelBack();
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $path = fn ($id, $time) => '/api/v1/documents/reconciliation/transfers/'.$id.'/timeline?'.http_build_query(['as_of' => $time]);
+        $at = fn (int $minutes) => $t->copy()->addMinutes($minutes)->utc()->format('Y-m-d\TH:i:s\Z');
+        $this->getJson($path($rejection, $at(-1)))->assertOk()->assertJsonPath('data.status', 'not_recorded')
+            ->assertJsonCount(0, 'data.events')->assertJsonPath('data.evidence_status', null);
+        $initial = $this->getJson($path($rejection, $at(0)))->assertOk()->assertJsonPath('data.status', 'rejected')
+            ->assertJsonCount(1, 'data.events')->assertJsonPath('data.evidence_status', 'captured');
+        $this->assertStringContainsString('no-store', $initial->headers->get('Cache-Control'));
+        $this->getJson($path($rejection, $at(1)))->assertOk()->assertJsonPath('data.status', 'reopened')
+            ->assertJsonCount(2, 'data.events')->assertJsonPath('data.events.1.id', $reopen);
+        $this->getJson($path($rejection, $at(2)))->assertOk()->assertJsonPath('data.status', 'superseded')
+            ->assertJsonCount(3, 'data.events')->assertJsonPath('data.events.2.id', $pair);
+        $this->getJson($path($pair, $at(1)))->assertOk()->assertJsonPath('data.status', 'not_recorded');
+        $this->getJson($path($pair, $at(3)))->assertOk()->assertJsonPath('data.status', 'confirmed')
+            ->assertJsonPath('data.source_validity_as_of', null)->assertJsonPath('data.coverage_as_of', null)
+            ->assertJsonPath('data.posting_authority', false)->assertJsonCount(1, 'data.events');
+        $this->getJson($path($pair, $at(4)))->assertOk()->assertJsonPath('data.status', 'reversed')
+            ->assertJsonPath('data.events.1.id', $reverse);
+        foreach (['2020-02-30T12:00:00Z', '2020-01-01', now()->addDay()->toIso8601String()] as $bad) {
+            $this->getJson($path($pair, $bad))->assertUnprocessable();
+        }
+        \Laravel\Sanctum\Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->getJson($path($pair, $at(4)))->assertNotFound();
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['issue:2fa']);
+        $this->getJson($path($pair, $at(4)))->assertForbidden();
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+        $this->assertDatabaseCount('staged_transfer_rejections', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
 }
