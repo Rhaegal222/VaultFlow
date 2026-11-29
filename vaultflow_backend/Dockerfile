@@ -26,6 +26,7 @@ FROM php:8.4.27-fpm-alpine AS production
 RUN apk add --no-cache \
     nginx \
     poppler-utils \
+    font-dejavu \
     util-linux \
     tesseract-ocr \
     tesseract-ocr-data-ita \
