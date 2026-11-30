@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\Auth\DeviceSessionService;
+use App\Services\Auth\DeviceSessionAuthentication;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -30,6 +31,8 @@ final class DeviceSessionConcurrencyTest extends TestCase
             foreach (['0001_01_01_000000_create_users_table.php', '2025_12_28_133219_create_personal_access_tokens_table.php', '2026_11_30_010000_create_device_sessions.php'] as $file) {
                 (require database_path('migrations/'.$file))->up();
             }
+            // The isolated schema uses only the minimal auth columns needed by this test.
+            DB::statement('ALTER TABLE users ADD COLUMN two_factor_enabled boolean NOT NULL DEFAULT false');
             $extension = require database_path('migrations/2026_11_30_010100_bind_device_credential_integrity.php');
             $extension->up();
             $extension->down();
@@ -79,6 +82,38 @@ final class DeviceSessionConcurrencyTest extends TestCase
             self::assertSame(0, DB::table('device_credential_consumptions')->where('session_id', $second['session_id'])->count());
             self::assertNotNull(PersonalAccessToken::findToken($second['access_token']));
             self::assertNotNull(PersonalAccessToken::findToken($second['refresh_token']));
+
+            // Competing completions begin with the same stale authenticated challenge.
+            // Neither worker can rely on another process's OTP cache invalidation.
+            $owner->forceFill(['two_factor_enabled' => true])->save();
+            $unaffected = $service->issue($owner, 'Synthetic independent device');
+            $challenge = $owner->createToken('Synthetic pending device', [DeviceSessionAuthentication::CHALLENGE_ABILITY], now()->addMinutes(5));
+            $challengeId = $challenge->accessToken->getKey();
+            $before = DB::table('device_sessions')->where('user_id', $owner->id)->count();
+            $proof = ['bearer' => $challenge->plainTextToken, 'code' => (string) random_int(100000, 999999)];
+            self::assertSame(['complete', 'denied'], $this->race($schema, (int) $owner->id,
+                [[$challengeId, 'complete'], [$challengeId, 'complete']], $proof));
+            self::assertNull(PersonalAccessToken::findToken($challenge->plainTextToken));
+            self::assertSame($before + 1, DB::table('device_sessions')->where('user_id', $owner->id)->count());
+            $newFamily = DB::table('device_sessions')->where('user_id', $owner->id)
+                ->where('device_label', 'Synthetic pending device')->sole();
+            self::assertSame(1, (int) $newFamily->generation);
+            self::assertNull($newFamily->revoked_at);
+            self::assertSame(['access', 'refresh'], DB::table('device_session_credentials')
+                ->where('session_id', $newFamily->id)->orderBy('role')->pluck('role')->all());
+            self::assertNotNull(PersonalAccessToken::findToken($unaffected['access_token']));
+            self::assertNotNull(PersonalAccessToken::findToken($unaffected['refresh_token']));
+            self::assertNotNull(PersonalAccessToken::findToken($second['access_token']));
+            self::assertNotNull(PersonalAccessToken::findToken($second['refresh_token']));
+
+            // Existing explicit single-family revocation must not affect another
+            // device of the same owner or the newly completed challenge family.
+            $service->revokeCurrentFamily($owner->withAccessToken(PersonalAccessToken::findToken($unaffected['access_token'])));
+            self::assertNull(PersonalAccessToken::findToken($unaffected['access_token']));
+            self::assertNull(PersonalAccessToken::findToken($unaffected['refresh_token']));
+            self::assertNull(DB::table('device_sessions')->where('id', $newFamily->id)->value('revoked_at'));
+            self::assertSame(2, DB::table('device_session_credentials')->where('session_id', $newFamily->id)->count());
+            self::assertNotNull(PersonalAccessToken::findToken($second['access_token']));
         } finally {
             DB::setDefaultConnection('pgsql');
             DB::purge('p5_session_test');
@@ -96,7 +131,7 @@ final class DeviceSessionConcurrencyTest extends TestCase
         }
     }
 
-    private function race(string $schema, int $owner, array $commands): array
+    private function race(string $schema, int $owner, array $commands, ?array $challengeProof = null): array
     {
         $lock = random_int(100000, 2000000000);
         $workers = [];
@@ -114,6 +149,9 @@ final class DeviceSessionConcurrencyTest extends TestCase
                     'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
                     'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
                 ]);
+                if ($challengeProof !== null) {
+                    $worker->setInput(json_encode($challengeProof, JSON_THROW_ON_ERROR));
+                }
                 $worker->setTimeout(25);
                 $workers[] = $worker;
                 $worker->start();
@@ -125,7 +163,7 @@ final class DeviceSessionConcurrencyTest extends TestCase
             foreach ($workers as $worker) {
                 $worker->wait();
                 self::assertTrue($worker->isSuccessful(), 'Independent session worker failed.');
-                self::assertSame(1, preg_match('/RESULT=(rotate|revoke|denied)\b/', $worker->getOutput(), $match));
+                self::assertSame(1, preg_match('/RESULT=(rotate|revoke|complete|denied)\b/', $worker->getOutput(), $match));
                 $results[] = $match[1];
             }
             sort($results);
