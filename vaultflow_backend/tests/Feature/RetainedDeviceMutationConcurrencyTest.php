@@ -1,0 +1,257 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Services\Auth\DeviceSessionService;
+use App\Services\Auth\RetainedDeviceMutationAuthorization;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Auth\Passwords\PasswordBrokerManager;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Laravel\Sanctum\PersonalAccessToken;
+use LogicException;
+use Symfony\Component\Process\Process;
+use Tests\TestCase;
+
+final class RetainedDeviceMutationConcurrencyTest extends TestCase
+{
+    public function test_retained_locks_and_ordered_session_transitions(): void
+    {
+        self::assertTrue(app()->environment('testing'));
+        self::assertSame('pgsql', config('database.default'));
+        self::assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        self::assertEmpty(config('database.connections.pgsql.url'));
+        self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        $schema = 'p5_alert_race_'.bin2hex(random_bytes(8));
+        DB::connection('pgsql')->statement('CREATE SCHEMA "'.$schema.'"');
+        $workers = [];
+        $previousSession = config('session');
+        try {
+            $configuration = array_replace(config('database.connections.pgsql'), ['search_path' => $schema]);
+            config(['database.connections.p5_retained_test' => $configuration,
+                'database.connections.p5_retained_probe' => $configuration]);
+            DB::setDefaultConnection('p5_retained_test');
+            self::assertSame($schema, DB::selectOne('SELECT current_schema() AS name')->name);
+            self::assertSame($schema, DB::connection('p5_retained_probe')->selectOne('SELECT current_schema() AS name')->name);
+            self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid,
+                (int) DB::connection('p5_retained_probe')->selectOne('SELECT pg_backend_pid() AS pid')->pid);
+            foreach ([
+                '0001_01_01_000000_create_users_table.php',
+                '2025_12_28_133219_create_personal_access_tokens_table.php',
+                '2026_11_30_010000_create_device_sessions.php',
+                '2026_11_30_010100_bind_device_credential_integrity.php',
+                '2026_11_30_010200_guard_device_session_transitions.php',
+                '2026_11_30_010300_create_device_credential_consumptions.php',
+            ] as $file) {
+                (require database_path('migrations/'.$file))->up();
+            }
+            DB::statement('ALTER TABLE users ADD COLUMN two_factor_enabled boolean NOT NULL DEFAULT false');
+            config(['session.driver' => 'database', 'session.connection' => null, 'session.table' => 'sessions']);
+
+            $guard = app(RetainedDeviceMutationAuthorization::class);
+            [$other, $otherPair] = $this->owner('other');
+            [$owner, $pair] = $this->owner('boundary');
+            $this->rejectBoundary(fn () => $guard->authorize($owner, $pair['access_token']));
+            $this->rejectBoundary(fn () => DB::transaction(function () use ($guard, $owner, $pair): void {
+                DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                $guard->authorize($owner, $pair['access_token']);
+            }));
+            $this->rejectBoundary(fn () => DB::transaction(fn () => $guard->authorize(
+                (clone $owner)->setConnection('p5_retained_probe'), $pair['access_token'])));
+
+            // Probe each row separately, not merely the common owner mutex.
+            // NOWAIT on the peer proves the owner/family/token lock remains held.
+            DB::transaction(function () use ($guard, $owner, $pair, $other, $otherPair): void {
+                $context = $guard->authorize($owner, $pair['access_token']);
+                foreach ([
+                    ['users', $owner->id, $other->id],
+                    ['device_sessions', $pair['session_id'], $otherPair['session_id']],
+                    ['personal_access_tokens', $context->credentialId, PersonalAccessToken::findToken($otherPair['access_token'])->id],
+                ] as [$table, $id, $otherId]) {
+                    $this->assertRowHeld($table, $id, $otherId);
+                }
+                self::assertEquals($context, $guard->authorize($owner, $pair['access_token']));
+            });
+            $probe = DB::connection('p5_retained_probe');
+            foreach ([
+                ['users', $owner->id],
+                ['device_sessions', $pair['session_id']],
+                ['personal_access_tokens', PersonalAccessToken::findToken($pair['access_token'])->id],
+            ] as [$table, $id]) {
+                self::assertNotNull($probe->selectOne('SELECT id FROM '.$table.' WHERE id = ? FOR NO KEY UPDATE NOWAIT', [$id]));
+            }
+
+            // Both orders: authorization first retains the lock until commit;
+            // session mutation first denies the previously authenticated bearer.
+            foreach (['revoke', 'rotate', 'recover'] as $command) {
+                [$owner, $pair] = $this->owner('first-'.$command);
+                $proof = $command === 'recover' ? $this->recoveryProof($owner) : null;
+                DB::transaction(function () use ($guard, $owner, $pair, $schema, $command, $proof, &$workers, &$worker): void {
+                    $context = $guard->authorize($owner, $pair['access_token']);
+                    [$worker, $pid] = $this->start($schema, $owner, $pair, $command, $workers, null, $proof);
+                    $this->assertBlockedByParent($pid);
+                    self::assertEquals($context, $guard->authorize($owner, $pair['access_token']));
+                });
+                $this->finish($worker, $command);
+                $this->rejectBearer($owner, $pair['access_token']);
+
+                [$owner, $pair] = $this->owner('reverse-'.$command);
+                $proof = $command === 'recover' ? $this->recoveryProof($owner) : null;
+                DB::transaction(function () use ($owner, $pair, $schema, $command, $proof, &$workers, &$worker): void {
+                    $this->mutateSession($owner, $pair, $command, $proof);
+                    [$worker, $pid] = $this->start($schema, $owner, $pair, 'authorize', $workers);
+                    $this->assertBlockedByParent($pid);
+                });
+                $this->finish($worker, 'auth-denied');
+                self::assertSame('access', DB::transaction(fn () => $guard->authorize($other, $otherPair['access_token']))->role);
+            }
+
+            // Rollback must not leave a revoked authorization or consumed proof.
+            [$owner, $pair] = $this->owner('rollback-recovery');
+            $proof = $this->recoveryProof($owner);
+            DB::beginTransaction();
+            try {
+                $this->mutateSession($owner, $pair, 'recover', $proof);
+                [$worker, $pid] = $this->start($schema, $owner, $pair, 'authorize', $workers);
+                $this->assertBlockedByParent($pid);
+            } finally {
+                DB::rollBack();
+            }
+            $this->finish($worker, 'authorized');
+            self::assertTrue(DB::table('password_reset_tokens')->where('email', $owner->email)->exists());
+            self::assertSame(0, DB::table('device_credential_consumptions')->where('session_id', $pair['session_id'])->count());
+
+            // Token expiry is changed while a worker has the old bearer model.
+            // No wall-clock sleeps or frozen clocks across process boundaries.
+            [$owner, $pair] = $this->owner('expiry');
+            DB::transaction(function () use ($owner, $pair, $schema, &$workers, &$worker): void {
+                User::query()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
+                DB::table('personal_access_tokens')->where('id', PersonalAccessToken::findToken($pair['access_token'])->id)
+                    ->update(['expires_at' => now()->subMinute()]);
+                [$worker, $pid] = $this->start($schema, $owner, $pair, 'authorize', $workers);
+                $this->assertBlockedByParent($pid);
+            });
+            $this->finish($worker, 'auth-denied');
+        } finally {
+            foreach ($workers as $worker) {
+                $worker->stop(1);
+            }
+            config(['session' => $previousSession]);
+            DB::setDefaultConnection('pgsql');
+            DB::purge('p5_retained_probe');
+            DB::purge('p5_retained_test');
+            DB::connection('pgsql')->statement('DROP SCHEMA "'.$schema.'" CASCADE');
+        }
+    }
+
+    private function assertRowHeld(string $table, int|string $id, int|string $otherId): void
+    {
+        $peer = DB::connection('p5_retained_probe');
+        try {
+            $peer->selectOne('SELECT id FROM '.$table.' WHERE id = ? FOR NO KEY UPDATE NOWAIT', [$id]);
+            self::fail('Required authorization row was not retained.');
+        } catch (QueryException $error) {
+            self::assertSame('55P03', (string) $error->getCode());
+        }
+        self::assertNotNull($peer->selectOne('SELECT id FROM '.$table.' WHERE id = ? FOR NO KEY UPDATE NOWAIT', [$otherId]));
+    }
+
+    private function rejectBoundary(callable $attempt): void
+    {
+        try {
+            $attempt();
+            self::fail('Unsupported authorization boundary admitted.');
+        } catch (LogicException $error) {
+            self::assertSame('Mutation authorization requires the owning outer PostgreSQL transaction.', $error->getMessage());
+        }
+    }
+
+    private function rejectBearer(User $owner, string $bearer): void
+    {
+        try {
+            DB::transaction(fn () => app(RetainedDeviceMutationAuthorization::class)->authorize($owner, $bearer));
+            self::fail('Obsolete authorization admitted.');
+        } catch (AuthenticationException) {
+            self::assertTrue(true);
+        }
+    }
+
+    private function mutateSession(User $owner, array $pair, string $command, ?array $proof): void
+    {
+        $service = app(DeviceSessionService::class);
+        if ($command === 'recover') {
+            self::assertSame(Password::PASSWORD_RESET, $service->recoverPassword($proof));
+        } elseif ($command === 'rotate') {
+            $service->rotate($owner->withAccessToken(PersonalAccessToken::findToken($pair['refresh_token'])));
+        } else {
+            $service->revokeCurrentFamily($owner);
+        }
+    }
+
+    private function owner(string $label): array
+    {
+        $owner = User::create(['name' => 'Synthetic '.$label, 'email' => $label.'@example.test', 'password' => 'synthetic-only']);
+        $pair = app(DeviceSessionService::class)->issue($owner, 'Synthetic retained device');
+        $owner->withAccessToken(PersonalAccessToken::findToken($pair['access_token']));
+        return [$owner, $pair];
+    }
+
+    private function recoveryProof(User $owner): array
+    {
+        return ['email' => $owner->email, 'token' => (new PasswordBrokerManager(app()))->broker('users')->createToken($owner),
+            'password' => 'Synthetic-new-2040!', 'password_confirmation' => 'Synthetic-new-2040!'];
+    }
+
+    private function start(string $schema, User $owner, array $pair, string $command, array &$workers, ?string $event = null, ?array $proof = null): array
+    {
+        $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_held_alert.php'), $schema,
+            (string) $owner->id, $command], base_path(), [
+            'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
+            'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
+            'DB_PORT' => (string) config('database.connections.pgsql.port'),
+            'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
+            'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
+            'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
+        ]);
+        $worker->setInput(json_encode(['bearer' => $pair[$command === 'rotate' ? 'refresh_token' : 'access_token'],
+            'event' => $event, 'recovery' => $proof], JSON_THROW_ON_ERROR));
+        $worker->setTimeout(25);
+        $workers[] = $worker;
+        $worker->start();
+        $ready = '';
+        self::assertTrue($worker->waitUntil(static function ($type, $chunk) use (&$ready): bool {
+            $ready .= $chunk;
+            return preg_match('/READY=([0-9]+)\n/', $ready) === 1;
+        }));
+        self::assertSame(1, preg_match('/READY=([0-9]+)\n/', $ready, $match));
+        $pid = (int) $match[1];
+        self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, $pid);
+        return [$worker, $pid];
+    }
+
+    private function assertBlockedByParent(int $pid): void
+    {
+        $deadline = hrtime(true) + 5_000_000_000;
+        do {
+            $blocked = DB::selectOne('SELECT pg_backend_pid() = ANY(pg_blocking_pids(CAST(? AS integer))) AS blocked', [$pid]);
+            if ($blocked->blocked === true) {
+                self::assertTrue(true);
+                return;
+            }
+            usleep(20_000);
+        } while (hrtime(true) < $deadline);
+        self::fail('Independent worker did not wait for the parent PostgreSQL transaction.');
+    }
+
+    private function finish(Process $worker, string $expected): void
+    {
+        $worker->wait();
+        self::assertTrue($worker->isSuccessful(), 'Independent alert worker failed.');
+        self::assertSame(1, preg_match('/RESULT=([a-z-]+)\n/', $worker->getOutput(), $match));
+        self::assertSame($expected, $match[1]);
+    }
+}

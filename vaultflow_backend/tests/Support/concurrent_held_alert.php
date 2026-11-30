@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Alerts\AlertNotificationConsentJournal;
 use App\Services\Alerts\HeldNotificationIntentJournal;
 use App\Services\Auth\DeviceSessionService;
+use App\Services\Auth\RetainedDeviceMutationAuthorization;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -22,7 +23,7 @@ if (! $app->environment('testing') || config('database.default') !== 'pgsql'
     || config('database.connections.pgsql.database') !== 'vaultflow_test'
     || config('database.connections.pgsql.url')
     || ! preg_match('/^p5_alert_race_[a-f0-9]{16}$/D', $schema)
-    || ! in_array($command, ['opt-out', 'device-opt-out', 'revoke', 'rotate', 'recover', 'open', 'attach'], true)) {
+    || ! in_array($command, ['opt-out', 'device-opt-out', 'revoke', 'rotate', 'recover', 'open', 'attach', 'authorize'], true)) {
     exit(2);
 }
 try {
@@ -45,6 +46,18 @@ try {
     fflush(STDOUT);
 
     $outcome = DB::transaction(function () use ($owner, $bearer, $command, $input): string {
+        if ($command === 'authorize') {
+            // No domain mutation is simulated here; this is a retained guard probe.
+            try {
+                $context = app(RetainedDeviceMutationAuthorization::class)->authorize($owner, $bearer);
+            } catch (AuthenticationException) {
+                return 'auth-denied';
+            }
+            if ($context->ownerId !== (int) $owner->id || $context->role !== 'access') {
+                throw new RuntimeException('Unexpected synthetic authorization context.');
+            }
+            return 'authorized';
+        }
         if (in_array($command, ['opt-out', 'device-opt-out'], true)) {
             app(AlertNotificationConsentJournal::class)->record($owner, $bearer,
                 $command === 'opt-out' ? 'owner' : 'device', false);
