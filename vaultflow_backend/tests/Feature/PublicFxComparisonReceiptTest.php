@@ -124,4 +124,76 @@ final class PublicFxComparisonReceiptTest extends TestCase
         $this->assertDatabaseCount('public_fx_comparison_receipts', 0);
         $this->travelBack();
     }
+
+    public function test_lazy_selection_replays_missing_and_fresh_without_reselection(): void
+    {
+        $owner = User::factory()->create();
+        $foreign = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic lazy FX', 'type' => 'LIQUIDITY']);
+        $this->travelTo(new DateTimeImmutable('2058-06-05T12:00:00Z'));
+        $registry = new FxEvidenceRegistry();
+        $source = (string) Str::uuid();
+        $rate = $registry->record($owner, $source, 'CHF', 'CAD', '2058-06-01', '1.25', 0, 'Synthetic rate');
+        $capture = (string) Str::uuid();
+        $service = new PublicFxComparisonReceipt();
+        $cutoff = new DateTimeImmutable('2058-06-05T12:00:00Z');
+        $record = fn ($key, $select, $provider = 'synthetic-fx', $version = 'v1', $actor = null) =>
+            $service->recordFromSelection($actor ?? $owner, $key, $asset->id, 'CHF', 'CAD',
+                '2058-06-01', '2058-06-02', $cutoff, $cutoff, 2, $rate['revision_id'], $capture,
+                $provider, $version, $select);
+        $calls = 0;
+        $missingKey = (string) Str::uuid();
+        $missing = $record($missingKey, function () use (&$calls) {
+            $calls++;
+            return ['status' => 'missing'];
+        });
+        $this->assertSame(1, $calls);
+        $this->assertSame('public_reference_missing', $missing['result']['blocker']);
+        $this->assertSame('synthetic-fx', $missing['request']['provider_id']);
+        $never = fn () => $this->fail('Selector invoked on replay or rejected scope.');
+        $this->assertSame($service->read($owner, $missing['id']) + ['replayed' => true], $record($missingKey, $never));
+        foreach ([['other-fx', 'v1'], ['synthetic-fx', 'v2']] as [$provider, $version]) {
+            try {
+                $record($missingKey, $never, $provider, $version);
+                $this->fail('Conflicting provider scope accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('public_fx_comparison_receipts', 1);
+            }
+        }
+        try {
+            $record($missingKey, $never, 'synthetic-fx', 'v1', $foreign);
+            $this->fail('Foreign asset accepted.');
+        } catch (HttpException $e) {
+            $this->assertSame(404, $e->getStatusCode());
+        }
+        $candidate = ['capture_id' => $capture, 'provider_id' => 'synthetic-fx', 'provider_version' => 'v1',
+            'manifest_fingerprint' => hash('sha256', 'synthetic manifest'), 'response_digest' => null,
+            'base_currency' => 'CHF', 'quote_currency' => 'CAD', 'rate' => '1.25',
+            'reference_on' => '2058-06-01', 'delivery' => 'historical', 'effective_at' => null,
+            'provider_at' => null, 'published_at' => null, 'acquired_at' => '2058-06-02T10:00:00Z',
+            'known_at' => '2058-06-02T11:00:00Z', 'recorded_at' => '2058-06-03T10:00:00Z'];
+        $freshKey = (string) Str::uuid();
+        $fresh = $record($freshKey, function () use (&$calls, $candidate) {
+            $calls++;
+            return ['status' => 'fresh', 'candidate' => $candidate];
+        });
+        $this->assertSame(2, $calls);
+        $this->assertSame('equal_declared_rate', $fresh['result']['comparison']);
+        $this->travelTo(new DateTimeImmutable('2058-06-06T12:00:00Z'));
+        $registry->record($owner, $source, 'CHF', 'CAD', '2058-06-01', null, 1, 'Synthetic withdrawal', true);
+        $this->assertSame($service->read($owner, $fresh['id']) + ['replayed' => true], $record($freshKey, $never));
+        $this->assertSame(2, $calls);
+        $this->assertNull($fresh['current_validity']);
+        $this->assertFalse($fresh['binding_authority']);
+        try {
+            $record((string) Str::uuid(), fn () => ['status' => 'fresh',
+                'candidate' => array_replace($candidate, ['provider_version' => 'v2'])]);
+            $this->fail('Mismatched selected provider version accepted.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('public_fx_comparison_receipts', 2);
+        }
+        $this->assertDatabaseCount('valuation_evidence_receipts', 0);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
 }
