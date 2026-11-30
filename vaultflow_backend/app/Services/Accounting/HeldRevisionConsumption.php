@@ -117,8 +117,7 @@ final class HeldRevisionConsumption
             ->select(['id', 'closure_id', 'import_id', 'extraction_id', 'review_id', 'observation_id', 'evidence_digest', 'evidence_manifest']);
         foreach ($query->lazyById(100, 'id') as $receipt) {
             $bytes += strlen($receipt->evidence_manifest);
-            if (++$receipts > self::LIMIT || $bytes > 16 * 1024 * 1024
-                || ! hash_equals($receipt->evidence_digest, hash('sha256', $receipt->evidence_manifest))) {
+            if (++$receipts > self::LIMIT || $bytes > 16 * 1024 * 1024) {
                 $this->fail();
             }
             try {
@@ -149,6 +148,26 @@ final class HeldRevisionConsumption
                     $matchedPostings[$posting] = true;
                 }
             }
+            // PostgreSQL jsonb normalizes object order and whitespace. The v1
+            // writer hashes its ordered compact JSON, not the database rendering.
+            // Reconstruct that exact preimage without changing the historical receipt.
+            $ordered = [];
+            foreach (['version', 'basis', 'closure_id', 'import_id', 'extraction_id', 'review_id',
+                'observation_id', 'import_digest', 'opening_minor', 'closing_minor', 'currency',
+                'scale', 'movement_postings'] as $field) {
+                if (! array_key_exists($field, $manifest)) {
+                    $this->fail();
+                }
+                $ordered[$field] = $manifest[$field];
+            }
+            if (count($ordered) !== count($manifest)) {
+                $this->fail();
+            }
+            ksort($ordered['movement_postings'], SORT_STRING);
+            if (! hash_equals($receipt->evidence_digest, hash('sha256', json_encode($ordered, JSON_THROW_ON_ERROR)))) {
+                $this->fail();
+            }
+
             if ($matchedImport || $matchedPostings !== []) {
                 $ids = array_keys($matchedPostings);
                 sort($ids, SORT_STRING);
