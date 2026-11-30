@@ -69,3 +69,7 @@ Internal versioned scenario batch, explicit fee/parameters/persistent price shoc
 Calibration-only fixed configuration receipt and recomputed digest before evaluating a separate later period. Exact version/parameters/capital/fees/policy pinned, declared freeze precedes holdout, source/instrument and ordered bar checks, full schedules, independent cold starts and warmup. No optimizer, authenticated freeze, proof of unseen human data or statistical robustness, no direct ranking across periods. Three authored test methods, exact CI pending. UO-04 remains partial, walk-forward and trusted source/integration/review remain.
 
 Full warmup schedule digest pinned and declared prefix recorded time required by each decision cutoff; no clock authentication.
+
+## Cycle 53 overlay — #44 rolling fixed-configuration holdouts
+
+Bounded rolling window evaluator reuses fixed calibration receipts, explicit ordered declared freezes/evaluation cutoffs, complete nonoverlapping holdouts and full schedule digest including unused boundary slots. Independent flat phase starts, positive/negative/flat counts and min/max P&L only; no aggregate equity, optimization or statistical independence claim. Three authored tests, exact CI pending. UO-04 remains partial. #47 legacy valuation intake documented separately; no authority or activation.
