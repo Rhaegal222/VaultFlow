@@ -25,7 +25,15 @@ try {
         if ($commitGate !== null) {
             \Illuminate\Support\Facades\DB::beginTransaction();
         }
+        $selectionCalls = 0;
         $result = match ($command) {
+            'public_fx_receipt' => (new \App\Services\Reconciliation\PublicFxComparisonReceipt())->recordFromSelection(
+                $owner, $args[0], $args[1], 'CHF', 'CAD', $args[2], $args[2],
+                new \DateTimeImmutable($args[3]), new \DateTimeImmutable($args[3]), 0,
+                $args[4], $args[5], $args[6], $args[7], static function () use (&$selectionCalls, $args): array {
+                    $selectionCalls++;
+                    return $args[8];
+                }),
             'revision_review' => (new \App\Services\Reconciliation\StatementRevisionReview())->record($owner, ...$args),
             'revision_reprocess' => \Illuminate\Support\Facades\DB::transaction(function () use ($owner, $args) {
                 [$documentId, $assetId, $expected] = $args;
@@ -61,6 +69,9 @@ try {
         }
         $output = ['outcome' => 'ok', 'id' => $result['id'] ?? $result['revision_id'] ?? null,
             'replayed' => $result['replayed'] ?? null, 'executed' => $result['executed'] ?? null];
+        if ($command === 'public_fx_receipt') {
+            $output['receipt'] = $result;
+        }
         if ($command === 'legacy_import') {
             $output['ids'] = $result['transactions']->pluck('id')->all();
         }
@@ -71,6 +82,9 @@ try {
         $output = ['outcome' => 'rejected'];
     } finally {
         \Illuminate\Support\Facades\DB::select('SELECT pg_advisory_unlock_shared(?)', [$lock]);
+    }
+    if ($command === 'public_fx_receipt') {
+        $output['selection_calls'] = $selectionCalls;
     }
     fwrite(STDOUT, 'RESULT='.json_encode($output, JSON_THROW_ON_ERROR)."\n");
 } catch (\Throwable) {
