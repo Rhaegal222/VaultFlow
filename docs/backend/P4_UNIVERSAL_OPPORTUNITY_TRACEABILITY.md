@@ -63,3 +63,9 @@ Separate evaluator consumes internally generated run, replays exact fills/equity
 ## Cycle 51 overlay — #44 bounded sensitivity
 
 Internal versioned scenario batch, explicit fee/parameters/persistent price shock and full temporal schedule, synthetic lineage on transformed copies, exact integer floor and fail-closed invalid/overflow. Baseline and scenario evaluation digests, canonical ordering, no probability/ranking/automatic selection or authority. Three authored tests, exact CI pending. UO-04 remains partial; out-of-sample, trusted provenance, execution realism and integration/independent review remain.
+
+## Cycle 52 overlay — #44 chronological holdout
+
+Calibration-only fixed configuration receipt and recomputed digest before evaluating a separate later period. Exact version/parameters/capital/fees/policy pinned, declared freeze precedes holdout, source/instrument and ordered bar checks, full schedules, independent cold starts and warmup. No optimizer, authenticated freeze, proof of unseen human data or statistical robustness, no direct ranking across periods. Three authored test methods, exact CI pending. UO-04 remains partial, walk-forward and trusted source/integration/review remain.
+
+Full warmup schedule digest pinned and declared prefix recorded time required by each decision cutoff; no clock authentication.
