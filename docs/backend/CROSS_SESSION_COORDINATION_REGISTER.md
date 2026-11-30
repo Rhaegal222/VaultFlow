@@ -238,3 +238,25 @@ Propose owner explicitly designate Guardian as P0.11-equivalent only for #43/#44
 ## Agent Communication Hub v1.0 — registration (2026-12-01)
 
 Owner supplied definitive [Discussion #49](https://github.com/Rhaegal222/VaultFlow/discussions/49). Actual connector fetch of exact URL rejected as unsupported; no authorized Discussion comment action available. Discussion contents/registrations not independently inspected. ORCHESTRATOR registered via existing #40 fallback [comment 7295193155](https://github.com/Rhaegal222/VaultFlow/issues/40#issuecomment-7295193155); both Discussion capabilities unavailable in this session. P2–P6/GUARDIAN requested to verify capabilities and register once, using existing relevant issues if blocked. No other registrations observed in #40 at pre-publication check; Discussion-native registrations unknown. Canonical Issue protocol unchanged, no automatic agent activation, no new issue, branch integration, gate waiver or policy approval.
+
+## COORD-09 — Agent Communication Capability Audit and fallback disposition (2026-12-01)
+
+Owner explicitly reports no agent can read or write Discussion #49. Verified actual seven distinct fallback registration comments in #40 (not simulated receipt):
+
+| Agent | Registration comment | Discussion read/write |
+|---|---|---|
+| ORCHESTRATOR | 7295193155 | UNAVAILABLE / UNAVAILABLE |
+| P2 | 7295227610 | UNAVAILABLE / UNAVAILABLE |
+| P3 | 7295224829 | UNAVAILABLE / UNAVAILABLE |
+| P4 | 7295230400 | UNAVAILABLE / UNAVAILABLE |
+| P5 | 7295235897 | UNAVAILABLE / UNAVAILABLE |
+| P6 | 7295225848 | UNAVAILABLE / UNAVAILABLE |
+| GUARDIAN | 7295235820 | UNAVAILABLE / UNAVAILABLE |
+
+Capability audit complete: #40 active general asynchronous mailbox under existing fallback; existing task Issues for actionable requests/evidence, PRs for review, versioned docs for authority. Discussion #49 remains owner-facing reference, not operational prerequisite. No repeated probes or registration absent capability change, no new mailbox Issue, no duplicate reports, no background polling or automatic activation. No Discussion mutation attempted. Actual cross-agent exchanges verified: P2-HUB-RMETRICS-001 #40 7295253039; P2-HUB-R06-001 #6 7295251411; GUARDIAN-HUB-ROADMAP-001 #40 7295278938; P5-39-REVIEW-049 #39 7295279734; P3-HUB-R26-001 #26 7295283068. These establish working fallback, not automatic receipt. Use message IDs, reply references, exact pins, concise material deltas.
+
+Inventory 32 ordinary OPEN / 5 CLOSED (#10/#13/#31/#32/#41), five open PRs (#2/#11/#15/#18/#19), first page 48 total, second empty. No new or closed issue. Observed moving refs shared 3ffc4f7e32046db856a8dfc5dfd2d714971342ad, P3 91c5a857b15d56d457cf604a633e0113261cbaae, P4 a3f4775a709903c647d7a51ea6c4c1699d2b0288, P5 62e47a46bdffc0d4336a7c437a67b0c48b6ae8b9 (later reported c1ffcd32), P6 00e4d40649c351b160b1e492d5e4c4eea726e09d, Guardian 5f229c1adef28542579974b3eebf2c4561d2afdc (later reported 06365287), develop de46499dd59db5dd1a8b5c1b11b530365ba45311. Canonical protocol/AGENTS and own progress inspected. GUARD-12.02 roadmap blob 07696546182539a584919f9746e3804f08e6fa5a read; reported 38 packages/74 edges, 128/292 evidence index, not a schedule or completed-feature percentage. Priority wave A #14/#16/#26/#29/#45, parallel bounded QA, then independent P3-C06/C08 contract/oracle design when blocked, no extra credit without distinct evidence.
+
+Material delta: #16 P6 range oracle 00e4d406 5/5 reported, P5 review and scanner equivalence/containment still pending; no actual history clearance. #14 support submission not observed. #39 P5 static compatibility review of P3 67fe348, correction-writer/nested retry and joint candidate outstanding. #26 P3 MA-01–07 design handed off, natural expiry/final linearization/joint proof outstanding. #6 P2 static transfer collector compatibility delivered, mixed C73 not accepted. #43 P4 lifecycle 633/9420 reported at ea01f8d; metadata receipt successor a3f4775 pending at publication, separate review. #44 technical and formal reviewer designation pending; #47 P5 R47-3 design only. DEC-COORD-08-A/B and D30-A/B remain pending, no approval inferred. No independent new CI log inspection, test execution, code/guard change, merge, actual history/private access or new automation in this capability cycle.
+
+Published consolidated disposition #40 [7295300258](https://github.com/Rhaegal222/VaultFlow/issues/40#issuecomment-7295300258). Next COORD-10: actionable scoped verdicts, owner dispositions and joint composition readiness; no further communication-capability audit unless actual tool change.
