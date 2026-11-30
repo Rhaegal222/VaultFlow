@@ -19,7 +19,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  */
 final class DeviceSessionService
 {
-    /** @return array{session_id:string,access_token:string,refresh_token:string} */
+    /** @return array{session_id:string,access_token:string,refresh_token:string,generation:int,access_expires_at:string,refresh_expires_at:string} */
     public function issue(User $user, string $deviceLabel): array
     {
         if (trim($deviceLabel) === '' || mb_strlen($deviceLabel) > 255) {
@@ -80,10 +80,12 @@ final class DeviceSessionService
         }
         $link = DB::table('device_session_credentials')->where('session_id', $session->id)
             ->where('token_id', $current->getKey())->where('role', $role)->first();
-        $token = $user->tokens()->whereKey($current->getKey())->first();
+        $token = $user->tokens()->whereKey($current->getKey())->lockForUpdate()->first();
         $ability = $role === 'refresh' ? 'issue-access-token' : '*';
         if ($link === null || $token === null || $token->abilities !== [$ability]
-            || $token->expires_at === null || $token->expires_at <= $now) {
+            || ! hash_equals($token->token, $current->token)
+            || $token->expires_at === null || $token->expires_at <= $now
+            || $token->expires_at > CarbonImmutable::parse($session->expires_at)) {
             $this->deny();
         }
 
@@ -107,7 +109,15 @@ final class DeviceSessionService
                 'token_abilities' => $refresh->accessToken->getRawOriginal('abilities')],
         ]);
 
-        return ['session_id' => $id, 'access_token' => $access->plainTextToken, 'refresh_token' => $refresh->plainTextToken];
+        // Derive deadlines from the token models' stored precision, not a nominal TTL.
+        return [
+            'session_id' => $id,
+            'access_token' => $access->plainTextToken,
+            'refresh_token' => $refresh->plainTextToken,
+            'generation' => $generation,
+            'access_expires_at' => CarbonImmutable::instance($access->accessToken->expires_at)->utc()->toIso8601String(),
+            'refresh_expires_at' => CarbonImmutable::instance($refresh->accessToken->expires_at)->utc()->toIso8601String(),
+        ];
     }
 
     private function removeCredentials(string $id, CarbonImmutable $now, string $reason): void
