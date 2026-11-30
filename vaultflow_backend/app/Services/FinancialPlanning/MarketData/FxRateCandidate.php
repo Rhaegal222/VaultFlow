@@ -22,6 +22,7 @@ final readonly class FxRateCandidate
         public DateTimeImmutable $acquiredAt,
         public DateTimeImmutable $knownAt,
         public ?string $referenceOn = null,
+        public ?string $responseDigest = null,
     ) {
         if ($referenceOn !== null) {
             FxReferenceDate::validate($referenceOn);
@@ -29,7 +30,8 @@ final readonly class FxRateCandidate
                 throw new InvalidArgumentException('Invalid civil FX reference chronology.');
             }
         }
-        if (! preg_match('/^[a-z][a-z0-9_.-]{0,63}$/D', $provider)
+        if (($responseDigest !== null && ! preg_match('/^[a-f0-9]{64}$/D', $responseDigest))
+            || ! preg_match('/^[a-z][a-z0-9_.-]{0,63}$/D', $provider)
             || ! preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/D', $providerVersion)
             || ! preg_match('/^[A-Z]{3}$/D', $baseCurrency)
             || ! preg_match('/^[A-Z]{3}$/D', $quoteCurrency) || $baseCurrency === $quoteCurrency

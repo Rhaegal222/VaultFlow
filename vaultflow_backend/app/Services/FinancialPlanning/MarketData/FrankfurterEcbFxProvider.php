@@ -43,12 +43,13 @@ final readonly class FrankfurterEcbFxProvider implements FxRateProvider
         if ($now > $request->knowledgeCutoff || $request->referenceOn > $now->format('Y-m-d')) {
             return new MarketDataFailure('outside_cutoff');
         }
-        $data = $this->transport->get($this->manifest, 'daily_rates', [
+        $capture = $this->transport->getCapture($this->manifest, 'daily_rates', [
             'base' => $request->baseCurrency, 'quotes' => $request->quoteCurrency, 'date' => $request->referenceOn,
         ]);
-        if ($data instanceof MarketDataFailure) {
-            return $data;
+        if ($capture instanceof MarketDataFailure) {
+            return $capture;
         }
+        $data = $capture->data;
         $acquiredAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         if ($acquiredAt > $request->knowledgeCutoff) {
             return new MarketDataFailure('outside_cutoff');
@@ -76,7 +77,7 @@ final readonly class FrankfurterEcbFxProvider implements FxRateProvider
 
             return new FxRateCandidate($this->definition()->id, $this->definition()->version,
                 $request->baseCurrency, $request->quoteCurrency, $rate, null, null, null,
-                $acquiredAt, $acquiredAt, $row['date']);
+                $acquiredAt, $acquiredAt, $row['date'], $capture->responseDigest);
         } catch (InvalidArgumentException) {
             return new MarketDataFailure('invalid_response');
         }

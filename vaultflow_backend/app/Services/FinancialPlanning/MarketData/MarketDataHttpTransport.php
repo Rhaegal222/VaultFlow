@@ -13,6 +13,14 @@ final readonly class MarketDataHttpTransport
     /** @return array<string|int,mixed>|MarketDataFailure Exact JSON numeric lexemes; adapter-specific schema/decimal validation required. */
     public function get(ProviderTransportManifest $manifest, string $endpointKey, array $parameters): array|MarketDataFailure
     {
+        $capture = $this->getCapture($manifest, $endpointKey, $parameters);
+
+        return $capture instanceof MarketDataFailure ? $capture : $capture->data;
+    }
+
+    /** Digest binds the bytes received, not the identity or authenticity of their origin. */
+    public function getCapture(ProviderTransportManifest $manifest, string $endpointKey, array $parameters): ProviderJsonCapture|MarketDataFailure
+    {
         $endpoint = $manifest->endpoints[$endpointKey] ?? null;
         if ($endpoint === null) {
             return new MarketDataFailure('unsupported');
@@ -49,7 +57,7 @@ final readonly class MarketDataHttpTransport
             return new MarketDataFailure('invalid_response');
         }
         try {
-            return ExactProviderJsonDecoder::decode($response->body);
+            return new ProviderJsonCapture(ExactProviderJsonDecoder::decode($response->body), hash('sha256', $response->body));
         } catch (InvalidArgumentException) {
             return new MarketDataFailure('invalid_response');
         }
