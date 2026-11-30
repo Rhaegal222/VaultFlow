@@ -13,7 +13,7 @@ return new class extends Migration
             throw new RuntimeException('Revoked device session has linked credentials.');
         }
         DB::unprepared(<<<'SQL'
-CREATE FUNCTION guard_device_session_transition() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION guard_device_session_transition() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.generation <> 1 OR NEW.revoked_at IS NOT NULL THEN
@@ -41,7 +41,7 @@ $$;
 CREATE TRIGGER device_session_transition_guard BEFORE INSERT OR UPDATE ON device_sessions
 FOR EACH ROW EXECUTE FUNCTION guard_device_session_transition();
 
-CREATE FUNCTION guard_device_credential_transition() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION guard_device_credential_transition() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     state device_sessions%ROWTYPE;
 BEGIN
