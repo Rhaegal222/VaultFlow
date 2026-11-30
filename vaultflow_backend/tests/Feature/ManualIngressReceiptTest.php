@@ -45,7 +45,7 @@ final class ManualIngressReceiptTest extends TestCase
         $receipt = ['user_id' => $owner->id, 'operation_id' => $id, 'declaration_digest' => $declaration->declarationDigest,
             'operation_key' => $key, 'journal_digest' => $digest, 'kind' => 'deposit', 'posting_id' => $posting['id'],
             'contract_version' => 1];
-        return [$owner, $asset, $journal, $opening, $posting, $receipt];
+        return [$owner, $asset, $journal, $opening, $posting, $receipt, $declaration];
     }
 
     private function rejectsSql(\Closure $operation, array $codes): void
@@ -169,5 +169,27 @@ final class ManualIngressReceiptTest extends TestCase
         $this->rejectsSql(fn () => DB::table('manual_ingress_receipts')->delete(), ['23514']);
         $this->assertDatabaseCount('manual_ingress_receipts', 1);
         self::assertSame(334, $journal->balance($owner, $asset->id)->minor);
+    }
+
+    public function test_persisted_receipt_identity_rejects_semantic_mismatch_despite_relational_link(): void
+    {
+        [$owner, $asset, $journal, $opening, $posting, $receipt, $declaration] = $this->fixture();
+        // SQL relationship authenticates neither the declaration nor the economic delta.
+        $posting['delta_minor'] = 42;
+        DB::table('ledger_postings')->insert($posting);
+        DB::table('manual_ingress_receipts')->insert($receipt);
+        DB::statement('SET CONSTRAINTS ledger_manual_receipt_required IMMEDIATE');
+        DB::statement('SET CONSTRAINTS ledger_manual_receipt_required DEFERRED');
+        $stored = DB::table('manual_ingress_receipts')->where('posting_id', $posting['id'])->first();
+        $row = DB::table('ledger_postings')->where('id', $posting['id'])->first();
+        $check = app(\App\Services\Accounting\ManualIngressIdentity::class);
+        self::assertSame(['operation_key' => $receipt['operation_key'], 'journal_digest' => $receipt['journal_digest']],
+            $check->keys((int) $owner->id, $declaration));
+        self::assertFalse($check->matches((int) $owner->id, $declaration, $stored, $row));
+        // Compare a corrected in-memory projection only; immutable history remains untouched.
+        $row->delta_minor = 41;
+        self::assertTrue($check->matches((int) $owner->id, $declaration, $stored, $row));
+        self::assertSame(335, $journal->balance($owner, $asset->id)->minor);
+        $this->assertDatabaseCount('manual_ingress_receipts', 1);
     }
 }
