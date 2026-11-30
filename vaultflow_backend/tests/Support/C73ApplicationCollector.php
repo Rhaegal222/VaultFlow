@@ -87,7 +87,7 @@ final class C73ApplicationCollector
             'accounts' => DB::table('ledger_accounts')->where('user_id', $ownerId)
                 ->orderBy('asset_id')->select('asset_id', 'currency', 'currency_scale'),
             'postings' => DB::table('ledger_postings')->where('user_id', $ownerId)->orderBy('id')
-                ->select('id', 'kind', 'asset_id', 'counter_asset_id', 'currency', 'currency_scale',
+                ->select('id', 'operation_key', 'payload_digest', 'recorded_at', 'kind', 'asset_id', 'counter_asset_id', 'currency', 'currency_scale',
                     'delta_minor', 'counter_delta_minor', 'booked_on', 'counter_booked_on',
                     'effective_on', 'counter_effective_on', 'provenance', 'contract_version',
                     'reconciliation_id', 'canonical_movement_id', 'source_kind', 'reversal_of',

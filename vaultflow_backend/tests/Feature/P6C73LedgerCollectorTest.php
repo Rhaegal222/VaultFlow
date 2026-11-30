@@ -78,7 +78,9 @@ final class P6C73LedgerCollectorTest extends TestCase
         $posted = $collector->ledgerCheckpoint($owner);
         self::assertSame(['accounts' => 2, 'postings' => 3, 'entries' => 4, 'sources' => 2], $posted['counts']);
         self::assertFalse(hash_equals($opened['digest'], $posted['digest']));
-        self::assertTrue($port->post($request)->replayed);
+        $replay = $port->post($request);
+        self::assertTrue($replay->replayed);
+        self::assertSame($receipt->postingId, $replay->postingId);
         self::assertSame($posted, $collector->ledgerCheckpoint($owner));
         $this->assertDatabaseHas('ledger_postings', ['id' => $receipt->postingId, 'reconciliation_id' => $pair['id'],
             'provenance' => 'p2_reconciled']);

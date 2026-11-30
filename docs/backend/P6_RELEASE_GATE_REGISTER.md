@@ -186,3 +186,7 @@ R03/R06 OPEN: prior exact 580bb3c3 Backend 528/4338, three collector feature met
 ## Cycle 26 — range semantics qualification
 
 R04 BLOCKED #16. Current guard source inspected statically, not original identity; new trusted synthetic range model five local unit tests PASS, C0-C5 restricted custodian prerequisites proposed. No actual scanner, process containment or historical attribution. P5 review required. R02 #14 BLOCKED, B01 inactive. R03/R06 OPEN: exact b0f97c2a Backend 46536390776/job 142263327319 actual 529/4363, ledger collector test PASS; privacy success metadata. Scoped evidence only; no full C73 or #26 binding. No gate promoted.
+
+## Cycle 27 — Hub and differential qualification
+
+R04 BLOCKED #16. Exact current scanner/dependency/model reconstructed, five actual synthetic Git differential tests PASS, C2 partial, C3/C4 and original identity remain. No actual historical diagnosis or containment certification. R02 #14 BLOCKED, no support case observed, B01 inactive. R03/R06 OPEN: P2/P3 static transfer reviews, targeted replay ID and selected ledger metadata improvement authored pending CI. Prior exact 00e4d406 Backend 529/4363 and privacy SUCCESS. Hub #40 fallback registration 7295225848; no authority or gate promotion.
