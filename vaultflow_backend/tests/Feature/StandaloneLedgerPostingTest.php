@@ -55,7 +55,10 @@ final class StandaloneLedgerPostingTest extends TestCase
             $journal = app(LedgerJournal::class);
             $original = $consumed ? app(FinancialPostingPort::class)->post(
                 $journal->prepareStatementMovement($owner, $old, 'original-v2')) : null;
+            // Force validation of the complete posting/source pair now, then
+            // restore the initially deferred mode for the next synthetic case.
             DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+            DB::statement('SET CONSTRAINTS ledger_canonical_sources_required DEFERRED');
             $first = DB::table('statement_import_rows')->where('id', $old)->value('statement_import_id');
             $doc = DB::table('statement_imports')->where('id', $first)->value('financial_document_id');
             $next = $this->changedBookingRevision($owner, $doc, $asset);
@@ -104,6 +107,25 @@ final class StandaloneLedgerPostingTest extends TestCase
             $this->assertDatabaseCount('transactions', 0);
             self::assertSame('requires_review', DB::table('statement_imports')->where('id', $next)->value('status'));
             $this->rejectV2(fn () => $journal->prepareStatementMovement($owner, $new, 'still-held'));
+            if (! $consumed) {
+                // A distinct document can have the same monetary signature
+                // without an authenticated overlap/revision edge. It must
+                // make new_event ambiguous even outside the historical graph.
+                $text = "Trade Republic\nStatement\nPeriod: 2024-01-01 - 2024-01-31\nCurrency: EUR\nOpening balance: 7.10\nClosing balance: 6.01\nTotal credits: 0.00\nTotal debits: 1.09\n2024-01-13|card_payment|Synthetic independent document|-1.09|6.01||";
+                $other = app(DocumentIngestionService::class)->ingest($owner,
+                    UploadedFile::fake()->createWithContent('disconnected.txt', $text));
+                app(DocumentProcessingService::class)->process($owner, $other->id);
+                app(DocumentReviewService::class)->decide($owner, $other->id, 1, 'confirm');
+                $disconnected = app(StatementImportApplication::class)->import($owner, $other->id, 1, $asset->id);
+                $latest = $producer->consumptionScope($owner, $next);
+                self::assertNotNull($latest);
+                self::assertNotContains($disconnected->id, $latest['affected_import_ids']);
+                self::assertSame($scope['graph_fingerprint'], $latest['graph_fingerprint']);
+                self::assertSame($after['accounting_state_digest'], $state()['accounting_state_digest']);
+                $this->rejectV2(fn () => $validate($command([$newItem, $oldItem], $after['accounting_state_digest'])));
+                self::assertSame($initialCount, DB::table('ledger_postings')->where('user_id', $owner->id)->count());
+                $this->assertDatabaseCount('transactions', 0);
+            }
         }
     }
 
