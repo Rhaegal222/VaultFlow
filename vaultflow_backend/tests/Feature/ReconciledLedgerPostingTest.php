@@ -470,13 +470,32 @@ final class ReconciledLedgerPostingTest extends TestCase
 
     public function test_explicit_p2_reversal_is_retained_as_correction_basis(): void
     {
-        [$owner, $a, $b, $out, , , $pair] = $this->setupPair();
+        [$owner, $a, $b, $out, $in, $doc, $pair] = $this->setupPair();
         $journal = app(LedgerJournal::class);
         $posted = app(FinancialPostingPort::class)->post($journal->prepareReconciledTransfer($owner, $out, 'post'));
         $reversed = (new StagedTransferReconciliation())->reverse($owner, $pair, 'Synthetic decision reversal');
         $corrected = $journal->reverseInvalidated($owner, $posted->postingId, 'correct', '2024-02-14', 'Synthetic correction');
         $this->assertDatabaseHas('ledger_postings', ['id' => $corrected->postingId,
             'correction_basis' => 'transfer_reversed', 'correction_reversal_id' => $reversed['id']]);
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+        $prior = DB::table('statement_import_rows')->where('id', $out)->value('statement_import_id');
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        app(DocumentProcessingService::class)->process($owner, $doc);
+        app(DocumentReviewService::class)->decide($owner, $doc, 2, 'confirm');
+        $next = app(StatementImportApplication::class)->import($owner, $doc, 2, $a->id);
+        $newRow = DB::table('statement_import_rows')->where('statement_import_id', $next->id)->value('id');
+        (new \App\Services\Reconciliation\StatementRevisionReview())->record(
+            $owner, $next->id, $prior, [$newRow => $out], [], 'Synthetic correspondence');
+        $extraction = DB::table('statement_imports')->where('id', $next->id)->value('document_extraction_id');
+        $evidence = app(\App\Services\Accounting\HeldRevisionConsumption::class)
+            ->inspect($owner, $a->id, $next->id, $extraction, [$out, $in, $newRow]);
+        self::assertSame([[
+            'original_posting_id' => $posted->postingId, 'correction_id' => $corrected->postingId,
+            'basis' => 'transfer_reversed', 'inverse_verified' => true,
+            'source_membership' => 'all_posting_sources_in_scope', 'source_count' => 2,
+            'covered_source_count' => 2, 'disposition_authority' => false,
+        ]], $evidence['correction_evidence']);
+        self::assertFalse($evidence['replacement_authority']);
         self::assertSame(710, $journal->balance($owner, $a->id)->minor);
         self::assertSame(710, $journal->balance($owner, $b->id)->minor);
         $this->assertDatabaseCount('ledger_posting_sources', 2);

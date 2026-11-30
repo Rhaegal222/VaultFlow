@@ -287,6 +287,12 @@ final class StandaloneLedgerPostingTest extends TestCase
         self::assertSame($matched['scope_digest'], $corrected['scope_digest']);
         self::assertSame($original->postingId, $corrected['consumed_sources'][0]['original_posting_id']);
         self::assertSame($correction->postingId, $corrected['consumed_sources'][0]['correction_id']);
+        self::assertSame([[
+            'original_posting_id' => $original->postingId, 'correction_id' => $correction->postingId,
+            'basis' => 'source_invalidated', 'inverse_verified' => true,
+            'source_membership' => 'all_posting_sources_in_scope', 'source_count' => 1,
+            'covered_source_count' => 1, 'disposition_authority' => false,
+        ]], $corrected['correction_evidence']);
         self::assertSame('unknown', $corrected['graph_completeness']);
         try {
             $journal->prepareStatementMovement($owner, $newRow, 'after-correction');

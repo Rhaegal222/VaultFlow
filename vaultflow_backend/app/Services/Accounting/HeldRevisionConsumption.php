@@ -249,14 +249,16 @@ final class HeldRevisionConsumption
             $postings = DB::table('ledger_postings')->where('user_id', $ownerId)
                 ->whereIn('id', array_merge($ids, $correctionIds))->get()->keyBy('id');
             $sources = DB::table('ledger_posting_sources as s')
-                ->join('statement_import_rows as r', 'r.id', '=', 's.source_row_id')
-                ->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
-                ->join('document_extractions as e', 'e.id', '=', 's.extraction_id')
-                ->join('financial_documents as d', 'd.id', '=', 'i.financial_document_id')
-                ->where('s.user_id', $ownerId)->where('i.user_id', $ownerId)->where('d.user_id', $ownerId)
-                ->whereColumn('i.document_extraction_id', 's.extraction_id')
+                ->leftJoin('statement_import_rows as r', 'r.id', '=', 's.source_row_id')
+                ->leftJoin('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
+                ->leftJoin('document_extractions as e', 'e.id', '=', 's.extraction_id')
+                ->leftJoin('financial_documents as d', 'd.id', '=', 'i.financial_document_id')
+                ->where('s.user_id', $ownerId)
                 ->whereIn('s.posting_id', $ids)->limit(self::LIMIT + 1)
-                ->get(['s.posting_id', 's.source_row_id', 'e.revision as extraction_revision', 'd.revision as current_revision'])
+                ->get(['s.posting_id', 's.source_row_id', 's.extraction_id',
+                    'i.user_id as import_owner', 'd.user_id as document_owner',
+                    'i.document_extraction_id as import_extraction_id',
+                    'e.revision as extraction_revision', 'd.revision as current_revision'])
                 ->groupBy('posting_id');
             $reversals = DB::table('staged_transfer_reversals as r')
                 ->join('staged_transfer_reconciliations as t', 't.id', '=', 'r.reconciliation_id')
@@ -285,6 +287,15 @@ final class HeldRevisionConsumption
                 $all = $sources->get($id);
                 if ($all === null || ($totalSources += $all->count()) > self::LIMIT) {
                     $this->fail();
+                }
+                // A failed join must not hide a reservation from the count.
+                foreach ($all as $source) {
+                    if ($source->import_owner === null || (int) $source->import_owner !== $ownerId
+                        || $source->document_owner === null || (int) $source->document_owner !== $ownerId
+                        || $source->extraction_id !== $source->import_extraction_id
+                        || $source->extraction_revision === null || $source->current_revision === null) {
+                        $this->fail();
+                    }
                 }
                 $sourceIds = $all->keyBy('source_row_id');
                 $covered = $groups[$id]['covered'];
