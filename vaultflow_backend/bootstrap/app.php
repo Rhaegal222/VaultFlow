@@ -27,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
-            if (request()->is('api/v1/documents', 'api/v1/documents/*', 'api/v1/payslips', 'api/v1/payslips/*', 'api/v1/transactions', 'api/v1/transactions/*', 'api/v1/exports/dossier')) {
+            if (request()->is('api/v1/auth/*', 'api/v1/documents', 'api/v1/documents/*', 'api/v1/payslips', 'api/v1/payslips/*', 'api/v1/transactions', 'api/v1/transactions/*', 'api/v1/exports/dossier')) {
                 return \App\Http\Middleware\PrivateDocumentResponse::protect($response);
             }
             return $response;
@@ -35,6 +35,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (Throwable $e, \Illuminate\Http\Request $request) {
             if ($request->is('api/*') || $request->wantsJson()) {
                 if ($e instanceof \Illuminate\Auth\AuthenticationException) {
+                    if ($request->is('api/v1/auth/*')) {
+                        return \App\Responses\AuthFailureResponse::fromThrowable($e);
+                    }
                     return new \App\Responses\ErrorResponse($e->getMessage(), 401);
                 }
 
