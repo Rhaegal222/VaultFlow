@@ -100,7 +100,7 @@ final class ReconciledLedgerPostingTest extends TestCase
                 $asset->id, new MinorAmount(710, 'EUR', 2), '2024-01-01'));
         }
         [$out, $doc, $first] = $this->stage($owner, $a, false, '31/01/2024', '12/01/2024');
-        [$in, , $otherImport] = $this->stage($owner, $b, true, '31/01/2024', '13/01/2024');
+        [$in, $otherDoc, $otherImport] = $this->stage($owner, $b, true, '31/01/2024', '13/01/2024');
         (new StagedTransferReconciliation())->confirmExact($owner, $out, $in);
         $posting = app(FinancialPostingPort::class)->post($journal->prepareReconciledTransfer($owner, $out, 'pair'));
         $verify = app(\App\Services\Accounting\AccountingPeriodVerificationService::class);
@@ -135,7 +135,44 @@ final class ReconciledLedgerPostingTest extends TestCase
             self::assertSame([$posting->postingId], $receipt['matched_posting_ids']);
         }
         self::assertSame('unknown', $partial['graph_completeness']);
-        $full = $service->inspect($owner, $a->id, $next->id, $extraction, [$out, $in, $newRow]);
+        // Add an unrelated but owned reviewed payroll document through the
+        // real acquisition and reconciliation path. It belongs to the lock
+        // union, not the historical statement graph or its consumed IDs.
+        $salary = new \App\Services\Reconciliation\SalaryObligationRegistry();
+        $employment = (string) \Illuminate\Support\Str::uuid();
+        $salary->declareEmployment($owner, $employment, (string) \Illuminate\Support\Str::uuid());
+        $obligation = $salary->record($owner, $employment, '2023-11', 'regular',
+            365, null, '2023-11-01', 0, 'Synthetic obligation');
+        \Laravel\Sanctum\Sanctum::actingAs($owner, ['*']);
+        $payrollDoc = $this->postJson('/api/v1/payslips', ['text' => "Busta paga\nCompetenza: 11/2023\nDatore di lavoro: Synthetic Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 5,91\nNetto a pagare: 3,65"])->assertStatus(202)->json('data.id');
+        $this->postJson('/api/v1/documents/'.$payrollDoc.'/process')->assertOk();
+        $this->postJson('/api/v1/documents/'.$payrollDoc.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        (new \App\Services\Reconciliation\ReviewedSalaryPayrollLink())->link(
+            $owner, $obligation['obligation_id'], $payrollDoc, 1, 0, 'EUR', 'Synthetic payroll association');
+
+        $expectedDocs = [$doc, $otherDoc, $payrollDoc];
+        sort($expectedDocs, SORT_STRING);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $full = $service->inspect($owner, $a->id, $next->id, $extraction, [$out, $in, $newRow]);
+            $locks = [];
+            $documentBindings = [];
+            foreach (DB::getQueryLog() as $query) {
+                if (preg_match('/\bfrom "([a-z_]+)".*\bfor update\b/i', $query['query'], $parts)) {
+                    $locks[] = $parts[1];
+                    if ($parts[1] === 'financial_documents') {
+                        $documentBindings = array_slice($query['bindings'], 1);
+                        self::assertStringContainsString('order by "id" asc', strtolower($query['query']));
+                    }
+                }
+            }
+            self::assertSame(['financial_documents', 'users', 'assets'], $locks);
+            self::assertSame($expectedDocs, $documentBindings);
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
         self::assertCount(2, $full['consumed_sources']);
         self::assertSame([$posting->postingId], array_values(array_unique(array_column($full['consumed_sources'], 'original_posting_id'))));
         foreach ($full['historical_attestations'] as $receipt) {

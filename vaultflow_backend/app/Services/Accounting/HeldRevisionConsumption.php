@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Accounting;
 
 use App\Models\User;
+use App\Services\Reconciliation\CanonicalStatementMovements;
+use App\Services\Reconciliation\StatementRevisionReview;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -32,17 +34,26 @@ final class HeldRevisionConsumption
         }
 
         return app(FinancialAnalyticsService::class)->withScope($owner, [$assetId], function () use ($owner, $assetId, $importId, $expectedExtractionId, $sourceRowIds): array {
-            $held = app(HeldStatementRevisionStatus::class)->inspect($owner, $assetId, $importId);
-            $ownerId = (int) $owner->getKey();
-            $extraction = DB::table('statement_imports')->where('user_id', $ownerId)
-                ->where('id', $importId)->value('document_extraction_id');
-            if ($extraction !== $expectedExtractionId) {
+            // All document, owner and requested account locks are already held.
+            // Do not call HeldStatementRevisionStatus::inspect here: that would
+            // acquire the document scope again after the owner/account locks.
+            // Only the current held identity and historical review are needed;
+            // previous-batch posting enumeration is not part of this diagnostic.
+            $projection = (new CanonicalStatementMovements())->forOwner($owner, $assetId);
+            $import = $projection['imports'][$importId] ?? null;
+            if ($import === null || $import['asset_id'] !== $assetId
+                || $import['document_extraction_id'] !== $expectedExtractionId
+                || ! $import['requires_revision_review']
+                || ! in_array($importId, $projection['unresolved_import_ids'], true)) {
                 $this->fail();
             }
+            $review = (new StatementRevisionReview())->status($owner, $importId);
+            $reviewId = $review['id'] ?? null;
+            $ownerId = (int) $owner->getKey();
 
             $result = [
                 'contract_version' => 1, 'current_import_id' => $importId,
-                'current_extraction_id' => $expectedExtractionId, 'review_id' => $held['review_id'],
+                'current_extraction_id' => $expectedExtractionId, 'review_id' => $reviewId,
                 'graph_completeness' => 'unknown', 'scope_digest' => null,
                 'scope_status' => 'unknown', 'consumed_sources' => null,
                 'historical_attestations' => null,
@@ -90,7 +101,7 @@ final class HeldRevisionConsumption
             ksort($consumed, SORT_STRING);
 
             $result['scope_digest'] = hash('sha256', json_encode([1, $ownerId, $assetId, $importId,
-                $expectedExtractionId, $held['review_id'], $basis], JSON_THROW_ON_ERROR));
+                $expectedExtractionId, $reviewId, $basis], JSON_THROW_ON_ERROR));
             $result['scope_status'] = $consumed === [] ? 'no_matches_in_supplied_scope' : 'matches_in_supplied_scope';
             $result['consumed_sources'] = array_values($consumed);
             $importIds = array_fill_keys(array_column($basis, 0), true);
