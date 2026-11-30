@@ -1,0 +1,22 @@
+# VaultFlow — Project Guardian status
+
+2026-11-30 — GUARD-01 initial intake, partial audit, no certification.
+
+Shared candidate: `432f9cc1a8d767bf4ccec1aa9b220d1501e965f4`. Protocol and AGENTS read in full. 27 open ordinary issues returned; 29 total including #10/#13 closed per search and historical records. #40 latest comments reviewed, COORD-03 register located on dedicated coordination branch. No tests executed by Guardian; specialist claims not promoted to independent QA.
+
+| Scope | Observed pin | Recorded disposition (not fresh acceptance) |
+|---|---|---|
+| P0/P0.11 | shared | C89 formal 52 partial, 8 absent, 3 divergent, 2 defective of 65; 1726 residual IDs/349 conditional gates; #31 scoped overlay does not promote whole rules |
+| P1 | shared | 15/15 supported scope per final closure; #31 scoped closure overlay, full C73 pending |
+| P2 | shared | #29 migration correction 5abb134 and lifecycle test 6335c24, exact full CI pending at intake |
+| P3 | ebe0208388eb8eeca3ad501972a585834c51bd25 | #40 reports 119d30d 589/5932 scoped correction evidence READY_FOR_QA, no activation |
+| P4 | b3b6761d07e1b26c1e75afb49ca2ee9e848ee246 | #25 scoped transport rehearsal reported PASS, deployment and independent review remain |
+| P5 | dc08af87d8ba003a0c87a93dd327b03b0ae8fabe | cycle 27, no whole package accepted; #26 exact CI pending |
+| P6 | 695c81ea5313f45ad8c8eacb887abf905d454784 | active, W02 not active, no whole release gate accepted |
+| Orchestrator | 12b162e4bcdf6dd08e47bf8487aa9b03616e8b22 | COORD-03; read register on owning branch, latest issue comments supersede older snapshot |
+
+## Material existing obligations
+#29 authoritative activation, #14 privacy merge-parent, #16 authorized custodian disposition, #41 runner disposition, #33 admission/runtime bounds, #36 receipt, #30 FX authority, #12 fiscal authority, #6 cold start/accounting. No duplicate issues created. No private repository access, deployment, merge or policy changes.
+
+## Next
+Acquire full canonical source registers and decision history; compare feature IDs to backlog and acceptance ledger, then audit historical residuals and end-to-end workflows. Reconcile stale milestone sequencing in BACKEND_GOAL.md against canonical backlog; do not treat documentation discrepancy as feature loss. Check existing equivalent documents before new catalog/matrix, keep separate design/implementation/QA/integration/availability statuses. Counts above are historical formal rule classifications, not current product completeness percentages. Full source and test audit pending. Branch dedicated to supervision only; reviewed integration later.
