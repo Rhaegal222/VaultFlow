@@ -77,3 +77,18 @@ No new owner decision submitted in cycle 01. #29 activation/replacement and #30 
 
 ## Next cycle
 Refresh protocol and current refs, all open/recent issues and changed comments. Verify acknowledgment of published dispatches; reconcile exact CI for #26 and #29/#30 and P4 #32/#33; keep #14/#16 separate, request independent QA only on eligible pins. Review full remaining canonical dossiers and specialist security register; P6 progress not located. Confirm decisions with owner only when material alternatives are defined. No closure without full issue criteria. Prioritize security, P1 producer intake and P2/P3 contract while independent tasks continue.
+
+## COORD-02 — Owner-directed active-session routing overlay (2026-11-30)
+
+**Current operational routing supersedes COORD-01 dispatch to inactive sessions.** Owner states P2–P5 are the only active implementation conversations; P0 and P1 closed, P6 not yet started. This is session status, not a declaration of universal package acceptance. [Global parent #40](https://github.com/Rhaegal222/VaultFlow/issues/40) is the authoritative work queue overlay. Shared observed pin 9203c952b90d32c3487d97960aeb9a5462cb3d8a. Inventory before parent creation: 27 open ordinary issues, 2 closed, 5 open PRs; #34–39 newly observed; after #40 creation 28 open based on that snapshot, not an atomic live count.
+
+| Active session | Residual responsibility | Primary linked issues |
+|---|---|---|
+| P2 | Residual P1 acquisition correction, reconciliation, shared candidate CI | #31, #29, #30, support #14 |
+| P3 | Accounting authority, canonical consumers, historical reacquisition, cross-review | #6, #29, #8, #9, #36, #39 |
+| P4 | Financial intelligence, secure providers, projections and cross-review | #25, #30, #12, #32, #33, support #14 |
+| P5 | Technical lead residual security/integration diagnosis, trusted configuration, platform services | #14, #16, #23, #26–28, #34–39 and existing P5 issues |
+
+P0/P1 no new standalone dispatch; P6 handoff prepared without starting or declaring final certification. Preserve canonical independent QA requirements; cross-review by competent active session on work not authored by it, pending formal specialist acceptance where mandated and no authorized equivalent. No security bypass, access to credentials, history rewrite, client edits, new owner policy or deployment. #15 remains held.
+
+Routing comments: #7 7265568706; #14 7265569150; #16 7265569569; #31 7265569939; #23 7265570428; #26 7265570875. All four active-session acknowledgments to #40 pending at publication; verify next cycle. Newly observed #34 notifications, #35 QR, #36 Smart Capture, #37 sync isolation, #38 entitlement, #39 alerts remain separate under original scope and criteria. No closure or reassignment to personal GitHub accounts.
