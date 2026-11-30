@@ -1,0 +1,19 @@
+# P5 — staged payslip API receipt v1 (#48)
+
+Status: additive server wire candidate on existing route; pending exact CI, producer review and integrated/client acceptance. No new route, automatic processing, import, posting or replay authorization.
+
+## Existing producer boundary
+
+P5 parent 77295004e18040fc462907f45439401b391ae577: PayslipService bd4396cecc405a1118d0de7d7089258d1ff8b2ad, DocumentIngestionService 447b68d7c16fe1705b42d21574d318c3c4e34fa1, FinancialDocument 9dd0b10562cfb70558c5ce6656dd2f9e6eba04f6; same blobs observed on shared branch. Ingestion uses owner-scoped content identity and returns refreshed metadata, including a prior state on duplicate submission. It does not establish document type, reviewed revision, successful import or ledger actual. DocumentController 4caf3e9f1bbc325d6033b31fcd13441e024e6b31 and ReviewedPayslipImportService b08c9e339bde242b4d3c7ac55cc8035236a1de32 own explicit lifecycle, not duplicated.
+
+## Receipt
+
+POST /api/v1/payslips (existing authentication, upload limits, no-store, PDF xor text) returns HTTP 202 / success true. Data fields id (UUID), type (existing FinancialDocumentType enum, including unknown or non-payslip), status (existing DocumentStatus enum), revision (integer 0..2147483647), validation_status (unvalidated/validated/rejected) retain existing keys. Add contract=payslip_submission_receipt_v1, submission_status=accepted, import_status=not_reported, posting_authority=false. No raw text, bytes, hash, filename, employer, amount, owner id, or extraction payload. Never treat HTTP 202 as extracted/confirmed/imported/paid. Unknown future enum or malformed/foreign metadata fails closed with generic infrastructure error; not a new business lifecycle. On duplicate submission preserve producer-observed state and revision; not_reported is deliberately not false/not-imported, even for an already imported document. No new query that could mix revisions or infer import from review. Only explicit import response and reviewed producer evidence may establish import, and never posting.
+
+## Consumer state and failure boundary
+
+Existing GET /api/v1/documents/{id} is owner-scoped authoritative current metadata; process/reprocess, extraction/history/review and explicit import-payslip commands remain on existing routes. Consumer must distinguish received/pending/processing, extracted/requires_review, validated, rejected, failed, and stale/malformed responses; validated means reviewed, not imported. Use exact revision for review/import; no automatic retry of mutation or import after error, preserve prior evidence and refresh current status. Explicit import response is distinct from receipt v1 and must be typed separately after P2/P3 review; imported payslip record is not a ledger posting. On 422 validation failure existing ErrorResponse envelope success false; caught intake RuntimeException now returns fixed code PAYSLIP_INTAKE_FAILED without source error; QueryException propagated to generic server error. Other existing global error shapes, 401/403/404/429/5xx, typed revision conflict and import receipt remain review work; no broad error normalization or auth changes. Do not log request/response bodies.
+
+## Tests and gates
+
+Feature test initial exact receipt, duplicate after process/review/import, foreign-owner separation and no transactions; unit tests allowlist/enums and malformed/foreign rejection. Authored, not executed at construction. Existing route authentication is unchanged; #26/#28 retained authorization and fresh/replay integration, PS-09–11, P6 C73 A1/A3/A4/A6 and actual client migration remain open. No automatic import/processing, no real payroll data. P1/P2 confirm producer revision/status and response semantics, P3 posting separation, P6 non-author contract and integration review before public/client acceptance.
