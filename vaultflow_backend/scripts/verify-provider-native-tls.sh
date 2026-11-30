@@ -217,11 +217,37 @@ function block(string $generation): void {
 }
 $endpoint = new ProviderHttpEndpoint('market.example.test','/rotation');
 $read = static fn (CurlProviderHttpClient $client) => $client->get($endpoint,$endpoint->url([]),1000,128);
+function waitForMarker(string $marker): void {
+    $deadline = hrtime(true) + 10_000_000_000;
+    while (!is_file('/tmp/'.$marker)) {
+        if (hrtime(true) >= $deadline) throw new RuntimeException('fixture worker handshake timeout: '.$marker);
+        usleep(20_000);
+    }
+}
+function marker(string $name): void {
+    if (!touch('/tmp/'.$name)) throw new RuntimeException('fixture worker handshake failed: '.$name);
+}
 $old = new CurlProviderHttpClient(['market.example.test'=>'8.8.8.8']);
+if (getenv('FIXTURE_STALE_WORKER') === '1') {
+    // Retain the same client across both control-plane changes, in a distinct PHP process.
+    $result = $read($old);
+    check($result instanceof ProviderHttpResponse && $result->status===200 && $result->body==='{"generation":"old"}','independent worker old generation reachable');
+    marker('worker-ready');
+    waitForMarker('old-blocked');
+    check($read($old) instanceof MarketDataFailure,'independent stale worker denied after revocation');
+    marker('worker-revoked');
+    waitForMarker('new-verified');
+    check($read($old) instanceof MarketDataFailure,'independent stale worker denied after replacement');
+    marker('worker-finished');
+    exit;
+}
+waitForMarker('worker-ready');
 $result = $read($old);
 check($result instanceof ProviderHttpResponse && $result->status===200 && $result->body==='{"generation":"old"}','old generation reachable before revocation');
 block('old');
+marker('old-blocked');
 check($read($old) instanceof MarketDataFailure,'stale client blocked by namespace egress');
+waitForMarker('worker-revoked');
 $credentials = new class implements ProviderCredentialSource {
     public int $calls = 0;
     public function coinGeckoDemo(): ?string { $this->calls++; return 'synthetic-only'; }
@@ -234,15 +260,23 @@ $new = new CurlProviderHttpClient(['market.example.test'=>'8.8.4.4']);
 $result = $read($new);
 check($result instanceof ProviderHttpResponse && $result->status===200 && $result->body==='{"generation":"new"}','replacement generation exact pin');
 check($read($old) instanceof MarketDataFailure,'old client remains blocked after rotation');
+marker('new-verified');
+waitForMarker('worker-finished');
 block('new');
 check($read($new) instanceof MarketDataFailure,'replacement unavailable no automatic fallback');
 PHP
-php -d curl.cainfo=/tmp/root.crt -d openssl.cafile=/tmp/root.crt rotation.php
+FIXTURE_STALE_WORKER=1 php -d curl.cainfo=/tmp/root.crt -d openssl.cafile=/tmp/root.crt rotation.php </dev/null &
+workerpid=$!
+trap 'kill "$pid" "$newpid" "$workerpid" 2>/dev/null || true' EXIT
+FIXTURE_STALE_WORKER=0 php -d curl.cainfo=/tmp/root.crt -d openssl.cafile=/tmp/root.crt rotation.php
+wait "$workerpid"
+# Restore the server-only cleanup trap once the stale worker has exited.
+trap 'kill "$pid" "$newpid" 2>/dev/null || true' EXIT
 kill -0 "$pid"
 kill -0 "$newpid"
-test "$(grep -Fxc /rotation /tmp/requests)" -eq 1
+test "$(grep -Fxc /rotation /tmp/requests)" -eq 2
 test "$(grep -Fxc /rotation /tmp/requests-new)" -eq 1
-test "$(wc -l < /tmp/requests)" -eq 9
+test "$(wc -l < /tmp/requests)" -eq 10
 test "$(wc -l < /tmp/requests-new)" -eq 1
 echo "PASS: exact old/new handler counts; both listeners still live"
 INNER
