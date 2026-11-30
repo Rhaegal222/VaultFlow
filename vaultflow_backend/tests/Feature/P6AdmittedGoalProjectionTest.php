@@ -123,4 +123,44 @@ final class P6AdmittedGoalProjectionTest extends TestCase
         self::assertSame(200, $response->getStatusCode());
         self::assertSame(0, $db->transactionLevel());
     }
+
+    public function test_http_capacity_denial_uses_generic_503_without_retry_or_cache(): void
+    {
+        $db = $this->fixture();
+        $adapter = new AdmittedGoalProjection();
+        $peer = new ProjectionAdmission(DB::connection()->getPdo());
+        $held = $peer->tryRun(702, 1, 1, static function () use ($adapter, $db): string {
+            // Invalid query would fail if projection were invoked.
+            $response = $adapter->projectHttp($db, 701, self::GOAL, 1, 1, ['months'=>'invalid']);
+            self::assertSame(503, $response->getStatusCode());
+            self::assertSame(['success'=>false, 'message'=>'Projection temporarily unavailable.', 'errors'=>null],
+                json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR));
+            self::assertTrue($response->headers->hasCacheControlDirective('private'));
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            self::assertFalse($response->headers->has('Retry-After'));
+            self::assertSame(0, $db->transactionLevel());
+            return 'held';
+        });
+        self::assertSame('held', $held);
+        self::assertSame('released', $peer->tryRun(702, 1, 1, static fn () => 'released'));
+    }
+
+    public function test_http_boundary_does_not_convert_owner_or_infrastructure_failure_to_capacity_denial(): void
+    {
+        $db = $this->fixture();
+        $adapter = new AdmittedGoalProjection();
+        try {
+            $adapter->projectHttp($db, 702, self::GOAL, 1, 1, []);
+            self::fail('Foreign owner was not rejected.');
+        } catch (AccessDeniedHttpException $error) {
+            self::assertSame(403, $error->getStatusCode());
+        }
+        try {
+            $adapter->projectHttp($db, 701, self::GOAL, 0, 1, []);
+            self::fail('Invalid trusted capacity was not rejected.');
+        } catch (RuntimeException $error) {
+            self::assertSame('Invalid projection admission context.', $error->getMessage());
+        }
+        self::assertSame(0, $db->transactionLevel());
+    }
 }

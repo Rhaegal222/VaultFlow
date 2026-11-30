@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Services\Infrastructure;
 
 use App\Models\FinancialGoal;
+use App\Responses\ErrorResponse;
 use App\Responses\ResultResponse;
 use App\Services\GoalProjectionService;
 use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -42,6 +44,25 @@ final class AdmittedGoalProjection
 
                 return (new GoalProjectionService())->projectGoal($goal, $months, $direction);
             });
+    }
+
+
+    /**
+     * Candidate HTTP boundary, not a registered route. Capacity is a shared
+     * service constraint, not a per-client rate limit. Do not retry internally,
+     * invent a Retry-After interval or convert infrastructure failures to success.
+     */
+    public function projectHttp(
+        Connection $connection, int $ownerId, string $goalId,
+        int $ownerSlots, int $globalSlots, array $query
+    ): JsonResponse {
+        $response = $this->project($connection, $ownerId, $goalId, $ownerSlots, $globalSlots, $query);
+        if ($response === null) {
+            $response = new ErrorResponse('Projection temporarily unavailable.', 503);
+        }
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     /**
