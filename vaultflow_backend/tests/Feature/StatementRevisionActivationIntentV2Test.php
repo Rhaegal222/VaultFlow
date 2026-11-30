@@ -393,6 +393,47 @@ final class StatementRevisionActivationIntentV2Test extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_read_only_correspondence_verification_does_not_reenter_writer_or_relock_documents(): void
+    {
+        [$args, , $document, $scope] = $this->fixture();
+        $review = app(StatementRevisionReview::class);
+        $receipt = DB::table('statement_revision_reviews')->where('id', $scope['review_id'])->first();
+        self::assertNotNull($receipt);
+        $payload = json_decode(Crypt::decryptString($receipt->encrypted_evidence), true, 512, JSON_THROW_ON_ERROR);
+        $baseline = DB::transactionLevel();
+
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        try {
+            self::assertSame($scope, $review->consumptionScope($args[0], $args[2]));
+            $queries = DB::getQueryLog();
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        self::assertSame(['financial_documents', 'users'], $this->lockedTables($queries));
+        foreach ($queries as $query) {
+            self::assertDoesNotMatchRegularExpression('/^\s*(insert|update|delete|truncate)\b/i', $query['query']);
+        }
+        self::assertSame($baseline, DB::transactionLevel());
+        self::assertEquals($receipt, DB::table('statement_revision_reviews')->where('id', $receipt->id)->first());
+
+        $replay = $review->record($args[0], $payload['current_import_id'], $payload['previous_import_id'],
+            $payload['mapping'], $payload['retired'], $payload['reason']);
+        self::assertTrue($replay['replayed']);
+        self::assertSame($receipt->id, $replay['id']);
+        self::assertEquals($receipt, DB::table('statement_revision_reviews')->where('id', $receipt->id)->first());
+
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        self::assertNull($review->consumptionScope($args[0], $args[2]));
+        self::assertSame('revision_review_recorded', $review->status($args[0], $args[2])['status']);
+        self::assertEquals($receipt, DB::table('statement_revision_reviews')->where('id', $receipt->id)->first());
+        $this->assertDatabaseCount('statement_revision_reviews', 1);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     private function lockedTables(array $queries): array
     {
         $tables = [];
