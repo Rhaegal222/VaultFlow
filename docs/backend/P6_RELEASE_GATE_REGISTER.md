@@ -17,3 +17,7 @@
 | P6-R07 | Production readiness | P6/owner | All applicable technical gates and target environment | OPEN | None | #40 | No deployment or release authorization |
 
 No gate PASSED. No release authorized. Update only with exact evidence and independent review where required.
+
+## Cycle 02 evidence overlay
+
+P6-R02 remains BLOCKED: isolated exact candidate a8beab5fc7f1f2be2cc5b3e8893268746a9bdd7e PR privacy 46512609171 SUCCESS (independent P5 review #14 comment 7291879285), Backend 46512754358 SUCCESS 569/4511/one notice; original PR #11 fresh reopen 46512408160 FAIL stale runtime tuple, new validation-ref push 46512754508 FAIL wider-history four risky paths, no content flags. P6-R04/G-04 remain unresolved pending independent historical classification and authorized disposition under #14/#16. P6-R05 runner recovery independently corroborated, whole operational readiness not verified. No gate passed, no merge, no release authorization. See P6_PROGRESS.md cycle 02 and #14 comment 7291931630.
