@@ -13,30 +13,30 @@ use Illuminate\Validation\ValidationException;
 final class EvidenceValuationService
 {
     public function cashPreview(User $owner, string $assetId, string $sourceCurrency, string $reportCurrency,
-        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $policyId, ?string $fxRevisionId = null, ?int $fxMaxAgeDays = null): array
+        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $policyId, ?string $fxRevisionId = null, ?int $fxMaxAgeDays = null, bool $captureEvidence = false): array
     {
         $this->validateOutput($sourceCurrency, $reportCurrency, $outputScale);
 
-        return DB::transaction(function () use ($owner, $assetId, $sourceCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $policyId, $fxRevisionId, $fxMaxAgeDays): array {
+        return DB::transaction(function () use ($owner, $assetId, $sourceCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $policyId, $fxRevisionId, $fxMaxAgeDays, $captureEvidence): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $cash = (new ObservationSelection())->select($owner, $assetId, 'cash_balance', $sourceCurrency, $effectiveCutoff, $knowledgeCutoff, $policyId);
 
-            return $this->preview('cash_snapshot', [$cash], $sourceCurrency, $reportCurrency, $outputScale, $owner, $fxRevisionId, $fxMaxAgeDays, $knowledgeCutoff);
+            return $this->preview('cash_snapshot', [$cash], $sourceCurrency, $reportCurrency, $outputScale, $owner, $fxRevisionId, $fxMaxAgeDays, $knowledgeCutoff, $captureEvidence);
         }, 3);
     }
 
     public function positionPreview(User $owner, string $assetId, string $quoteCurrency, string $reportCurrency,
-        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $quantityPolicyId, string $quotePolicyId, ?string $fxRevisionId = null, ?int $fxMaxAgeDays = null): array
+        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $quantityPolicyId, string $quotePolicyId, ?string $fxRevisionId = null, ?int $fxMaxAgeDays = null, bool $captureEvidence = false): array
     {
         $this->validateOutput($quoteCurrency, $reportCurrency, $outputScale);
 
-        return DB::transaction(function () use ($owner, $assetId, $quoteCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $quantityPolicyId, $quotePolicyId, $fxRevisionId, $fxMaxAgeDays): array {
+        return DB::transaction(function () use ($owner, $assetId, $quoteCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $quantityPolicyId, $quotePolicyId, $fxRevisionId, $fxMaxAgeDays, $captureEvidence): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $selector = new ObservationSelection();
             $quantity = $selector->select($owner, $assetId, 'quantity', null, $effectiveCutoff, $knowledgeCutoff, $quantityPolicyId);
             $quote = $selector->select($owner, $assetId, 'quote', $quoteCurrency, $effectiveCutoff, $knowledgeCutoff, $quotePolicyId);
 
-            return $this->preview('quantity_quote', [$quantity, $quote], $quoteCurrency, $reportCurrency, $outputScale, $owner, $fxRevisionId, $fxMaxAgeDays, $knowledgeCutoff);
+            return $this->preview('quantity_quote', [$quantity, $quote], $quoteCurrency, $reportCurrency, $outputScale, $owner, $fxRevisionId, $fxMaxAgeDays, $knowledgeCutoff, $captureEvidence);
         }, 3);
     }
 
@@ -45,7 +45,7 @@ final class EvidenceValuationService
      * balance roll-forward, account identity qualification or implicit FX.
      */
     public function reviewedCashPreview(User $owner, string $assetId, string $reportCurrency,
-        int $outputScale, string $effectiveCutoff, int $maxAgeDays): array
+        int $outputScale, string $effectiveCutoff, int $maxAgeDays, bool $captureEvidence = false): array
     {
         $this->validateOutput('EUR', $reportCurrency, $outputScale);
         $asOf = \App\Data\Reconciliation\DateRange::date($effectiveCutoff);
@@ -54,7 +54,33 @@ final class EvidenceValuationService
         }
         // One database statement reads all currently valid document snapshots.
         $candidates = (new ReviewedStatementBalances())->currentCandidates($owner, $assetId, $effectiveCutoff);
-        $latestDate = $candidates[0]['effective_on'] ?? null;
+        $result = $this->reviewedCashFromCandidates($candidates, $reportCurrency, $outputScale, $effectiveCutoff, $maxAgeDays);
+        if ($captureEvidence) {
+            $result['capture_evidence'] = $candidates;
+        }
+        return $result;
+    }
+
+    /** Internal pure arithmetic over captured document candidates; no database read. */
+    public function reviewedCashFromCandidates(array $candidates, string $reportCurrency, int $outputScale,
+        string $effectiveCutoff, int $maxAgeDays): array
+    {
+        $this->validateOutput('EUR', $reportCurrency, $outputScale);
+        $asOf = \App\Data\Reconciliation\DateRange::date($effectiveCutoff);
+        if ($maxAgeDays < 0 || $maxAgeDays > 36500 || count($candidates) > 10000) {
+            throw ValidationException::withMessages(['valuation' => 'A bounded document candidate scope and age are required.']);
+        }
+        $ids = [];
+        foreach ($candidates as $candidate) {
+            if (($candidate['currency'] ?? null) !== 'EUR' || ($candidate['currency_scale'] ?? null) !== 2
+                || ! is_int($candidate['amount_minor'] ?? null) || ($candidate['qualified'] ?? null) !== false
+                || ! is_string($candidate['id'] ?? null) || isset($ids[$candidate['id']])
+                || \App\Data\Reconciliation\DateRange::date($candidate['effective_on']) > $asOf) {
+                throw ValidationException::withMessages(['valuation' => 'Consistent distinct reviewed balance evidence is required.']);
+            }
+            $ids[$candidate['id']] = true;
+        }
+        $latestDate = $candidates === [] ? null : max(array_column($candidates, 'effective_on'));
         $latest = $latestDate === null ? [] : array_values(array_filter($candidates,
             fn (array $candidate): bool => $candidate['effective_on'] === $latestDate));
         $amounts = array_values(array_unique(array_column($latest, 'amount_minor'), SORT_REGULAR));
@@ -91,7 +117,7 @@ final class EvidenceValuationService
         ];
     }
 
-    private function preview(string $basis, array $selections, string $sourceCurrency, string $reportCurrency, int $scale, User $owner, ?string $fxRevisionId, ?int $fxMaxAgeDays, DateTimeImmutable $knowledgeCutoff): array
+    private function preview(string $basis, array $selections, string $sourceCurrency, string $reportCurrency, int $scale, User $owner, ?string $fxRevisionId, ?int $fxMaxAgeDays, DateTimeImmutable $knowledgeCutoff, bool $captureEvidence): array
     {
         $missing = [];
         $components = [];
@@ -150,7 +176,7 @@ final class EvidenceValuationService
             $minor = bcmul($amount, '1'.str_repeat('0', $scale), 0);
         }
 
-        return [
+        $result = [
             'basis' => $basis, 'status' => $amount === null ? 'unknown' : 'estimate',
             'currency' => $reportCurrency, 'source_currency' => $sourceCurrency, 'currency_scale' => $scale,
             'estimate_amount' => $amount, 'estimate_minor' => $minor, 'unrounded_estimate' => $exact, 'qualified_amount' => null, 'qualified' => false,
@@ -160,6 +186,21 @@ final class EvidenceValuationService
             'missing' => $missing, 'components' => $components, 'discrepancies' => $discrepancies, 'fx' => $fx,
             'rounding' => 'half_even', 'posting_authority' => false,
         ];
+        if ($captureEvidence) {
+            $evidence = [];
+            foreach ($selections as $index => $selection) {
+                $metric = $basis === 'cash_snapshot' ? 'cash_balance' : ($index === 0 ? 'quantity' : 'quote');
+                $policy = (new ObservationSelectionPolicyRegistry())->knownPolicy($owner, $metric, $selection['policy_id'], $knowledgeCutoff);
+                $evidence[$metric] = [
+                    'policy' => ['id' => $policy->id, 'version' => (int) $policy->version,
+                        'manual_rank' => (int) $policy->manual_rank, 'estimate_rank' => (int) $policy->estimate_rank,
+                        'max_age_days' => (int) $policy->max_age_days, 'fresh_first' => (bool) $policy->fresh_first],
+                    'selection' => $selection,
+                ];
+            }
+            $result['capture_evidence'] = $evidence;
+        }
+        return $result;
     }
 
     private function validateOutput(string $source, string $report, int $scale): void

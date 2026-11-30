@@ -45,6 +45,9 @@ Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResp
         Route::get('/observations/review-evidence/{kind}/{id}', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'reviewEvidence'])->whereIn('kind', ['pin', 'discrepancy'])->whereUuid('id');
         Route::post('/observations/acknowledge', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'acknowledge'])->middleware('throttle:10,1,p2-observation-write:');
         Route::post('/fx', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'recordFx'])->middleware('throttle:10,1,p2-observation-write:');
+        Route::post('/valuation-receipts', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'captureValuation'])->middleware('throttle:10,1,p2-valuation-receipt:');
+        Route::post('/valuation-receipts/reviewed-cash', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'captureReviewedValuation'])->middleware('throttle:10,1,p2-valuation-receipt:');
+        Route::get('/valuation-receipts/{id}', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'valuationReceipt'])->whereUuid('id');
         Route::post('/valuation-preview', [\App\Http\Controllers\Api\V1\ObservationReconciliationController::class, 'preview'])->middleware('throttle:10,1,p2-preview:');
         Route::get('/salary/{id}', [\App\Http\Controllers\Api\V1\ReconciliationController::class, 'salary'])->whereUuid('id');
     });
