@@ -27,7 +27,14 @@ final class ManualIngressHistory
      */
     public function inspectLocked(User $owner, ManualIngressDeclaration $declaration): ?string
     {
-        if (DB::transactionLevel() < 1) {
+        // Match the transaction boundary of the proposed P5 retained guard.
+        // A nested savepoint may release locks on rollback, and a different
+        // connection or an older snapshot cannot establish replay visibility.
+        $db = DB::connection();
+        if ($db->getDriverName() !== 'pgsql' || $db->transactionLevel() !== 1
+            || ! $db->getPdo()->inTransaction() || $owner->getConnection() !== $db
+            || (new User())->getConnection() !== $db || (new Asset())->getConnection() !== $db
+            || $db->selectOne('SHOW transaction_isolation')->transaction_isolation !== 'read committed') {
             throw new LogicException('Manual ingress history requires a retained transaction.');
         }
         $ownerId = (int) $owner->getKey();

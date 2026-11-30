@@ -164,6 +164,50 @@ final class ManualIngressHistoryConcurrencyTest extends TestCase
         });
     }
 
+    public function test_history_refuses_nested_savepoint_and_non_read_committed_snapshot(): void
+    {
+        $this->inSyntheticSchema(function (string $schema): void {
+            [$owner, $source, $target, $fields] = $this->fixture();
+            $history = app(ManualIngressHistory::class);
+            $d = ManualIngressDeclaration::fromFields($fields);
+            DB::beginTransaction();
+            try {
+                self::assertNull($history->inspectLocked($owner, $d));
+                try {
+                    DB::transaction(fn () => $history->inspectLocked($owner, $d));
+                    self::fail('History inspection accepted inside a nested savepoint.');
+                } catch (LogicException $error) {
+                    self::assertSame('Manual ingress history requires a retained transaction.', $error->getMessage());
+                }
+                self::assertSame(1, DB::transactionLevel());
+                self::assertNull($history->inspectLocked($owner, $d));
+            } finally {
+                DB::rollBack();
+            }
+
+            foreach (['REPEATABLE READ', 'SERIALIZABLE'] as $isolation) {
+                DB::beginTransaction();
+                try {
+                    DB::statement('SET TRANSACTION ISOLATION LEVEL '.$isolation);
+                    try {
+                        $history->inspectLocked($owner, $d);
+                        self::fail('History inspection accepted a non-read-committed snapshot.');
+                    } catch (LogicException $error) {
+                        self::assertSame('Manual ingress history requires a retained transaction.', $error->getMessage());
+                    }
+                } finally {
+                    DB::rollBack();
+                }
+            }
+
+            $this->assertDatabaseCount('manual_ingress_receipts', 0);
+            $this->assertDatabaseCount('ledger_postings', 2);
+            $this->assertDatabaseCount('transactions', 0);
+            self::assertSame(191, app(LedgerJournal::class)->balance($owner, $source->id)->minor);
+            self::assertSame(23, app(LedgerJournal::class)->balance($owner, $target->id)->minor);
+        });
+    }
+
     public function test_waiting_inspection_observes_committed_pair_but_not_rolled_back_pair(): void
     {
         $this->inSyntheticSchema(function (string $schema): void {
