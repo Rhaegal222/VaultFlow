@@ -193,4 +193,75 @@ final class StandaloneLedgerPostingTest extends TestCase
         self::assertSame(['refund_unallocated'], array_keys($flow['denominations'][0]['buckets']));
         self::assertNull($flow['complete_external_totals']);
     }
+
+    public function test_reviewed_statement_revision_remains_held_after_explicit_ledger_correction(): void
+    {
+        $owner = User::factory()->create();
+        [$asset, $oldRow] = $this->stage($owner, 'card_payment', false);
+        $journal = app(LedgerJournal::class);
+        $port = app(FinancialPostingPort::class);
+        $request = $journal->prepareStatementMovement($owner, $oldRow, 'original');
+        $original = $port->post($request);
+        $verify = app(\App\Services\Accounting\AccountingPeriodVerificationService::class);
+        $verify->closeVerifiedMonth($owner, $asset->id, '2024-01', 'jan', 'Synthetic verification');
+        $historical = $verify->snapshot($owner, $asset->id, '2024-01');
+        $first = DB::table('statement_import_rows')->where('id', $oldRow)->value('statement_import_id');
+        $doc = DB::table('statement_imports')->where('id', $first)->value('financial_document_id');
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+        // Test-only transition to pending; real extraction, confirmation and import services.
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        app(DocumentProcessingService::class)->process($owner, $doc);
+        app(DocumentReviewService::class)->decide($owner, $doc, 2, 'confirm');
+        $next = app(StatementImportApplication::class)->import($owner, $doc, 2, $asset->id);
+        self::assertSame('requires_review', $next->status);
+        $newRow = DB::table('statement_import_rows')->where('statement_import_id', $next->id)->value('id');
+        $status = app(\App\Services\Accounting\HeldStatementRevisionStatus::class);
+        $before = $status->inspect($owner, $asset->id, $next->id);
+        self::assertSame('awaiting_revision_review', $before['status']);
+        self::assertFalse($before['previous_batch_posting_scope_known']);
+        $review = (new \App\Services\Reconciliation\StatementRevisionReview())->record(
+            $owner, $next->id, $first, [$newRow => $oldRow], [], 'Synthetic correspondence');
+        $held = $status->inspect($owner, $asset->id, $next->id);
+        self::assertSame('awaiting_authoritative_activation', $held['status']);
+        self::assertSame($review['id'], $held['review_id']);
+        self::assertSame($first, $held['previous_import_id']);
+        self::assertSame([$original->postingId], $held['previous_batch_posting_ids']);
+        self::assertTrue($held['previous_batch_posting_scope_known']);
+        self::assertFalse($held['identity_promoted']);
+        self::assertFalse($held['posting_authority']);
+        self::assertFalse($held['replacement_authority']);
+        self::assertSame('requires_correction', $journal->correctionStatus($owner, $original->postingId)['status']);
+        foreach ([
+            fn () => $port->post($request),
+            fn () => $journal->prepareStatementMovement($owner, $newRow, 'before-correction'),
+            fn () => $journal->reverseInvalidated($owner, $original->postingId, 'closed-correction', '2024-01-31', 'Synthetic correction'),
+            fn () => $status->inspect($owner, $asset->id, $first),
+        ] as $invalid) {
+            try {
+                $invalid();
+                self::fail('Invalid revision operation accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 2);
+            }
+        }
+        $correction = $journal->reverseInvalidated($owner, $original->postingId, 'correct', '2024-02-01', 'Synthetic correction');
+        self::assertTrue($journal->reverseInvalidated($owner, $original->postingId, 'correct', '2024-02-01', 'Synthetic correction')->replayed);
+        self::assertSame($correction->postingId, $journal->correctionStatus($owner, $original->postingId)['correction_id']);
+        self::assertSame(601, $journal->balance($owner, $asset->id, '2024-01-31')->minor);
+        self::assertSame(710, $journal->balance($owner, $asset->id, '2024-02-01')->minor);
+        self::assertSame($historical, $verify->snapshot($owner, $asset->id, '2024-01'));
+        self::assertSame('review_required', $verify->currentVerification($owner, $asset->id, '2024-01')['current_validity']);
+        self::assertSame($held, $status->inspect($owner, $asset->id, $next->id));
+        try {
+            $journal->prepareStatementMovement($owner, $newRow, 'after-correction');
+            self::fail('Correction silently promoted the replacement identity.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('ledger_postings', 3);
+            $this->assertDatabaseCount('ledger_posting_sources', 1);
+            $this->assertDatabaseCount('statement_revision_reviews', 1);
+            $this->assertDatabaseCount('transactions', 0);
+        }
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $status->inspect(User::factory()->create(), $asset->id, $next->id);
+    }
 }

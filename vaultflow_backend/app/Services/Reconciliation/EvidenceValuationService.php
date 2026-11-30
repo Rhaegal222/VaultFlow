@@ -13,30 +13,30 @@ use Illuminate\Validation\ValidationException;
 final class EvidenceValuationService
 {
     public function cashPreview(User $owner, string $assetId, string $sourceCurrency, string $reportCurrency,
-        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $policyId, ?string $fxRevisionId = null, ?int $fxMaxAgeDays = null): array
+        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $policyId, ?string $fxRevisionId = null, ?int $fxMaxAgeDays = null, bool $captureEvidence = false): array
     {
         $this->validateOutput($sourceCurrency, $reportCurrency, $outputScale);
 
-        return DB::transaction(function () use ($owner, $assetId, $sourceCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $policyId, $fxRevisionId, $fxMaxAgeDays): array {
+        return DB::transaction(function () use ($owner, $assetId, $sourceCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $policyId, $fxRevisionId, $fxMaxAgeDays, $captureEvidence): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $cash = (new ObservationSelection())->select($owner, $assetId, 'cash_balance', $sourceCurrency, $effectiveCutoff, $knowledgeCutoff, $policyId);
 
-            return $this->preview('cash_snapshot', [$cash], $sourceCurrency, $reportCurrency, $outputScale, $owner, $fxRevisionId, $fxMaxAgeDays, $knowledgeCutoff);
+            return $this->preview('cash_snapshot', [$cash], $sourceCurrency, $reportCurrency, $outputScale, $owner, $fxRevisionId, $fxMaxAgeDays, $knowledgeCutoff, $captureEvidence);
         }, 3);
     }
 
     public function positionPreview(User $owner, string $assetId, string $quoteCurrency, string $reportCurrency,
-        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $quantityPolicyId, string $quotePolicyId, ?string $fxRevisionId = null, ?int $fxMaxAgeDays = null): array
+        int $outputScale, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, string $quantityPolicyId, string $quotePolicyId, ?string $fxRevisionId = null, ?int $fxMaxAgeDays = null, bool $captureEvidence = false): array
     {
         $this->validateOutput($quoteCurrency, $reportCurrency, $outputScale);
 
-        return DB::transaction(function () use ($owner, $assetId, $quoteCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $quantityPolicyId, $quotePolicyId, $fxRevisionId, $fxMaxAgeDays): array {
+        return DB::transaction(function () use ($owner, $assetId, $quoteCurrency, $reportCurrency, $outputScale, $effectiveCutoff, $knowledgeCutoff, $quantityPolicyId, $quotePolicyId, $fxRevisionId, $fxMaxAgeDays, $captureEvidence): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $selector = new ObservationSelection();
             $quantity = $selector->select($owner, $assetId, 'quantity', null, $effectiveCutoff, $knowledgeCutoff, $quantityPolicyId);
             $quote = $selector->select($owner, $assetId, 'quote', $quoteCurrency, $effectiveCutoff, $knowledgeCutoff, $quotePolicyId);
 
-            return $this->preview('quantity_quote', [$quantity, $quote], $quoteCurrency, $reportCurrency, $outputScale, $owner, $fxRevisionId, $fxMaxAgeDays, $knowledgeCutoff);
+            return $this->preview('quantity_quote', [$quantity, $quote], $quoteCurrency, $reportCurrency, $outputScale, $owner, $fxRevisionId, $fxMaxAgeDays, $knowledgeCutoff, $captureEvidence);
         }, 3);
     }
 
@@ -91,7 +91,7 @@ final class EvidenceValuationService
         ];
     }
 
-    private function preview(string $basis, array $selections, string $sourceCurrency, string $reportCurrency, int $scale, User $owner, ?string $fxRevisionId, ?int $fxMaxAgeDays, DateTimeImmutable $knowledgeCutoff): array
+    private function preview(string $basis, array $selections, string $sourceCurrency, string $reportCurrency, int $scale, User $owner, ?string $fxRevisionId, ?int $fxMaxAgeDays, DateTimeImmutable $knowledgeCutoff, bool $captureEvidence): array
     {
         $missing = [];
         $components = [];
@@ -150,7 +150,7 @@ final class EvidenceValuationService
             $minor = bcmul($amount, '1'.str_repeat('0', $scale), 0);
         }
 
-        return [
+        $result = [
             'basis' => $basis, 'status' => $amount === null ? 'unknown' : 'estimate',
             'currency' => $reportCurrency, 'source_currency' => $sourceCurrency, 'currency_scale' => $scale,
             'estimate_amount' => $amount, 'estimate_minor' => $minor, 'unrounded_estimate' => $exact, 'qualified_amount' => null, 'qualified' => false,
@@ -160,6 +160,21 @@ final class EvidenceValuationService
             'missing' => $missing, 'components' => $components, 'discrepancies' => $discrepancies, 'fx' => $fx,
             'rounding' => 'half_even', 'posting_authority' => false,
         ];
+        if ($captureEvidence) {
+            $evidence = [];
+            foreach ($selections as $index => $selection) {
+                $metric = $basis === 'cash_snapshot' ? 'cash_balance' : ($index === 0 ? 'quantity' : 'quote');
+                $policy = (new ObservationSelectionPolicyRegistry())->knownPolicy($owner, $metric, $selection['policy_id'], $knowledgeCutoff);
+                $evidence[$metric] = [
+                    'policy' => ['id' => $policy->id, 'version' => (int) $policy->version,
+                        'manual_rank' => (int) $policy->manual_rank, 'estimate_rank' => (int) $policy->estimate_rank,
+                        'max_age_days' => (int) $policy->max_age_days, 'fresh_first' => (bool) $policy->fresh_first],
+                    'selection' => $selection,
+                ];
+            }
+            $result['capture_evidence'] = $evidence;
+        }
+        return $result;
     }
 
     private function validateOutput(string $source, string $report, int $scale): void
