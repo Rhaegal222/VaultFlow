@@ -3,7 +3,7 @@
 set -euo pipefail
 : "${VAULTFLOW_TLS_TEST_IMAGE:?Set a local image containing PHP >=8.4.27 with curl, Python3, openssl, iproute2 and bash}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
-docker run --rm --pull never --network none --cap-drop ALL --cap-add NET_ADMIN --cap-add NET_BIND_SERVICE \
+docker run --rm -i --pull never --network none --cap-drop ALL --cap-add NET_ADMIN --cap-add NET_BIND_SERVICE \
   --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev,size=32m \
   --mount "type=bind,src=$root/app/Services/FinancialPlanning/MarketData,dst=/source,readonly" \
   --entrypoint /bin/bash "$VAULTFLOW_TLS_TEST_IMAGE" -se <<'INNER'
@@ -25,6 +25,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args): pass
     def do_GET(self):
         try:
+            with open('/tmp/requests','a') as log: log.write(self.path+'\n')
             if self.path.startswith('/slow'):
                 time.sleep(2)
             if self.path.startswith('/redirect'):
@@ -112,5 +113,11 @@ PHP
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=unrelated-fixture \
   -keyout unrelated.key -out unrelated.crt >/dev/null 2>&1
 FIXTURE_UNTRUSTED=1 php -d curl.cainfo=/tmp/unrelated.crt verify.php
-php -d curl.cainfo=/tmp/fixture.crt verify.php
+HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY= php -d curl.cainfo=/tmp/fixture.crt verify.php
+# Each accepted HTTP request must appear exactly once; failed TLS/pin/auth never reaches the handler.
+for path in /ok /redirect /headers /body /slow; do
+  test "$(grep -Fxc "$path" /tmp/requests)" -eq 1
+done
+test "$(grep -Fxc /api/v3/simple/price /tmp/requests)" -eq 2
+test "$(wc -l < /tmp/requests)" -eq 7
 INNER
