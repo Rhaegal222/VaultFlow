@@ -16,6 +16,7 @@ use App\Services\Reconciliation\StatementImportApplication;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -78,7 +79,7 @@ final class P2C73ScenarioACoverageTest extends TestCase
             ."04/05/2016|04/05/2016|Synthetic salary receipt||8,75\n"
             ."08/05/2016|08/05/2016|Synthetic purchase|0,42|\n"
             ."11/05/2016|11/05/2016|Synthetic transfer debit|0,83|";
-        [, , $debit] = $this->stage($owner, $a, $textA);
+        [$salaryCredit, , $debit] = $this->stage($owner, $a, $textA);
 
         $coverage = $this->postJson($path, $scope)->assertOk()
             ->assertJsonPath('data.scope_known', true)->assertJsonPath('data.source_status', 'partial')
@@ -126,14 +127,101 @@ final class P2C73ScenarioACoverageTest extends TestCase
             self::assertSame('0.00', $account->refresh()->balance);
         }
 
+        // Late payroll follows the bank evidence; an expectation is not cash.
+        $salary = '/api/v1/documents/reconciliation/salary';
+        $employment = (string) Str::uuid();
+        $this->postJson($salary.'/employments', ['employment_id' => $employment,
+            'employer_id' => (string) Str::uuid()])->assertOk();
+        $declare = ['employment_id' => $employment, 'payment_kind' => 'regular',
+            'expected_net_minor' => null, 'due_date' => null, 'expected_version' => 0,
+            'reason' => 'Synthetic unknown expectation'];
+        $april = $this->postJson($salary.'/obligations', $declare + [
+            'competence_month' => '2016-04', 'effective_on' => '2016-04-01'])->assertOk()->json('data');
+        $mayObligation = $this->postJson($salary.'/obligations', $declare + [
+            'competence_month' => '2016-05', 'effective_on' => '2016-05-01'])->assertOk()->json('data');
+        $aprilUrl = $salary.'/'.$april['obligation_id'];
+        $mayUrl = $salary.'/'.$mayObligation['obligation_id'];
+        $unknown = $this->getJson($aprilUrl)->assertOk()
+            ->assertJsonPath('data.expected_net_minor', null)->assertJsonPath('data.confirmed_payroll_net_minor', null)
+            ->assertJsonPath('data.residual_minor', null)->assertJsonPath('data.coverage_status', 'unknown')
+            ->assertJsonPath('data.overdue', false)->json('data');
+        $this->getJson($mayUrl)->assertOk()->assertJsonPath('data.matching_status', 'unmatched')
+            ->assertJsonPath('data.confirmed_payroll_net_minor', null)->assertJsonPath('data.allocated_minor', 0)
+            ->assertJsonPath('data.residual_minor', null);
+
+        $submission = ['text' => "Busta paga\nCompetenza: 05/2016\nDatore di lavoro: Synthetic Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 10,43\nNetto a pagare: 8,75"];
+        $payroll = $this->postJson('/api/v1/payslips', $submission)->assertStatus(202)
+            ->assertJsonPath('data.status', 'received')->json('data.id');
+        $docUrl = '/api/v1/documents/'.$payroll;
+        $linkInput = ['document_id' => $payroll, 'revision' => 1, 'expected_version' => 0,
+            'declared_currency' => 'EUR', 'reason' => 'Synthetic May association'];
+        $this->postJson($docUrl.'/process')->assertOk()->assertJsonPath('data.status', 'requires_review');
+        $this->postJson($mayUrl.'/link-payroll', $linkInput)->assertUnprocessable();
+        $this->postJson($docUrl.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        $this->postJson($aprilUrl.'/link-payroll', $linkInput)->assertUnprocessable();
+        $link = $this->postJson($mayUrl.'/link-payroll', $linkInput)->assertOk()
+            ->assertJsonPath('data.replayed', false)->json('data.id');
+        $this->postJson($mayUrl.'/link-payroll', $linkInput)->assertOk()
+            ->assertJsonPath('data.id', $link)->assertJsonPath('data.replayed', true);
+        $this->postJson('/api/v1/payslips', $submission)->assertStatus(202)->assertJsonPath('data.id', $payroll);
+        $this->getJson($mayUrl)->assertOk()->assertJsonPath('data.confirmed_payroll_net_minor', 875)
+            ->assertJsonPath('data.allocated_minor', 0)->assertJsonPath('data.residual_minor', 875);
+
+        $allocation = ['revision_id' => $mayObligation['revision_id'], 'payroll_link_id' => $link,
+            'operation_id' => (string) Str::uuid(), 'movement_ids' => [$salaryCredit],
+            'reason' => 'Synthetic May receipt review'];
+        $this->postJson($mayUrl.'/allocate', array_replace($allocation, ['movement_ids' => [$credit]]))
+            ->assertUnprocessable(); // Existing transfer leg cannot become salary.
+        $decision = $this->postJson($mayUrl.'/allocate', $allocation)->assertOk()
+            ->assertJsonPath('data.allocated_minor', 875)->assertJsonPath('data.replayed', false)->json('data.id');
+        $this->postJson($mayUrl.'/allocate', $allocation)->assertOk()
+            ->assertJsonPath('data.id', $decision)->assertJsonPath('data.replayed', true);
+        $this->postJson($mayUrl.'/allocate', array_replace($allocation, ['operation_id' => (string) Str::uuid()]))
+            ->assertUnprocessable();
+        $this->getJson($mayUrl)->assertOk()->assertJsonPath('data.matching_status', 'matched')
+            ->assertJsonPath('data.expected_net_minor', null)->assertJsonPath('data.confirmed_payroll_net_minor', 875)
+            ->assertJsonPath('data.allocated_minor', 875)->assertJsonPath('data.residual_minor', 0)
+            ->assertJsonPath('data.allocations.0.movement_id', $salaryCredit)
+            ->assertJsonPath('data.allocations.0.decision_id', $decision)
+            ->assertJsonPath('data.coverage_status', 'unknown');
+        self::assertSame($unknown, $this->getJson($aprilUrl)->assertOk()->json('data'));
+        $this->assertDatabaseCount('salary_receipt_decisions', 1);
+        $this->assertDatabaseCount('salary_receipt_active', 1);
+
+        // A separate explicit withdrawal changes allocation evidence only.
+        // It is not the authorized bank-source invalidation / ledger correction in A5.
+        $reverse = $salary.'/allocations/'.$decision.'/reverse';
+        $reason = ['reason' => 'Synthetic allocation withdrawal'];
+        $reversal = $this->postJson($reverse, $reason)->assertOk()
+            ->assertJsonPath('data.replayed', false)->json('data.id');
+        $this->postJson($reverse, $reason)->assertOk()->assertJsonPath('data.id', $reversal)
+            ->assertJsonPath('data.replayed', true);
+        $this->postJson($mayUrl.'/allocate', $allocation)->assertUnprocessable();
+        $this->getJson($mayUrl)->assertOk()->assertJsonPath('data.matching_status', 'unmatched')
+            ->assertJsonPath('data.allocated_minor', 0)->assertJsonPath('data.residual_minor', 875);
+        self::assertSame($projection, (new CanonicalStatementMovements())->forOwner($owner));
+        self::assertSame($full, $this->postJson($path, $may)->assertOk()->json('data'));
+        self::assertSame('0.00', $a->refresh()->balance);
+        self::assertSame('0.00', $b->refresh()->balance);
+        $this->assertDatabaseHas('salary_receipt_allocations', ['decision_id' => $decision,
+            'movement_id' => $salaryCredit, 'amount_minor' => 875]);
+        $this->assertDatabaseCount('salary_receipt_reversals', 1);
+        $this->assertDatabaseCount('salary_receipt_active', 0);
+        $this->assertDatabaseCount('salary_receipt_decisions', 1);
+        $this->assertDatabaseCount('salary_payroll_links', 1);
+        $this->assertDatabaseCount('payslips', 0);
+
         $foreign = User::factory()->create();
         Sanctum::actingAs($foreign, ['*']);
         $this->postJson($path, $scope)->assertUnprocessable();
-        $this->assertDatabaseCount('financial_documents', 2);
+        $this->getJson($mayUrl)->assertUnprocessable();
+        $this->postJson($mayUrl.'/allocate', $allocation)->assertUnprocessable();
+        $this->postJson($reverse, $reason)->assertUnprocessable();
+        $this->assertDatabaseCount('financial_documents', 3);
         $this->assertDatabaseCount('statement_imports', 2);
         $this->assertDatabaseCount('statement_import_rows', 6);
         $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
-        $this->assertDatabaseCount('salary_receipt_allocations', 0);
+        $this->assertDatabaseCount('salary_receipt_allocations', 1);
         $this->assertDatabaseCount('transactions', 0);
     }
 }
