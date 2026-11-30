@@ -53,7 +53,7 @@ final class MarketQuoteQualityRepository
             'attempted_at' => self::time($attemptedAt), 'known_at' => self::time($knownAt),
         ];
 
-        return DB::transaction(function () use ($eventId, $payload): bool {
+        return DB::transaction(function () use ($eventId, $payload, $request): bool {
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['p4-quote-failure:'.$eventId]);
             $prior = DB::table('market_quote_failures')->where('event_id', $eventId)->first();
             if ($prior !== null) {
@@ -71,6 +71,12 @@ final class MarketQuoteQualityRepository
                 }
 
                 return false;
+            }
+            $instrument = DB::table('instrument_catalog_versions')->where('instrument_id', $payload['instrument_id'])
+                ->where('version', $payload['instrument_version'])->first();
+            if ($instrument === null || $instrument->asset_class !== $request->instrument->assetClass
+                || $instrument->market !== $request->instrument->market || $instrument->currency !== $payload['currency']) {
+                throw new InvalidArgumentException('Quote failure instrument scope mismatch.');
             }
             DB::table('market_quote_failures')->insert(['event_id' => $eventId] + $payload);
 
