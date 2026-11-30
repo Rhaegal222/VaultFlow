@@ -124,6 +124,17 @@ readonly class GoalProjectionService
         ];
     }
 
+    /** Validate the same Eloquent JSON representation before a scenario write. */
+    public static function validateFlowsForPersistence(?array $flows): void
+    {
+        if ($flows !== null && (! array_is_list($flows) || count($flows) > self::MAX_ONE_TIME_COSTS)) {
+            self::invalid('one_time_costs', 'A bounded list of signed flows is required.');
+        }
+
+        $scenario = new GoalScenario(['one_time_costs' => $flows]);
+        (new self())->groupOneTimeCostsByMonth($scenario);
+    }
+
     private function groupOneTimeCostsByMonth(GoalScenario $scenario): array
     {
         $attributes = $scenario->getAttributes();
