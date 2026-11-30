@@ -63,6 +63,7 @@ final class CurlProviderHttpClient implements ProviderHttpClient
                 CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_RESOLVE => [$endpoint->host.':443:'.$address],
                 CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4, CURLOPT_VERBOSE => false,
+                CURLOPT_FRESH_CONNECT => true, CURLOPT_FORBID_REUSE => true,
                 CURLOPT_CONNECTTIMEOUT_MS => $timeoutMilliseconds, CURLOPT_TIMEOUT_MS => $timeoutMilliseconds,
                 CURLOPT_NOSIGNAL => true, CURLOPT_HTTPHEADER => $headers,
                 CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$body, &$overflow, $maxResponseBytes): int {
@@ -97,6 +98,11 @@ final class CurlProviderHttpClient implements ProviderHttpClient
             }
             if (curl_exec($curl) === false) {
                 return new MarketDataFailure($overflow ? 'invalid_response' : (curl_errno($curl) === CURLE_OPERATION_TIMEDOUT ? 'timeout' : 'temporarily_unavailable'));
+            }
+            // Defense in depth: never accept a response from a different peer.
+            if (curl_getinfo($curl, CURLINFO_PRIMARY_IP) !== $address
+                || (int) curl_getinfo($curl, CURLINFO_PRIMARY_PORT) !== 443) {
+                return new MarketDataFailure('invalid_response');
             }
             $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
 
