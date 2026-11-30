@@ -12,6 +12,7 @@ use App\Services\Alerts\HeldNotificationIntentJournal;
 use App\Services\Auth\DeviceSessionService;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\Support\SyntheticHeldAlert;
 
@@ -21,7 +22,7 @@ if (! $app->environment('testing') || config('database.default') !== 'pgsql'
     || config('database.connections.pgsql.database') !== 'vaultflow_test'
     || config('database.connections.pgsql.url')
     || ! preg_match('/^p5_alert_race_[a-f0-9]{16}$/D', $schema)
-    || ! in_array($command, ['opt-out', 'revoke', 'open', 'attach'], true)) {
+    || ! in_array($command, ['opt-out', 'device-opt-out', 'revoke', 'rotate', 'recover', 'open', 'attach'], true)) {
     exit(2);
 }
 try {
@@ -44,9 +45,21 @@ try {
     fflush(STDOUT);
 
     $outcome = DB::transaction(function () use ($owner, $bearer, $command, $input): string {
-        if ($command === 'opt-out') {
-            app(AlertNotificationConsentJournal::class)->record($owner, $bearer, 'owner', false);
-            return 'opt-out';
+        if (in_array($command, ['opt-out', 'device-opt-out'], true)) {
+            app(AlertNotificationConsentJournal::class)->record($owner, $bearer,
+                $command === 'opt-out' ? 'owner' : 'device', false);
+            return $command;
+        }
+        if ($command === 'rotate') {
+            app(DeviceSessionService::class)->rotate($owner);
+            return 'rotate';
+        }
+        if ($command === 'recover') {
+            config(['session.driver' => 'database', 'session.connection' => null, 'session.table' => 'sessions']);
+            if (app(DeviceSessionService::class)->recoverPassword($input['recovery']) !== Password::PASSWORD_RESET) {
+                throw new RuntimeException('Unexpected synthetic recovery result.');
+            }
+            return 'recover';
         }
         if ($command === 'revoke') {
             app(DeviceSessionService::class)->revokeCurrentFamily($owner);

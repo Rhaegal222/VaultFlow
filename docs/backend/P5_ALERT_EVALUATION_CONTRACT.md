@@ -36,3 +36,6 @@ At outbox insertion PostgreSQL acquires the owner lock and captures the exact la
 
 ### D39-B independent transaction regression candidate
 A test-only isolated PostgreSQL schema with committed fixtures exercises separate processes. Ordered schedules check actual blocking via pg_blocking_pids, prepare-first then committed owner opt-out or family revoke, opt-out/revoke-first with stale authenticated worker, unrelated owner unaffected and fresh-process attachment to a committed event denied. Synthetic evidence only; not a production producer, transport, password-reset/rotation concurrency, crash/rollback or final activation proof. Exact CI and independent review required.
+
+### D39-B extended independent transaction tests
+The isolated synthetic PostgreSQL race suite now adds device opt-out, rotation and verified password recovery in both commit orders, plus rollback of a prepared opening and rollback of recovery while a worker waits. Verify actual blocking, suppression/denial or restored eligibility only after rollback, absence of orphan observations/events/intents, proof and password preservation, and foreign owner isolation. No production delivery, real user consent or policy change; exact CI and independent review required.

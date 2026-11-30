@@ -9,6 +9,9 @@ use App\Services\Alerts\AlertNotificationConsentJournal;
 use App\Services\Alerts\HeldNotificationIntentJournal;
 use App\Services\Auth\DeviceSessionService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Auth\Passwords\PasswordBrokerManager;
 use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\Process\Process;
 use Tests\Support\SyntheticHeldAlert;
@@ -26,6 +29,7 @@ final class HeldNotificationIntentConcurrencyTest extends TestCase
         $schema = 'p5_alert_race_'.bin2hex(random_bytes(8));
         DB::connection('pgsql')->statement('CREATE SCHEMA "'.$schema.'"');
         $workers = [];
+        $previousSession = config('session');
         try {
             config(['database.connections.p5_alert_race' => array_replace(config('database.connections.pgsql'), ['search_path' => $schema])]);
             DB::setDefaultConnection('p5_alert_race');
@@ -47,6 +51,7 @@ final class HeldNotificationIntentConcurrencyTest extends TestCase
                 (require database_path('migrations/'.$file))->up();
             }
             DB::statement('ALTER TABLE users ADD COLUMN two_factor_enabled boolean NOT NULL DEFAULT false');
+            config(['session.driver' => 'database', 'session.connection' => null, 'session.table' => 'sessions']);
 
             // An already prepared intent must be suppressed by a later committed
             // opt-out or family revocation, with the other owner unaffected.
@@ -54,15 +59,20 @@ final class HeldNotificationIntentConcurrencyTest extends TestCase
             $journal = app(HeldNotificationIntentJournal::class);
             $otherIntent = DB::transaction(fn () => $journal->prepareLocked($other,
                 $otherPair['access_token'], SyntheticHeldAlert::open($other)));
-            foreach (['opt-out', 'revoke'] as $command) {
+            foreach (['opt-out', 'device-opt-out', 'revoke', 'rotate', 'recover'] as $command) {
                 [$owner, $pair] = $this->owner('first-'.$command);
-                DB::transaction(function () use ($owner, $pair, $journal, $command, $schema, &$workers, &$intent, &$worker): void {
+                $proof = $command === 'recover' ? $this->recoveryProof($owner) : null;
+                DB::transaction(function () use ($owner, $pair, $journal, $command, $schema, $proof, &$workers, &$intent, &$worker): void {
                     $intent = $journal->prepareLocked($owner, $pair['access_token'], SyntheticHeldAlert::open($owner));
                     self::assertFalse($intent['notification_authority']);
-                    [$worker, $pid] = $this->start($schema, $owner, $pair, $command, $workers);
+                    [$worker, $pid] = $this->start($schema, $owner, $pair, $command, $workers, null, $proof);
                     $this->assertBlockedByParent($pid);
                 });
                 $this->finish($worker, $command);
+                if ($command === 'recover') {
+                    self::assertTrue(Hash::check($proof['password'], $owner->fresh()->password));
+                    self::assertFalse(DB::table('password_reset_tokens')->where('email', $owner->email)->exists());
+                }
                 self::assertSame('suppressed', $journal->inspect($owner, $intent['intent_id'])['status']);
                 self::assertSame(1, DB::table('alert_held_delivery_intents')->where('user_id', $owner->id)->count());
                 self::assertSame('held_pending_evidence', $journal->inspect($other, $otherIntent['intent_id'])['status']);
@@ -70,11 +80,19 @@ final class HeldNotificationIntentConcurrencyTest extends TestCase
 
             // Reverse ordering: the worker observes a stale authenticated token
             // before the parent commits; it must recheck after the actual lock wait.
-            foreach (['opt-out' => 'held-denied', 'revoke' => 'auth-denied'] as $command => $expected) {
+            foreach (['opt-out' => 'held-denied', 'device-opt-out' => 'held-denied',
+                'revoke' => 'auth-denied', 'rotate' => 'auth-denied', 'recover' => 'auth-denied'] as $command => $expected) {
                 [$owner, $pair] = $this->owner('reverse-'.$command);
-                DB::transaction(function () use ($owner, $pair, $schema, $command, &$workers, &$worker): void {
-                    if ($command === 'opt-out') {
-                        app(AlertNotificationConsentJournal::class)->record($owner, $pair['access_token'], 'owner', false);
+                $proof = $command === 'recover' ? $this->recoveryProof($owner) : null;
+                DB::transaction(function () use ($owner, $pair, $schema, $command, $proof, &$workers, &$worker): void {
+                    if (in_array($command, ['opt-out', 'device-opt-out'], true)) {
+                        app(AlertNotificationConsentJournal::class)->record($owner, $pair['access_token'],
+                            $command === 'opt-out' ? 'owner' : 'device', false);
+                    } elseif ($command === 'rotate') {
+                        app(DeviceSessionService::class)->rotate($owner->withAccessToken(
+                            PersonalAccessToken::findToken($pair['refresh_token'])));
+                    } elseif ($command === 'recover') {
+                        self::assertSame(Password::PASSWORD_RESET, app(DeviceSessionService::class)->recoverPassword($proof));
                     } else {
                         app(DeviceSessionService::class)->revokeCurrentFamily($owner);
                     }
@@ -86,6 +104,44 @@ final class HeldNotificationIntentConcurrencyTest extends TestCase
                 self::assertSame(1, DB::table('alert_held_outbox')->where('user_id', $owner->id)->count());
                 self::assertSame('held_pending_evidence', $journal->inspect($other, $otherIntent['intent_id'])['status']);
             }
+
+            // Rollback of a prepared event must not leave an orphan receipt,
+            // intent or opening; a waiting independent opt-out may then commit.
+            [$owner, $pair] = $this->owner('rollback-open');
+            DB::beginTransaction();
+            try {
+                $rolled = $journal->prepareLocked($owner, $pair['access_token'], SyntheticHeldAlert::open($owner));
+                [$worker, $pid] = $this->start($schema, $owner, $pair, 'opt-out', $workers);
+                $this->assertBlockedByParent($pid);
+            } finally {
+                DB::rollBack();
+            }
+            $this->finish($worker, 'opt-out');
+            foreach (['alert_observation_receipts', 'alert_incident_evaluations', 'alert_held_outbox', 'alert_held_delivery_intents'] as $table) {
+                self::assertSame(0, DB::table($table)->where('user_id', $owner->id)->count());
+            }
+            self::assertSame('unavailable', $journal->inspect($owner, $rolled['intent_id'])['status']);
+
+            // A rolled-back password reset must not revoke the waiting bearer
+            // or consume its proof; the worker may prepare only after rollback.
+            [$owner, $pair] = $this->owner('rollback-recovery');
+            $proof = $this->recoveryProof($owner);
+            $oldHash = $owner->password;
+            DB::beginTransaction();
+            try {
+                self::assertSame(Password::PASSWORD_RESET, app(DeviceSessionService::class)->recoverPassword($proof));
+                [$worker, $pid] = $this->start($schema, $owner, $pair, 'open', $workers);
+                $this->assertBlockedByParent($pid);
+            } finally {
+                DB::rollBack();
+            }
+            $this->finish($worker, 'held');
+            self::assertSame($oldHash, $owner->fresh()->password);
+            self::assertTrue(DB::table('password_reset_tokens')->where('email', $owner->email)->exists());
+            self::assertSame(0, DB::table('device_credential_consumptions')->where('session_id', $pair['session_id'])->count());
+            $heldId = DB::table('alert_held_delivery_intents')->where('user_id', $owner->id)->sole()->id;
+            self::assertSame('held_pending_evidence', $journal->inspect($owner, $heldId)['status']);
+            self::assertSame('held_pending_evidence', $journal->inspect($other, $otherIntent['intent_id'])['status']);
 
             // A committed event cannot be attached in a fresh process even if
             // both consents are still current.
@@ -99,6 +155,7 @@ final class HeldNotificationIntentConcurrencyTest extends TestCase
             foreach ($workers as $worker) {
                 $worker->stop(1);
             }
+            config(['session' => $previousSession]);
             DB::setDefaultConnection('pgsql');
             DB::purge('p5_alert_race');
             DB::connection('pgsql')->statement('DROP SCHEMA "'.$schema.'" CASCADE');
@@ -116,7 +173,13 @@ final class HeldNotificationIntentConcurrencyTest extends TestCase
         return [$owner, $pair];
     }
 
-    private function start(string $schema, User $owner, array $pair, string $command, array &$workers, ?string $event = null): array
+    private function recoveryProof(User $owner): array
+    {
+        return ['email' => $owner->email, 'token' => (new PasswordBrokerManager(app()))->broker('users')->createToken($owner),
+            'password' => 'Synthetic-new-2040!', 'password_confirmation' => 'Synthetic-new-2040!'];
+    }
+
+    private function start(string $schema, User $owner, array $pair, string $command, array &$workers, ?string $event = null, ?array $proof = null): array
     {
         $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_held_alert.php'), $schema,
             (string) $owner->id, $command], base_path(), [
@@ -127,7 +190,8 @@ final class HeldNotificationIntentConcurrencyTest extends TestCase
             'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
             'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
         ]);
-        $worker->setInput(json_encode(['bearer' => $pair['access_token'], 'event' => $event], JSON_THROW_ON_ERROR));
+        $worker->setInput(json_encode(['bearer' => $pair[$command === 'rotate' ? 'refresh_token' : 'access_token'],
+            'event' => $event, 'recovery' => $proof], JSON_THROW_ON_ERROR));
         $worker->setTimeout(25);
         $workers[] = $worker;
         $worker->start();
