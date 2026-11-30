@@ -86,3 +86,8 @@ Exact 5d84d852840faa657a9ac02971e203e44d340c59 Backend 46536009610/job 142262015
 ## Independent manual composition race candidate
 
 At exact f972a5a1465550084cccf3a02e06b2bfb6f29afe, private composition remains unbound. Extend guarded synthetic worker with compose action, single transaction/no retry, exact conflict classification only after rollback, sanitized output and transaction-release check. New feature method exercises four genuine schedules: first transfer commit or rollback versus identical or changed declaration under same operation UUID; verifies actual pg_blocking_pids, exact replay or conflict after commit, single new accepted pair after rollback (including changed declaration when no historical pair exists), receipt digest and posting identity, both balances, owner-scoped counts, no legacy/source writes. No change to production code, worker is test-only and uses private reflection solely inside isolated synthetic schema. Authored not executed; exact CI and independent QA required. Actual P5 bearer/expiry/rotation/revocation composition, actor policy, duplicate economic events across distinct UUIDs, cutover and retention remain outside this test.
+
+
+## Retained authorization integration review
+
+See [P3_RETAINED_MANUAL_INGRESS_INTEGRATION.md](P3_RETAINED_MANUAL_INGRESS_INTEGRATION.md) for exact prior CI (631/6893), P5 source review, proposed three retained authorization checks and MA-01–07 joint acceptance. All combined criteria OPEN; no issuer/route or policy. Hub fallback registration #40 7295224829.
