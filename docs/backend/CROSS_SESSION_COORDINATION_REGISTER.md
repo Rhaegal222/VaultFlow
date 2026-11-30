@@ -3,11 +3,11 @@
 Cycle COORD-01 — 2026-11-30 Europe/Rome. Operational index only; [Issues](https://github.com/Rhaegal222/VaultFlow/issues) and exact evidence remain authoritative. Protocol blob 9e1dc7e3a3838431368e436d49b63a410deaed24 read in full; AGENTS read. Shared snapshot 805515ab911d2d10bf810720389fe33490e7469e; concurrent branch updates observed, not a transactionally consistent snapshot. No package acceptance, financial policy approval, deployment, client edits, or personal data. No test execution by orchestrator.
 
 ## Issue register
-Initial inventory: 19 ordinary open issues, two closed, six open PRs; page 2 empty. Operational states below are coordination assessments of whole outstanding scope, not lifecycle promotions. Scoped QA does not accept the whole issue. Evidence comment links are on the corresponding issue.
+Initial inventory: 21 ordinary open issues, two closed, five open PRs; page 2 empty. Operational states below are coordination assessments of whole outstanding scope, not lifecycle promotions. Scoped QA does not accept the whole issue. Evidence comment links are on the corresponding issue.
 
 | Issue | Primary owner | Consumer / reviewer | Priority | Observed state | Dependency / next action |
 |---|---|---|---|---|---|
-| #7 | Cross-Session Orchestrator / Master Hub | all | NORMAL | IN_PROGRESS | Verify P1, P0.06, P0.10, P6 adoption; existing P2–P5/P0.11/Master Hub acknowledgments; no presumed chat delivery |
+| #7 | Cross-Session Orchestrator / Master Hub | all | NORMAL | IN_PROGRESS | Verify P1, P0.06, P0.10, P6 adoption; register orchestrator acknowledgment; existing P2–P5/P0.11/Master Hub acknowledgments; no presumed chat delivery |
 | #6 | P3-C01/C04/C09 | P2/P5/P6; P0.11 | HIGH | IN_PROGRESS | #29, #31, C73; latest P3 7265402817; complete cold-start and canonical posting/read evidence |
 | #8 | P5-C08 | P3; P0.11/P6 | HIGH | IN_PROGRESS | 7265402141 scoped producer accepted, consumer snapshot/render parity pending, #6/#29; no cutover |
 | #9 | P5 | P2/P3; P0.11/P6 | HIGH | IN_PROGRESS | 7265404332; #6/#29; legacy unresolved state, no independent reclassification |
