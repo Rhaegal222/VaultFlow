@@ -78,3 +78,6 @@ Complete API specification, dedicated strategy/trading/arbitrage documents, clie
 
 ## Historical recovery
 - [GUARD-06 Historical Feature Recovery Audit](PROJECT_HISTORICAL_RECOVERY_AUDIT.md): 1726/1726 source hashes located across 13 immutable trees, 408 nonshared IDs indexed, 349 conditional gates preserved. Structural availability only, no semantic acceptance.
+
+## Design conformance
+- [GUARD-07 Design Conformance Register](PROJECT_DESIGN_CONFORMANCE_REGISTER.md): eleven scoped dispositions for opportunity-first, universal lifecycle, strategies, risk, provider, accounting and AI boundaries. Static evidence, not full acceptance.
