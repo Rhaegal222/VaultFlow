@@ -91,7 +91,10 @@ final class FundConfigurationRegistryTest extends TestCase
         $this->reject(fn () => DB::table('fund_configuration_versions')->where('fund_id', $base['fund_id'])
             ->update(['target_minor' => 1]), '23514');
         $this->reject(fn () => DB::table('fund_configuration_versions')->where('fund_id', $base['fund_id'])->delete(), '23514');
-        $this->reject(fn () => DB::statement('TRUNCATE fund_configuration_versions'), '23514');
+        // FK refusal alone does not prove the immutable trigger. Check both
+        // the incomplete relation set and the explicit dependency-complete set.
+        $this->reject(fn () => DB::statement('TRUNCATE fund_configuration_versions'), '0A000');
+        $this->reject(fn () => DB::statement('TRUNCATE fund_configuration_versions, fund_allocation_periods, fund_allocation_declarations'), '23514');
         $this->assertDatabaseCount('fund_configuration_versions', 3);
         $this->assertDatabaseCount('ledger_postings', 2);
         $this->assertDatabaseCount('transactions', 0);
@@ -151,7 +154,10 @@ final class FundConfigurationRegistryTest extends TestCase
         $base = $this->configuration($owner, $source);
         $this->reject(fn () => $this->insert(array_replace($base, ['version' => 2])), '23514');
         $this->insert($base);
-        $this->reject(fn () => DB::statement('TRUNCATE fund_configuration_versions'), '23514');
+        // FK refusal alone does not prove the immutable trigger. Check both
+        // the incomplete relation set and the explicit dependency-complete set.
+        $this->reject(fn () => DB::statement('TRUNCATE fund_configuration_versions'), '0A000');
+        $this->reject(fn () => DB::statement('TRUNCATE fund_configuration_versions, fund_allocation_periods, fund_allocation_declarations'), '23514');
         $this->assertDatabaseCount('fund_configuration_versions', 1);
     }
     public function test_partial_declarations_have_one_period_and_exact_historical_identity(): void
