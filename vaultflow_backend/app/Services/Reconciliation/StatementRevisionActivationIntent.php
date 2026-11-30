@@ -54,14 +54,21 @@ final class StatementRevisionActivationIntent
         }
         $digest = hash('sha256', $plainRequest);
 
-        // Historical replay is separate from fresh document-first acquisition.
-        $replay = DB::transaction(function () use ($owner, $commandId, $digest) {
-            User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
-            return $this->replay($owner, $commandId, $digest);
-        }, 3);
-        if ($replay !== null) {
-            return $replay;
+        // A missing historical command must not take the owner lock before
+        // documents, especially inside an ambient transaction where released
+        // savepoints retain row locks. Existing commands stay replay-only.
+        if (DB::table('statement_revision_activation_intents')->where('user_id', $owner->getKey())
+            ->where('command_id', $commandId)->exists()) {
+            return DB::transaction(function () use ($owner, $commandId, $digest) {
+                User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
+                $replay = $this->replay($owner, $commandId, $digest);
+                if ($replay === null) {
+                    $this->fail();
+                }
+                return $replay;
+            }, 3);
         }
+        // A concurrent first insert is rechecked under document/owner locks.
 
         return (new StatementRevisionReview())->withVerifiedConsumptionScope(
             $owner, $importId, $extractionId, $graphFingerprint,

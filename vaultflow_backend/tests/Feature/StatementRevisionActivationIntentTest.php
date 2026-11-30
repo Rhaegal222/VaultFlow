@@ -148,6 +148,44 @@ final class StatementRevisionActivationIntentTest extends TestCase
         $this->assertDatabaseCount('statement_revision_activation_intents', 1);
     }
 
+    public function test_fresh_v1_intent_inside_transaction_preserves_document_first_lock_order(): void
+    {
+        [$args] = $this->fixture();
+        $service = app(StatementRevisionActivationIntent::class);
+        DB::beginTransaction();
+        try {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $first = $service->record(...$args);
+            $locks = $this->lockedTables(DB::getQueryLog());
+            self::assertNotEmpty($locks);
+            self::assertSame('financial_documents', $locks[0]);
+            self::assertContains('users', $locks);
+            DB::flushQueryLog();
+            self::assertSame(array_replace($first, ['replayed' => true]), $service->record(...$args));
+            self::assertSame(['users'], $this->lockedTables(DB::getQueryLog()));
+            $this->assertDatabaseCount('statement_revision_activation_intents', 1);
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+            DB::rollBack();
+        }
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+    }
+
+    private function lockedTables(array $queries): array
+    {
+        $tables = [];
+        foreach ($queries as $query) {
+            $sql = strtolower($query['query']);
+            if (str_contains($sql, 'for update')
+                && preg_match('/\bfrom\s+"(financial_documents|users)"/', $sql, $match)) {
+                $tables[] = $match[1];
+            }
+        }
+        return $tables;
+    }
+
     private function reject(\Closure $command): void
     {
         try {
