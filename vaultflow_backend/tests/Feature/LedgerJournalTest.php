@@ -95,6 +95,81 @@ final class LedgerJournalTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_reserved_capture_namespace_is_denied_before_generic_posting_or_replay(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $journal = app(LedgerJournal::class);
+        $opening = $journal->post($owner, $this->command('open', LedgerOperation::Opening, $asset, 83));
+        $key = 'capture.v1:'.str_repeat('a', 64);
+        $movementId = (string) \Illuminate\Support\Str::uuid();
+        $revisionId = (string) \Illuminate\Support\Str::uuid();
+        $command = $this->command($key, LedgerOperation::Deposit, $asset, 13);
+        $request = new \App\Data\Reconciliation\PostingRequest(
+            (int) $owner->id, $movementId, $revisionId, $key, str_repeat('b', 64),
+        );
+
+        foreach ([
+            fn () => $journal->post($owner, $command),
+            fn () => $journal->post($owner, $this->command('capture.v1:other', LedgerOperation::Deposit, $asset, 13)),
+            fn () => $journal->prepareReconciledTransfer($owner, $movementId, $key),
+            fn () => $journal->prepareStatementMovement($owner, $movementId, $key),
+            fn () => $journal->postStatementMovement($request),
+            fn () => $journal->reverse($owner, $opening->postingId, $key, '2025-02-02', 'Synthetic reversal'),
+            fn () => $journal->reverseInvalidated($owner, $opening->postingId, $key, '2025-02-02', 'Synthetic correction'),
+        ] as $attempt) {
+            try {
+                $attempt();
+                self::fail('Reserved capture namespace accepted by generic journal.');
+            } catch (ValidationException $error) {
+                self::assertSame(
+                    ['Reserved capture operation key requires the dedicated confirmation contract.'],
+                    $error->errors()['ledger'],
+                );
+            }
+        }
+
+        self::assertSame(83, $journal->balance($owner, $asset->id)->minor);
+        $this->assertDatabaseCount('ledger_postings', 1);
+        $this->assertDatabaseCount('ledger_posting_sources', 0);
+        $this->assertDatabaseCount('transactions', 0);
+
+        // A pre-reservation historical row may exist. Even an exact matching
+        // digest must not let a generic command adopt it as a valid replay.
+        // This synthetic fixture belongs to the pre-receipt schema; the future
+        // database reservation migration must reject such unbound rows.
+        DB::table('ledger_postings')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'user_id' => $owner->id, 'operation_key' => $key,
+            'payload_digest' => $command->digest(), 'kind' => 'deposit',
+            'asset_id' => $asset->id, 'delta_minor' => 13,
+            'currency' => 'EUR', 'currency_scale' => 2,
+            'booked_on' => '2025-02-01', 'effective_on' => '2025-02-01',
+            'provenance' => 'manual_declared', 'contract_version' => 1,
+        ]);
+        try {
+            $journal->post($owner, $command);
+            self::fail('Unbound historical capture key was adopted by generic replay.');
+        } catch (ValidationException $error) {
+            self::assertSame(
+                ['Reserved capture operation key requires the dedicated confirmation contract.'],
+                $error->errors()['ledger'],
+            );
+        }
+        self::assertSame(96, $journal->balance($owner, $asset->id)->minor);
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('transactions', 0);
+
+        $ordinary = $this->command('ordinary.capture.v1:example', LedgerOperation::Deposit, $asset, 2);
+        $first = $journal->post($owner, $ordinary);
+        $replay = $journal->post($owner, $ordinary);
+        self::assertFalse($first->replayed);
+        self::assertTrue($replay->replayed);
+        self::assertSame($first->postingId, $replay->postingId);
+        self::assertSame(98, $journal->balance($owner, $asset->id)->minor);
+        $this->assertDatabaseCount('ledger_postings', 3);
+    }
+
     public function test_explicit_opening_exact_transfer_set_and_historical_projection(): void
     {
         $owner = User::factory()->create();

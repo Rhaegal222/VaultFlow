@@ -26,10 +26,14 @@ use OverflowException;
 /** Internal journal and limited P2 posting authority; not a public API or legacy cutover. */
 final class LedgerJournal
 {
+    private const CAPTURE_OPERATION_PREFIX = 'capture.v1:';
+
     public function __construct(private readonly LedgerDelta $math) {}
 
     public function post(User $owner, ManualLedgerCommand $command): PostingReceipt
     {
+        $this->assertGenericOperationKey($command->operationKey);
+
         return $this->persist($owner, $command, $command->digest());
     }
 
@@ -112,6 +116,8 @@ final class LedgerJournal
     /** Internal preparation only: produces a version-bound command, not authorization or posting. */
     public function prepareReconciledTransfer(User $owner, string $movementId, string $operationKey): PostingRequest
     {
+        $this->assertGenericOperationKey($operationKey);
+
         return DB::transaction(function () use ($owner, $movementId, $operationKey): PostingRequest {
             $basis = $this->reconciledBasis($owner, $movementId, $operationKey);
 
@@ -122,6 +128,8 @@ final class LedgerJournal
     /** Prepare either a confirmed exact transfer or an explicitly typed standalone cash movement. */
     public function prepareStatementMovement(User $owner, string $movementId, string $operationKey): PostingRequest
     {
+        $this->assertGenericOperationKey($operationKey);
+
         return DB::transaction(function () use ($owner, $movementId, $operationKey): PostingRequest {
             $basis = $this->reconciledBasis($owner, $movementId, $operationKey, true);
 
@@ -132,6 +140,8 @@ final class LedgerJournal
     /** Revalidate every source before replay or new posting; no automatic ingestion. */
     public function postStatementMovement(PostingRequest $request): PostingReceipt
     {
+        $this->assertGenericOperationKey($request->operationKey);
+
         return DB::transaction(function () use ($request): PostingReceipt {
             $owner = User::query()->findOrFail($request->ownerId);
             $basis = $this->reconciledBasis($owner, $request->stagedMovementId, $request->operationKey, true);
@@ -401,6 +411,8 @@ final class LedgerJournal
 
     private function reversePosting(User $owner, string $postingId, string $operationKey, string $bookedOn, string $reason, bool $invalidated): PostingReceipt
     {
+        $this->assertGenericOperationKey($operationKey);
+
         DateRange::date($bookedOn);
         $reason = trim($reason);
         if (! Str::isUuid($postingId) || strtolower($postingId) !== $postingId
@@ -587,6 +599,14 @@ final class LedgerJournal
         }
 
         return new MinorAmount((int) $total, $account->currency, (int) $account->currency_scale);
+    }
+
+    /** Reserved for a future typed, receipt-bound capture confirmation, never generic replay. */
+    private function assertGenericOperationKey(string $operationKey): void
+    {
+        if (str_starts_with($operationKey, self::CAPTURE_OPERATION_PREFIX)) {
+            $this->fail('Reserved capture operation key requires the dedicated confirmation contract.');
+        }
     }
 
     private function fail(string $message): never
