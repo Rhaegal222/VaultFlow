@@ -24,7 +24,7 @@ final class CryptoPositionEvidencePreflightTest extends TestCase
 
     private function fixture(): array
     {
-        $this->travelTo(new DateTimeImmutable('2047-03-01T10:00:00Z'));
+        $this->travelTo(new DateTimeImmutable('2020-03-01T10:00:00Z'));
         $owner = User::factory()->create();
         $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic position',
             'type' => 'CRYPTO', 'crypto_config' => ['coin_id' => 'synthetic-coin', 'quantity' => '77']]);
@@ -38,18 +38,18 @@ final class CryptoPositionEvidencePreflightTest extends TestCase
     {
         (new InstrumentCatalogRepository())->record(new InstrumentVersion($id, 1, 'crypto', 'EUR',
             'COINGECKO', null, ['coingecko' => 'synthetic-coin'], 'active',
-            new DateTimeImmutable('2047-01-01T00:00:00Z'), new DateTimeImmutable('2047-01-02T00:00:00Z'),
+            new DateTimeImmutable('2020-01-01T00:00:00Z'), new DateTimeImmutable('2020-01-02T00:00:00Z'),
             'synthetic-catalog'));
     }
 
     private function inspect(User $owner, Asset $asset, string $policy, string $instrument = 'synthetic-instrument',
-        string $effective = '2047-03-01T12:00:00Z', string $day = '2047-03-01'): array
+        string $effective = '2020-03-01T12:00:00Z', string $day = '2020-03-01'): array
     {
         $cutoff = new DateTimeImmutable($effective);
 
         return (new CryptoPositionEvidencePreflight())->inspect($owner, $asset->id, $policy,
-            $instrument, 1, $day, $cutoff, new DateTimeImmutable('2047-03-03T12:00:00Z'),
-            new DateTimeImmutable('2047-03-03T12:00:00Z'));
+            $instrument, 1, $day, $cutoff, new DateTimeImmutable('2020-03-03T12:00:00Z'),
+            new DateTimeImmutable('2099-03-03T12:00:00Z'));
     }
 
     public function test_owner_scoped_quantity_is_read_without_legacy_fallback_or_authority(): void
@@ -60,7 +60,7 @@ final class CryptoPositionEvidencePreflightTest extends TestCase
         self::assertNull($missing['declared_quantity']);
         self::assertSame('current_alias_matches_declared_catalog', $missing['identity_status']);
         $revision = (new ObservationRegistry())->record($owner, $asset->id, (string) Str::uuid(),
-            'quantity', 'manual', null, '2047-03-01', '0', 0, 'Synthetic zero');
+            'quantity', 'manual', null, '2020-03-01', '0', 0, 'Synthetic zero');
         $zero = $this->inspect($owner, $asset, $policy);
         self::assertSame('declared_candidate', $zero['quantity_status']);
         self::assertSame('0', $zero['declared_quantity']);
@@ -85,16 +85,16 @@ final class CryptoPositionEvidencePreflightTest extends TestCase
         $registry = new ObservationRegistry();
         $a = (string) Str::uuid();
         $b = (string) Str::uuid();
-        $registry->record($owner, $asset->id, $a, 'quantity', 'manual', null, '2047-02-01', '4', 0, 'Synthetic stale');
+        $registry->record($owner, $asset->id, $a, 'quantity', 'manual', null, '2020-02-01', '4', 0, 'Synthetic stale');
         self::assertSame('stale', $this->inspect($owner, $asset, $policy)['quantity_status']);
-        $registry->record($owner, $asset->id, $a, 'quantity', 'manual', null, '2047-03-01', '3', 0, 'Synthetic candidate');
-        $registry->record($owner, $asset->id, $b, 'quantity', 'manual', null, '2047-03-01', '5', 0, 'Synthetic conflict');
+        $registry->record($owner, $asset->id, $a, 'quantity', 'manual', null, '2020-03-01', '3', 0, 'Synthetic candidate');
+        $registry->record($owner, $asset->id, $b, 'quantity', 'manual', null, '2020-03-01', '5', 0, 'Synthetic conflict');
         $conflict = $this->inspect($owner, $asset, $policy);
         self::assertSame('conflicting', $conflict['quantity_status']);
         self::assertNull($conflict['declared_quantity']);
-        $this->travelTo(new DateTimeImmutable('2047-03-02T10:00:00Z'));
-        $registry->record($owner, $asset->id, $a, 'quantity', 'manual', null, '2047-03-01', null, 1, 'Synthetic withdrawal', true);
-        $registry->record($owner, $asset->id, $b, 'quantity', 'manual', null, '2047-03-01', null, 1, 'Synthetic withdrawal', true);
+        $this->travelTo(new DateTimeImmutable('2020-03-02T10:00:00Z'));
+        $registry->record($owner, $asset->id, $a, 'quantity', 'manual', null, '2020-03-01', null, 1, 'Synthetic withdrawal', true);
+        $registry->record($owner, $asset->id, $b, 'quantity', 'manual', null, '2020-03-01', null, 1, 'Synthetic withdrawal', true);
         $withdrawn = $this->inspect($owner, $asset, $policy);
         self::assertSame('withdrawn', $withdrawn['quantity_status']);
         self::assertNull($withdrawn['declared_quantity']);
@@ -122,6 +122,6 @@ final class CryptoPositionEvidencePreflightTest extends TestCase
     {
         [$owner, $asset, $policy] = $this->fixture();
         $this->expectException(InvalidArgumentException::class);
-        $this->inspect($owner, $asset, $policy, day: '2047-03-02');
+        $this->inspect($owner, $asset, $policy, day: '2020-03-02');
     }
 }
