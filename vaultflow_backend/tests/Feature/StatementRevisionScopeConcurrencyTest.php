@@ -80,6 +80,16 @@ final class StatementRevisionScopeConcurrencyTest extends TestCase
             DB::rollBack();
         }
 
+        // Wrong transaction isolation must fail before invoking the callback.
+        DB::statement('SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        try {
+            $this->reject($inspect);
+            self::assertSame(0, DB::transactionLevel());
+        } finally {
+            DB::statement('SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED');
+        }
+        self::assertSame([1, $scope], $inspect());
+
         $registry = new SalaryObligationRegistry();
         $employment = (string) Str::uuid();
         $registry->declareEmployment($owner, $employment, (string) Str::uuid());
