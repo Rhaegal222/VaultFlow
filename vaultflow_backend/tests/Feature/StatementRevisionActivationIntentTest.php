@@ -25,6 +25,27 @@ final class StatementRevisionActivationIntentTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_empty_table_rebuild_retains_guard_when_function_survives(): void
+    {
+        $this->assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+        DB::statement('DROP TABLE statement_revision_activation_intents');
+        $this->assertNotNull(DB::selectOne("SELECT to_regprocedure('p2_guard_revision_activation_intent()') AS guard")->guard);
+        $migration = require database_path('migrations/2026_12_01_010000_create_statement_revision_activation_intents.php');
+        $migration->up();
+        $triggers = DB::table('pg_trigger')->whereRaw("tgrelid = 'statement_revision_activation_intents'::regclass")
+            ->whereIn('tgname', ['p2_revision_intent_guard', 'p2_revision_intent_truncate_guard'])
+            ->orderBy('tgname')->pluck('tgname')->all();
+        $this->assertSame(['p2_revision_intent_guard', 'p2_revision_intent_truncate_guard'], $triggers);
+        try {
+            DB::transaction(fn () => DB::statement('TRUNCATE statement_revision_activation_intents'));
+            $this->fail('Rebuilt intent truncate guard missing.');
+        } catch (QueryException $error) {
+            $this->assertSame('23514', $error->errorInfo[0]);
+        }
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+    }
+
     private function fixture(): array
     {
         $owner = User::factory()->create();
