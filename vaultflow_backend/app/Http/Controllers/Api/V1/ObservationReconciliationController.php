@@ -142,6 +142,17 @@ final class ObservationReconciliationController extends Controller
         return new ResultResponse($service->record($request->user(), $i['command_id'], $i));
     }
 
+    public function captureReviewedValuation(Request $request, \App\Services\Reconciliation\ValuationEvidenceReceipt $service): ResultResponse
+    {
+        $i = $request->validate([
+            'command_id' => ['required', 'uuid'], 'asset_id' => ['required', 'uuid'],
+            'report_currency' => ['required', self::CURRENCY], 'currency_scale' => ['required', 'integer', 'min:0', 'max:18'],
+            'effective_cutoff' => ['required', 'date_format:Y-m-d'], 'max_age_days' => ['required', 'integer', 'min:0', 'max:36500'],
+            'knowledge_cutoff' => ['prohibited'], 'fx_revision_id' => ['prohibited'], 'fx_max_age_days' => ['prohibited'],
+        ]);
+        return new ResultResponse($service->recordReviewed($request->user(), $i['command_id'], $i));
+    }
+
     public function valuationReceipt(Request $request, string $id, \App\Services\Reconciliation\ValuationEvidenceReceipt $service): ResultResponse
     {
         return new ResultResponse($service->read($request->user(), $id));
