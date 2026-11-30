@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
 
 final class TradeRepublicPositionedTest extends TestCase
 {
-    private function layout(bool $badBalance = false, bool $custody = false, bool $dual = false, string $value = '2035-02-01'): PdfExtraction
+    private function layout(bool $badBalance = false, bool $custody = false, bool $dual = false, string $value = '2035-02-01', bool $mixed = false): PdfExtraction
     {
         // Synthetic geometry, independent of any actual customer document.
         $page = static function (array $rows): array {
@@ -42,7 +42,10 @@ final class TradeRepublicPositionedTest extends TestCase
                 ...($custody ? [['Custody']] : [])],
         ];
         if ($dual) {
-            foreach ($rows as &$pageRows) {
+            foreach ($rows as $pageNumber => &$pageRows) {
+                if ($mixed && $pageNumber === 2) {
+                    continue;
+                }
                 foreach ($pageRows as &$row) {
                     if ($row === $header) {
                         $row[0] = 'Booking-date';
@@ -103,6 +106,13 @@ final class TradeRepublicPositionedTest extends TestCase
                 $this->assertSame('Invalid statement date.', $e->getMessage());
             }
         }
+    }
+
+    public function test_mixed_positioned_header_versions_are_rejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Conflicting broker layouts.');
+        (new TradeRepublicStatementParser())->parse($this->layout(dual: true, mixed: true));
     }
 
     public function test_running_balance_mismatch_requires_review(): void
