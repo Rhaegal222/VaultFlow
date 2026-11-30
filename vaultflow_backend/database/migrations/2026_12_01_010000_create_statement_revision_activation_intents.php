@@ -30,7 +30,7 @@ ALTER TABLE statement_revision_activation_intents
         request_digest ~ '^[0-9a-f]{64}$' AND evidence_digest ~ '^[0-9a-f]{64}$'
         AND length(encrypted_evidence) BETWEEN 1 AND 16000000
     );
-CREATE FUNCTION p2_guard_revision_activation_intent() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION p2_guard_revision_activation_intent() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NOT EXISTS (
