@@ -59,3 +59,7 @@ Closed exact-version strategy registry and shared diagnostic runner, canonical t
 ## Cycle 50 overlay — #44 diagnostic performance
 
 Separate evaluator consumes internally generated run, replays exact fills/equity and calculates net P&L, realized and unrealized split, paid commissions, close-only drawdown and exposure, return and nominal unremunerated cash benchmark. Ratios exact numerator/denominator strings, undefined denominator null, input and metrics digest; existing run receipt v1/v2 unchanged. No annualization, intraday risk, tax/corporate actions or future exit fee, no financial authority. Four authored tests, exact CI and independent QA pending. UO-04 remains partial.
+
+## Cycle 51 overlay — #44 bounded sensitivity
+
+Internal versioned scenario batch, explicit fee/parameters/persistent price shock and full temporal schedule, synthetic lineage on transformed copies, exact integer floor and fail-closed invalid/overflow. Baseline and scenario evaluation digests, canonical ordering, no probability/ranking/automatic selection or authority. Three authored tests, exact CI pending. UO-04 remains partial; out-of-sample, trusted provenance, execution realism and integration/independent review remain.
