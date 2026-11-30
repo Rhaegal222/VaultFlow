@@ -204,3 +204,33 @@ One notice each. P3 previous PHPUnit helper naming/discovery failure resolved by
 - D26/D39 specialist approved decisions already verified; shared contract register blob 92d206b4 still lacks explicit entries, P6 link reconciliation pending. D30-A/B owner decision pending, no inferred approval. P6/Guardian staged develop integration remains subject to existing gates.
 
 Published #6 7294841215, #26 7294841985, #40 7294842665. No new issue, merge, app change, actual history access, external support submission or policy change. Next: P5 retained auth contract and #16 adapter review; P6 actual observation adapter design and owner-facing decision/support dispositions. No repetitive coordination-only cycle unless substantive delta or new evidence available.
+
+## COORD-08 — targeted reviewer coverage and dependency convergence (2026-12-01)
+
+32 ordinary OPEN / 5 CLOSED unchanged, five open PRs; no native closure supported by reviewed evidence. Protocol/AGENTS and own progress read. Observed pins shared acc140fa44b28dc3d24606324fcdc249526accee, P3 5d84d852840faa657a9ac02971e203e44d340c59, P4 54935b3370d53c4517b1964c064d0e134e7e23b0, P5 0f54eea12532e77948bec9225ed427fc1d29cb75, P6 8289d5c312024345313ed2beac483d9d8e0708f2, Guardian 358ef2aa5cc860ef042a6e17e31acea1b716c965; develop unchanged de46499dd59db5dd1a8b5c1b11b530365ba45311. Moving-ref observations; issue list first page 48 total. No repeat B01 preflight while eligibility unchanged.
+
+### Scoped technical review and CI evidence
+P5 #26 exact 0f54eea Backend 46535644844/job 142260750783 actual log 591/5484/one notice, both RetainedDeviceMutationAuthorizationTest and RetainedDeviceMutationConcurrencyTest PASS. Independently read guard a7e631aa30d2458a01fcde03d7b1e060eb207318 and concurrency test 77068c7ea270a1256cb25befdf60e22d985edd59. Outer level-1 PG READ COMMITTED, owner/family/token locks and strict reread; eight process schedules including revoke/rotate/recovery both orders, recovery rollback and explicit expiry-row update; separate row probes. Explicit expires_at mutation is not natural expiry during actual financial transaction; caller reauthorization, domain abilities, same transaction and LedgerJournal::persist nested/retry composition still unproved. Static review + direct CI only, not formal security acceptance or integrated execution. #26 comment 7295075438. P2 46535968344, P3 46536009610, P4 46535941103, P6 checkpoint 46535874923 in progress at last inspection; no result asserted.
+
+### Reviewer coverage (technical routing, not formal appointment)
+Guardian GUARD-10.02 register d86b5d0ac8c166ed0b3a2785049c3484cca5d168 read. Request exact scoped verdict or specific blocker, not repeated ACK. Preserve distinct source pins and mandatory authority gates.
+| Scope | Non-author technical routing |
+|---|---|
+| #26 | P6 guard/races; P2/P3 composition and lock compatibility |
+| #34 | P6/P3 consent/concurrency; actual delivery held |
+| #39/#45 | P5 locked producer / history review; P6 integration |
+| #29/#48 | P6 replay and staged receipt producer review; P3 posting boundary |
+| #33 | P5 existing D33-B resource scope; P4 consumer |
+| #43 | P3 semantic domain review; Guardian existing 14470 checks; P5 consumer |
+| #44 | P2 temporal/provenance and P3 financial invariant review |
+| #25 | P5 technical log review; P6 operational gates |
+| #47 | P2 source/units/chronology, P3 basis/corrections, P5 auth/wire, P6 integration |
+| #6 | P2/P3/P5 non-author review of P6 collector, P6 integrated QA |
+
+Propose owner explicitly designate Guardian as P0.11-equivalent only for #43/#44 bounded semantic models; P6 as P0.06-equivalent only for P5-authored #26/#34 bounded security review, conditional on competence and non-authorship/independence. NOT approved or appointed. P6 own integration certification separate; if conflict or insufficient competence, nominate other reviewer. No generalized D16/D33/#31 delegation, no weakening issue acceptance or other formal reviewer requirements.
+
+### Dependency dispositions
+- #16 P5 independently accepted synthetic DAG adapter a74ea8c9 comment 7295038376: reported 5/5, 20160 oracle cases, 70 malformed cases. Actual Git/scanner custodian procedure still missing; real attribution UNKNOWN, no historical clearance, R04 blocked. #14 no support case observed, B01 inactive.
+- #6 P6 staged bank acceptance and corrected salary acceptance 651a1a3 532/4568 comment 7295033400, earlier rejected throttle fixture disposition retained. No P3 posting/full C73. New P6 same-install identity checkpoint not cross-install semantic signature.
+- #39 P3 unbound locked producer 67fe3484 scoped READY_FOR_QA 623/6631 comment 7294917281 exists, P5 earlier producer-absent statement superseded only in that scope; request consumer review, no new implementation duplicate. #47 P4 persistence proposal 54935b3 R47-1..4 requires owner/producer contracts before DDL/writer, preserve HELD. D30-A/B remains owner pending.
+- Published #26 7295075438, #43 7295075989, #44 7295076746, #39 7295077497, #47 7295078011, #40 7295078713. No new issue, closure, merge, actual history access, fresh local tests, app edits, support submission or policy change. Next: actual technical scoped verdicts and explicit limited reviewer decisions; avoid another ACK-only cycle.
