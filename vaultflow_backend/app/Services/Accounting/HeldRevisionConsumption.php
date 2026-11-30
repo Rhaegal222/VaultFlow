@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Accounting;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+/** Internal historical consumption diagnostic, never a graph completeness or activation receipt. */
+final class HeldRevisionConsumption
+{
+    private const LIMIT = 10000;
+
+    public function inspect(User $owner, string $assetId, string $importId, string $expectedExtractionId, ?array $sourceRowIds): array
+    {
+        $this->assertUuid($importId);
+        $this->assertUuid($expectedExtractionId);
+        if ($sourceRowIds !== null) {
+            if (! array_is_list($sourceRowIds) || count($sourceRowIds) > self::LIMIT) {
+                $this->fail();
+            }
+            foreach ($sourceRowIds as $id) {
+                $this->assertUuid($id);
+            }
+            if (count(array_unique($sourceRowIds, SORT_STRING)) !== count($sourceRowIds)) {
+                $this->fail();
+            }
+            sort($sourceRowIds, SORT_STRING);
+        }
+
+        return app(FinancialAnalyticsService::class)->withScope($owner, [$assetId], function () use ($owner, $assetId, $importId, $expectedExtractionId, $sourceRowIds): array {
+            $held = app(HeldStatementRevisionStatus::class)->inspect($owner, $assetId, $importId);
+            $ownerId = (int) $owner->getKey();
+            $extraction = DB::table('statement_imports')->where('user_id', $ownerId)
+                ->where('id', $importId)->value('document_extraction_id');
+            if ($extraction !== $expectedExtractionId) {
+                $this->fail();
+            }
+
+            $result = [
+                'contract_version' => 1, 'current_import_id' => $importId,
+                'current_extraction_id' => $expectedExtractionId, 'review_id' => $held['review_id'],
+                'graph_completeness' => 'unknown', 'scope_digest' => null,
+                'scope_status' => 'unknown', 'consumed_sources' => null,
+                'posting_authority' => false, 'replacement_authority' => false,
+                'identity_promoted' => false,
+            ];
+            if ($sourceRowIds === null) {
+                return $result;
+            }
+
+            // The input is a supplied set, not an authenticated P2 dependency graph.
+            $basis = $consumed = [];
+            foreach (array_chunk($sourceRowIds, 500) as $ids) {
+                $rows = DB::table('statement_import_rows as r')
+                    ->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
+                    ->where('i.user_id', $ownerId)->whereIn('r.id', $ids)
+                    ->get(['r.id', 'i.id as import_id', 'i.document_extraction_id']);
+                if ($rows->count() !== count($ids)) {
+                    $this->fail();
+                }
+                foreach ($rows as $row) {
+                    $basis[$row->id] = [$row->import_id, $row->document_extraction_id];
+                }
+                $sources = DB::table('ledger_posting_sources as s')
+                    ->join('ledger_postings as p', function ($join): void {
+                        $join->on('p.id', '=', 's.posting_id')->on('p.user_id', '=', 's.user_id');
+                    })
+                    ->leftJoin('ledger_postings as c', function ($join): void {
+                        $join->on('c.reversal_of', '=', 'p.id')->on('c.user_id', '=', 'p.user_id')
+                            ->where('c.provenance', '=', 'p2_correction');
+                    })
+                    ->where('s.user_id', $ownerId)->whereIn('s.source_row_id', $ids)
+                    ->get(['s.source_row_id', 's.canonical_row_id', 's.extraction_id', 's.posting_id', 'c.id as correction_id']);
+                foreach ($sources as $source) {
+                    if ($source->extraction_id !== $basis[$source->source_row_id][1] || isset($consumed[$source->source_row_id])) {
+                        $this->fail();
+                    }
+                    $consumed[$source->source_row_id] = [
+                        'source_row_id' => $source->source_row_id, 'canonical_row_id' => $source->canonical_row_id,
+                        'original_posting_id' => $source->posting_id, 'correction_id' => $source->correction_id,
+                    ];
+                }
+            }
+            ksort($basis, SORT_STRING);
+            ksort($consumed, SORT_STRING);
+
+            $result['scope_digest'] = hash('sha256', json_encode([1, $ownerId, $assetId, $importId,
+                $expectedExtractionId, $held['review_id'], $basis], JSON_THROW_ON_ERROR));
+            $result['scope_status'] = $consumed === [] ? 'no_matches_in_supplied_scope' : 'matches_in_supplied_scope';
+            $result['consumed_sources'] = array_values($consumed);
+
+            return $result;
+        });
+    }
+
+    private function assertUuid(mixed $id): void
+    {
+        if (! is_string($id) || ! Str::isUuid($id) || strtolower($id) !== $id) {
+            $this->fail();
+        }
+    }
+
+    private function fail(): never
+    {
+        throw ValidationException::withMessages(['revision' => 'Valid owned held revision and bounded source scope required.']);
+    }
+}
