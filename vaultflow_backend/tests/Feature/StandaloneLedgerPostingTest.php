@@ -230,6 +230,37 @@ final class StandaloneLedgerPostingTest extends TestCase
         self::assertFalse($held['identity_promoted']);
         self::assertFalse($held['posting_authority']);
         self::assertFalse($held['replacement_authority']);
+        $consumption = app(\App\Services\Accounting\HeldRevisionConsumption::class);
+        $extraction = DB::table('statement_imports')->where('id', $next->id)->value('document_extraction_id');
+        $unknown = $consumption->inspect($owner, $asset->id, $next->id, $extraction, null);
+        self::assertSame('unknown', $unknown['scope_status']);
+        self::assertNull($unknown['consumed_sources']);
+        $empty = $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$newRow]);
+        self::assertSame('no_matches_in_supplied_scope', $empty['scope_status']);
+        self::assertSame('unknown', $empty['graph_completeness']);
+        $matched = $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$newRow, $oldRow]);
+        self::assertSame('matches_in_supplied_scope', $matched['scope_status']);
+        self::assertSame([[
+            'source_row_id' => $oldRow, 'canonical_row_id' => $oldRow,
+            'original_posting_id' => $original->postingId, 'correction_id' => null,
+        ]], $matched['consumed_sources']);
+        self::assertSame($matched, $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$oldRow, $newRow]));
+        self::assertFalse($matched['posting_authority']);
+        self::assertFalse($matched['replacement_authority']);
+        self::assertFalse($matched['identity_promoted']);
+        foreach ([
+            fn () => $consumption->inspect($owner, $asset->id, $next->id, (string) \Illuminate\Support\Str::uuid(), [$oldRow]),
+            fn () => $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$oldRow, $oldRow]),
+            fn () => $consumption->inspect($owner, $asset->id, $next->id, $extraction, [(string) \Illuminate\Support\Str::uuid()]),
+            fn () => $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$oldRow, []]),
+        ] as $invalidScope) {
+            try {
+                $invalidScope();
+                self::fail('Invalid consumption scope accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 2);
+            }
+        }
         self::assertSame('requires_correction', $journal->correctionStatus($owner, $original->postingId)['status']);
         foreach ([
             fn () => $port->post($request),
@@ -252,6 +283,11 @@ final class StandaloneLedgerPostingTest extends TestCase
         self::assertSame($historical, $verify->snapshot($owner, $asset->id, '2024-01'));
         self::assertSame('review_required', $verify->currentVerification($owner, $asset->id, '2024-01')['current_validity']);
         self::assertSame($held, $status->inspect($owner, $asset->id, $next->id));
+        $corrected = $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$oldRow, $newRow]);
+        self::assertSame($matched['scope_digest'], $corrected['scope_digest']);
+        self::assertSame($original->postingId, $corrected['consumed_sources'][0]['original_posting_id']);
+        self::assertSame($correction->postingId, $corrected['consumed_sources'][0]['correction_id']);
+        self::assertSame('unknown', $corrected['graph_completeness']);
         try {
             $journal->prepareStatementMovement($owner, $newRow, 'after-correction');
             self::fail('Correction silently promoted the replacement identity.');
