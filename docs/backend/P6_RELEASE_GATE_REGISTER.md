@@ -182,3 +182,7 @@ Cycle 24 final evidence overlay: #6 7295033400 scoped independent QA_ACCEPTED co
 ## Cycle 25 — canonical ledger observation subset
 
 R03/R06 OPEN: prior exact 580bb3c3 Backend 528/4338, three collector feature methods PASS; new ledger checkpoint and transfer-only source/replay/balance/transit test authored, exact CI pending. No integrated C73. R04 BLOCKED #16 P5 scoped synthetic DAG QA_ACCEPTED 7295038376, no real scanner binding or origin determination. R02 #14 BLOCKED, B01 inactive; #26 retained auth domain composition still held. No gate promoted.
+
+## Cycle 26 — range semantics qualification
+
+R04 BLOCKED #16. Current guard source inspected statically, not original identity; new trusted synthetic range model five local unit tests PASS, C0-C5 restricted custodian prerequisites proposed. No actual scanner, process containment or historical attribution. P5 review required. R02 #14 BLOCKED, B01 inactive. R03/R06 OPEN: exact b0f97c2a Backend 46536390776/job 142263327319 actual 529/4363, ledger collector test PASS; privacy success metadata. Scoped evidence only; no full C73 or #26 binding. No gate promoted.
