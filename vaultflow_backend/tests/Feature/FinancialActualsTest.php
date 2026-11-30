@@ -137,4 +137,130 @@ final class FinancialActualsTest extends TestCase
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         $analytics->actualMonth(User::factory()->create(), [$asset->id], '2024-02', 'EUR', 2);
     }
+
+    public function test_cold_start_reacquisition_is_order_independent_and_preserves_distinct_equal_debits(): void
+    {
+        foreach (['financial_documents', 'statement_imports', 'statement_import_rows', 'ledger_accounts',
+            'ledger_postings', 'ledger_period_closures', 'ledger_period_verifications', 'transactions', 'assets'] as $table) {
+            $this->assertDatabaseCount($table, 0);
+        }
+        // Independent expected values, not calculated from the application projection.
+        $expected = [
+            '2024-01' => [779, '74'],
+            '2024-02' => [653, '126'],
+            '2024-03' => [564, '89'],
+        ];
+        $chronological = $this->reconstructExpenseHistory(['2024-01', '2024-02', '2024-03'], false, $expected);
+        $outOfOrder = $this->reconstructExpenseHistory(['2024-03', '2024-01', '2024-02'], true, $expected);
+        // Compare semantic results only, not owner-specific UUIDs or recorded timestamps.
+        self::assertSame($chronological, $outOfOrder);
+        $this->assertDatabaseCount('financial_documents', 6);
+        $this->assertDatabaseCount('statement_imports', 6);
+        $this->assertDatabaseCount('statement_import_rows', 8);
+        $this->assertDatabaseCount('ledger_postings', 10);
+        $this->assertDatabaseCount('ledger_posting_sources', 8);
+        $this->assertDatabaseCount('ledger_classification_revisions', 8);
+        $this->assertDatabaseCount('ledger_period_verifications', 6);
+        $this->assertDatabaseCount('transactions', 0);
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+    }
+
+    private function reconstructExpenseHistory(array $acquisitionOrder, bool $exerciseGap, array $expected): array
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic reconstruction account', 'type' => 'LIQUIDITY']);
+        $journal = app(LedgerJournal::class);
+        $verify = app(AccountingPeriodVerificationService::class);
+        $analytics = app(FinancialAnalyticsService::class);
+        $periods = app(\App\Services\Accounting\AccountingPeriodService::class);
+        $port = app(FinancialPostingPort::class);
+        $registry = app(EconomicClassificationRegistry::class);
+        $journal->post($owner, new ManualLedgerCommand('open-history', LedgerOperation::Opening, $asset->id,
+            new MinorAmount(853, 'EUR', 2), '2024-01-01'));
+        $spec = [
+            '2024-01' => ['31', '8.53', '7.79', '0.74',
+                "2024-01-11|card_payment|Synthetic repeated purchase|-0.37|8.16||\n2024-01-11|card_payment|Synthetic repeated purchase|-0.37|7.79||"],
+            '2024-02' => ['29', '7.79', '6.53', '1.26', '2024-02-19|card_payment|Synthetic purchase|-1.26|6.53||'],
+            '2024-03' => ['31', '6.53', '5.64', '0.89', '2024-03-08|card_payment|Synthetic purchase|-0.89|5.64||'],
+        ];
+        $imports = [];
+        $posted = [];
+        $postMonth = function (string $month) use ($owner, $journal, $port, $registry, &$posted, &$imports): void {
+            $rows = DB::table('statement_import_rows')->where('statement_import_id', $imports[$month])
+                ->orderBy('source_row')->pluck('id')->all();
+            self::assertCount($month === '2024-01' ? 2 : 1, $rows);
+            self::assertCount(count($rows), array_unique($rows));
+            foreach ($rows as $i => $row) {
+                $key = $month.'-'.$i;
+                $request = $journal->prepareStatementMovement($owner, $row, 'post-'.$key);
+                $receipt = $port->post($request);
+                self::assertFalse($receipt->replayed);
+                $replay = $port->post($request);
+                self::assertTrue($replay->replayed);
+                self::assertSame($receipt->postingId, $replay->postingId);
+                $decision = $registry->manual($owner, $receipt->postingId, 0, 'classify-'.$key, 'expense', 'Synthetic decision');
+                self::assertSame($decision['id'], $registry->manual($owner, $receipt->postingId, 0,
+                    'classify-'.$key, 'expense', 'Synthetic decision')['id']);
+                $posted[] = $receipt->postingId;
+            }
+        };
+        foreach ($acquisitionOrder as $month) {
+            [$day, $opening, $closing, $debits, $lines] = $spec[$month];
+            $text = "Trade Republic\nStatement\nPeriod: $month-01 - $month-$day\nCurrency: EUR\nOpening balance: $opening\nClosing balance: $closing\nTotal credits: 0.00\nTotal debits: $debits\n$lines";
+            $upload = fn () => app(DocumentIngestionService::class)->ingest($owner,
+                UploadedFile::fake()->createWithContent('history.txt', $text));
+            $doc = $upload();
+            app(DocumentProcessingService::class)->process($owner, $doc->id);
+            app(DocumentReviewService::class)->decide($owner, $doc->id, 1, 'confirm');
+            $import = app(StatementImportApplication::class)->import($owner, $doc->id, 1, $asset->id);
+            self::assertSame('staged', $import->status);
+            self::assertSame($doc->id, $upload()->id);
+            $replay = app(StatementImportApplication::class)->import($owner, $doc->id, 1, $asset->id);
+            self::assertTrue($replay->replayed);
+            self::assertSame($import->id, $replay->id);
+            $imports[$month] = $import->id;
+            if ($exerciseGap && $month === '2024-01') {
+                $postMonth($month);
+                $verify->closeVerifiedMonth($owner, $asset->id, $month, 'verify-'.$month, 'Synthetic verification');
+                $missing = $analytics->actualMonth($owner, [$asset->id], '2024-02', 'EUR', 2);
+                self::assertNull($missing['actual']);
+                self::assertNull($missing['accounts'][0]['coverage']['posted']);
+                self::assertNull($analytics->actualMonth($owner, [$asset->id], '2024-03', 'EUR', 2)['actual']);
+                try {
+                    $verify->closeVerifiedMonth($owner, $asset->id, '2024-03', 'verify-2024-03', 'Synthetic verification');
+                    self::fail('Skipped month accepted.');
+                } catch (ValidationException) {
+                    self::assertNull($periods->snapshot($owner, $asset->id, '2024-03'));
+                    self::assertNull($verify->snapshot($owner, $asset->id, '2024-03'));
+                }
+            }
+        }
+        $semantic = [];
+        foreach ($expected as $month => [$balance, $expense]) {
+            if (! ($exerciseGap && $month === '2024-01')) {
+                $postMonth($month);
+                $verify->closeVerifiedMonth($owner, $asset->id, $month, 'verify-'.$month, 'Synthetic verification');
+            }
+            $replay = $verify->closeVerifiedMonth($owner, $asset->id, $month, 'verify-'.$month, 'Synthetic verification');
+            self::assertTrue($replay['replayed']);
+            self::assertSame($balance, $replay['evidence']['closing_minor']);
+            self::assertSame($balance, $journal->balance($owner, $asset->id, $month.'-'.$spec[$month][0])->minor);
+            $result = $analytics->actualMonth($owner, [$asset->id], $month, 'EUR', 2);
+            self::assertTrue($result['qualified']);
+            self::assertSame(['income_minor' => '0', 'net_expense_minor' => $expense, 'savings_minor' => '-'.$expense,
+                'savings_rate_percent' => null], $result['actual']);
+            self::assertSame('complete', $result['accounts'][0]['coverage']['posted']['status']);
+            $semantic[$month] = ['balance' => $balance, 'actual' => $result['actual']];
+        }
+        self::assertCount(4, array_unique($posted));
+        self::assertSame(564, $journal->balance($owner, $asset->id)->minor);
+        $sample = app(SavingsMeasurementService::class)->measure($owner, [$asset->id], '2024-01', '2024-04', 4, 'EUR', 2);
+        self::assertSame(3, $sample['sample_count']);
+        self::assertSame(['2024-04'], array_column($sample['excluded'], 'month'));
+        self::assertSame(['numerator' => '-289', 'denominator' => '3'], $sample['measured_monthly_savings_minor']);
+        self::assertNull($sample['weighted_savings_rate_percent']);
+        self::assertNull($analytics->actualMonth($owner, [$asset->id], '2024-04', 'EUR', 2)['actual']);
+        $semantic['sample'] = $sample['measured_monthly_savings_minor'];
+        return $semantic;
+    }
 }
