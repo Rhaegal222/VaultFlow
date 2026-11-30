@@ -44,6 +44,17 @@ class AssetService
         return $this->repository->update($asset, $data->toArray());
     }
 
+    /** Validated partial legacy update; omitted fields must remain untouched. */
+    public function updatePartial(Asset $asset, array $attributes): Asset
+    {
+        $allowed = ['name', 'type', 'tracking_enabled', 'balance', 'interest_config', 'crypto_config'];
+        if (array_diff(array_keys($attributes), $allowed) !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['asset' => 'Unsupported asset update field.']);
+        }
+
+        return $this->repository->update($asset, $attributes);
+    }
+
     /**
      * Delete an asset.
      */

@@ -26,8 +26,22 @@ class AssetRepository implements AssetInterface
 
     public function update(Asset $asset, array $data): Asset
     {
-        $asset->update($data);
-        return $asset->refresh();
+        return DB::transaction(function () use ($asset, $data): Asset {
+            // Same order as canonical posting/enrollment and legacy deletion.
+            // Re-read the owned row; do not merge omitted fields from a stale DTO.
+            $ownerId = $asset->getRawOriginal('user_id');
+            User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+            $current = Asset::query()->where('user_id', $ownerId)
+                ->whereKey($asset->getRawOriginal('id'))->lockForUpdate()->firstOrFail();
+            if (array_key_exists('user_id', $data) || array_key_exists('id', $data)) {
+                throw ValidationException::withMessages(['asset' => 'Asset identity cannot be changed.']);
+            }
+            if ($data !== []) {
+                $current->update($data);
+            }
+
+            return $current->refresh();
+        }, 3);
     }
 
     public function delete(Asset $asset): void
