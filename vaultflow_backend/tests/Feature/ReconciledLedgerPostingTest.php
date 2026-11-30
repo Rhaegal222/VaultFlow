@@ -89,6 +89,84 @@ final class ReconciledLedgerPostingTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_held_revision_consumption_finds_both_attestations_and_rejects_foreign_source(): void
+    {
+        $owner = User::factory()->create();
+        $a = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic debit account', 'type' => 'LIQUIDITY']);
+        $b = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic credit account', 'type' => 'LIQUIDITY']);
+        $journal = app(LedgerJournal::class);
+        foreach ([$a, $b] as $asset) {
+            $journal->post($owner, new ManualLedgerCommand('open-'.$asset->id, LedgerOperation::Opening,
+                $asset->id, new MinorAmount(710, 'EUR', 2), '2024-01-01'));
+        }
+        [$out, $doc, $first] = $this->stage($owner, $a, false, '31/01/2024', '12/01/2024');
+        [$in, , $otherImport] = $this->stage($owner, $b, true, '31/01/2024', '13/01/2024');
+        (new StagedTransferReconciliation())->confirmExact($owner, $out, $in);
+        $posting = app(FinancialPostingPort::class)->post($journal->prepareReconciledTransfer($owner, $out, 'pair'));
+        $verify = app(\App\Services\Accounting\AccountingPeriodVerificationService::class);
+        $left = $verify->closeVerifiedMonth($owner, $a->id, '2024-01', 'left', 'Synthetic verification');
+        $right = $verify->closeVerifiedMonth($owner, $b->id, '2024-01', 'right', 'Synthetic verification');
+        $leftSnapshot = $verify->snapshot($owner, $a->id, '2024-01');
+        $rightSnapshot = $verify->snapshot($owner, $b->id, '2024-01');
+
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        app(DocumentProcessingService::class)->process($owner, $doc);
+        app(DocumentReviewService::class)->decide($owner, $doc, 2, 'confirm');
+        $next = app(StatementImportApplication::class)->import($owner, $doc, 2, $a->id);
+        $newRow = DB::table('statement_import_rows')->where('statement_import_id', $next->id)->value('id');
+        (new \App\Services\Reconciliation\StatementRevisionReview())->record(
+            $owner, $next->id, $first, [$newRow => $out], [], 'Synthetic correspondence');
+        $extraction = DB::table('statement_imports')->where('id', $next->id)->value('document_extraction_id');
+        $service = app(\App\Services\Accounting\HeldRevisionConsumption::class);
+
+        $unknown = $service->inspect($owner, $a->id, $next->id, $extraction, null);
+        self::assertNull($unknown['historical_attestations']);
+        $empty = $service->inspect($owner, $a->id, $next->id, $extraction, [$newRow]);
+        self::assertSame([], $empty['historical_attestations']);
+        $partial = $service->inspect($owner, $a->id, $next->id, $extraction, [$out]);
+        $receipts = array_column($partial['historical_attestations'], null, 'verification_id');
+        self::assertCount(2, $receipts);
+        self::assertSame($first, $receipts[$left['id']]['import_id']);
+        self::assertSame($otherImport, $receipts[$right['id']]['import_id']);
+        self::assertTrue($receipts[$left['id']]['matched_by_import']);
+        self::assertFalse($receipts[$right['id']]['matched_by_import']);
+        foreach ($receipts as $receipt) {
+            self::assertSame([$posting->postingId], $receipt['matched_posting_ids']);
+        }
+        self::assertSame('unknown', $partial['graph_completeness']);
+        $full = $service->inspect($owner, $a->id, $next->id, $extraction, [$out, $in, $newRow]);
+        self::assertCount(2, $full['consumed_sources']);
+        self::assertSame([$posting->postingId], array_values(array_unique(array_column($full['consumed_sources'], 'original_posting_id'))));
+        foreach ($full['historical_attestations'] as $receipt) {
+            self::assertTrue($receipt['matched_by_import']);
+        }
+        $foreign = User::factory()->create();
+        $foreignAsset = Asset::create(['user_id' => $foreign->id, 'name' => 'Synthetic unrelated account', 'type' => 'LIQUIDITY']);
+        [$foreignRow] = $this->stage($foreign, $foreignAsset, false, '31/01/2024', '12/01/2024');
+        try {
+            $service->inspect($owner, $a->id, $next->id, $extraction, [$out, $foreignRow]);
+            self::fail('Foreign source accepted.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('ledger_postings', 3);
+            $this->assertDatabaseCount('ledger_period_verifications', 2);
+        }
+
+        $corrected = $journal->reverseInvalidated($owner, $posting->postingId, 'correct', '2024-02-01', 'Synthetic correction');
+        $after = $service->inspect($owner, $a->id, $next->id, $extraction, [$out, $in, $newRow]);
+        self::assertSame($full['historical_attestations'], $after['historical_attestations']);
+        self::assertSame($full['scope_digest'], $after['scope_digest']);
+        foreach ($after['consumed_sources'] as $source) {
+            self::assertSame($corrected->postingId, $source['correction_id']);
+        }
+        self::assertFalse($after['replacement_authority']);
+        self::assertSame($leftSnapshot, $verify->snapshot($owner, $a->id, '2024-01'));
+        self::assertSame($rightSnapshot, $verify->snapshot($owner, $b->id, '2024-01'));
+        $this->assertDatabaseCount('ledger_postings', 4);
+        $this->assertDatabaseCount('ledger_posting_sources', 2);
+        $this->assertDatabaseCount('ledger_period_verifications', 2);
+    }
+
     public function test_digest_revision_and_foreign_owner_cannot_post(): void
     {
         [$owner, , , $out] = $this->setupPair();
