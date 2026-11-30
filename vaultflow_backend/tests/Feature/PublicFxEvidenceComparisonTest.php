@@ -99,8 +99,8 @@ final class PublicFxEvidenceComparisonTest extends TestCase
         $registry = new FxEvidenceRegistry();
         $owned = $registry->record($owner,(string) Str::uuid(),'CAD','JPY','2020-06-01','1.25',0,'Synthetic declaration');
         $after = new DateTimeImmutable('+1 minute');
-        $inspect = fn (User $actor) => $adapter->inspect($actor,$asset->id,'synthetic-fx','v1','CAD','JPY',
-            '2020-06-01','2020-06-02',$after,$after,1,$owned['revision_id'],$capture);
+        $inspect = fn (User $actor, ?string $revision = null) => $adapter->inspect($actor,$asset->id,'synthetic-fx','v1','CAD','JPY',
+            '2020-06-01','2020-06-02',$after,$after,1,$revision ?? $owned['revision_id'],$capture);
         $result = $inspect($owner);
         self::assertSame('equal_declared_rate',$result['comparison']);
         self::assertSame('held',$result['status']);
@@ -115,7 +115,14 @@ final class PublicFxEvidenceComparisonTest extends TestCase
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $error) {
             self::assertSame(404,$error->getStatusCode());
         }
-        $this->assertDatabaseCount('fx_evidence_revisions',1);
+        $foreign = $registry->record($other,(string) Str::uuid(),'CAD','JPY','2020-06-01','1.25',0,'Synthetic foreign declaration');
+        $denied = $inspect($owner,$foreign['revision_id']);
+        self::assertSame('owned_revision_unavailable',$denied['blocker']);
+        self::assertNull($denied['owned_revision']);
+        self::assertNull($denied['comparison']);
+        self::assertFalse($denied['qualified']);
+        self::assertFalse($denied['posting_authority']);
+        $this->assertDatabaseCount('fx_evidence_revisions',2);
         $this->assertDatabaseCount('valuation_evidence_receipts',0);
         $this->assertDatabaseCount('public_fx_comparison_receipts',0);
         $this->assertDatabaseCount('transactions',0);
