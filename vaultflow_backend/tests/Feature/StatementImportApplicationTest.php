@@ -38,6 +38,45 @@ final class StatementImportApplicationTest extends TestCase
         return $id;
     }
 
+    public function test_reviewed_broker_dual_date_evidence_survives_import_and_revision(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        Sanctum::actingAs($owner, ['*']);
+        $text = "Trade Republic\nStatement\nPeriod: 2047-03-01 - 2047-03-31\nCurrency: EUR\nOpening balance: 12.00\nClosing balance: 15.00\nTotal credits: 4.00\nTotal debits: 1.00\n2047-03-30|2047-04-02|interest|Synthetic credit|4.00|16.00||\n2047-03-31||card_payment|Synthetic debit|-1.00|15.00||";
+        $document = $this->postJson('/api/v1/documents', ['file' => UploadedFile::fake()->createWithContent('broker.txt', $text)])->assertOk()->json('data.id');
+        $this->postJson('/api/v1/documents/'.$document.'/process')->assertOk();
+        $this->postJson('/api/v1/documents/'.$document.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        $import = new StatementImportApplication();
+        $first = $import->import($owner, $document, 1, $asset->id);
+        $rows = static fn ($id) => DB::table('statement_import_rows')->where('statement_import_id', $id)->orderBy('source_row')->get();
+        $old = $rows($first->id);
+        $this->assertCount(2, $old);
+        $this->assertSame('2047-03-30', $old[0]->booking_date);
+        $this->assertSame('2047-04-02', $old[0]->value_date);
+        $this->assertNull($old[1]->value_date);
+        $this->assertSame(400, (int) $old[0]->amount_minor);
+        $this->assertSame(-100, (int) $old[1]->amount_minor);
+        $evidence = json_decode(Crypt::decryptString($old[0]->encrypted_evidence), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('2047-04-02', $evidence['valueDate']);
+        $this->assertSame(1, $evidence['page']);
+        $this->assertSame(9, $evidence['row']);
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        app(\App\Services\Documents\DocumentProcessingService::class)->process($owner, $document);
+        app(\App\Services\Documents\DocumentReviewService::class)->decide($owner, $document, 2, 'confirm');
+        $next = $import->import($owner, $document, 2, $asset->id);
+        $new = $rows($next->id);
+        $this->assertSame('2047-04-02', $new[0]->value_date);
+        $this->assertNull($new[1]->value_date);
+        $review = new \App\Services\Reconciliation\StatementRevisionReview();
+        $receipt = $review->record($owner, $next->id, $first->id,
+            [$new[0]->id => $old[0]->id, $new[1]->id => $old[1]->id], [], 'Synthetic same civil dates');
+        $this->assertFalse($receipt['identity_promoted']);
+        $this->assertFalse($receipt['posting_authority']);
+        $this->assertDatabaseCount('statement_import_rows', 4);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     public function test_confirmed_quarter_is_staged_once_and_repeated_rows_are_preserved(): void
     {
         $owner = User::factory()->create();
