@@ -117,6 +117,53 @@ final class GoalProjectionBoundaryTest extends TestCase
         $this->reject(fn () => $service->projectScenario($other,$scenario,1),'scenarios');
     }
 
+    public function test_combined_admission_ceilings_preserve_exact_cardinality(): void
+    {
+        // One bounded synthetic request, not a load test or an approved resource budget.
+        // All count ceilings coexist, with each persisted JSON payload near its byte ceiling.
+        [$owner, $goal, $scenario] = $this->fixture([], '0.00', '0.00', '0.00', '0.00');
+        $flows = [];
+        for ($i = 0; $i < 128; $i++) {
+            $flows[] = ['month_offset' => $i === 127 ? 600 : $i,
+                'amount' => '0.01', 'label' => str_repeat('x', 450)];
+        }
+        $scenario->one_time_costs = $flows;
+        $scenario->save();
+        for ($i = 1; $i < 16; $i++) {
+            GoalScenario::create(['financial_goal_id' => $goal->id, 'name' => 'Synthetic ceiling '.$i,
+                'monthly_income' => '0.00', 'monthly_fixed_expenses' => '0.00', 'one_time_costs' => $flows]);
+        }
+        $sizes = DB::table('goal_scenarios')->where('financial_goal_id', $goal->id)
+            ->selectRaw('octet_length(one_time_costs::text) AS bytes')->pluck('bytes');
+        self::assertCount(16, $sizes);
+        foreach ($sizes as $size) {
+            self::assertGreaterThanOrEqual(60 * 1024, (int) $size);
+            self::assertLessThanOrEqual(65536, (int) $size);
+        }
+        Sanctum::actingAs($owner, ['*']);
+        $response = $this->getJson('/api/v1/goals/'.$goal->id.'/projection?months=600&target_direction=at_least')
+            ->assertOk();
+        $scenarios = $response->json('data.scenarios');
+        self::assertCount(16, $scenarios);
+        $rows = 0;
+        $count = 0;
+        foreach ($scenarios as $result) {
+            self::assertCount(601, $result['months']);
+            self::assertSame('128', $result['months'][600]['balance_minor']);
+            self::assertSame(0, $result['target_crossing_month']);
+            $rows += count($result['months']);
+            foreach ($result['months'] as $month) {
+                $count += count($month['one_time_costs']);
+            }
+        }
+        self::assertSame(9616, $rows);
+        self::assertSame(2048, $count);
+        $bytes = strlen($response->getContent());
+        self::assertGreaterThan(0, $bytes);
+        // Emit only synthetic response size; no payload, identifiers or raw diagnostics.
+        fwrite(STDOUT, sprintf("P4 synthetic aggregate projection bytes=%d rows=%d flows=%d\n", $bytes, $rows, $count));
+    }
+
     private function reject(callable $operation,string $key): void
     {
         try {
