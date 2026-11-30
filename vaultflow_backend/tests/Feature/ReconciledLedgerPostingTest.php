@@ -325,6 +325,29 @@ final class ReconciledLedgerPostingTest extends TestCase
             self::assertFalse($candidate['disposition_authority']);
             self::assertFalse($candidate['activation_authority']);
             self::assertSame('unknown', $candidate['graph_completeness']);
+            // Real verified graph and cross-account reservations. Both rows
+            // are retained, so the exact unmatched partition is empty.
+            $validator = app(\App\Services\Accounting\HeldRevisionDispositionValidation::class);
+            $v2 = ['version' => 2, 'current_import_id' => $next->id, 'extraction_id' => $extraction,
+                'review_id' => $scope['review_id'], 'revision' => $scope['current_revision'],
+                'graph_fingerprint' => $scope['graph_fingerprint'],
+                'accounting_state_digest_v1' => $jointAfter['accounting_state_digest'], 'dispositions' => []];
+            $validate = fn (array $command): array => $producer->withVerifiedConsumptionScope($owner, $next->id,
+                $extraction, $scope['graph_fingerprint'], fn (array $locked): array => $validator->inspectLocked($owner, $locked, $command));
+            self::assertSame($jointAfter['correction_evidence'], $validate($v2));
+            foreach ([
+                array_replace($v2, ['dispositions' => [['row_id' => $out, 'code' => 'retired_unconsumed', 'reason' => 'Synthetic wrong partition', 'proof' => null]]]),
+                array_replace($v2, ['accounting_state_digest_v1' => $accountingPin]),
+                array_replace($v2, ['revision' => 1]),
+            ] as $invalid) {
+                try {
+                    $validate($invalid);
+                    self::fail('Invalid V2 disposition evidence accepted.');
+                } catch (ValidationException) {
+                    $this->assertDatabaseCount('ledger_postings', 4);
+                }
+            }
+
             $checker = app(\App\Services\Accounting\HeldRevisionCorrectionProof::class);
             // The retained row is used here solely to test proof equality, not
             // to claim it belongs to the reviewed retired partition.
