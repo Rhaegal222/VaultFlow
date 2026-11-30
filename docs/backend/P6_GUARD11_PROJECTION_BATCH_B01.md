@@ -42,3 +42,20 @@ Paths relative to repository root. ABSENT means expected no prior tree entry. Ev
 5. Require actual push and coherent PR Backend and privacy checks, exact introduced-history and endpoint evidence and independent acceptance before promotion. On failure stop, preserve destination, fix on owner ref, re-pin. Do not force/reset/rewrite, weaken checks, deploy, or promote merely because this allowlist is clean. No approval of a financial policy.
 
 Related #14/#16/#33/#40; #29 and #26/#36/#45 are separately sequenced. B01 is a proposed limited batch, not a frozen window or existing merge commit.
+
+## Cycle 14 — exact metadata diagnostic and requalification overlay
+
+Read-only recheck of all 17 manifest rows against shared a0cf5e7fb633873d84b7c3b0af7de827ba88213d, P4 f84740192c943a329141c03e380318c2eec76f4b, P6 39913ae92a49d3bfe3d1fadf2e7b9fa44a3ea9a0: all expected target/source blob IDs and selected modes match; all three complete nontruncated tree maps have zero gitlinks. This does not certify introduced history or activate a window. Current exact source CI not all complete. No independent new ORM/HTTP QA or P4 allowlist ACK observed at intake.
+
+#14 exact ordered-parent evidence (sanitized Git metadata only):
+
+| PR / actual privacy job | Event base | Event head | Observed merge | Actual first parent | Actual second parent |
+|---|---|---|---|---|---|
+| #11 / 142228479558 | d89d8cc | 7c46701 | c84156ed | 7fbcf44 | 7c46701 |
+| #11 / 142230731053 | d89d8cc | f847401 | 967b559 | cc55484 | f847401 |
+| #19 / 142231434289 | d89d8cc | cd15ee3 | 761d4f6 | a0cf5e7 | cd15ee3 |
+| #18 / 142231441451 | d89d8cc | 5fb35f7 | d51e44a | a0cf5e7 | 5fb35f7 |
+
+All four jobs actually rejected with parent mismatch. In every case second parent matches event head, first parent differs from event base; same stale base value across three distinct PRs. Workflow blob 75bc5feab42c4df5087a0597db19add62704558d unchanged; correct fail-closed behavior. This establishes the discrepancy, not why the event base is stale (provider, event construction, or another layer). Stable window remains necessary but not sufficient; repeated old-event reruns cannot establish fresh identity. Ask authorized repository maintainer/GitHub support to investigate exact event base SHA vs merge ref creation, using only run IDs and Git metadata; require fresh genuine coherent PR event and exact checkout, actual privacy and Backend success before promotion. No workflow changes, no use of merge-base or first parent to substitute for event base, no new refs, no forced refresh or historical retries. Diagnostic script + five synthetic local tests at 6bfa1cac4629210cdc3a808b0e5b12dbe4a30846 are read-only and separate from CI; coherent metadata explicitly does not authorize merge or imply privacy scan.
+
+#16 remains distinct: authorized P5 classification must return only origin category (endpoint/introduced history/unknown), source branch attribution or unknown, heuristic vs confirmed actual exposure or unknown, and sanitized disposition. No raw content/path/credential, no external usability checks. Owner handles any necessary revocation privately and separately approves historical remediation. Retain isolated #15; clean contribution path only after exact introduced-history and endpoint review and all applicable gate clearance. No history clearance or closure claimed. B01 remains BLOCKED / NOT ACTIVE.
