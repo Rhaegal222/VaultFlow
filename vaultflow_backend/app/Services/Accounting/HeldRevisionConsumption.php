@@ -45,6 +45,7 @@ final class HeldRevisionConsumption
                 'current_extraction_id' => $expectedExtractionId, 'review_id' => $held['review_id'],
                 'graph_completeness' => 'unknown', 'scope_digest' => null,
                 'scope_status' => 'unknown', 'consumed_sources' => null,
+                'historical_attestations' => null,
                 'posting_authority' => false, 'replacement_authority' => false,
                 'identity_promoted' => false,
             ];
@@ -92,9 +93,74 @@ final class HeldRevisionConsumption
                 $expectedExtractionId, $held['review_id'], $basis], JSON_THROW_ON_ERROR));
             $result['scope_status'] = $consumed === [] ? 'no_matches_in_supplied_scope' : 'matches_in_supplied_scope';
             $result['consumed_sources'] = array_values($consumed);
+            $importIds = array_fill_keys(array_column($basis, 0), true);
+            $postingIds = array_fill_keys(array_column($consumed, 'original_posting_id'), true);
+            $result['historical_attestations'] = $this->attestations($ownerId, $importIds, $postingIds);
 
             return $result;
         });
+    }
+
+    /**
+     * Historical v1 receipt references only. A shared posting can implicate
+     * an attestation of an account not present in the supplied source set.
+     * This is neither a revalidation nor proof of full graph coverage.
+     */
+    private function attestations(int $ownerId, array $importIds, array $postingIds): array
+    {
+        if ($importIds === [] && $postingIds === []) {
+            return [];
+        }
+        $matches = [];
+        $receipts = $movements = $bytes = 0;
+        $query = DB::table('ledger_period_verifications')->where('user_id', $ownerId)
+            ->select(['id', 'closure_id', 'import_id', 'extraction_id', 'review_id', 'observation_id', 'evidence_digest', 'evidence_manifest']);
+        foreach ($query->lazyById(100, 'id') as $receipt) {
+            $bytes += strlen($receipt->evidence_manifest);
+            if (++$receipts > self::LIMIT || $bytes > 16 * 1024 * 1024
+                || ! hash_equals($receipt->evidence_digest, hash('sha256', $receipt->evidence_manifest))) {
+                $this->fail();
+            }
+            try {
+                $manifest = json_decode($receipt->evidence_manifest, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                $this->fail();
+            }
+            if (! is_array($manifest) || ($manifest['version'] ?? null) !== 1
+                || ($manifest['basis'] ?? null) !== 'single_reviewed_monthly_statement'
+                || ! is_array($manifest['movement_postings'] ?? null)) {
+                $this->fail();
+            }
+            foreach (['closure_id', 'import_id', 'extraction_id', 'review_id', 'observation_id'] as $field) {
+                if (($manifest[$field] ?? null) !== $receipt->{$field}) {
+                    $this->fail();
+                }
+            }
+
+            $matchedImport = isset($importIds[$receipt->import_id]);
+            $matchedPostings = [];
+            foreach ($manifest['movement_postings'] as $source => $posting) {
+                if (++$movements > self::LIMIT) {
+                    $this->fail();
+                }
+                $this->assertUuid($source);
+                $this->assertUuid($posting);
+                if (isset($postingIds[$posting])) {
+                    $matchedPostings[$posting] = true;
+                }
+            }
+            if ($matchedImport || $matchedPostings !== []) {
+                $ids = array_keys($matchedPostings);
+                sort($ids, SORT_STRING);
+                $matches[] = [
+                    'verification_id' => $receipt->id, 'closure_id' => $receipt->closure_id,
+                    'import_id' => $receipt->import_id, 'evidence_digest' => $receipt->evidence_digest,
+                    'matched_by_import' => $matchedImport, 'matched_posting_ids' => $ids,
+                ];
+            }
+        }
+
+        return $matches;
     }
 
     private function assertUuid(mixed $id): void
