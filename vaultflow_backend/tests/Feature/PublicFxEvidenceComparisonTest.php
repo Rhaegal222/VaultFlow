@@ -77,4 +77,47 @@ final class PublicFxEvidenceComparisonTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
+
+    public function test_repository_adapter_compares_owned_revision_without_authority(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $asset = Asset::create(['user_id'=>$owner->id, 'name'=>'Synthetic asset', 'type'=>'LIQUIDITY']);
+        $manifest = new \App\Services\FinancialPlanning\MarketData\ProviderTransportManifest(
+            new \App\Services\FinancialPlanning\MarketData\MarketDataProviderDefinition('synthetic-fx','v1',[
+                \App\Services\FinancialPlanning\MarketData\MarketDataCapability::fx('CAD','JPY','historical')
+            ],500,5), ['rate'=>new \App\Services\FinancialPlanning\MarketData\ProviderHttpEndpoint('market.example.test','/rates')],1024);
+        (new \App\Services\FinancialPlanning\MarketData\PostgresProviderTransportStore())->bind($manifest);
+        $repo = new \App\Services\FinancialPlanning\MarketData\FxRateCandidateRepository();
+        $adapter = new \App\Services\FinancialPlanning\MarketData\PublicFxComparisonAdapter($repo);
+        $capture = (string) Str::uuid();
+        $at = new DateTimeImmutable('2020-06-02T10:00:00Z');
+        $request = new \App\Services\FinancialPlanning\MarketData\FxRateRequest('CAD','JPY','historical',
+            $at,$at,'2020-06-01');
+        $repo->record($capture,$manifest,$request,new \App\Services\FinancialPlanning\MarketData\FxRateCandidate(
+            'synthetic-fx','v1','CAD','JPY','1.25',null,null,null,$at,$at,'2020-06-01'));
+        $registry = new FxEvidenceRegistry();
+        $owned = $registry->record($owner,(string) Str::uuid(),'CAD','JPY','2020-06-01','1.25',0,'Synthetic declaration');
+        $after = new DateTimeImmutable('+1 minute');
+        $inspect = fn (User $actor) => $adapter->inspect($actor,$asset->id,'synthetic-fx','v1','CAD','JPY',
+            '2020-06-01','2020-06-02',$after,$after,1,$owned['revision_id'],$capture);
+        $result = $inspect($owner);
+        self::assertSame('equal_declared_rate',$result['comparison']);
+        self::assertSame('held',$result['status']);
+        self::assertSame('explicit_binding_contract_required',$result['blocker']);
+        foreach (['qualified','binding_authority','posting_authority','provenance_verified','entitlement_verified',
+            'statutory_authority','execution_authority'] as $flag) {
+            self::assertFalse($result[$flag]);
+        }
+        try {
+            $inspect($other);
+            self::fail('Foreign asset accepted.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $error) {
+            self::assertSame(404,$error->getStatusCode());
+        }
+        $this->assertDatabaseCount('fx_evidence_revisions',1);
+        $this->assertDatabaseCount('valuation_evidence_receipts',0);
+        $this->assertDatabaseCount('public_fx_comparison_receipts',0);
+        $this->assertDatabaseCount('transactions',0);
+    }
 }
