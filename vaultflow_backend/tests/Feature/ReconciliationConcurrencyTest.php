@@ -104,6 +104,132 @@ final class ReconciliationConcurrencyTest extends TestCase
         }
     }
 
+    /** Hold the first command's uncommitted locks, prove the second waits on it,
+     * then commit. No sleep-based assumption about which command won. */
+    private function orderedRace(User $owner, array $first, array $second): array
+    {
+        $this->assertSame('pgsql', config('database.default'));
+        $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        $start = random_int(100000, 999999999);
+        $gate = random_int(1000000000, 2000000000);
+        $workers = [];
+        $held = false;
+        try {
+            DB::select('SELECT pg_advisory_lock(?)', [$gate]);
+            $held = true;
+            foreach ([$first, $second] as $index => [$command, $args]) {
+                $arguments = [PHP_BINARY, base_path('tests/Support/concurrent_reconciliation.php'),
+                    (string) $owner->id, (string) $start, $command, json_encode($args, JSON_THROW_ON_ERROR)];
+                if ($index === 0) {
+                    $arguments[] = (string) $gate;
+                }
+                $worker = new Process($arguments, base_path(), [
+                    'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
+                    'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
+                    'DB_PORT' => (string) config('database.connections.pgsql.port'),
+                    'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
+                    'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
+                    'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
+                ]);
+                $worker->setTimeout(30);
+                $workers[] = $worker;
+                $worker->start();
+                $this->assertTrue($worker->waitUntil(static fn ($type, $output) => str_contains($output, $index === 0 ? 'LOCKED' : 'READY')));
+            }
+            $pids = [];
+            foreach ($workers as $worker) {
+                $this->assertSame(1, preg_match('/READY PID=(\d+)/', $worker->getOutput(), $match));
+                $pids[] = (int) $match[1];
+            }
+            $deadline = microtime(true) + 8;
+            $blocked = false;
+            do {
+                $blocked = (bool) DB::selectOne('SELECT CAST(? AS integer) = ANY(pg_blocking_pids(CAST(? AS integer))) AS blocked',
+                    [$pids[0], $pids[1]])->blocked;
+                if ($blocked || ! $workers[1]->isRunning()) {
+                    break;
+                }
+                usleep(20000);
+            } while (microtime(true) < $deadline);
+            $this->assertTrue($blocked, 'Second process must actually wait for the first transaction.');
+            DB::select('SELECT pg_advisory_unlock(?)', [$gate]);
+            $held = false;
+            $results = [];
+            foreach ($workers as $worker) {
+                $worker->wait();
+                $this->assertTrue($worker->isSuccessful(), 'Ordered reconciliation worker failed.');
+                $this->assertSame(1, preg_match('/RESULT=(\{[^\r\n]+\})/', $worker->getOutput(), $match));
+                $results[] = json_decode($match[1], true, 512, JSON_THROW_ON_ERROR);
+            }
+            return $results;
+        } finally {
+            if ($held) {
+                DB::select('SELECT pg_advisory_unlock(?)', [$gate]);
+            }
+            foreach ($workers as $worker) {
+                $worker->stop(1);
+            }
+        }
+    }
+
+    public function test_ordered_revision_reprocess_and_review_both_lock_schedules(): void
+    {
+        foreach ([true, false] as $reviewFirst) {
+            $owner = User::factory()->create();
+            try {
+                $old = $this->stage($owner, '61,00', false, 'Synthetic ordered review');
+                [$prior, $document, $asset] = $this->revisionScope($old);
+                [$current, $new] = $this->nextRevision($owner, $document, $asset, 2);
+                $reviewCommand = ['revision_review', [$current, $prior, [$new => $old], [], 'Synthetic correspondence']];
+                $reprocessCommand = ['revision_reprocess', [$document, $asset, 2]];
+                $results = $reviewFirst
+                    ? $this->orderedRace($owner, $reviewCommand, $reprocessCommand)
+                    : $this->orderedRace($owner, $reprocessCommand, $reviewCommand);
+                $this->assertSame(['ok', $reviewFirst ? 'ok' : 'rejected'], array_column($results, 'outcome'));
+                $service = new \App\Services\Reconciliation\StatementRevisionReview();
+                $this->assertSame($reviewFirst ? 'revision_review_recorded' : 'not_recorded', $service->status($owner, $current)['status']);
+                $this->assertContains('stale_or_unconfirmed_revision', $service->activationPrerequisites($owner, $current)['blockers']);
+                $latest = $results[$reviewFirst ? 1 : 0]['id'];
+                $this->assertFalse($service->activationPrerequisites($owner, $latest)['activation_allowed']);
+                $this->assertDatabaseCount('statement_revision_reviews', $reviewFirst ? 1 : 0);
+                $this->assertDatabaseCount('transactions', 0);
+            } finally {
+                User::query()->whereKey($owner->id)->delete();
+            }
+        }
+    }
+
+    public function test_ordered_transfer_and_reprocess_both_lock_schedules(): void
+    {
+        foreach ([true, false] as $transferFirst) {
+            $owner = User::factory()->create();
+            try {
+                $out = $this->stage($owner, '63,00', false, 'Synthetic ordered debit');
+                $in = $this->stage($owner, '63,00', true, 'Synthetic ordered credit');
+                [$prior, $document, $asset] = $this->revisionScope($out);
+                $transfer = ['transfer', [$out, $in]];
+                $reprocess = ['revision_reprocess', [$document, $asset, 1]];
+                $results = $transferFirst
+                    ? $this->orderedRace($owner, $transfer, $reprocess)
+                    : $this->orderedRace($owner, $reprocess, $transfer);
+                $this->assertSame(['ok', $transferFirst ? 'ok' : 'rejected'], array_column($results, 'outcome'));
+                $current = $results[$transferFirst ? 1 : 0]['id'];
+                $new = DB::table('statement_import_rows')->where('statement_import_id', $current)->value('id');
+                $review = new \App\Services\Reconciliation\StatementRevisionReview();
+                $review->record($owner, $current, $prior, [$new => $out], [], 'Synthetic held correspondence');
+                $report = $review->activationPrerequisites($owner, $current);
+                $this->assertSame('inspected', $report['historical_dependencies']['status']);
+                $this->assertSame($transferFirst ? 1 : 0, $report['historical_dependencies']['authenticated_transfer_snapshots']);
+                $this->assertDatabaseCount('staged_transfer_active_legs', $transferFirst ? 2 : 0);
+                $this->assertDatabaseMissing('staged_transfer_active_legs', ['statement_import_row_id' => $new]);
+                $this->assertFalse($report['activation_allowed']);
+                $this->assertDatabaseCount('transactions', 0);
+            } finally {
+                User::query()->whereKey($owner->id)->delete();
+            }
+        }
+    }
+
     private function outcomes(array $results): array
     {
         $outcomes = array_column($results, 'outcome');
