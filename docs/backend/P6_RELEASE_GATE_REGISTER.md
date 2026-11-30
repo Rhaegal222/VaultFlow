@@ -162,3 +162,8 @@ Cycle 18 final overlay: supervisor exact 32937e6 Backend 46530541593/job 1422429
 
 - R03/R06 OPEN #6/#8/#48. P3 current scoped actual/ledger/snapshot interface inspected; isolated C73 normalization and five local synthetic tests PASS. No real collector, integrated runtime, report/restore, full provenance or independent review; packet identity/digest consistency is not authentication. P3/P5 ACK only.
 - R02/R04 BLOCKED #14/#16, B01 inactive. Prior exact 71f0182 Backend 46533701710/job 142253971522 and privacy 46533701782/job 142253971431 SUCCESS by job metadata; no gate promotion. #29 replay test QA pending. No merge or release authorization.
+
+## Cycle 22 — scoped application collector (2026-12-01)
+
+- R03/R06 OPEN #6/#8/#48: COORD-07 7294841215 independently verified comparator scope only; P2 producer PS-01–08 reported, PS-09–11 open. New test-only actual PG17 count and monthly read collector, two authored feature methods pending exact CI; no full scenario A or independent application acceptance.
+- R04 #16 BLOCKED: P5 pure classifier/design QA_ACCEPTED 7294792862 only; actual origin/exposure unknown, synthetic restricted adapter qualification and separate review pending. R02 #14 BLOCKED, B01 inactive. Prior exact bcf17f77 Backend/privacy job metadata SUCCESS. No gate promoted.
