@@ -20,6 +20,9 @@ return [
     'token_expired' => 'Token scaduto.',
     'refresh_token_required' => 'Token di refresh richiesto.',
 
+    'service_unavailable' => 'Servizio di autenticazione non disponibile.',
+    'recovery_request_received' => 'Se l’account è idoneo, verranno inviate le istruzioni di recupero.',
+
     // Password Reset
     'password_reset_sent' => 'È stato inviato un codice di recupero password.',
     'password_reset_success' => 'Password reimpostata con successo.',
