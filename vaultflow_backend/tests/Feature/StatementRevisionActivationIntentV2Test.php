@@ -9,7 +9,10 @@ use App\Models\User;
 use App\Services\Documents\DocumentIngestionService;
 use App\Services\Documents\DocumentProcessingService;
 use App\Services\Documents\DocumentReviewService;
+use App\Services\Reconciliation\ReviewedSalaryPayrollLink;
+use App\Services\Reconciliation\SalaryObligationRegistry;
 use App\Services\Reconciliation\StatementImportApplication;
+use App\Services\Reconciliation\StatementRevisionDependencies;
 use App\Services\Reconciliation\StatementRevisionActivationIntent;
 use App\Services\Reconciliation\StatementRevisionActivationIntentV2;
 use App\Services\Reconciliation\StatementRevisionActivationProofV2;
@@ -327,6 +330,66 @@ final class StatementRevisionActivationIntentV2Test extends TestCase
         self::assertEquals($row, DB::table('statement_revision_activation_intents')->where('id', $receipt['id'])->first());
         self::assertSame($baseline, DB::transactionLevel());
         $this->assertDatabaseCount('statement_revision_activation_intents', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_joint_document_lock_scope_includes_owned_payroll_without_expanding_statement_graph(): void
+    {
+        [$args, , $statement, $scope] = $this->fixture();
+        $owner = $args[0];
+        $linkPayroll = function (User $user): string {
+            $registry = new SalaryObligationRegistry();
+            $employment = (string) Str::uuid();
+            $registry->declareEmployment($user, $employment, (string) Str::uuid());
+            $obligation = $registry->record($user, $employment, '2042-08', 'regular',
+                null, null, '2042-08-01', 0, 'Synthetic obligation');
+            $text = "Busta paga\nCompetenza: 08/2042\nDatore di lavoro: Synthetic Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 13,42\nNetto a pagare: 9,17";
+            $doc = app(DocumentIngestionService::class)->ingest($user,
+                UploadedFile::fake()->createWithContent('synthetic-payroll.txt', $text));
+            app(DocumentProcessingService::class)->process($user, $doc->id);
+            app(DocumentReviewService::class)->decide($user, $doc->id, 1, 'confirm');
+            (new ReviewedSalaryPayrollLink())->link($user, $obligation['obligation_id'], $doc->id,
+                1, 0, 'EUR', 'Synthetic payroll association');
+
+            return $doc->id;
+        };
+        $payroll = $linkPayroll($owner);
+        $foreignPayroll = $linkPayroll(User::factory()->create());
+        $joint = [$statement, $payroll];
+        sort($joint, SORT_STRING);
+        $dependencies = new StatementRevisionDependencies();
+        self::assertSame([$statement], $dependencies->documentScope($owner));
+        self::assertSame($joint, $dependencies->jointDocumentScope($owner));
+        self::assertNotContains($foreignPayroll, $joint);
+
+        $review = app(StatementRevisionReview::class);
+        $baseline = DB::transactionLevel();
+        foreach ([false, true] as $includeScope) {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            try {
+                $report = $review->activationPrerequisites($owner, $args[2], $includeScope);
+                $queries = DB::getQueryLog();
+            } finally {
+                DB::disableQueryLog();
+                DB::flushQueryLog();
+            }
+            $locks = $this->lockedTables($queries);
+            self::assertSame('financial_documents', $locks[0]);
+            self::assertSame('users', $locks[1]);
+            $first = array_values(array_filter($queries, static fn (array $query): bool =>
+                str_contains(strtolower($query['query']), 'for update')
+                && str_contains(strtolower($query['query']), 'from "financial_documents"')))[0];
+            self::assertSame($includeScope ? $joint : [$statement], array_slice($first['bindings'], 1));
+            self::assertStringContainsString('order by "id" asc', strtolower($first['query']));
+            self::assertFalse($report['activation_allowed']);
+            self::assertFalse($report['posting_authority']);
+            self::assertSame($baseline, DB::transactionLevel());
+        }
+        self::assertSame($scope, $review->consumptionScope($owner, $args[2]));
+        $this->assertDatabaseCount('statement_revision_reviews', 1);
+        $this->assertDatabaseCount('salary_payroll_links', 2);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
         $this->assertDatabaseCount('transactions', 0);
     }
 
