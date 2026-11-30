@@ -18,6 +18,7 @@ final class TradeRepublicPositionedLayout
         $sources = [];
         $lastPage = $lastRow = null;
         $recognized = false;
+        $layoutColumns = null;
         foreach ($document->positionedPages as $number => $page) {
             $lines = [];
             $anchors = null;
@@ -39,12 +40,20 @@ final class TradeRepublicPositionedLayout
                 if (preg_match('/^(Custody|Portfolio valuation|Deposito titoli|Valore portafoglio)\b/iu', $text)) {
                     throw new InvalidArgumentException('Separate custody evidence requires a dedicated adapter.');
                 }
-                if (mb_strtolower($text) === 'date type description debit credit balance isin quantity') {
+                // Explicit synthetic v2 geometry, single-token column labels.
+                $header = mb_strtolower($text);
+                if (in_array($header, ['date type description debit credit balance isin quantity',
+                    'booking-date value-date type description debit credit balance isin quantity'], true)) {
+                    $count = $header === 'date type description debit credit balance isin quantity' ? 8 : 9;
+                    if ($layoutColumns !== null && $layoutColumns !== $count) {
+                        throw new InvalidArgumentException('Conflicting broker layouts.');
+                    }
+                    $layoutColumns = $count;
                     $anchors = array_map(static fn ($word) => (float) $word['x_min'], $words);
-                    if (count($anchors) !== 8) {
+                    if (count($anchors) !== $layoutColumns) {
                         throw new InvalidArgumentException('Invalid broker header.');
                     }
-                    for ($i = 1; $i < 8; $i++) {
+                    for ($i = 1; $i < $layoutColumns; $i++) {
                         if ($anchors[$i] - $anchors[$i - 1] < 25) {
                             throw new InvalidArgumentException('Ambiguous broker columns.');
                         }
@@ -55,10 +64,10 @@ final class TradeRepublicPositionedLayout
                 if ($anchors === null) {
                     throw new InvalidArgumentException('Unknown broker layout.');
                 }
-                $cells = array_fill(0, 8, []);
+                $cells = array_fill(0, $layoutColumns, []);
                 foreach ($words as $word) {
                     $column = 0;
-                    for ($i = 1; $i < 8; $i++) {
+                    for ($i = 1; $i < $layoutColumns; $i++) {
                         if ($word['x_min'] >= $anchors[$i] - 6) {
                             $column = $i;
                         }
@@ -66,26 +75,29 @@ final class TradeRepublicPositionedLayout
                     $cells[$column][] = $word['text'];
                 }
                 $cells = array_map(static fn (array $cell): string => implode(' ', $cell), $cells);
-                if ($cells[2] !== '' && ! str_contains($cells[2], '|') &&
-                    $cells[0] === '' && $cells[1] === '' && implode('', array_slice($cells, 3)) === '') {
+                $descriptionColumn = $layoutColumns === 9 ? 3 : 2;
+                if ($cells[$descriptionColumn] !== '' && ! str_contains($cells[$descriptionColumn], '|') &&
+                    implode('', array_slice($cells, 0, $descriptionColumn)) === ''
+                    && implode('', array_slice($cells, $descriptionColumn + 1)) === '') {
                     if ($lastPage === null || $lastRow === null) {
                         throw new InvalidArgumentException('Orphan broker description.');
                     }
                     $sources[$lastPage][$lastRow + 1][] = $source;
                     if ($lastPage === $number) {
                         $parts = explode('|', $lines[$lastRow]);
-                        $parts[2] .= ' '.$cells[2];
+                        $parts[$descriptionColumn] .= ' '.$cells[$descriptionColumn];
                         $lines[$lastRow] = implode('|', $parts);
                     } else {
                         $parts = explode('|', $pages[$lastPage][$lastRow]);
-                        $parts[2] .= ' '.$cells[2];
+                        $parts[$descriptionColumn] .= ' '.$cells[$descriptionColumn];
                         $pages[$lastPage][$lastRow] = implode('|', $parts);
                     }
                     continue;
                 }
+                $valueDate = $layoutColumns === 9 ? array_splice($cells, 1, 1)[0] : null;
                 [$date, $kind, $description, $debit, $credit, $balance, $isin, $quantity] = $cells;
                 if ($date === '' || $kind === '' || $description === '' || $balance === ''
-                    || ($debit === '') === ($credit === '') || str_contains(implode('', $cells), '|')) {
+                    || ($debit === '') === ($credit === '') || str_contains(implode('', $cells).($valueDate ?? ''), '|')) {
                     throw new InvalidArgumentException('Incomplete broker movement.');
                 }
                 $kind = match (mb_strtolower($kind)) {
@@ -102,7 +114,11 @@ final class TradeRepublicPositionedLayout
                 $lastPage = $number;
                 $lastRow = count($lines);
                 $sources[$number][$lastRow + 1] = [$source];
-                $lines[] = implode('|', [$date, $kind, $description, ($debit !== '' ? '-' : '').$raw, $balance, $isin, $quantity]);
+                $fields = [$date, $kind, $description, ($debit !== '' ? '-' : '').$raw, $balance, $isin, $quantity];
+                if ($layoutColumns === 9) {
+                    array_splice($fields, 1, 0, [$valueDate]);
+                }
+                $lines[] = implode('|', $fields);
             }
             $pages[$number] = $lines === [] ? ['Page '.$number] : $lines;
         }
