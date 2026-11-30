@@ -46,6 +46,17 @@ final class TransferDecisionEvidence
     /** Only an original captured snapshot can substantiate decision-time evidence. */
     public function forDecision(User $owner, string $id): array
     {
+        return $this->read($owner, $id, null);
+    }
+
+    /** Internal verification under the same bounded historical scope and locks. */
+    public function verifyHistoricalSources(User $owner, string $id, TransferSnapshotSourceIntegrity $integrity): array
+    {
+        return $this->read($owner, $id, $integrity);
+    }
+
+    private function read(User $owner, string $id, ?TransferSnapshotSourceIntegrity $integrity): array
+    {
         $row = DB::table('staged_transfer_reconciliations')->where('user_id', $owner->getKey())->where('id', $id)->first();
         $rejected = $row === null;
         if ($rejected) {
@@ -77,6 +88,9 @@ final class TransferDecisionEvidence
             || ($payload['review_digest'] ?? null) !== $row->review_digest
             || ! isset($payload['scope'][$row->outflow_row_id], $payload['scope'][$row->inflow_row_id])
             || ! is_array($payload['imports'] ?? null) || ($payload['unresolved_import_ids'] ?? null) !== []) {
+            $this->fail();
+        }
+        if ($integrity !== null && ! $integrity->matches($payload)) {
             $this->fail();
         }
         // Expose the two historical legs and scope counts, not encrypted content or

@@ -340,4 +340,93 @@ final class FinancialActualsTest extends TestCase
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         $reader->read(User::factory()->create(), [$asset->id], '2024-02', '2024-02', '2024-02', 1, 'EUR', 2);
     }
+
+    public function test_budget_versions_compare_only_qualified_scoped_expense_and_keep_planning_groups_separate(): void
+    {
+        [$owner, $asset, $doc] = $this->fixture();
+        $budget = app(\App\Services\Accounting\BudgetService::class);
+        $uuid = fn () => (string) \Illuminate\Support\Str::uuid();
+        $plan = $uuid();
+        $group = $uuid();
+        $items = [
+            new \App\Data\Accounting\BudgetPlanItem($uuid(), $group, new MinorAmount(600, 'EUR', 2), \App\Enums\RecurrenceFrequency::Annual),
+            new \App\Data\Accounting\BudgetPlanItem($uuid(), $group, new MinorAmount(37, 'EUR', 2), \App\Enums\RecurrenceFrequency::Monthly),
+        ];
+        $first = $budget->append($owner, $plan, 0, '2024-02', [$asset->id], 'EUR', 2, $items, 'plan-1');
+        $replay = $budget->append($owner, $plan, 0, '2024-02', [$asset->id], 'EUR', 2, array_reverse($items), 'plan-1');
+        self::assertTrue($replay['replayed']);
+        self::assertSame($first['id'], $replay['id']);
+        self::assertNull($budget->compare($owner, $plan, [$asset->id], '2024-01'));
+        $before = $budget->compare($owner, $plan, [$asset->id], '2024-02');
+        self::assertSame(['numerator' => '2088', 'denominator' => '24'], $before['planned_monthly_minor']);
+        self::assertNull($before['actual_net_expense_minor']);
+        self::assertNull($before['variance_minor']);
+        self::assertSame($before['planned_monthly_minor'], $before['planned_groups'][0]['planned_monthly_minor']);
+        self::assertNull($before['planned_groups'][0]['actual_minor']);
+        self::assertFalse($before['category_actuals_supported']);
+        app(AccountingPeriodVerificationService::class)->closeVerifiedMonth($owner, $asset->id, '2024-02', 'verify', 'Synthetic verification');
+        $after = $budget->compare($owner, $plan, [$asset->id], '2024-02');
+        self::assertSame('117', $after['actual_net_expense_minor']);
+        self::assertSame(['numerator' => '720', 'denominator' => '24'], $after['variance_minor']);
+        self::assertSame(['numerator' => '280800', 'denominator' => '2088'], $after['utilization_percent']);
+        self::assertTrue($after['actual_qualified']);
+        self::assertNull($after['planned_groups'][0]['variance_minor']);
+        $next = $budget->append($owner, $plan, 1, '2024-03', [$asset->id], 'EUR', 2, [], 'plan-2');
+        self::assertSame(2, $next['version']);
+        self::assertSame($first['id'], $budget->compare($owner, $plan, [$asset->id], '2024-02')['plan']['id']);
+        $march = $budget->compare($owner, $plan, [$asset->id], '2024-03');
+        self::assertSame(['numerator' => '0', 'denominator' => '24'], $march['planned_monthly_minor']);
+        self::assertNull($march['actual_net_expense_minor']);
+        self::assertNull($march['utilization_percent']);
+        $zero = $uuid();
+        $budget->append($owner, $zero, 0, '2024-02', [$asset->id], 'EUR', 2, [], 'zero-plan');
+        $zeroActual = $budget->compare($owner, $zero, [$asset->id], '2024-02');
+        self::assertSame(['numerator' => '2808', 'denominator' => '24'], $zeroActual['variance_minor']);
+        self::assertNull($zeroActual['utilization_percent']);
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        self::assertNull($budget->compare($owner, $plan, [$asset->id], '2024-02')['variance_minor']);
+        $this->assertDatabaseCount('budget_plan_versions', 3);
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('ledger_period_verifications', 1);
+    }
+
+    public function test_budget_rejects_duplicate_obligation_stale_version_scope_change_and_history_mutation(): void
+    {
+        [$owner, $asset] = $this->fixture();
+        $budget = app(\App\Services\Accounting\BudgetService::class);
+        $uuid = fn () => (string) \Illuminate\Support\Str::uuid();
+        $plan = $uuid();
+        $obligation = $uuid();
+        $group = $uuid();
+        $item = new \App\Data\Accounting\BudgetPlanItem($obligation, $group, new MinorAmount(11, 'EUR', 2), \App\Enums\RecurrenceFrequency::Monthly);
+        $first = $budget->append($owner, $plan, 0, '2024-02', [$asset->id], 'EUR', 2, [$item], 'plan-1');
+        $other = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic other account', 'type' => 'LIQUIDITY']);
+        foreach ([
+            fn () => $budget->append($owner, $plan, 1, '2024-03', [$asset->id], 'EUR', 2,
+                [$item, new \App\Data\Accounting\BudgetPlanItem($obligation, $uuid(), $item->amount, $item->frequency)], 'duplicate'),
+            fn () => $budget->append($owner, $plan, 0, '2024-03', [$asset->id], 'EUR', 2, [$item], 'stale'),
+            fn () => $budget->append($owner, $plan, 1, '2024-02', [$asset->id], 'EUR', 2, [$item], 'same-month'),
+            fn () => $budget->append($owner, $plan, 0, '2024-02', [$asset->id], 'EUR', 2, [], 'plan-1'),
+            fn () => $budget->append($owner, $plan, 1, '2024-03', [$other->id], 'EUR', 2, [$item], 'scope'),
+            fn () => $budget->append($owner, $plan, 1, '2024-03', [$asset->id], 'USD', 2, [$item], 'currency'),
+            fn () => $budget->compare($owner, $plan, [$other->id], '2024-02'),
+        ] as $invalid) {
+            try {
+                $invalid();
+                self::fail('Invalid budget accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('budget_plan_versions', 1);
+            }
+        }
+        try {
+            DB::transaction(fn () => DB::table('budget_plan_versions')->where('id', $first['id'])->update(['version' => 7]));
+            self::fail('Budget version mutated.');
+        } catch (\Illuminate\Database\QueryException $error) {
+            self::assertSame('23514', $error->errorInfo[0]);
+        }
+        $foreign = User::factory()->create();
+        $foreignAsset = Asset::create(['user_id' => $foreign->id, 'name' => 'Synthetic foreign account', 'type' => 'LIQUIDITY']);
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $budget->compare($foreign, $plan, [$foreignAsset->id], '2024-02');
+    }
 }

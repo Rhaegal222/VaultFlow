@@ -366,3 +366,7 @@ C59-01: current salary projection (23ec30aafad11c6d2923f562e8598cff24603356) lab
 ## C83 — prioritized shared-contract reconnaissance completed
 
 [Independent C83 report](C83_PRIORITY_CONTRACT_RECONCILIATION_QA.md), shared 8fd9a02 CI 481/3544. Remaining 30 targeted residual IDs inspected, total 82/82; no conditional gate closed. MOB-05/06/G-04: historical integer-cast channel superseded by exact owner/ability and bearer HTTP tests; P5 d5feb6a 500/4009 scoped API authorization QA, #22 client navigation and #26 session lifecycle still open. BR-05/BR-11/LMF-08: P3 dc8ca18 486/3659 refund reaffirmation scoped QA, held revision after correction PASS in log, #29 authoritative activation remains open. CON-11/LMF-06/DOC-08: shared receipt and overlap suppression tests PASS, declared estimates not verified portfolio. BR-15/PL-03/G-03 fiscal temporal tests PASS, #12 authority remains. No formal status promotion.
+
+## C84 — rule-level acceptance ledger
+
+[Canonical rule acceptance overlay](P0_11_RULE_ACCEPTANCE_LEDGER.md), commit 8ef63e0eda1070a712920b39c3215d6595dd8c10. All 65 canonical rules indexed, 21 scoped dossiers, 44 indexed only. Exact shared bd5e31b CI 481/3558, P3 065317a 492/3992, P4 ec90100 522/3789, P5 4a289a1 507/4119. New P3 historical acquisition order oracle and independent classification/refund races PASS; P5 family/session candidate tests PASS, not activated; P4 provider lifecycle candidate PASS, not native egress approval. All original classifications unchanged. #6/#8/#26/#25/#29/#28/#7 updated, #14/#16 remain. No gate closed.
