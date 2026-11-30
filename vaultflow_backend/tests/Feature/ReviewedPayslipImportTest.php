@@ -47,4 +47,65 @@ final class ReviewedPayslipImportTest extends TestCase
         Sanctum::actingAs(User::factory()->create(), ['*']);
         $this->postJson($url.'/import-payslip', ['revision' => 1])->assertNotFound();
     }
+
+    public function test_lost_import_response_can_be_reconciled_without_reissuing_mutation(): void
+    {
+        $owner = User::factory()->create();
+        Sanctum::actingAs($owner, ['*']);
+        $text = "Busta paga\nCompetenza: 06/2037\nDatore di lavoro: Synthetic Workshop\nTipo retribuzione: ordinaria\nRetribuzione lorda: 300,00\nNetto a pagare: 240,00";
+        $id = $this->postJson('/api/v1/payslips', ['text' => $text])->assertStatus(202)->json('data.id');
+        $url = '/api/v1/documents/'.$id;
+        $import = $url.'/import-payslip';
+        $this->getJson($import)->assertUnprocessable();
+        $this->getJson($import.'?revision=0')->assertUnprocessable();
+        $this->getJson($import.'?revision=2147483648')->assertUnprocessable();
+        $this->getJson($import.'?revision=1')->assertOk()
+            ->assertJsonPath('data.import_status', 'not_observed')
+            ->assertJsonPath('data.payslip_id', null)
+            ->assertJsonPath('data.retry_authority', false);
+        $this->postJson($url.'/process')->assertOk();
+        $this->postJson($url.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        $this->getJson($import.'?revision=1')->assertOk()
+            ->assertJsonPath('data.import_status', 'not_observed')
+            ->assertJsonPath('data.posting_authority', false);
+        $this->assertDatabaseCount('payslips', 0);
+
+        // Deliberately discard the response body as a simulated lost client receipt.
+        $this->postJson($import, ['revision' => 1])->assertOk();
+        $persisted = \App\Models\Payslip::query()->where('financial_document_id', $id)->sole();
+        $result = $this->getJson($import.'?revision=1')->assertOk();
+        $this->assertStringContainsString('no-store', $result->headers->get('Cache-Control'));
+        $result->assertExactJson(['success' => true, 'message' => 'Success', 'data' => [
+            'contract' => 'payslip_import_observation_v1',
+            'financial_document_id' => $id,
+            'revision' => 1,
+            'import_status' => 'observed_imported',
+            'payslip_id' => $persisted->getKey(),
+            'document_extraction_id' => $persisted->document_extraction_id,
+            'posting_authority' => false,
+            'retry_authority' => false,
+        ]]);
+        $this->getJson($import.'?revision=1')->assertOk()->assertJsonPath('data.payslip_id', $persisted->getKey());
+        $this->getJson($import.'?revision=2')->assertOk()
+            ->assertJsonPath('data.import_status', 'not_observed')
+            ->assertJsonPath('data.payslip_id', null)
+            ->assertJsonPath('data.document_extraction_id', null)
+            ->assertJsonPath('data.retry_authority', false);
+
+        $foreign = User::factory()->create();
+        Sanctum::actingAs($foreign, ['*']);
+        $this->getJson($import.'?revision=1')->assertNotFound();
+        $this->getJson('/api/v1/documents/'.\Illuminate\Support\Str::uuid().'/import-payslip?revision=1')->assertNotFound();
+        Sanctum::actingAs($owner, ['*']);
+
+        // Synthetic inconsistent ownership: never expose a mismatched payroll record.
+        \Illuminate\Support\Facades\DB::table('payslips')->where('id', $persisted->getKey())
+            ->update(['user_id' => $foreign->getKey()]);
+        $this->getJson($import.'?revision=1')->assertOk()
+            ->assertJsonPath('data.import_status', 'not_observed')
+            ->assertJsonPath('data.payslip_id', null)
+            ->assertJsonPath('data.document_extraction_id', null);
+        $this->assertDatabaseCount('payslips', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
 }

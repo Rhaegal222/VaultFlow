@@ -121,6 +121,15 @@ final class DocumentController extends Controller
             (int) $input['revision'], $input['decision'], $input['corrections'] ?? [])));
     }
 
+    public function observePayslipImport(Request $request, string $id, \App\Services\Payslips\PayslipImportObservation $service): ResultResponse
+    {
+        $input = $request->validate(['revision' => ['required', 'integer', 'min:1', 'max:2147483647']]);
+        $observation = $service->observe($request->user(), $id, (int) $input['revision']);
+        abort_if($observation === null, 404, 'Document not found.');
+
+        return new ResultResponse($observation);
+    }
+
     public function importPayslip(Request $request, string $id, \App\Services\Payslips\ReviewedPayslipImportService $service): ResultResponse|ErrorResponse
     {
         $this->show($request, $id);
