@@ -43,19 +43,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if self.path.startswith('/redirect'):
                 self.send_response(302)
                 self.send_header('Location', 'https://other.example.test/target')
+                self.send_header('Content-Length', '0')
                 self.end_headers()
                 return
+            if self.path.startswith('/body'):
+                body = b'x'*1024
+            elif self.path.startswith('/api/v3/simple/price'):
+                body = b'{"header_ok":true}' if self.headers.get('x-cg-demo-api-key') == 'synthetic-only' else b'{"header_ok":false}'
+            else:
+                body = b'{"ok":true}'
             self.send_response(200)
+            self.send_header('Content-Length', str(len(body)))
             if self.path.startswith('/headers'):
                 for i in range(40):
                     self.send_header('X-Fixture-'+str(i), 'a'*1024)
             self.end_headers()
-            if self.path.startswith('/body'):
-                self.wfile.write(b'x'*1024)
-            elif self.path.startswith('/api/v3/simple/price'):
-                self.wfile.write(b'{"header_ok":true}' if self.headers.get('x-cg-demo-api-key') == 'synthetic-only' else b'{"header_ok":false}')
-            else:
-                self.wfile.write(b'{"ok":true}')
+            self.wfile.write(body)
+            self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
             pass
 server = http.server.ThreadingHTTPServer(('8.8.8.8',443), Handler)
