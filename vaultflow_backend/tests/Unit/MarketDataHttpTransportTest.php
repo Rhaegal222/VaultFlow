@@ -138,6 +138,7 @@ final class MarketDataHttpTransportTest extends TestCase
 
     public function test_native_client_refuses_unpinned_or_nonpublic_destination_without_credentials(): void
     {
+        self::assertTrue(extension_loaded('curl') && function_exists('curl_init'), 'Native transport coverage requires ext-curl.');
         $endpoint = new ProviderHttpEndpoint('api.coingecko.com', '/api/v3/simple/price');
         $credentials = new class implements \App\Services\FinancialPlanning\MarketData\ProviderCredentialSource {
             public int $calls = 0;
@@ -152,13 +153,14 @@ final class MarketDataHttpTransportTest extends TestCase
             $client = new CurlProviderHttpClient($pins, $credentials);
             $result = $client->get($endpoint, $endpoint->url([]), 100, 128, 'coingecko_demo');
             self::assertInstanceOf(MarketDataFailure::class, $result);
-            self::assertSame(function_exists('curl_init') ? 'temporarily_unavailable' : 'invalid_response', $result->reason);
+            self::assertSame('temporarily_unavailable', $result->reason);
         }
         self::assertSame(0, $credentials->calls);
     }
 
     public function test_native_client_rejects_mismatched_destination_before_network(): void
     {
+        self::assertTrue(extension_loaded('curl') && function_exists('curl_init'), 'Native transport coverage requires ext-curl.');
         $endpoint = new ProviderHttpEndpoint('market.example.test', '/v1/rates');
         $client = new CurlProviderHttpClient(['market.example.test'=>'8.8.8.8']);
         foreach (['https://market.example.test/v1/rates/extra',
