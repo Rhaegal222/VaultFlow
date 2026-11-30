@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Opt-in isolated native transport fixture; use a locally prepared test image.
+set -euo pipefail
+: "${VAULTFLOW_TLS_TEST_IMAGE:?Set a local image containing PHP >=8.4.27 with curl, Python3, openssl, iproute2 and bash}"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+docker run --rm --pull never --network none --cap-drop ALL --cap-add NET_ADMIN --cap-add NET_BIND_SERVICE \
+  --security-opt no-new-privileges --read-only --tmpfs /tmp:rw,nosuid,nodev,size=32m \
+  --mount "type=bind,src=$root/app/Services/FinancialPlanning/MarketData,dst=/source,readonly" \
+  --entrypoint /bin/bash "$VAULTFLOW_TLS_TEST_IMAGE" -se <<'INNER'
+set -euo pipefail
+php -r 'if (version_compare(PHP_VERSION,"8.4.27","<") || !extension_loaded("curl")) exit(1);'
+# Network namespace must have loopback only, no route out.
+test "$(ip -o link show | wc -l)" -eq 1
+test -z "$(ip route show default)"
+ip link set lo up
+ip addr add 8.8.8.8/32 dev lo
+ip addr add 8.8.4.4/32 dev lo
+cd /tmp
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=market.example.test \
+  -addext 'subjectAltName=DNS:market.example.test,DNS:api.coingecko.com' \
+  -keyout fixture.key -out fixture.crt >/dev/null 2>&1
+cat > server.py <<'PY'
+import http.server, ssl, time
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args): pass
+    def do_GET(self):
+        try:
+            if self.path.startswith('/slow'):
+                time.sleep(2)
+            if self.path.startswith('/redirect'):
+                self.send_response(302)
+                self.send_header('Location', 'https://other.example.test/target')
+                self.end_headers()
+                return
+            self.send_response(200)
+            if self.path.startswith('/headers'):
+                for i in range(40):
+                    self.send_header('X-Fixture-'+str(i), 'a'*1024)
+            self.end_headers()
+            if self.path.startswith('/body'):
+                self.wfile.write(b'x'*1024)
+            elif self.path.startswith('/api/v3/simple/price'):
+                self.wfile.write(b'{"header_ok":true}' if self.headers.get('x-cg-demo-api-key') == 'synthetic-only' else b'{"header_ok":false}')
+            else:
+                self.wfile.write(b'{"ok":true}')
+        except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
+            pass
+server = http.server.ThreadingHTTPServer(('8.8.8.8',443), Handler)
+ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+ctx.load_cert_chain('fixture.crt','fixture.key')
+server.socket = ctx.wrap_socket(server.socket,server_side=True)
+open('/tmp/ready','w').close()
+server.serve_forever()
+PY
+python3 server.py &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true' EXIT
+for i in $(seq 1 50); do
+  test ! -f /tmp/ready || break
+  sleep .1
+done
+test -f /tmp/ready
+cat > verify.php <<'PHP'
+<?php
+declare(strict_types=1);
+use App\Services\FinancialPlanning\MarketData\{CurlProviderHttpClient,ProviderHttpEndpoint,ProviderHttpResponse,MarketDataFailure,ProviderCredentialSource};
+spl_autoload_register(static function(string $class): void {
+    $prefix = 'App\\Services\\FinancialPlanning\\MarketData\\';
+    if (str_starts_with($class,$prefix)) require '/source/'.substr($class,strlen($prefix)).'.php';
+});
+function check(bool $ok, string $label): void {
+    if (!$ok) throw new RuntimeException($label);
+    echo "PASS: $label\n";
+}
+$credentials = new class implements ProviderCredentialSource {
+    public int $calls = 0;
+    public function coinGeckoDemo(): ?string { $this->calls++; return 'synthetic-only'; }
+};
+$client = new CurlProviderHttpClient(['market.example.test'=>'8.8.8.8','wrong.example.test'=>'8.8.8.8',
+    'api.coingecko.com'=>'8.8.8.8'], $credentials);
+$get = static function(string $path, string $host='market.example.test', int $timeout=1000, int $bytes=128, ?string $auth=null) use ($client) {
+    $endpoint = new ProviderHttpEndpoint($host,$path);
+    return $client->get($endpoint,$endpoint->url([]),$timeout,$bytes,$auth);
+};
+if (getenv('FIXTURE_UNTRUSTED') === '1') {
+    $result = $get('/ok');
+    check($result instanceof MarketDataFailure,'untrusted CA rejected');
+    exit;
+}
+$result = $get('/ok');
+check($result instanceof ProviderHttpResponse && $result->status===200 && $result->body==='{"ok":true}','trusted TLS and exact pin');
+check($get('/ok','wrong.example.test') instanceof MarketDataFailure,'wrong hostname rejected');
+$result = $get('/redirect');
+check($result instanceof ProviderHttpResponse && $result->status===302,'redirect not followed');
+foreach (['/headers','/body'] as $path) {
+    $result = $get($path);
+    check($result instanceof MarketDataFailure && $result->reason==='invalid_response','overflow rejected '.$path);
+}
+$result = $get('/slow',timeout:150);
+check($result instanceof MarketDataFailure && $result->reason==='timeout','timeout');
+$result = $get('/ok',auth:'coingecko_demo');
+check($result instanceof MarketDataFailure && $result->reason==='authentication' && $credentials->calls===0,'credential destination denied');
+$result = $get('/api/v3/simple/price','api.coingecko.com',auth:'coingecko_demo');
+check($result instanceof ProviderHttpResponse && $result->body==='{"header_ok":true}' && $credentials->calls===1,'synthetic credential header');
+$result = $get('/api/v3/simple/price','api.coingecko.com');
+check($result instanceof ProviderHttpResponse && $result->body==='{"header_ok":false}' && $credentials->calls===1,'credential not reused');
+$endpoint = new ProviderHttpEndpoint('market.example.test','/ok');
+$wrongPin = new CurlProviderHttpClient(['market.example.test'=>'8.8.4.4']);
+check($wrongPin->get($endpoint,$endpoint->url([]),300,128) instanceof MarketDataFailure,'wrong pin rejected');
+PHP
+# Deliberately invalid trust store, then the fixture trust store. No production trust changes.
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=unrelated-fixture \
+  -keyout unrelated.key -out unrelated.crt >/dev/null 2>&1
+FIXTURE_UNTRUSTED=1 php -d curl.cainfo=/tmp/unrelated.crt verify.php
+php -d curl.cainfo=/tmp/fixture.crt verify.php
+INNER
