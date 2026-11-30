@@ -223,13 +223,25 @@ final class StatementRevisionReview
     /** Internal server-derived scope for P3; never a client-supplied membership set. */
     public function consumptionScope(User $owner, string $currentId): ?array
     {
-        $report = $this->activationPrerequisites($owner, $currentId, true);
+        return DB::transaction(fn () => $this->consumptionScopeWithinTransaction($owner, $currentId), 3);
+    }
+
+    /** Derive the complete joint scope at the caller-owned transaction boundary.
+     * No additional savepoint, retry, or caller-supplied membership. */
+    private function consumptionScopeWithinTransaction(User $owner, string $currentId): ?array
+    {
+        if (DB::transactionLevel() < 1) {
+            $this->fail();
+        }
+        abort_if($this->batch($owner, $currentId) === null, 404);
+        $documents = $this->lockDocumentScope($owner, true);
+        $report = $this->activationPrerequisitesLocked($owner, $currentId, true, $documents);
         $scope = $report['historical_dependencies']['consumption_scope'] ?? null;
         if ($scope === null) {
             return null;
         }
-        // The current import identity is immutable; its current-document
-        // validation state was checked by the locked prerequisite calculation.
+        // Derive the immutable identity while the prerequisite locks are
+        // still retained, including when called without an ambient transaction.
         $batch = $this->batch($owner, $currentId);
         if ($batch === null) {
             $this->fail();
@@ -257,13 +269,13 @@ final class StatementRevisionReview
         string $expectedFingerprint, \Closure $inspect): mixed
     {
         return DB::transaction(function () use ($owner, $currentId, $expectedExtractionId, $expectedFingerprint, $inspect) {
-            $scope = $this->consumptionScope($owner, $currentId);
+            $scope = $this->consumptionScopeWithinTransaction($owner, $currentId);
             if ($scope === null || $scope['current_extraction_id'] !== $expectedExtractionId
                 || ! hash_equals($scope['graph_fingerprint'], $expectedFingerprint)) {
                 $this->fail();
             }
-            // Nested prerequisite transaction retains locks until this outer
-            // transaction exits. P3 must inspect only; this is not activation.
+            // The complete scope and callback share this transaction boundary.
+            // P3 must inspect only; this is not activation.
             return $inspect($scope);
         }, 3);
     }
