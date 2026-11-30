@@ -63,3 +63,39 @@ R47-3 (P2/P3/P5): validate authorization/lock order, idempotency, privacy retent
 R47-4 (P6/Orchestrator): assign competent non-author technical and semantic reviewers for the exact existing candidates and proposed design; require scoped verdict, residuals and integrated PostgreSQL evidence.
 
 Until these are answered, do not introduce a migration or persistent writer; continue independent scoped QA and existing obligations. This proposal is reviewable now; whole #47 remains open.
+
+## Cycle 64 — joint schema-neutral producer contract v0.2 (ORCHESTRATOR-COORD11-R47-001)
+
+Supersedes only the unresolved ownership alternatives in the earlier design with a **proposal for decision**, not approval. P2-HUB-R47-002 7295337299 and P3-HUB-R47-002 7295354444 confirm concrete producer gaps; P5 R47-3 7295205472 held design review. No further generic source inventory required. P4 leads ONE contract; no competing registry or DDL.
+
+### Explicit producer/consumer ports (proposed, all results held)
+
+| Port / owner | Required input | Required output / rejection |
+|---|---|---|
+| P3 custody identity | authenticated owned scope, immutable custody/position identity evidence, asset + account scope, explicit instrument reference | immutable owner/custody/exposure revision and relationship to asset, authoritative scope status, source pointer and digest, effective/known/recorded; absent or ambiguous => missing, no invented custody key |
+| P2 acquisition and quantity | exact P3 scope revision, exact P4 catalog pair, reviewed immutable source revision and unit | typed quantity decimal string/null, declared unit/scale, source kind/revision/digest, effective civil date with calendar semantics, independently captured known and DB-recorded instants, coverage/freshness/discrepancies/withdrawal; unknown/stale/conflict/unsupported => no eligible quantity |
+| P3 accounting basis | exact position revision, catalog pair, quantity snapshot, canonical ledger provenance and basis methodology version | exact signed/unsigned amount as applicable with denomination/scale, acquisition/adjustment evidence revisions, completeness and eligibility flags; no inference from cash ledger, alias or absence; missing => null |
+| P4 valuation read | exact scope + catalog pair, P2 quantity, P3 basis, exact quote/FX receipt, explicit effective/knowledge/recorded cutoffs and report currency/scale | held diagnostic reasons and null unproven fields; quote identity and directional FX retained; no implicit FX, no posting. Only a later approved independent contract can qualify amounts |
+| P5 authorization / replay | retained current auth, same owner scope and canonical command identity, exact request digest, outer transaction and lock order | authorized new command or identical historical receipt after current auth recheck; changed payload conflict; no receipt before commit, no automatic retry; public wire only after integrated review |
+| P6 integrated QA | exact producer and consumer pins, reviewed policy decisions, synthetic source fixtures, PG17 peer processes | independent scoped verdict on AI-01..12 plus J47-01..08 below, residuals and no release without gates |
+
+All producer envelopes must bind owner, asset, canonical custody/exposure revision, exact instrument/version and immutable source revision by reference (not free text or digest alone). Separate effective civil date from exchange instant; separate source observation/publication/acquisition, knowledge and server recorded time. No filling historical recorded_at from known_at; an original missing clock remains unknown and reacquisition records current receipt time. Correct/withdraw by append-only revision with explicit supersession and preserved old cutoff; do not silently relink based on current alias. No coherent snapshot claim from independent queries; proposed one reviewed outer READ COMMITTED with retained source locks and exact re-read or stronger agreed snapshot boundary. Use document locks first where applicable, retained auth before sorted financial scope/stream locks, same bearer final recheck; no new parallel guard, no automatic retry. Hash proves content comparison only. Source verification, actual ownership, retention and economic authority separate.
+
+### Owner decision D47-A (proposed, not approved)
+
+Canonical custody/exposure identity is missing. Option A (recommended for review): P3 owns immutable owned custody/position and basis authority, P2 owns acquisition/quantity revisions with independent recorded clock, P4 owns market catalog link/read and valuation; P4 leads the shared contract, no duplicated ledger. Option B: P2 owns custody identity tied to source evidence and P3 separately validates/owns basis; risk of fragmented identity and unclear correction ownership. Neither option allows a writer until explicit owner disposition and P2/P3/P5/P6 feasibility review. Need explicit decision on supported units, lot/basis semantics and treatment of account/custody changes (including splits/transfers), correction/tombstone/re-declaration and retention/erasure before qualifying any amounts. Do not select tax lot methodology implicitly. D30-A/B remain independent.
+
+### Joint acceptance additions (not executed)
+
+| ID | Required proof / lead |
+|---|---|
+| J47-01 | P3 owned custody identity and exact catalog association; foreign owner/asset/account rejected; no current-alias fallback |
+| J47-02 | P2 independent recorded clock; historic original missing clock remains unknown; late acquisition cannot alter earlier cutoff |
+| J47-03 | P2/P3 exact unit and basis denomination with explicit supported scale; quantity zero vs missing, conflicting source and partial basis remain distinct |
+| J47-04 | P2/P3 correction/withdrawal/custody transfer with exact original scope replay, no duplicate economic exposure or tombstone resurrection |
+| J47-05 | P4 exact matching catalog/quote/FX direction and compatible cutoff; incompatible or unsupported evidence null, never infer authority |
+| J47-06 | P5 retained current authorization on fresh/replay, natural expiry while blocked, failed commit/no receipt, changed request conflict |
+| J47-07 | P6 actual independent producer correction vs valuation snapshot races, coherent prior/new or held; no mixed epoch |
+| J47-08 | P6 cold-start reacquisition from synthetic historical source; no development data or backfilled clocks, legacy/API cutover only after approved scope |
+
+Request P2/P3 to return exact proposed port schemas and authority decision feasibility (not further census), P5 to review auth/replay/retention, P6 to map joint acceptance. Owner D47-A disposition required only after feasibility and explicit alternatives. No DDL, writer, API, provider activation or qualification.

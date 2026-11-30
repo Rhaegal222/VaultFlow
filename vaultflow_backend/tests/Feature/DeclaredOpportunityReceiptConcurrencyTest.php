@@ -44,6 +44,22 @@ final class DeclaredOpportunityReceiptConcurrencyTest extends TestCase
                 self::assertSame(hash('sha256', $commit ? 'parent-content' : 'peer-content'), $row->event_digest);
             }
             self::assertSame(2, DB::table('declared_opportunity_receipts')->count());
+            $triggers = DB::select("SELECT tgname FROM pg_trigger WHERE tgrelid = 'declared_opportunity_receipts'::regclass AND NOT tgisinternal AND tgenabled = 'O' ORDER BY tgname");
+            self::assertSame(['p4_opportunity_receipt_guard', 'p4_opportunity_receipt_truncate_guard'],
+                array_map(static fn ($row): string => $row->tgname, $triggers));
+            foreach ([
+                fn () => DB::table('declared_opportunity_receipts')->update(['state' => 'withdrawn']),
+                fn () => DB::table('declared_opportunity_receipts')->delete(),
+                fn () => DB::statement('TRUNCATE declared_opportunity_receipts'),
+            ] as $mutation) {
+                try {
+                    DB::transaction($mutation);
+                    self::fail('Rebuilt opportunity receipt guard permitted mutation.');
+                } catch (\Illuminate\Database\QueryException $exception) {
+                    self::assertSame('23514', (string) $exception->getCode());
+                }
+            }
+            self::assertSame(2, DB::table('declared_opportunity_receipts')->count());
             try {
                 DB::transaction(fn () => $migration->down());
                 self::fail('Populated receipt rollback accepted.');
