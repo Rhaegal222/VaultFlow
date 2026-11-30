@@ -300,6 +300,56 @@ final class ReconciledLedgerPostingTest extends TestCase
             self::assertSame($jointAfter, $service->inspectVerified($owner, $next->id, $extraction,
                 $scope['graph_fingerprint'], $jointAfter['accounting_state_digest']));
             self::assertFalse($jointAfter['activation_authority']);
+            $expectedAssets = [$a->id, $b->id];
+            sort($expectedAssets, SORT_STRING);
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            try {
+                $candidate = $producer->withVerifiedConsumptionScope($owner, $next->id, $extraction,
+                    $scope['graph_fingerprint'], fn (array $lockedScope): array =>
+                        $service->inspectActivationEvidenceLocked($owner, $lockedScope, $jointAfter['accounting_state_digest']));
+                $assetLocks = [];
+                foreach (DB::getQueryLog() as $query) {
+                    if (preg_match('/from "assets".*for update/i', $query['query'])) {
+                        $assetLocks[] = array_slice($query['bindings'], 1);
+                    }
+                }
+                self::assertSame([$expectedAssets], $assetLocks);
+            } finally {
+                DB::disableQueryLog();
+                DB::flushQueryLog();
+            }
+            self::assertSame($expectedAssets, $candidate['affected_asset_ids']);
+            self::assertSame($jointAfter['accounting_state_digest'], $candidate['accounting_state_digest']);
+            self::assertSame($jointAfter['correction_evidence'], $candidate['correction_evidence']);
+            self::assertFalse($candidate['disposition_authority']);
+            self::assertFalse($candidate['activation_authority']);
+            self::assertSame('unknown', $candidate['graph_completeness']);
+            $checker = app(\App\Services\Accounting\HeldRevisionCorrectionProof::class);
+            // The retained row is used here solely to test proof equality, not
+            // to claim it belongs to the reviewed retired partition.
+            $direct = array_column($candidate['consumed_sources'], null, 'source_row_id')[$out];
+            $checker->assertDirectMatch($out, $direct, $candidate);
+            $checker->assertDirectMatch($in, array_column($candidate['consumed_sources'], null, 'source_row_id')[$in], $candidate);
+            $partialEvidence = $candidate;
+            $partialEvidence['correction_evidence'][0]['source_membership'] = 'incomplete_posting_source_scope';
+            $partialEvidence['correction_evidence'][0]['covered_source_count'] = 1;
+            foreach ([
+                fn () => $checker->assertDirectMatch($out, array_replace($direct, ['correction_id' => $posting->postingId]), $candidate),
+                fn () => $checker->assertDirectMatch($newRow, $direct, $candidate),
+                fn () => $checker->assertDirectMatch($out, $direct, $partialEvidence),
+                fn () => $producer->withVerifiedConsumptionScope($owner, $next->id, $extraction,
+                    $scope['graph_fingerprint'], fn (array $lockedScope): array =>
+                        $service->inspectActivationEvidenceLocked($owner, $lockedScope, $accountingPin)),
+            ] as $invalid) {
+                try {
+                    $invalid();
+                    self::fail('Invalid direct proof or stale state accepted.');
+                } catch (ValidationException) {
+                    $this->assertDatabaseCount('ledger_postings', 4);
+                }
+            }
+
             DB::table('financial_documents')->where('id', $otherDoc)->update(['status' => 'pending']);
             try {
                 $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint']);

@@ -104,6 +104,135 @@ final class HeldRevisionConsumption
             });
     }
 
+    /**
+     * Internal building block for the future V2 validator. Only call inside
+     * P2's retained verified document/owner transaction. This is diagnostic:
+     * the arrays are not a grant, and no completeness or disposition is inferred.
+     */
+    public function inspectActivationEvidenceLocked(User $owner, array $scope, string $expectedStateDigest): array
+    {
+        if (DB::transactionLevel() < 1
+            || ($scope['contract'] ?? null) !== 'held_revision_consumption_scope_v1'
+            || ($scope['graph_basis'] ?? null) !== 'bounded_authenticated_historical_dependencies'
+            || ($scope['activation_authority'] ?? null) !== false
+            || ! array_key_exists('posting_consumption', $scope) || $scope['posting_consumption'] !== null
+            || ! is_int($scope['current_revision'] ?? null) || $scope['current_revision'] < 1
+            || ! is_array($scope['source_row_ids'] ?? null) || ! is_array($scope['affected_import_ids'] ?? null)
+            || ! preg_match('/^[0-9a-f]{64}$/D', $expectedStateDigest)) {
+            $this->fail();
+        }
+        foreach (['asset_id', 'current_import_id', 'current_extraction_id', 'review_id'] as $field) {
+            $this->assertUuid($scope[$field] ?? null);
+        }
+        foreach (['scope_digest', 'graph_fingerprint'] as $field) {
+            if (! is_string($scope[$field] ?? null) || ! preg_match('/^[0-9a-f]{64}$/D', $scope[$field])) {
+                $this->fail();
+            }
+        }
+        $rowIds = $this->normalizeIds($scope['source_row_ids']);
+        $importIds = $this->normalizeIds($scope['affected_import_ids']);
+        if (! in_array($scope['current_import_id'], $importIds, true)) {
+            $this->fail();
+        }
+        $ownerId = (int) $owner->getKey();
+
+        // Derive the account union from persisted import membership and both
+        // legs of every touched posting/correction. No caller asset list.
+        // P2 already holds the owner; never reacquire document locks here.
+        $assets = $this->activationAccountUnion($ownerId, $scope['asset_id'], $importIds, $rowIds);
+        $locked = Asset::query()->where('user_id', $ownerId)->whereIn('id', $assets)
+            ->orderBy('id')->lockForUpdate()->pluck('id')->all();
+        if ($locked !== $assets
+            || $assets !== $this->activationAccountUnion($ownerId, $scope['asset_id'], $importIds, $rowIds)) {
+            $this->fail();
+        }
+        $result = $this->inspectLocked($owner, $scope['asset_id'], $scope['current_import_id'],
+            $scope['current_extraction_id'], $rowIds, $importIds);
+        if ($result['review_id'] !== $scope['review_id']
+            || ! hash_equals($scope['scope_digest'], $result['scope_digest'])) {
+            $this->fail();
+        }
+        // Exact immutable V1 preimage. Never silently upgrade the earlier pin.
+        $state = hash('sha256', json_encode([1, 'held_revision_accounting_state', $ownerId,
+            $scope['asset_id'], $scope['current_import_id'], $scope['current_extraction_id'],
+            $scope['current_revision'], $result['review_id'], $scope['graph_fingerprint'],
+            $result['scope_digest'], $importIds, $result['consumed_sources'], $result['historical_attestations'],
+        ], JSON_THROW_ON_ERROR));
+        if (! hash_equals($expectedStateDigest, $state)) {
+            $this->fail();
+        }
+
+        return $result + ['affected_asset_ids' => $assets, 'accounting_state_digest' => $state,
+            'activation_authority' => false, 'disposition_authority' => false];
+    }
+
+    private function activationAccountUnion(int $ownerId, string $target, array $imports, array $rows): array
+    {
+        $assets = [$target => true];
+        foreach (array_chunk($imports, 500) as $ids) {
+            $batches = DB::table('statement_imports')->whereIn('id', $ids)->get(['id', 'user_id', 'asset_id']);
+            if ($batches->count() !== count($ids)) {
+                $this->fail();
+            }
+            foreach ($batches as $batch) {
+                if ((int) $batch->user_id !== $ownerId) {
+                    $this->fail();
+                }
+                $this->assertUuid($batch->asset_id);
+                $assets[$batch->asset_id] = true;
+            }
+        }
+        $postings = [];
+        foreach (array_chunk($rows, 500) as $ids) {
+            // Include reservations whose canonical alias is in scope even
+            // when the direct source row is not. Such incomplete membership
+            // is not evidence that the retired row is unconsumed.
+            $reservations = DB::table('ledger_posting_sources')->where(function ($query) use ($ids) {
+                $query->whereIn('source_row_id', $ids)->orWhereIn('canonical_row_id', $ids);
+            })->limit(self::LIMIT + 1)->get(['user_id', 'posting_id']);
+            if ($reservations->count() > self::LIMIT) {
+                $this->fail();
+            }
+            foreach ($reservations as $reservation) {
+                if ((int) $reservation->user_id !== $ownerId) {
+                    $this->fail();
+                }
+                $this->assertUuid($reservation->posting_id);
+                $postings[$reservation->posting_id] = true;
+                if (count($postings) > self::LIMIT) {
+                    $this->fail();
+                }
+            }
+        }
+        $total = 0;
+        foreach (array_chunk(array_keys($postings), 500) as $ids) {
+            $records = DB::table('ledger_postings')->where(function ($query) use ($ids) {
+                $query->whereIn('id', $ids)->orWhereIn('reversal_of', $ids);
+            })->limit(self::LIMIT + 1)->get(['id', 'user_id', 'asset_id', 'counter_asset_id']);
+            if (($total += $records->count()) > self::LIMIT
+                || array_diff($ids, $records->pluck('id')->all()) !== []) {
+                $this->fail();
+            }
+            foreach ($records as $record) {
+                if ((int) $record->user_id !== $ownerId) {
+                    $this->fail();
+                }
+                foreach ([$record->asset_id, $record->counter_asset_id] as $id) {
+                    if ($id !== null) {
+                        $this->assertUuid($id);
+                        $assets[$id] = true;
+                    }
+                }
+            }
+        }
+        $ids = array_keys($assets);
+        if (count($ids) > self::LIMIT) {
+            $this->fail();
+        }
+        sort($ids, SORT_STRING);
+        return $ids;
+    }
+
     private function normalizeIds(?array $ids): ?array
     {
         if ($ids === null) {
