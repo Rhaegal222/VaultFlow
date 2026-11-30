@@ -41,6 +41,41 @@ final class StagedTransferReconciliationTest extends TestCase
         return Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic transfer account', 'type' => 'LIQUIDITY', 'balance' => '31.00']);
     }
 
+    public function test_revision_inventory_authenticates_historical_transfer_and_includes_counterparty(): void
+    {
+        $owner = User::factory()->create();
+        $a = $this->asset($owner);
+        $b = $this->asset($owner);
+        [$out, $document] = $this->stage($owner, $a, false);
+        [$in] = $this->stage($owner, $b, true);
+        $transfers = new StagedTransferReconciliation();
+        $pair = $transfers->confirmExact($owner, $out, $in);
+        $prior = DB::table('statement_import_rows')->where('id', $out)->value('statement_import_id');
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        app(DocumentProcessingService::class)->process($owner, $document);
+        app(DocumentReviewService::class)->decide($owner, $document, 2, 'confirm');
+        $next = app(StatementImportApplication::class)->import($owner, $document, 2, $a->id);
+        $new = DB::table('statement_import_rows')->where('statement_import_id', $next->id)->value('id');
+        $review = new \App\Services\Reconciliation\StatementRevisionReview();
+        $review->record($owner, $next->id, $prior, [$new => $out], [], 'Synthetic correspondence');
+        $report = $review->activationPrerequisites($owner, $next->id);
+        $inventory = $report['historical_dependencies'];
+        $this->assertSame('inspected', $inventory['status']);
+        $this->assertSame(3, $inventory['affected_imports']);
+        $this->assertSame(3, $inventory['affected_rows']);
+        $this->assertSame(1, $inventory['authenticated_revision_receipts']);
+        $this->assertSame(1, $inventory['historical_transfer_pairs']);
+        $this->assertSame(1, $inventory['authenticated_transfer_snapshots']);
+        $this->assertFalse($report['activation_allowed']);
+        $this->assertNull($inventory['posting_consumption']);
+        $this->assertDatabaseCount('staged_transfer_active_legs', 2);
+        $transfers->reverse($owner, $pair['id'], 'Synthetic correction');
+        $this->assertSame($inventory, $review->activationPrerequisites($owner, $next->id)['historical_dependencies']);
+        $this->assertDatabaseCount('staged_transfer_active_legs', 0);
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     public function test_exact_pair_replay_and_reversal_preserve_source_and_balance(): void
     {
         $owner = User::factory()->create();
