@@ -1,0 +1,37 @@
+# P4 — Universal Opportunity Model traceability (GUARD-07 / PL-02)
+
+Static owner-session disposition, 2026-11-30. Source P4 d40f3fe5e0a73e2f7d66c8f31ae97f74c7f55ad0, shared 77db5ee7372aae887275e6e80067350633e39afa. Canonical Universal Opportunity Model blob 23c057c4f7f8d1635fdde50b6d8f0d4d12792eb8; Guardian #40 comment 7293470384 and design register 8ce1bcf14b19fae31a3e172e7d1cc038bef50197. P4-C05 / PL-02 remains PARTIAL; P4_PROGRESS records .01–.24 NOT_STARTED as an aggregate. Exact individual .01–.24 definitions were not located in the inspected branch documents; do not invent subtask mappings. The following trace IDs are proposed local evidence labels, NOT new canonical tasks or approved exclusions. No new issue, source behavior, financial policy or independent QA asserted.
+
+## Lifecycle coverage
+
+| Trace | Lifecycle stage | Current scoped implementation/evidence | Missing obligation and existing owner |
+|---|---|---|---|
+| UO-01 | DISCOVER | OpportunityMonitor domain-specific screening, market candidate ingestion P4-C01 | Generic plugin discovery, identity/dedup, non-investment domain and availability, P4-C05 |
+| UO-02 | NORMALIZE | Existing bond/loan and strategy helpers; no general normalized opportunity contract established | Versioned definition, baseline, typed cash/noncash streams, currency/scale, time and conditions, P4-C03/C05 |
+| UO-03 | VERIFY | FX-R01 independent scoped acceptance; FX-R02 diagnostic byte replay only; qualifier caller booleans | Trusted point-in-time evidence, verified rights and issuer, independent freshness policy, #25/#30/P4-C01/C05 |
+| UO-04 | EVALUATE | FinancingInvestmentArbitrageStrategy and DatedArbitrageComparator historical scoped tests per acceptance matrix | Complete dated obligations, terminal assets/liabilities, tax/cost eligibility, unique IRR or ambiguity, chronological stress, G-03/P4-G02–06 |
+| UO-05 | COMPARE | Existing qualifier orders status and raw estimated_net_benefit_cents | Comparable currency, scale, horizon, baseline, typed measure and uncertainty; no scalar cross-domain ranking without explicit weights, P4-C05 |
+| UO-06 | QUALIFY | OpportunityQualificationService goal-independent declared-input review, requires explicit authorization | Authenticated independent risk/evidence, eligibility, scope/version, expiry and changed terms, P4-C05 |
+| UO-07 | ALERT | P5-C07 AlertRuleEvaluator/Registry dependency | Unknown-aware evidence expiry, dedup and resolution, P5-C07/#39; no delivery acceptance implied |
+| UO-08 | PREPARE | StrategyRegistry supports distinct strategy implementations; no generic action proposal established | Typed inert proposal, exact terms, evidence/eligibility and action capability, P4-C03/C05 |
+| UO-09 | APPROVE | DecisionDisciplineGate explicit approval requirement; no order submission | Version-bound scoped approval, revocation, stale terms refusal and replay protection, P4-C05/P6 |
+| UO-10 | EXECUTE | RiskGate / TradingFoundationTest historic LIVE rejection and reserve checks | Reviewed paper-only execution path, no implicit external commitments, no live orders; P4-C05/P6 |
+| UO-11 | RECONCILE | P2 evidence and P3 ledger boundaries established as policy | Link action receipt and actual outcomes without duplicate postings, P2/P3/P4-C05 under G-01 |
+| UO-12 | LEARN | No durable feedback lifecycle established in inspected scope | Outcome lineage, variance vs baseline, versioned estimator changes without rewriting history, P4-C05/P6 |
+
+## Plugin capability coverage
+
+| Capability from canonical model | Disposition |
+|---|---|
+| Provenance, observation, availability and verification | Partial candidate acquisition and date/expiry review; trusted attestation pending #25/#30 |
+| Candidate description and counterfactual baseline | Partial domain-specific calculators; generic typed baseline absent from inspected qualification interface |
+| Typed benefit/cost streams, nonmonetary tradeoffs | Partial monetary examples; explicit nonmonetary and uncertainty dimensions required |
+| Capital/time/eligibility, liquidity/reversibility | Partial caller-declared capital/risk and reserve checks; independent scoped eligibility and reversibility not established |
+| Domain risk, disclosures, permissions | Partial RiskGate and DecisionDisciplineGate; domain-specific disclosure and authority pending G-03 and reviewed policy |
+| Supported preparation/execution | Partial strategy registry and execution-disabled tests; versioned action capability contract and approval/reconciliation missing |
+
+Core identity, lifecycle, dedup, audit, expiry, authorization, reconciliation and alerts remain separately evidenced; no blanket completeness claim. No exclusions approved. Existing scoped tests cited in ACCEPTANCE_TEST_MATRIX: OpportunityQualificationServiceTest 23f02c4c3a0c824dc2d6f69fe56b4d7a796111a3; FinancingInvestmentArbitrageStrategyTest afbbd33af0f80e8a4b3fa65c1545d51e56d0939a; DatedArbitrageComparatorTest c7701a272a5fd16478f9b4ea8487e7dda6ed6a11; TradingFoundationTest 804db5d5daf6cb22acdb791da7aa2bed18da2c1e. Historical scoped evidence only. Guardian findings confirmed by static read of OpportunityQualificationService 1d1ec8366c9d76efeb864d2f657ffb824662d1c8: caller flags and scalar order are review-only, not universal comparator. No actual impact or live action demonstrated.
+
+## Next implementation acceptance
+
+Propose a separate internal versioned OpportunityDefinition/DomainPlugin and typed OutcomeEstimate contract, no changes to legacy helper output until consumer audit and contract review. Synthetic non-investment domain (generic energy-efficiency proposal versus unchanged process) proves no fixed asset list or goal dependency. Cases: unlike currency/horizon/baseline/outcome dimension incomparable (no fallback ranking); unknown vs zero; explicit nonmonetary tradeoffs; incomplete dated repayments/terminal positions; conflicting/expired/withdrawn evidence; scenario range; authenticated rather than caller flags; no external action from qualification; changed version invalidates approval; replay and rollback; independent risk checks and paper-only path. No new thresholds, weights, defaults or authority adopted. P2/P3/P5/P6 review respective dependencies, P0.11 independent semantic acceptance. Guardian asked to supply exact C05 subtask definition locator if available; map UO labels to canonical subtasks only after verified. #40 existing parent; retain #12/#25/#30 and #14/#16.
