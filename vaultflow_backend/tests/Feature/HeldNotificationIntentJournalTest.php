@@ -119,4 +119,38 @@ final class HeldNotificationIntentJournalTest extends TestCase
         $this->assertDatabaseCount('alert_held_delivery_intents', 0);
         $this->assertDatabaseCount('alert_owner_notification_consents', 1);
     }
+
+    public function test_resolution_and_outbox_history_cannot_be_deleted_to_restore_eligibility(): void
+    {
+        $owner = User::factory()->create();
+        $pair = $this->device($owner);
+        $this->consent($owner, $pair);
+        $rule = $this->rule($owner);
+        $ruleId = (string) Str::uuid();
+        $journal = app(HeldNotificationIntentJournal::class);
+        $event = $this->observation($owner, $rule, $ruleId, '0')['held_event_id'];
+        $intent = $journal->prepareLocked($owner, $pair['access_token'], $event);
+        $this->observation($owner, $rule, $ruleId, '-1');
+        self::assertSame('suppressed', $journal->inspect($owner, $intent['intent_id'])['status']);
+
+        // The second event deliberately has no associated intent: its FK
+        // alone cannot establish the append-only outbox guarantee.
+        $unboundEvent = $this->observation($owner, $rule, (string) Str::uuid(), '0')['held_event_id'];
+        foreach ([
+            DB::table('alert_incident_evaluations')->where('user_id', $owner->id)
+                ->where('rule_id', $ruleId)->where('transition', 'resolved'),
+            DB::table('alert_held_outbox')->where('user_id', $owner->id)->where('event_id', $unboundEvent),
+        ] as $query) {
+            self::assertSame(1, $query->count());
+            try {
+                DB::transaction(fn () => $query->delete());
+                self::fail('Alert history deleted.');
+            } catch (QueryException $error) {
+                self::assertSame('23514', (string) $error->getCode());
+            }
+            self::assertSame(1, $query->count());
+        }
+        self::assertSame('suppressed', $journal->inspect($owner, $intent['intent_id'])['status']);
+        self::assertFalse($journal->inspect($owner, $intent['intent_id'])['notification_authority']);
+    }
 }
