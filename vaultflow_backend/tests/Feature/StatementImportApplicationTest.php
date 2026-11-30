@@ -38,6 +38,94 @@ final class StatementImportApplicationTest extends TestCase
         return $id;
     }
 
+    public function test_reviewed_broker_dual_date_evidence_survives_import_and_revision(): void
+    {
+        $this->brokerDualDateRevision(false);
+    }
+
+    public function test_changed_broker_value_date_cannot_retain_exact_revision_identity(): void
+    {
+        $this->brokerDualDateRevision(true);
+    }
+
+    private function brokerDualDateRevision(bool $changed): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        Sanctum::actingAs($owner, ['*']);
+        $text = "Trade Republic\nStatement\nPeriod: 2047-03-01 - 2047-03-31\nCurrency: EUR\nOpening balance: 12.00\nClosing balance: 15.00\nTotal credits: 4.00\nTotal debits: 1.00\n2047-03-30|2047-04-02|interest|Synthetic credit|4.00|16.00||\n2047-03-31||card_payment|Synthetic debit|-1.00|15.00||";
+        $document = $this->postJson('/api/v1/documents', ['file' => UploadedFile::fake()->createWithContent('broker.txt', $text)])->assertOk()->json('data.id');
+        $this->postJson('/api/v1/documents/'.$document.'/process')->assertOk();
+        $this->postJson('/api/v1/documents/'.$document.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        $import = new StatementImportApplication();
+        $first = $import->import($owner, $document, 1, $asset->id);
+        $rows = static fn ($id) => DB::table('statement_import_rows')->where('statement_import_id', $id)->orderBy('source_row')->get();
+        $old = $rows($first->id);
+        $this->assertCount(2, $old);
+        $this->assertSame('2047-03-30', $old[0]->booking_date);
+        $this->assertSame('2047-04-02', $old[0]->value_date);
+        $this->assertNull($old[1]->value_date);
+        $this->assertSame(400, (int) $old[0]->amount_minor);
+        $this->assertSame(-100, (int) $old[1]->amount_minor);
+        $evidence = json_decode(Crypt::decryptString($old[0]->encrypted_evidence), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('2047-04-02', $evidence['valueDate']);
+        $this->assertSame(1, $evidence['page']);
+        $this->assertSame(9, $evidence['row']);
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        if ($changed) {
+            // Simulate a corrected parser interpretation of identical immutable bytes.
+            // No historical extraction or imported row is edited.
+            $parser = new \App\Services\Documents\TradeRepublicStatementParser();
+            $corrected = $this->createMock(\App\Contracts\Documents\DocumentParser::class);
+            $corrected->method('id')->willReturn($parser->id());
+            $corrected->method('version')->willReturn($parser->version());
+            $corrected->method('type')->willReturn($parser->type());
+            $corrected->method('supports')->willReturn(true);
+            $corrected->expects($this->once())->method('parse')->willReturnCallback(
+                fn ($input) => $parser->parse(new \App\Data\Documents\PdfExtraction([
+                    str_replace('2047-04-02', '2047-04-03', $input->text()),
+                ]))
+            );
+            $processing = new \App\Services\Documents\DocumentProcessingService(
+                app(\App\Services\Documents\PopplerPdfExtractor::class),
+                app(\App\Services\Documents\DocumentTypeDetector::class),
+                new \App\Services\Documents\DocumentParserRegistry([$corrected])
+            );
+            $processing->process($owner, $document);
+        } else {
+            app(\App\Services\Documents\DocumentProcessingService::class)->process($owner, $document);
+        }
+        app(\App\Services\Documents\DocumentReviewService::class)->decide($owner, $document, 2, 'confirm');
+        $next = $import->import($owner, $document, 2, $asset->id);
+        $new = $rows($next->id);
+        $this->assertSame($changed ? '2047-04-03' : '2047-04-02', $new[0]->value_date);
+        $this->assertNull($new[1]->value_date);
+        $review = new \App\Services\Reconciliation\StatementRevisionReview();
+        if ($changed) {
+            $this->assertSame($old[0]->booking_date, $new[0]->booking_date);
+            $this->assertSame((int) $old[0]->amount_minor, (int) $new[0]->amount_minor);
+            try {
+                $review->record($owner, $next->id, $first->id,
+                    [$new[0]->id => $old[0]->id, $new[1]->id => $old[1]->id], [], 'Synthetic changed civil date');
+                $this->fail('Changed value date retained exact identity.');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('revision', $e->errors());
+            }
+            $this->assertDatabaseCount('statement_revision_reviews', 0);
+            $this->assertDatabaseCount('statement_import_rows', 4);
+            $this->assertDatabaseCount('transactions', 0);
+            $this->assertSame('2047-04-02', $rows($first->id)[0]->value_date);
+            $this->assertSame('not_recorded', $review->status($owner, $next->id)['status']);
+            return;
+        }
+        $receipt = $review->record($owner, $next->id, $first->id,
+            [$new[0]->id => $old[0]->id, $new[1]->id => $old[1]->id], [], 'Synthetic same civil dates');
+        $this->assertFalse($receipt['identity_promoted']);
+        $this->assertFalse($receipt['posting_authority']);
+        $this->assertDatabaseCount('statement_import_rows', 4);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     public function test_confirmed_quarter_is_staged_once_and_repeated_rows_are_preserved(): void
     {
         $owner = User::factory()->create();
@@ -481,11 +569,45 @@ final class StatementImportApplicationTest extends TestCase
             ->mapWithKeys(fn ($row) => [$row->id => [$row->import_id, $row->document_extraction_id]])->all();
         $this->assertSame(hash('sha256', json_encode([1, (int) $owner->id, $asset->id, $next->id,
             $scope['current_extraction_id'], $receipt['id'], $basis], JSON_THROW_ON_ERROR)), $scope['scope_digest']);
-        $this->assertSame($scope, $service->withVerifiedConsumptionScope($owner, $next->id,
-            $scope['current_extraction_id'], $scope['graph_fingerprint'], function (array $verified): array {
-                $this->assertGreaterThan(0, DB::transactionLevel());
-                return $verified;
-            }));
+        $dependencies = new \App\Services\Reconciliation\StatementRevisionDependencies();
+        $this->assertSame([$document], $dependencies->jointDocumentScope($owner));
+        // Inspect the actual query sequence, not a mock of the scope provider.
+        DB::enableQueryLog();
+        try {
+            $this->assertSame($scope, $service->withVerifiedConsumptionScope($owner, $next->id,
+                $scope['current_extraction_id'], $scope['graph_fingerprint'], function (array $verified): array {
+                    $this->assertGreaterThan(0, DB::transactionLevel());
+                    $queries = array_column(DB::getQueryLog(), 'query');
+                    $union = $documentLock = $ownerLock = $recheck = null;
+                    foreach ($queries as $index => $sql) {
+                        $sql = strtolower($sql);
+                        if (str_contains($sql, 'salary_payroll_links') && str_contains($sql, 'union')) {
+                            if ($union === null) {
+                                $union = $index;
+                            } elseif ($ownerLock !== null && $index > $ownerLock) {
+                                $recheck ??= $index;
+                            }
+                        }
+                        if (str_contains($sql, '"financial_documents"') && str_contains($sql, 'for update')) {
+                            $documentLock ??= $index;
+                        }
+                        if (str_contains($sql, '"users"') && str_contains($sql, 'for update')) {
+                            $ownerLock ??= $index;
+                        }
+                    }
+                    $this->assertNotNull($union);
+                    $this->assertNotNull($documentLock);
+                    $this->assertNotNull($ownerLock);
+                    $this->assertNotNull($recheck);
+                    $this->assertLessThan($documentLock, $union);
+                    $this->assertLessThan($ownerLock, $documentLock);
+                    $this->assertGreaterThan($ownerLock, $recheck);
+                    return $verified;
+                }));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
         $this->assertNull($scope['posting_consumption']);
         $this->assertFalse($scope['activation_authority']);
         foreach ([

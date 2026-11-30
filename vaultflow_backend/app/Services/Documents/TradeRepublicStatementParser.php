@@ -9,7 +9,7 @@ use InvalidArgumentException;
 
 final class TradeRepublicStatementParser extends DelimitedStatementParser
 {
-    public function version(): string { return '0.3.0'; }
+    public function version(): string { return '0.4.0'; }
 
     public function parseStatement(\App\Data\Documents\PdfExtraction $document): \App\Data\Documents\NormalizedStatement
     {
@@ -39,6 +39,13 @@ final class TradeRepublicStatementParser extends DelimitedStatementParser
 
     protected function movement(array $columns, int $page, int $row): StatementMovement
     {
+        // V1: booking|kind|description|amount|balance|instrument|quantity.
+        // V2: booking|value|kind|description|amount|balance|instrument|quantity.
+        $valueDate = null;
+        if (count($columns) === 8) {
+            $rawValueDate = array_splice($columns, 1, 1)[0];
+            $valueDate = $rawValueDate === '' ? null : $this->date($rawValueDate);
+        }
         if (count($columns) !== 7) {
             throw new InvalidArgumentException('Unsupported broker row.');
         }
@@ -58,7 +65,7 @@ final class TradeRepublicStatementParser extends DelimitedStatementParser
         if (! $trade && ($instrument !== '' || $quantity !== '')) {
             throw new InvalidArgumentException('Unexpected instrument fields.');
         }
-        return new StatementMovement($this->date($date), null, $signed, 'EUR', $description,
+        return new StatementMovement($this->date($date), $valueDate, $signed, 'EUR', $description,
             $page, $row, $this->money($balance), null, $trade ? 'investment_trade' : $kind,
             $trade ? $instrument : null, $trade ? $quantity : null, $trade ? $kind : null);
     }

@@ -150,14 +150,18 @@ final class StatementRevisionReview
         return DB::transaction(function () use ($owner, $currentId, $includeScope): array {
             $current = $this->batch($owner, $currentId);
             abort_if($current === null, 404);
-            // Same lock order as overlap and transfer commands: lock the full
-            // existing owner document scope before the owner, then recheck it.
-            $scope = (new StatementRevisionDependencies())->documentScope($owner);
+            // The joint P3 inspection may read payroll evidence. Acquire the
+            // complete union before the owner, never new payroll locks after it.
+            $dependencies = new StatementRevisionDependencies();
+            $readScope = fn () => $includeScope
+                ? $dependencies->jointDocumentScope($owner)
+                : $dependencies->documentScope($owner);
+            $scope = $readScope();
             $documents = FinancialDocument::query()->where('user_id', $owner->getKey())
                 ->whereIn('id', $scope)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             if ($documents->count() !== count($scope)
-                || $scope !== (new StatementRevisionDependencies())->documentScope($owner)) {
+                || $scope !== $readScope()) {
                 $this->fail();
             }
             $current = $this->batch($owner, $currentId);
@@ -298,7 +302,8 @@ final class StatementRevisionReview
     }
 
     /** Internal read-only consumer callback under the same sorted document/owner
-     * locks; the caller must not already hold locks in a conflicting order. */
+     * locks (including the P3 payroll union); the caller must enter before
+     * acquiring any owner/asset lock. Consumer must not expand the lock scope. */
     public function withVerifiedConsumptionScope(User $owner, string $currentId, string $expectedExtractionId,
         string $expectedFingerprint, \Closure $inspect): mixed
     {
