@@ -32,11 +32,13 @@ final class HeldRevisionConsumption
      * document or account locks. Only the producer derives graph membership.
      * The older specialist base must fail closed until the P2 callback is integrated.
      */
-    public function inspectVerified(User $owner, string $importId, string $expectedExtractionId, string $expectedFingerprint): array
+    public function inspectVerified(User $owner, string $importId, string $expectedExtractionId, string $expectedFingerprint,
+        ?string $expectedAccountingStateDigest = null): array
     {
         $this->assertUuid($importId);
         $this->assertUuid($expectedExtractionId);
-        if (! preg_match('/^[0-9a-f]{64}$/D', $expectedFingerprint)) {
+        if (! preg_match('/^[0-9a-f]{64}$/D', $expectedFingerprint)
+            || ($expectedAccountingStateDigest !== null && ! preg_match('/^[0-9a-f]{64}$/D', $expectedAccountingStateDigest))) {
             $this->fail();
         }
         $producer = app(StatementRevisionReview::class);
@@ -45,7 +47,7 @@ final class HeldRevisionConsumption
         }
 
         return $producer->withVerifiedConsumptionScope($owner, $importId, $expectedExtractionId, $expectedFingerprint,
-            function (array $scope) use ($owner, $importId, $expectedExtractionId, $expectedFingerprint): array {
+            function (array $scope) use ($owner, $importId, $expectedExtractionId, $expectedFingerprint, $expectedAccountingStateDigest): array {
                 if (($scope['contract'] ?? null) !== 'held_revision_consumption_scope_v1'
                     || ($scope['current_import_id'] ?? null) !== $importId
                     || ($scope['current_extraction_id'] ?? null) !== $expectedExtractionId
@@ -76,7 +78,22 @@ final class HeldRevisionConsumption
                     $this->fail();
                 }
 
+                // A distinct state pin detects newly consumed sources, corrections
+                // and attestations even when the historical P2 graph is unchanged.
+                // All values were recomputed under the retained locks; this is
+                // not proof of complete economic coverage or an activation grant.
+                $accountingDigest = hash('sha256', json_encode([
+                    1, 'held_revision_accounting_state', (int) $owner->getKey(),
+                    $scope['asset_id'], $importId, $expectedExtractionId, $scope['current_revision'],
+                    $result['review_id'], $expectedFingerprint, $result['scope_digest'], $importIds,
+                    $result['consumed_sources'], $result['historical_attestations'],
+                ], JSON_THROW_ON_ERROR));
+                if ($expectedAccountingStateDigest !== null && ! hash_equals($accountingDigest, $expectedAccountingStateDigest)) {
+                    $this->fail();
+                }
+
                 return $result + [
+                    'accounting_state_digest' => $accountingDigest,
                     'scope_authentication' => 'p2_verified_historical_scope',
                     'graph_fingerprint' => $expectedFingerprint,
                     'graph_basis' => $scope['graph_basis'],

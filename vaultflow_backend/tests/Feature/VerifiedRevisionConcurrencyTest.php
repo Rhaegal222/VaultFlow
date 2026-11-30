@@ -35,7 +35,7 @@ final class VerifiedRevisionConcurrencyTest extends TestCase
             $owner = User::factory()->create();
             try {
                 $f = $this->fixture($owner);
-                $consume = ['consume', [$f['current'], $f['extraction'], $f['scope']['graph_fingerprint']]];
+                $consume = ['consume', [$f['current'], $f['extraction'], $f['scope']['graph_fingerprint'], $f['scope']['accounting_state_digest']]];
                 $reprocess = ['statement', [$f['document'], 2, $f['asset']]];
                 $results = $consumerFirst
                     ? $this->orderedRace($owner, $consume, $reprocess)
@@ -65,7 +65,7 @@ final class VerifiedRevisionConcurrencyTest extends TestCase
             $owner = User::factory()->create();
             try {
                 $f = $this->fixture($owner);
-                $consume = ['consume', [$f['current'], $f['extraction'], $f['scope']['graph_fingerprint']]];
+                $consume = ['consume', [$f['current'], $f['extraction'], $f['scope']['graph_fingerprint'], $f['scope']['accounting_state_digest']]];
                 $relink = ['payroll', [$f['payroll'], 1, $f['obligation'], 1]];
                 $results = $consumerFirst
                     ? $this->orderedRace($owner, $consume, $relink)
@@ -99,7 +99,7 @@ final class VerifiedRevisionConcurrencyTest extends TestCase
             $newPayroll = $this->postJson('/api/v1/payslips', ['text' => "Busta paga\nCompetenza: 06/2022\nDatore di lavoro: Synthetic Other Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 7,69\nNetto a pagare: 4,27"])->assertStatus(202)->json('data.id');
             $this->postJson('/api/v1/documents/'.$newPayroll.'/process')->assertOk();
             $this->postJson('/api/v1/documents/'.$newPayroll.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
-            $consume = ['consume', [$f['current'], $f['extraction'], $f['scope']['graph_fingerprint']]];
+            $consume = ['consume', [$f['current'], $f['extraction'], $f['scope']['graph_fingerprint'], $f['scope']['accounting_state_digest']]];
             $link = ['link', [$obligation['obligation_id'], $newPayroll, 1, 0, 'EUR', 'Synthetic new payroll association']];
 
             // The new association remains uncommitted while the consumer reads
@@ -163,6 +163,9 @@ final class VerifiedRevisionConcurrencyTest extends TestCase
 
         $scope = app(StatementRevisionReview::class)->consumptionScope($owner, $current->id);
         self::assertNotNull($scope);
+        $initial = app(HeldRevisionConsumption::class)->inspectVerified($owner, $current->id,
+            $scope['current_extraction_id'], $scope['graph_fingerprint']);
+        $scope['accounting_state_digest'] = $initial['accounting_state_digest'];
         $docs = [$doc->id, $payroll];
         sort($docs, SORT_STRING);
         return ['asset' => $asset->id, 'document' => $doc->id, 'current' => $current->id,
@@ -175,6 +178,7 @@ final class VerifiedRevisionConcurrencyTest extends TestCase
         $report = $result['report'];
         self::assertSame($fixture['scope']['scope_digest'], $report['scope_digest']);
         self::assertSame($fixture['scope']['graph_fingerprint'], $report['graph_fingerprint']);
+        self::assertSame($fixture['scope']['accounting_state_digest'], $report['accounting_state_digest']);
         self::assertSame('p2_verified_historical_scope', $report['scope_authentication']);
         self::assertSame('unknown', $report['graph_completeness']);
         self::assertSame([], $report['consumed_sources']);

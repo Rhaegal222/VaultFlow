@@ -134,6 +134,7 @@ final class ReconciledLedgerPostingTest extends TestCase
 
         $unknown = $service->inspect($owner, $a->id, $next->id, $extraction, null);
         self::assertNull($unknown['historical_attestations']);
+        self::assertArrayNotHasKey('accounting_state_digest', $unknown);
         $empty = $service->inspect($owner, $a->id, $next->id, $extraction, [$newRow]);
         self::assertSame([], $empty['historical_attestations']);
         $partial = $service->inspect($owner, $a->id, $next->id, $extraction, [$out]);
@@ -198,6 +199,16 @@ final class ReconciledLedgerPostingTest extends TestCase
             $joint = $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint']);
             self::assertSame($scope['scope_digest'], $joint['scope_digest']);
             self::assertSame($scope['graph_fingerprint'], $joint['graph_fingerprint']);
+            $accountingPin = $joint['accounting_state_digest'];
+            self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/D', $accountingPin);
+            $expectedPin = hash('sha256', json_encode([
+                1, 'held_revision_accounting_state', (int) $owner->getKey(), $a->id, $next->id,
+                $extraction, $scope['current_revision'], $joint['review_id'], $scope['graph_fingerprint'],
+                $scope['scope_digest'], $joint['affected_import_ids'], $full['consumed_sources'],
+                $full['historical_attestations'],
+            ], JSON_THROW_ON_ERROR));
+            self::assertSame($expectedPin, $accountingPin);
+            self::assertSame($joint, $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint'], $accountingPin));
             self::assertSame('p2_verified_historical_scope', $joint['scope_authentication']);
             self::assertSame('unknown', $joint['graph_completeness']);
             self::assertSame($full['consumed_sources'], $joint['consumed_sources']);
@@ -209,6 +220,8 @@ final class ReconciledLedgerPostingTest extends TestCase
             foreach ([
                 fn () => $service->inspectVerified($owner, $next->id, $extraction, str_repeat('0', 64)),
                 fn () => $service->inspectVerified($owner, $next->id, (string) \Illuminate\Support\Str::uuid(), $scope['graph_fingerprint']),
+                fn () => $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint'], str_repeat('0', 64)),
+                fn () => $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint'], 'not-a-digest'),
             ] as $invalid) {
                 try {
                     $invalid();
@@ -260,6 +273,18 @@ final class ReconciledLedgerPostingTest extends TestCase
             self::assertSame($after['consumed_sources'], $jointAfter['consumed_sources']);
             self::assertSame($after['historical_attestations'], $jointAfter['historical_attestations']);
             self::assertSame($scope['scope_digest'], $jointAfter['scope_digest']);
+            self::assertSame($scope['graph_fingerprint'], $jointAfter['graph_fingerprint']);
+            self::assertNotSame($accountingPin, $jointAfter['accounting_state_digest']);
+            try {
+                $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint'], $accountingPin);
+                self::fail('Pre-correction accounting pin accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 4);
+                $this->assertDatabaseCount('ledger_posting_sources', 2);
+            }
+            self::assertSame($jointAfter, $service->inspectVerified($owner, $next->id, $extraction,
+                $scope['graph_fingerprint'], $jointAfter['accounting_state_digest']));
+            self::assertFalse($jointAfter['activation_authority']);
             DB::table('financial_documents')->where('id', $otherDoc)->update(['status' => 'pending']);
             try {
                 $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint']);
