@@ -26,7 +26,8 @@ final class PortfolioEvidencePreviewTest extends TestCase
 
     private function entry(Asset $asset, string $policy): array
     {
-        return ['asset_id' => $asset->id, 'basis' => 'cash', 'source_currency' => 'EUR', 'cash_policy_id' => $policy];
+        return ['asset_id' => $asset->id, 'basis' => 'cash', 'source_currency' => 'EUR', 'cash_policy_id' => $policy,
+            'exposure_components' => [['id' => $asset->id, 'kind' => 'cash']]];
     }
 
     public function test_exact_aggregation_unknown_and_signed_exposure(): void
@@ -98,4 +99,77 @@ final class PortfolioEvidencePreviewTest extends TestCase
         $this->travelBack();
     }
 
+
+    public function test_cross_asset_overlap_and_missing_identity_suppress_all_aggregates_without_inference(): void
+    {
+        $owner = User::factory()->create();
+        $a = $this->asset($owner);
+        $b = $this->asset($owner);
+        $c = $this->asset($owner);
+        $this->travelTo(new DateTimeImmutable('2054-03-01T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'cash_balance', 5, 1, 2, true, 0, 'Synthetic policy')['id'];
+        $registry = new ObservationRegistry();
+        foreach ([$a, $b, $c] as $asset) {
+            $registry->record($owner, $asset->id, (string) Str::uuid(), 'cash_balance', 'manual', 'EUR', '2054-03-01', '3.335', 0, 'Synthetic equal value');
+        }
+        $principal = (string) Str::uuid();
+        $interest = (string) Str::uuid();
+        $cash = (string) Str::uuid();
+        $entryA = array_replace($this->entry($a, $policy), ['exposure_components' => [
+            ['id' => $cash, 'kind' => 'cash'], ['id' => $principal, 'kind' => 'receivable_principal'],
+        ]]);
+        $entryB = array_replace($this->entry($b, $policy), ['exposure_components' => [
+            ['id' => strtoupper($principal), 'kind' => 'custody_position'],
+        ]]);
+        $entryC = array_replace($this->entry($c, $policy), ['exposure_components' => [
+            ['id' => $interest, 'kind' => 'accrued_interest'],
+        ]]);
+        $service = new PortfolioEvidencePreview();
+        $evaluate = fn (array $scope) => $service->evaluate($owner, $scope, 'EUR', 2, '2054-03-01', new DateTimeImmutable('2054-03-01T10:00:00Z'));
+        $blocked = $evaluate([$entryA, $entryB, $entryC]);
+        $this->assertSame('overlapping_declared_exposure', $blocked['exposure_identity_status']);
+        $this->assertSame([$principal], $blocked['overlapping_exposure_ids']);
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $blocked['overlapping_assets_by_exposure'][$principal]);
+        $this->assertSame(3, $blocked['known_count']);
+        $this->assertCount(3, $blocked['items']);
+        $this->assertFalse($blocked['declared_scope_complete']);
+        foreach (['known_subtotal', 'declared_scope_total', 'absolute_known_exposure', 'qualified_amount'] as $field) {
+            $this->assertNull($blocked[$field]);
+        }
+        foreach ($blocked['reliability_of_known_exposure'] as $tier) {
+            $this->assertNull($tier['absolute_exposure']);
+            $this->assertNull($tier['denominator']);
+            $this->assertNull($tier['percentage_of_known_exposure']);
+        }
+        $without = $entryB;
+        unset($without['exposure_components']);
+        $missing = $evaluate([$entryA, $without, $entryC]);
+        $this->assertSame('missing_exposure_declaration', $missing['exposure_identity_status']);
+        $this->assertSame([$b->id], $missing['unmapped_asset_ids']);
+        $this->assertNull($missing['known_subtotal']);
+        $this->assertNull($missing['declared_scope_total']);
+
+        // Distinct declared components can have equal values: do not infer duplication.
+        $disjoint = $evaluate([$entryA, $entryC]);
+        $this->assertSame('declared_disjoint', $disjoint['exposure_identity_status']);
+        $this->assertSame('6.67', $disjoint['declared_scope_total']);
+        $this->assertFalse($disjoint['economic_identity_verified']);
+        $this->assertFalse($disjoint['principal_interest_amounts_qualified']);
+        $this->assertSame('receivable_principal', $disjoint['declared_exposure_components'][$a->id][$principal]);
+        $this->assertSame('accrued_interest', $disjoint['declared_exposure_components'][$c->id][$interest]);
+        $this->assertFalse($disjoint['portfolio_complete']);
+        $this->assertNull($disjoint['qualified_amount']);
+        $this->assertFalse($disjoint['posting_authority']);
+        $this->assertSame('7.00', $a->refresh()->balance);
+
+        // A flow must never be declared as an independent asset exposure.
+        $invalid = array_replace($entryC, ['exposure_components' => [['id' => $interest, 'kind' => 'realized_interest']]]);
+        try {
+            $evaluate([$entryA, $invalid]);
+            $this->fail('Realized interest accepted as a separate exposure.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('transactions', 0);
+        }
+        $this->travelBack();
+    }
 }

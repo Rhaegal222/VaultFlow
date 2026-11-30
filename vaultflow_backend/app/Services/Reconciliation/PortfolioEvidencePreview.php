@@ -15,7 +15,9 @@ use Illuminate\Validation\ValidationException;
 final class PortfolioEvidencePreview
 {
     /**
-     * @param list<array> $scope One cash or position basis per owned asset.
+     * @param list<array> $scope One cash or position basis per owned asset. For
+     * multiple assets, declare the atomic exposure components included in each
+     * value. These claims are not verified economic identities or ledger evidence.
      */
     public function evaluate(User $owner, array $scope, string $reportCurrency, int $scale,
         string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff): array
@@ -26,6 +28,7 @@ final class PortfolioEvidencePreview
             $this->fail();
         }
         $seen = [];
+        $components = $unmapped = $overlaps = $exposureOwners = [];
         foreach ($scope as $entry) {
             if (! is_array($entry) || ! is_string($entry['asset_id'] ?? null) || ! Str::isUuid($entry['asset_id'])
                 || ! is_string($entry['source_currency'] ?? null) || ! in_array($entry['basis'] ?? null, ['cash', 'position'], true)) {
@@ -36,6 +39,31 @@ final class PortfolioEvidencePreview
                 $this->fail();
             }
             $seen[$assetId] = true;
+            $declared = $entry['exposure_components'] ?? null;
+            if ($declared === null || $declared === []) {
+                $unmapped[] = $assetId;
+                $components[$assetId] = [];
+            } else {
+                if (! is_array($declared) || ! array_is_list($declared) || count($declared) > 100) {
+                    $this->fail();
+                }
+                $components[$assetId] = [];
+                foreach ($declared as $component) {
+                    if (! is_array($component) || ! is_string($component['id'] ?? null)
+                        || ! Str::isUuid($component['id'])
+                        || ! in_array($component['kind'] ?? null, ['cash', 'custody_position', 'receivable_principal', 'accrued_interest'], true)) {
+                        // Realized interest is a flow; it is not an extra asset component.
+                        $this->fail();
+                    }
+                    $key = strtolower($component['id']);
+                    if (isset($components[$assetId][$key])) {
+                        $this->fail();
+                    }
+                    $components[$assetId][$key] = $component['kind'];
+                    $exposureOwners[$key][] = $assetId;
+                }
+                ksort($components[$assetId], SORT_STRING);
+            }
             foreach ($entry['basis'] === 'cash' ? ['cash_policy_id'] : ['quantity_policy_id', 'quote_policy_id'] as $key) {
                 if (! is_string($entry[$key] ?? null) || ! Str::isUuid($entry[$key])) {
                     $this->fail();
@@ -47,7 +75,24 @@ final class PortfolioEvidencePreview
             }
         }
 
-        return DB::transaction(function () use ($owner, $scope, $reportCurrency, $scale, $effectiveCutoff, $knowledgeCutoff): array {
+        foreach ($exposureOwners as $id => $assets) {
+            if (count($assets) > 1) {
+                sort($assets, SORT_STRING);
+                $overlaps[$id] = $assets;
+            }
+        }
+        sort($unmapped, SORT_STRING);
+        ksort($overlaps, SORT_STRING);
+        // A single asset is not a cross-asset sum. Multi-asset totals need an
+        // explicit declaration of non-overlapping components. Never infer
+        // equivalence from amount, currency, name, or asset type.
+        $identityStatus = $overlaps !== [] ? 'overlapping_declared_exposure'
+            : (count($scope) > 1 && $unmapped !== [] ? 'missing_exposure_declaration'
+                : ($scope === [] ? 'empty_scope' : ($unmapped === [] ? 'declared_disjoint' : 'single_asset_only')));
+        $aggregateAllowed = in_array($identityStatus, ['declared_disjoint', 'single_asset_only'], true);
+
+        return DB::transaction(function () use ($owner, $scope, $reportCurrency, $scale, $effectiveCutoff, $knowledgeCutoff,
+            $components, $unmapped, $overlaps, $identityStatus, $aggregateAllowed): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $valuation = new EvidenceValuationService();
             $signed = $absolute = '0';
@@ -68,6 +113,9 @@ final class PortfolioEvidencePreview
                     $unknown[] = $id;
                     continue;
                 }
+                if (! $aggregateAllowed) {
+                    continue;
+                }
                 $magnitude = ltrim($exact, '-');
                 $signed = bcadd($signed, $exact, 54);
                 $absolute = bcadd($absolute, $magnitude, 54);
@@ -76,18 +124,18 @@ final class PortfolioEvidencePreview
                 $tiers[$tier] = bcadd($tiers[$tier], $magnitude, 54);
             }
             $knownCount = count($items) - count($unknown);
-            $nonzero = bccomp($absolute, '0', 54) > 0;
+            $nonzero = $aggregateAllowed && bccomp($absolute, '0', 54) > 0;
             $reliability = [];
             foreach ($tiers as $name => $amount) {
                 $reliability[$name] = [
-                    'absolute_exposure' => $amount,
-                    'denominator' => $absolute,
+                    'absolute_exposure' => $aggregateAllowed ? $amount : null,
+                    'denominator' => $aggregateAllowed ? $absolute : null,
                     'percentage_of_known_exposure' => $nonzero
                         ? $this->percentage($amount, $absolute) : null,
                 ];
             }
-            $subtotal = $knownCount === 0 ? null : bcround($signed, $scale, \RoundingMode::HalfEven);
-            $complete = $items !== [] && $unknown === [];
+            $subtotal = ! $aggregateAllowed || $knownCount === 0 ? null : bcround($signed, $scale, \RoundingMode::HalfEven);
+            $complete = $aggregateAllowed && $items !== [] && $unknown === [];
 
             return [
                 'basis' => 'explicit_declared_asset_scope', 'currency' => $reportCurrency, 'currency_scale' => $scale,
@@ -96,9 +144,14 @@ final class PortfolioEvidencePreview
                 'declared_scope_complete' => $complete, 'portfolio_complete' => false,
                 'qualified_amount' => null, 'qualified' => false,
                 'unknown_asset_ids' => $unknown, 'known_count' => $knownCount, 'items' => $items,
-                'absolute_known_exposure' => $knownCount === 0 ? null : $absolute,
+                'absolute_known_exposure' => ! $aggregateAllowed || $knownCount === 0 ? null : $absolute,
                 'reliability_of_known_exposure' => $reliability,
                 'economic_identity_verified' => false, 'posting_authority' => false,
+                'exposure_identity_status' => $identityStatus,
+                'declared_exposure_components' => $components, 'unmapped_asset_ids' => $unmapped,
+                'overlapping_exposure_ids' => array_keys($overlaps), 'overlapping_assets_by_exposure' => $overlaps,
+                // Labels do not prove principal or accrued-interest amounts.
+                'principal_interest_amounts_qualified' => false,
             ];
         }, 3);
     }
@@ -119,6 +172,6 @@ final class PortfolioEvidencePreview
 
     private function fail(): never
     {
-        throw ValidationException::withMessages(['portfolio' => 'A bounded unique explicit asset valuation scope is required.']);
+        throw ValidationException::withMessages(['portfolio' => 'A bounded unique explicit asset and exposure valuation scope is required.']);
     }
 }
