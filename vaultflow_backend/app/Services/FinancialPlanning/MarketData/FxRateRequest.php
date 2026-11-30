@@ -17,7 +17,14 @@ final readonly class FxRateRequest
         public string $delivery,
         public DateTimeImmutable $effectiveCutoff,
         public DateTimeImmutable $knowledgeCutoff,
+        public ?string $referenceOn = null,
     ) {
+        if ($referenceOn !== null) {
+            FxReferenceDate::validate($referenceOn);
+            if ($delivery !== 'historical' || $referenceOn > $effectiveCutoff->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d')) {
+                throw new \InvalidArgumentException('Civil FX requests require a historical date within the cutoff.');
+            }
+        }
         $this->capability = MarketDataCapability::fx($baseCurrency, $quoteCurrency, $delivery);
     }
 }

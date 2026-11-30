@@ -21,7 +21,14 @@ final readonly class FxRateCandidate
         public ?DateTimeImmutable $publishedAt,
         public DateTimeImmutable $acquiredAt,
         public DateTimeImmutable $knownAt,
+        public ?string $referenceOn = null,
     ) {
+        if ($referenceOn !== null) {
+            FxReferenceDate::validate($referenceOn);
+            if ($effectiveAt !== null || $referenceOn > $acquiredAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d')) {
+                throw new InvalidArgumentException('Invalid civil FX reference chronology.');
+            }
+        }
         if (! preg_match('/^[a-z][a-z0-9_.-]{0,63}$/D', $provider)
             || ! preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/D', $providerVersion)
             || ! preg_match('/^[A-Z]{3}$/D', $baseCurrency)

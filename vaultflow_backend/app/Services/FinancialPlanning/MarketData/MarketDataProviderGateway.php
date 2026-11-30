@@ -70,7 +70,14 @@ final readonly class MarketDataProviderGateway
             || ($result->effectiveAt !== null && $result->effectiveAt > $request->effectiveCutoff)) {
             return new MarketDataFailure('outside_cutoff');
         }
-        if ($result->effectiveAt === null) {
+        if ($request->referenceOn !== null) {
+            if ($result->referenceOn !== $request->referenceOn || $result->effectiveAt !== null) {
+                return new MarketDataFailure('invalid_response');
+            }
+
+            return $result;
+        }
+        if ($result->effectiveAt === null || $result->referenceOn !== null) {
             return new MarketDataFailure('unknown_effective_time');
         }
 
