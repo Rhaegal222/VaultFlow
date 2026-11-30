@@ -134,6 +134,7 @@ final class ReconciledLedgerPostingTest extends TestCase
 
         $unknown = $service->inspect($owner, $a->id, $next->id, $extraction, null);
         self::assertNull($unknown['historical_attestations']);
+        self::assertNull($unknown['correction_evidence']);
         self::assertArrayNotHasKey('accounting_state_digest', $unknown);
         $empty = $service->inspect($owner, $a->id, $next->id, $extraction, [$newRow]);
         self::assertSame([], $empty['historical_attestations']);
@@ -187,6 +188,7 @@ final class ReconciledLedgerPostingTest extends TestCase
             DB::flushQueryLog();
         }
         self::assertCount(2, $full['consumed_sources']);
+        self::assertSame([], $full['correction_evidence']);
         self::assertSame([$posting->postingId], array_values(array_unique(array_column($full['consumed_sources'], 'original_posting_id'))));
         foreach ($full['historical_attestations'] as $receipt) {
             self::assertTrue($receipt['matched_by_import']);
@@ -268,10 +270,23 @@ final class ReconciledLedgerPostingTest extends TestCase
             self::assertSame($corrected->postingId, $source['correction_id']);
         }
         self::assertFalse($after['replacement_authority']);
+        $proof = [[
+            'original_posting_id' => $posting->postingId, 'correction_id' => $corrected->postingId,
+            'basis' => 'source_invalidated', 'inverse_verified' => true,
+            'source_membership' => 'all_posting_sources_in_scope', 'source_count' => 2,
+            'covered_source_count' => 2, 'disposition_authority' => false,
+        ]];
+        self::assertSame($proof, $after['correction_evidence']);
+        $partialAfter = $service->inspect($owner, $a->id, $next->id, $extraction, [$out]);
+        $proof[0]['source_membership'] = 'incomplete_posting_source_scope';
+        $proof[0]['covered_source_count'] = 1;
+        self::assertSame($proof, $partialAfter['correction_evidence']);
+        self::assertFalse($partialAfter['replacement_authority']);
         if ($verified) {
             $jointAfter = $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint']);
             self::assertSame($after['consumed_sources'], $jointAfter['consumed_sources']);
             self::assertSame($after['historical_attestations'], $jointAfter['historical_attestations']);
+            self::assertSame($after['correction_evidence'], $jointAfter['correction_evidence']);
             self::assertSame($scope['scope_digest'], $jointAfter['scope_digest']);
             self::assertSame($scope['graph_fingerprint'], $jointAfter['graph_fingerprint']);
             self::assertNotSame($accountingPin, $jointAfter['accounting_state_digest']);

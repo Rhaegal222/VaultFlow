@@ -149,7 +149,7 @@ final class HeldRevisionConsumption
             'current_extraction_id' => $expectedExtractionId, 'review_id' => $reviewId,
             'graph_completeness' => 'unknown', 'scope_digest' => null,
             'scope_status' => 'unknown', 'consumed_sources' => null,
-            'historical_attestations' => null,
+            'historical_attestations' => null, 'correction_evidence' => null,
             'posting_authority' => false, 'replacement_authority' => false,
             'identity_promoted' => false,
         ];
@@ -198,6 +198,7 @@ final class HeldRevisionConsumption
             $expectedExtractionId, $reviewId, $basis], JSON_THROW_ON_ERROR));
         $result['scope_status'] = $consumed === [] ? 'no_matches_in_supplied_scope' : 'matches_in_supplied_scope';
         $result['consumed_sources'] = array_values($consumed);
+        $result['correction_evidence'] = $this->correctionEvidence($ownerId, $result['consumed_sources']);
         $importIds = array_fill_keys(array_column($basis, 0), true);
         if ($affectedImportIds !== null) {
             // Include even empty affected imports: their closed-period
@@ -217,6 +218,115 @@ final class HeldRevisionConsumption
         $result['historical_attestations'] = $this->attestations($ownerId, $importIds, $postingIds);
 
         return $result;
+    }
+
+    /**
+     * Historical correction facts, not eligibility for corrected_consumed.
+     * A partial supplied set can identify a correction without covering all
+     * source reservations of that posting. Never interpret that as complete.
+     * The owner lock serializes canonical journal writers; no new locks here.
+     */
+    private function correctionEvidence(int $ownerId, array $consumed): array
+    {
+        $groups = [];
+        foreach ($consumed as $source) {
+            if ($source['correction_id'] === null) {
+                continue;
+            }
+            $original = $source['original_posting_id'];
+            $correction = $source['correction_id'];
+            if (isset($groups[$original]) && $groups[$original]['correction'] !== $correction) {
+                $this->fail();
+            }
+            $groups[$original]['correction'] = $correction;
+            $groups[$original]['covered'][$source['source_row_id']] = true;
+        }
+        ksort($groups, SORT_STRING);
+        $evidence = [];
+        $totalSources = 0;
+        foreach (array_chunk(array_keys($groups), 500) as $ids) {
+            $correctionIds = array_map(fn (string $id): string => $groups[$id]['correction'], $ids);
+            $postings = DB::table('ledger_postings')->where('user_id', $ownerId)
+                ->whereIn('id', array_merge($ids, $correctionIds))->get()->keyBy('id');
+            $sources = DB::table('ledger_posting_sources as s')
+                ->join('statement_import_rows as r', 'r.id', '=', 's.source_row_id')
+                ->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
+                ->join('document_extractions as e', 'e.id', '=', 's.extraction_id')
+                ->join('financial_documents as d', 'd.id', '=', 'i.financial_document_id')
+                ->where('s.user_id', $ownerId)->where('i.user_id', $ownerId)->where('d.user_id', $ownerId)
+                ->whereColumn('i.document_extraction_id', 's.extraction_id')
+                ->whereIn('s.posting_id', $ids)->limit(self::LIMIT + 1)
+                ->get(['s.posting_id', 's.source_row_id', 'e.revision as extraction_revision', 'd.revision as current_revision'])
+                ->groupBy('posting_id');
+            $reversals = DB::table('staged_transfer_reversals as r')
+                ->join('staged_transfer_reconciliations as t', 't.id', '=', 'r.reconciliation_id')
+                ->where('t.user_id', $ownerId)->whereIn('r.id', $postings->pluck('correction_reversal_id')->filter()->all())
+                ->get(['r.id', 'r.reconciliation_id'])->keyBy('id');
+
+            foreach ($ids as $id) {
+                $original = $postings->get($id);
+                $corrected = $postings->get($groups[$id]['correction']);
+                if ($original === null || $corrected === null
+                    || ! in_array($original->provenance, ['p2_reconciled', 'p2_standalone'], true)
+                    || in_array($original->kind, ['opening', 'reversal'], true)
+                    || $corrected->kind !== 'reversal' || $corrected->provenance !== 'p2_correction'
+                    || $corrected->reversal_of !== $id
+                    || $corrected->asset_id !== $original->asset_id || $corrected->counter_asset_id !== $original->counter_asset_id
+                    || $corrected->currency !== $original->currency || (int) $corrected->currency_scale !== (int) $original->currency_scale
+                    || bcadd((string) $original->delta_minor, (string) $corrected->delta_minor, 0) !== '0'
+                    || ($original->counter_delta_minor === null) !== ($corrected->counter_delta_minor === null)
+                    || ($original->counter_delta_minor !== null
+                        && bcadd((string) $original->counter_delta_minor, (string) $corrected->counter_delta_minor, 0) !== '0')
+                    || $corrected->effective_on !== $original->effective_on
+                    || $corrected->counter_effective_on !== $original->counter_booked_on
+                    || $corrected->booked_on < ($original->counter_booked_on ?? $original->booked_on)) {
+                    $this->fail();
+                }
+                $all = $sources->get($id);
+                if ($all === null || ($totalSources += $all->count()) > self::LIMIT) {
+                    $this->fail();
+                }
+                $sourceIds = $all->keyBy('source_row_id');
+                $covered = $groups[$id]['covered'];
+                if (array_diff_key($covered, $sourceIds->all()) !== []) {
+                    $this->fail();
+                }
+                if ($corrected->correction_basis === 'source_invalidated') {
+                    $source = $sourceIds->get($corrected->correction_source_id);
+                    // The immutable insertion guard checked actual invalidation
+                    // at correction time. Do not reconstruct historical status
+                    // from the current invalidated-sources view.
+                    if ($source === null || $corrected->correction_document_revision === null
+                        || (int) $corrected->correction_document_revision < (int) $source->extraction_revision
+                        || (int) $corrected->correction_document_revision > (int) $source->current_revision
+                        || $corrected->correction_reversal_id !== null) {
+                        $this->fail();
+                    }
+                } elseif ($corrected->correction_basis === 'transfer_reversed') {
+                    $reversal = $reversals->get($corrected->correction_reversal_id);
+                    if ($reversal === null || $original->reconciliation_id === null
+                        || $reversal->reconciliation_id !== $original->reconciliation_id
+                        || $corrected->correction_source_id !== null || $corrected->correction_document_revision !== null) {
+                        $this->fail();
+                    }
+                } else {
+                    $this->fail();
+                }
+                $evidence[] = [
+                    'original_posting_id' => $id,
+                    'correction_id' => $corrected->id,
+                    'basis' => $corrected->correction_basis,
+                    'inverse_verified' => true,
+                    'source_membership' => count($covered) === $all->count()
+                        ? 'all_posting_sources_in_scope' : 'incomplete_posting_source_scope',
+                    'source_count' => $all->count(),
+                    'covered_source_count' => count($covered),
+                    'disposition_authority' => false,
+                ];
+            }
+        }
+
+        return $evidence;
     }
 
     /**
