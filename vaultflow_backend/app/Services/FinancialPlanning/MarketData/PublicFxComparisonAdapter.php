@@ -6,6 +6,7 @@ namespace App\Services\FinancialPlanning\MarketData;
 
 use App\Models\User;
 use App\Services\Reconciliation\PublicFxEvidenceComparison;
+use App\Services\Reconciliation\PublicFxComparisonReceipt;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Support\Str;
@@ -62,6 +63,20 @@ final class PublicFxComparisonAdapter
             $knowledgeCutoff, $recordedCutoff, $maxAgeDays, $expectedCaptureId);
         return (new PublicFxEvidenceComparison())->inspect($owner, $assetId, $base, $quote, $referenceOn,
             $effectiveOn, $knowledgeCutoff, $recordedCutoff, $maxAgeDays, $ownedRevisionId, $expectedCaptureId, $selection);
+    }
+
+    /** Persist held evidence; a committed command never invokes the repository selector again. */
+    public function record(User $owner, string $commandId, string $assetId, string $provider, string $version,
+        string $base, string $quote, string $referenceOn, string $effectiveOn,
+        DateTimeImmutable $knowledgeCutoff, DateTimeImmutable $recordedCutoff,
+        int $maxAgeDays, string $ownedRevisionId, string $expectedCaptureId): array
+    {
+        return (new PublicFxComparisonReceipt())->recordFromSelection(
+            $owner, $commandId, $assetId, $base, $quote, $referenceOn, $effectiveOn,
+            $knowledgeCutoff, $recordedCutoff, $maxAgeDays, $ownedRevisionId, $expectedCaptureId,
+            $provider, $version, fn (): array => $this->selection($provider, $version, $base, $quote,
+                $referenceOn, $effectiveOn, $knowledgeCutoff, $recordedCutoff, $maxAgeDays, $expectedCaptureId)
+        );
     }
 
     private function instant(?DateTimeImmutable $value): ?string
