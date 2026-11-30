@@ -32,12 +32,15 @@ openssl x509 -req -in fixture.csr -CA root.crt -CAkey root.key -CAcreateserial \
 openssl verify -purpose sslserver -CAfile root.crt -verify_hostname market.example.test fixture.crt
 openssl verify -purpose sslserver -CAfile root.crt -verify_hostname api.coingecko.com fixture.crt
 cat > server.py <<'PY'
-import http.server, ssl, time
+import http.server, ssl, time, sys
+address = sys.argv[1] if len(sys.argv) > 1 else '8.8.8.8'
+generation = 'old' if address == '8.8.8.8' else 'new'
+log_path = '/tmp/requests' if generation == 'old' else '/tmp/requests-new'
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args): pass
     def do_GET(self):
         try:
-            with open('/tmp/requests','a') as log: log.write(self.path+'\n')
+            with open(log_path,'a') as log: log.write(self.path+'\n')
             if self.path.startswith('/slow'):
                 time.sleep(2)
             if self.path.startswith('/redirect'):
@@ -46,7 +49,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_header('Content-Length', '0')
                 self.end_headers()
                 return
-            if self.path.startswith('/body'):
+            if self.path == '/rotation':
+                body = ('{"generation":"'+generation+'"}').encode('ascii')
+            elif self.path.startswith('/body'):
                 body = b'x'*1024
             elif self.path.startswith('/api/v3/simple/price'):
                 body = b'{"header_ok":true}' if self.headers.get('x-cg-demo-api-key') == 'synthetic-only' else b'{"header_ok":false}'
@@ -62,11 +67,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
             pass
-server = http.server.ThreadingHTTPServer(('8.8.8.8',443), Handler)
+server = http.server.ThreadingHTTPServer((address,443), Handler)
 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 ctx.load_cert_chain('fixture.crt','fixture.key')
 server.socket = ctx.wrap_socket(server.socket,server_side=True)
-open('/tmp/ready','w').close()
+open('/tmp/ready' if generation == 'old' else '/tmp/ready-new','w').close()
 server.serve_forever()
 PY
 echo "Synthetic TLS server startup"
@@ -175,4 +180,69 @@ for path in /probe /ok /redirect /headers /body /slow; do
 done
 test "$(grep -Fxc /api/v3/simple/price /tmp/requests)" -eq 2
 test "$(wc -l < /tmp/requests)" -eq 8
+# Rehearse a stale client against a still-live old listener; firewall is local to this
+# already verified loopback-only, network-none namespace. No host/network changes.
+python3 -u /tmp/server.py 8.8.4.4 </dev/null &
+newpid=$!
+trap 'kill "$pid" "$newpid" 2>/dev/null || true' EXIT
+for i in $(seq 1 100); do
+  test ! -f /tmp/ready-new || break
+  kill -0 "$newpid" 2>/dev/null || exit 1
+  sleep .1
+done
+test -f /tmp/ready-new
+kill -0 "$pid"
+nft add table inet vf_fixture
+nft 'add chain inet vf_fixture output { type filter hook output priority 0; policy accept; }'
+cat > rotation.php <<'PHP'
+<?php
+declare(strict_types=1);
+use App\Services\FinancialPlanning\MarketData\{CurlProviderHttpClient,ProviderHttpEndpoint,ProviderHttpResponse,MarketDataFailure,ProviderCredentialSource};
+spl_autoload_register(static function(string $class): void {
+    $prefix = 'App\\Services\\FinancialPlanning\\MarketData\\';
+    if (str_starts_with($class,$prefix)) require '/source/'.substr($class,strlen($prefix)).'.php';
+});
+function check(bool $ok, string $label): void {
+    if (!$ok) throw new RuntimeException($label);
+    echo "PASS: $label\n";
+}
+function block(string $generation): void {
+    // Fixed fixture-only commands; no request input or external access.
+    $command = match ($generation) {
+        'old' => 'nft add rule inet vf_fixture output ip daddr 8.8.8.8 tcp dport 443 reject with tcp reset',
+        'new' => 'nft add rule inet vf_fixture output ip daddr 8.8.4.4 tcp dport 443 reject with tcp reset',
+    };
+    exec($command, $output, $status);
+    if ($status !== 0) throw new RuntimeException('fixture firewall rule failed');
+}
+$endpoint = new ProviderHttpEndpoint('market.example.test','/rotation');
+$read = static fn (CurlProviderHttpClient $client) => $client->get($endpoint,$endpoint->url([]),1000,128);
+$old = new CurlProviderHttpClient(['market.example.test'=>'8.8.8.8']);
+$result = $read($old);
+check($result instanceof ProviderHttpResponse && $result->status===200 && $result->body==='{"generation":"old"}','old generation reachable before revocation');
+block('old');
+check($read($old) instanceof MarketDataFailure,'stale client blocked by namespace egress');
+$credentials = new class implements ProviderCredentialSource {
+    public int $calls = 0;
+    public function coinGeckoDemo(): ?string { $this->calls++; return 'synthetic-only'; }
+};
+$disabled = new CurlProviderHttpClient([], $credentials);
+$authEndpoint = new ProviderHttpEndpoint('api.coingecko.com','/api/v3/simple/price');
+$result = $disabled->get($authEndpoint,$authEndpoint->url([]),1000,128,'coingecko_demo');
+check($result instanceof MarketDataFailure && $result->reason==='temporarily_unavailable' && $credentials->calls===0,'removed pin denied before credential lookup');
+$new = new CurlProviderHttpClient(['market.example.test'=>'8.8.4.4']);
+$result = $read($new);
+check($result instanceof ProviderHttpResponse && $result->status===200 && $result->body==='{"generation":"new"}','replacement generation exact pin');
+check($read($old) instanceof MarketDataFailure,'old client remains blocked after rotation');
+block('new');
+check($read($new) instanceof MarketDataFailure,'replacement unavailable no automatic fallback');
+PHP
+php -d curl.cainfo=/tmp/root.crt -d openssl.cafile=/tmp/root.crt rotation.php
+kill -0 "$pid"
+kill -0 "$newpid"
+test "$(grep -Fxc /rotation /tmp/requests)" -eq 1
+test "$(grep -Fxc /rotation /tmp/requests-new)" -eq 1
+test "$(wc -l < /tmp/requests)" -eq 9
+test "$(wc -l < /tmp/requests-new)" -eq 1
+echo "PASS: exact old/new handler counts; both listeners still live"
 INNER
