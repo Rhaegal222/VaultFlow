@@ -224,3 +224,25 @@ Owner clarification recorded in [C73_COLD_START_REACQUISITION_ACCEPTANCE.md](C73
 ## Owner decisions P2-D29-A/B — APPROVED 2026-11-30
 
 Owner explicitly approves controlled explicit revision activation subject to P2/P3 verification and preservation of historical postings (A), and explicit pointwise reconciliation of each difference without duplicate or historical modification (B). See #29 7292435615 and proposal 7292293712. These supplement existing G-01, CON-02/03/09; no new CON or change to approved accounting invariants. Activation requires exact version-bound reviewed sequential correspondence, authenticated graph, locked authoritative P3 consumption/correction verification and explicit complete disposition; unknown/unresolved remains held. Changed booking/value date or amount cannot retain exact alias identity. New, retired and changed rows require explicit review, no skipped predecessor approval, no inferred repost; genuine new event is separately authorized canonical P3 posting, correction in authorized open period with history retained. Consumed source IDs never released. Approval is product policy only, not implementation acceptance, release authorization or permission to mutate historical records. D30-A/B unchanged pending.
+
+
+## Owner decisions P6-D41-A/B and P6-D16-A/B/C/D — APPROVED 2026-11-30
+
+Operational/security decisions, not new financial business rules. Explicit owner approval recorded in [#41](https://github.com/Rhaegal222/VaultFlow/issues/41#issuecomment-7292971627) and [#16](https://github.com/Rhaegal222/VaultFlow/issues/16#issuecomment-7292973174). Applies to active P2–P6 and orchestration. No general substitution of P0.06/P0.11.
+
+| Decision | Approved scope | Remaining boundary |
+|---|---|---|
+| D41-A | Accept verified CI operational recovery; definitive administrative cause/remediation remains unascertained. | No claim of billing remediation or retrospective test success. |
+| D41-B | Authorize native #41 closure after final register synchronization, preserving residuals in their respective issues. | #14 PR identity, #29 application correctness, and all release gates remain distinct. |
+| D16-A | Designate P5 substitute technical reviewer solely #16, P6 coordinator; owner retains credential control. | No general security delegation or reopening of P0/P1. |
+| D16-B | Controlled classification, without reproduction of sensitive values; any revocation/rotation handled by owner. | No external credential usability test, credential disclosure or agent-managed rotation. |
+| D16-C | Non-destructive historical analysis and remediation proposal, separately approved before implementation. | No history rewrite, deletion, force push, private repo access or #15 merge. |
+| D16-D | Continue development and verification on existing refs; merges and release subject to unresolved security gates remain blocked. | No guard waiver, new broad-history diagnostic refs, or deployment. |
+
+### D41 final incident disposition and residual routing
+
+All eight original push checks executed, exact evidence #41 7292103820; independent P2/P3/P5 corroboration 7292143258/7292163088/7292211178. Shared 81582bc (Backend 492/3845), P4 7a4da0a (555/4297), P5 54df5a9 (543/4720) passed; original P3 35b8d0b executed with 505 passed/2 application failures/4289, corrected 6eae29b, named regressions passed on 4fc1f16 and 74960f9. Four original privacy pushes passed. Later held P5 8cee18a/03df41a/ec384ff7/251038f superseded by tested descendants, not retroactively green; #31 059a9f4 exact document/privacy checks recovered separately. Prior PR runner/identity evidence preserved under #14; original P3 application failure disposition under #29. This is the owner-approved disposition of the cause criterion, not identification of cause or settings change. P2/P5 prior execution evidence registers remain valid; final owner-decision overlay to their own progress is coordinated via #41. P6 R05 remains OPEN for other operational acceptance criteria.
+
+### D16 classification and release gate
+
+P5 must distinguish original #15 credential heuristic (source range, endpoint vs intermediate, sanitized classification, actual exposure established/not established/unknown, required owner action) from four historical gitlink path/entry flags in broader default-relative scans (613/621 commits; zero content flags) and endpoint absence on reviewed pins. No raw values, paths or gitlink target IDs in published material; no access to the private repository. Propose reviewed non-destructive clean integration path and remediation options with scope, risk, verification and separate approval where required. P6 reviews sanitized evidence and exact candidate tests independently. #16 remains OPEN, G-04/R04 blocked pending substantive disposition; #14/R02 remain independent. All other owner decisions unchanged.
