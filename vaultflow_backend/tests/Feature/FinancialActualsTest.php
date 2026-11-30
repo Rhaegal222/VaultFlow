@@ -263,4 +263,81 @@ final class FinancialActualsTest extends TestCase
         $semantic['sample'] = $sample['measured_monthly_savings_minor'];
         return $semantic;
     }
+
+    public function test_dossier_read_contract_preserves_qualification_and_never_promotes_observations(): void
+    {
+        [$owner, $asset, $doc] = $this->fixture();
+        $reader = app(\App\Services\Accounting\FinancialDossierReadModel::class);
+        $estimate = new MinorAmount(19, 'EUR', 2);
+        $read = fn () => $reader->read($owner, [$asset->id], '2024-02', '2024-01', '2024-03', 3, 'EUR', 2, $estimate);
+        $before = $read();
+        self::assertSame('p3_financial_dossier_read', $before['contract']);
+        self::assertSame(1, $before['contract_version']);
+        self::assertFalse($before['scope_is_owner_wide']);
+        self::assertFalse($before['immutable_snapshot']);
+        self::assertFalse($before['posting_authority']);
+        self::assertNull($before['net_worth']);
+        self::assertNull($before['selected_month']['actual']);
+        self::assertSame(['income_minor' => '0', 'expense_minor' => '117'], $before['selected_month']['accounts'][0]['observed_accepted_subtotal']);
+        self::assertSame('117', $before['selected_month_observations'][0]['denominations'][0]['buckets']['accepted_documentary_cash_expense']['debits_minor']);
+        self::assertNull($before['selected_month_observations'][0]['complete_external_totals']);
+        self::assertFalse($before['selected_month_observations'][0]['legacy_evidence']['included_in_postings']);
+        self::assertSame(0, $before['savings_measurement']['sample_count']);
+        self::assertNull($before['savings_measurement']['measured_monthly_savings_minor']);
+        self::assertSame('19', $before['savings_measurement']['declared_estimate_monthly_minor']);
+        self::assertSame('owner_declared_not_measured', $before['savings_measurement']['estimate_basis']);
+        $this->assertDatabaseCount('ledger_period_closures', 0);
+        $this->assertDatabaseCount('ledger_period_verifications', 0);
+        $verify = app(AccountingPeriodVerificationService::class);
+        $original = $verify->closeVerifiedMonth($owner, $asset->id, '2024-02', 'verify', 'Synthetic verification');
+        $after = $read();
+        self::assertTrue($after['selected_month']['qualified']);
+        self::assertSame(['income_minor' => '0', 'net_expense_minor' => '117', 'savings_minor' => '-117',
+            'savings_rate_percent' => null], $after['selected_month']['actual']);
+        self::assertSame([['start' => '2024-02-01', 'end' => '2024-02-29']],
+            $after['selected_month']['accounts'][0]['coverage']['posted']['covered']);
+        self::assertSame($after['selected_month']['actual'], $after['savings_measurement']['sample'][0]['actual']);
+        self::assertSame(['numerator' => '-117', 'denominator' => '1'], $after['savings_measurement']['measured_monthly_savings_minor']);
+        self::assertSame(['2024-03', '2024-01'], array_column($after['savings_measurement']['excluded'], 'month'));
+        self::assertNull($after['savings_measurement']['weighted_savings_rate_percent']);
+        self::assertSame($after, json_decode(json_encode($after, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('ledger_classification_revisions', 1);
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        $stale = $read();
+        self::assertNull($stale['selected_month']['actual']);
+        self::assertNull($stale['selected_month']['accounts'][0]['coverage']['posted']);
+        self::assertNull($stale['savings_measurement']['measured_monthly_savings_minor']);
+        self::assertSame('19', $stale['savings_measurement']['declared_estimate_monthly_minor']);
+        self::assertSame($original, $verify->snapshot($owner, $asset->id, '2024-02'));
+        $this->assertDatabaseCount('ledger_period_verifications', 1);
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_dossier_read_requires_explicit_scope_and_rejects_foreign_accounts(): void
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic empty account', 'type' => 'LIQUIDITY']);
+        $reader = app(\App\Services\Accounting\FinancialDossierReadModel::class);
+        $empty = $reader->read($owner, [$asset->id], '2024-02', '2024-02', '2024-02', 1, 'EUR', 2);
+        self::assertNull($empty['selected_month']['actual']);
+        self::assertNull($empty['selected_month']['accounts'][0]['observed_accepted_subtotal']);
+        self::assertSame([], $empty['selected_month_observations'][0]['denominations']);
+        self::assertNull($empty['savings_measurement']['measured_monthly_savings_minor']);
+        foreach ([
+            fn () => $reader->read($owner, [], '2024-02', '2024-02', '2024-02', 1, 'EUR', 2),
+            fn () => $reader->read($owner, [$asset->id], '2024-01', '2024-02', '2024-02', 1, 'EUR', 2),
+            fn () => $reader->read($owner, [$asset->id], '2024-02', '2024-02', '2024-02', 121, 'EUR', 2),
+        ] as $invalid) {
+            try {
+                $invalid();
+                self::fail('Invalid dossier scope accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 0);
+            }
+        }
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $reader->read(User::factory()->create(), [$asset->id], '2024-02', '2024-02', '2024-02', 1, 'EUR', 2);
+    }
 }

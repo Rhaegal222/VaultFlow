@@ -396,6 +396,9 @@ final class StatementImportApplicationTest extends TestCase
                 $this->assertDatabaseCount('statement_revision_reviews', 0);
             }
         }
+        $pending = $service->activationPrerequisites($owner, $next->id);
+        $this->assertContains('correspondence_not_recorded', $pending['blockers']);
+        $this->assertFalse($pending['activation_allowed']);
         $receipt = $service->record($owner, $next->id, $first->id, $mapping, [], 'Synthetic reviewed correspondence');
         $this->assertFalse($receipt['identity_promoted']);
         $this->assertFalse($receipt['posting_authority']);
@@ -403,6 +406,16 @@ final class StatementImportApplicationTest extends TestCase
         $again = $service->record($owner, $next->id, $first->id, array_reverse($mapping, true), [], 'Synthetic reviewed correspondence');
         $this->assertSame($receipt['id'], $again['id']);
         $this->assertTrue($again['replayed']);
+        $prerequisites = $service->activationPrerequisites($owner, $next->id);
+        $this->assertSame('statement_revision_prerequisites_v1', $prerequisites['contract']);
+        $this->assertSame(['retained_exact' => 2, 'new_unmatched' => 0, 'retired_unmatched' => 0,
+            'previous_revision' => 1, 'current_revision' => 2], $prerequisites['correspondence']);
+        $this->assertSame(0, $prerequisites['direct_overlap_dependencies']);
+        $this->assertSame($receipt['id'], $prerequisites['review_id']);
+        $this->assertFalse($prerequisites['activation_allowed']);
+        $this->assertFalse($prerequisites['posting_authority']);
+        $this->assertContains('owner_policy_required', $prerequisites['blockers']);
+        $this->assertSame($prerequisites, $service->activationPrerequisites($owner, $next->id));
         $this->assertDatabaseCount('statement_revision_reviews', 1);
         $this->assertDatabaseCount('statement_import_rows', 4);
         $this->assertDatabaseCount('statement_balance_observations', 2);
@@ -410,6 +423,12 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertSame([], $projection->forOwner($owner)['movements']);
         $this->assertSame('17.00', $asset->refresh()->balance);
         $this->assertDatabaseCount('transactions', 0);
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $stale = $service->activationPrerequisites($owner, $next->id);
+        $this->assertContains('stale_or_unconfirmed_revision', $stale['blockers']);
+        $this->assertNull($stale['correspondence']);
+        $this->assertFalse($stale['activation_allowed']);
+        $this->assertSame($receipt['id'], $service->status($owner, $next->id)['id']);
         $this->expectException(ValidationException::class);
         $service->record(User::factory()->create(), $next->id, $first->id, $mapping, [], 'Synthetic foreign review');
     }

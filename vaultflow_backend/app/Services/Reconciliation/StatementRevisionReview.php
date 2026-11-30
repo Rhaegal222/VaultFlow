@@ -141,6 +141,113 @@ final class StatementRevisionReview
             'created_at' => $review->created_at, 'identity_promoted' => false, 'posting_authority' => false];
     }
 
+    /**
+     * Internal, read-only prerequisite report. Never an activation command.
+     * Historical correspondence is revalidated against exact immutable rows.
+     */
+    public function activationPrerequisites(User $owner, string $currentId): array
+    {
+        return DB::transaction(function () use ($owner, $currentId): array {
+            $current = $this->batch($owner, $currentId);
+            abort_if($current === null, 404);
+            $document = FinancialDocument::query()->where('user_id', $owner->getKey())
+                ->whereKey($current->financial_document_id)->lockForUpdate()->firstOrFail();
+            User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
+            $current = $this->batch($owner, $currentId);
+            abort_if($current === null, 404);
+            $historical = $this->status($owner, $currentId);
+            $result = [
+                'contract' => 'statement_revision_prerequisites_v1',
+                'status' => 'held',
+                'current_import_id' => $currentId,
+                'review_id' => $historical['id'] ?? null,
+                'previous_import_id' => $historical['previous_import_id'] ?? null,
+                'correspondence' => null,
+                'direct_overlap_dependencies' => null,
+                'identity_promoted' => false,
+                'posting_authority' => false,
+                'activation_allowed' => false,
+                'blockers' => ['owner_policy_required', 'p3_correction_contract_required',
+                    'transitive_overlap_and_transfer_review_required', 'independent_acceptance_required'],
+            ];
+            if ($document->status !== 'validated' || $document->validation_status !== 'validated'
+                || (int) $document->revision !== (int) $current->revision) {
+                $result['blockers'][] = 'stale_or_unconfirmed_revision';
+                return $result;
+            }
+            if ($historical['status'] !== 'revision_review_recorded') {
+                $result['blockers'][] = 'correspondence_not_recorded';
+                return $result;
+            }
+            $previous = $this->batch($owner, $historical['previous_import_id']);
+            $review = DB::table('statement_revision_reviews')->where('id', $historical['id'])
+                ->where('user_id', $owner->getKey())->first();
+            if ($previous === null || $review === null) {
+                $this->fail();
+            }
+            try {
+                $plain = Crypt::decryptString($review->encrypted_evidence);
+                $payload = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
+            } catch (DecryptException|\JsonException) {
+                $this->fail();
+            }
+            if (! hash_equals($review->payload_digest, hash('sha256', $plain))
+                || ($payload['current_import_id'] ?? null) !== $currentId
+                || ($payload['previous_import_id'] ?? null) !== $previous->id
+                || ! is_array($payload['mapping'] ?? null) || ! is_array($payload['retired'] ?? null)
+                || ! is_string($payload['reason'] ?? null)) {
+                $this->fail();
+            }
+            // Reuse the complete existing exact correspondence validator and
+            // latest imported predecessor check. Existing receipt is required:
+            // under the same locks this is a replay, never a new command.
+            $replay = $this->record($owner, $currentId, $previous->id,
+                $payload['mapping'], $payload['retired'], $payload['reason']);
+            if (! $replay['replayed'] || $replay['id'] !== $review->id) {
+                $this->fail();
+            }
+            $retained = count(array_filter($payload['mapping'], static fn ($target) => $target !== null));
+            $result['correspondence'] = [
+                'retained_exact' => $retained,
+                'new_unmatched' => count($payload['mapping']) - $retained,
+                'retired_unmatched' => count($payload['retired']),
+                'previous_revision' => (int) $previous->revision,
+                'current_revision' => (int) $current->revision,
+            ];
+            // Historical edges touching either revision, not an assertion of
+            // current economic identity. Include inbound and outbound aliases.
+            $ids = [$currentId, $previous->id];
+            $edges = DB::table('statement_overlap_lineage as l')
+                ->join('statement_import_rows as s', 's.id', '=', 'l.source_row_id')
+                ->join('statement_imports as si', 'si.id', '=', 's.statement_import_id')
+                ->leftJoin('statement_import_rows as t', 't.id', '=', 'l.target_row_id')
+                ->leftJoin('statement_imports as ti', 'ti.id', '=', 't.statement_import_id')
+                ->where('si.user_id', $owner->getKey())
+                ->where(function ($query) use ($owner) {
+                    $query->whereNull('l.target_row_id')->orWhere('ti.user_id', $owner->getKey());
+                })
+                ->where(function ($query) use ($ids) {
+                    $query->whereIn('si.id', $ids)->orWhereIn('ti.id', $ids);
+                })->whereNotNull('l.target_row_id')
+                ->orderBy('l.source_row_id')->limit(10001)->get(['l.source_row_id']);
+            if ($edges->count() > 10000) {
+                $result['blockers'][] = 'overlap_dependency_scope_exceeded';
+                return $result;
+            }
+            $result['direct_overlap_dependencies'] = $edges->count();
+            if ($edges->isNotEmpty()) {
+                $result['blockers'][] = 'direct_overlap_dependencies_present';
+            }
+            if ($result['correspondence']['new_unmatched'] > 0 || $result['correspondence']['retired_unmatched'] > 0) {
+                $result['blockers'][] = 'unmatched_rows_require_explicit_disposition';
+            }
+            if ((int) $previous->revision + 1 !== (int) $current->revision) {
+                $result['blockers'][] = 'revision_gap_requires_review';
+            }
+            return $result;
+        }, 3);
+    }
+
     private function matches(object $review, string $payload): bool
     {
         try {
