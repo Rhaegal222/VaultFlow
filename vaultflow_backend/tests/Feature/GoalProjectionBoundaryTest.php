@@ -102,12 +102,23 @@ final class GoalProjectionBoundaryTest extends TestCase
         $this->reject(fn () => $service->projectScenario($goal,$scenario,1),'amount');
         $scenario->one_time_costs = [['month_offset'=>0]];
         $this->reject(fn () => $service->projectScenario($goal,$scenario,1),'one_time_costs');
-        // Raw persisted oversized JSON is rejected by the bounded query, not silently omitted.
+        // Simulate pre-migration legacy storage inside this isolated transaction.
+        $migration = require database_path('migrations/2026_11_30_233100_bound_goal_scenario_flow_payloads.php');
+        $migration->down();
         DB::table('goal_scenarios')->where('id',$scenario->id)->update([
             'one_time_costs'=>json_encode([['month_offset'=>0,'amount'=>'1','label'=>str_repeat('x',65537)]],JSON_THROW_ON_ERROR),
         ]);
         $this->reject(fn () => $service->projectGoal($goal,1),'one_time_costs');
+        $legacy = DB::table('goal_scenarios')->where('id',$scenario->id)->value('one_time_costs');
+        try {
+            DB::transaction(fn () => $migration->up());
+            self::fail('Migration silently accepted incompatible legacy payload.');
+        } catch (\Illuminate\Database\QueryException $error) {
+            self::assertSame('23514', (string) $error->getCode());
+        }
+        self::assertSame($legacy, DB::table('goal_scenarios')->where('id',$scenario->id)->value('one_time_costs'));
         DB::table('goal_scenarios')->where('id',$scenario->id)->update(['one_time_costs'=>'[]']);
+        $migration->up();
         for ($i=1;$i<=16;$i++) {
             GoalScenario::create(['financial_goal_id'=>$goal->id,'name'=>'Synthetic scenario '.$i,
                 'monthly_income'=>'0','monthly_fixed_expenses'=>'0','one_time_costs'=>[]]);
@@ -162,6 +173,52 @@ final class GoalProjectionBoundaryTest extends TestCase
         self::assertGreaterThan(0, $bytes);
         // Emit only synthetic response size; no payload, identifiers or raw diagnostics.
         fwrite(STDOUT, sprintf("P4 synthetic aggregate projection bytes=%d rows=%d flows=%d\n", $bytes, $rows, $count));
+    }
+
+    public function test_persisted_flow_byte_ceiling_and_list_shape(): void
+    {
+        [, , $scenario] = $this->fixture();
+        // PostgreSQL json preserves input text, including insignificant trailing space.
+        $boundary = '[]'.str_repeat(' ', 65534);
+        $write = fn (string $json) => DB::table('goal_scenarios')->where('id', $scenario->id)
+            ->update(['one_time_costs' => $json]);
+        $write($boundary);
+        self::assertSame(65536, (int) DB::table('goal_scenarios')->where('id', $scenario->id)
+            ->selectRaw('octet_length(one_time_costs::text) AS bytes')->value('bytes'));
+        foreach ([$boundary.' ', '{}', 'null', json_encode(array_fill(0, 129, ['month_offset'=>0, 'amount'=>'1']))] as $invalid) {
+            try {
+                DB::transaction(fn () => $write($invalid));
+                self::fail('Invalid direct persisted payload accepted.');
+            } catch (\Illuminate\Database\QueryException $error) {
+                self::assertSame('23514', (string) $error->getCode());
+            }
+            self::assertSame($boundary, DB::table('goal_scenarios')->where('id', $scenario->id)->value('one_time_costs'));
+        }
+    }
+
+    public function test_scenario_write_rejects_unprojectable_flow_payload_without_mutation(): void
+    {
+        [$owner, $goal, $scenario] = $this->fixture();
+        Sanctum::actingAs($owner, ['*']);
+        $url = '/api/v1/goals/'.$goal->id.'/scenarios';
+        $before = DB::table('goal_scenarios')->where('id', $scenario->id)->value('one_time_costs');
+        $payload = ['name'=>'Synthetic scenario', 'monthly_income'=>0, 'monthly_fixed_expenses'=>0];
+        $oversized = array_fill(0, 128, ['month_offset'=>0, 'amount'=>'1.00', 'label'=>str_repeat('😀', 255)]);
+        foreach ([
+            [['month_offset'=>0, 'amount'=>'1.00', 'unexpected'=>'synthetic']],
+            [2=>['month_offset'=>0, 'amount'=>'1.00']],
+            [['month_offset'=>0, 'amount'=>'0.001']],
+            $oversized,
+        ] as $invalid) {
+            $input = $payload + ['one_time_costs'=>$invalid];
+            $this->postJson($url, $input)->assertUnprocessable();
+            $this->putJson($url.'/'.$scenario->id, $input)->assertUnprocessable();
+            self::assertSame($before, DB::table('goal_scenarios')->where('id', $scenario->id)->value('one_time_costs'));
+            $this->assertDatabaseCount('goal_scenarios', 1);
+        }
+        $this->postJson($url, $payload + ['one_time_costs'=>[['month_offset'=>600, 'amount'=>'-1.25', 'label'=>'Synthetic']]])
+            ->assertCreated();
+        $this->assertDatabaseCount('goal_scenarios', 2);
     }
 
     private function reject(callable $operation,string $key): void
