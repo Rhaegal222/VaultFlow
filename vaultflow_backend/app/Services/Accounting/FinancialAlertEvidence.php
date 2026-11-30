@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting;
 
+use App\Models\Asset;
+use App\Models\FinancialDocument;
 use App\Models\User;
+use Closure;
+use Illuminate\Support\Facades\DB;
+use LogicException;
 use Illuminate\Validation\ValidationException;
 
 /** Internal P3 evidence producer for P5 alerts; no evaluation or notification authority. */
@@ -47,5 +52,40 @@ final class FinancialAlertEvidence
             'blockers' => $actual['blockers'], 'observed_at' => $actual['observed_at'],
             'posting_authority' => false, 'notification_authority' => false,
         ];
+    }
+
+    /**
+     * Trusted internal consumer only. The consumer must use the same connection,
+     * not control transactions, acquire earlier locks, retry or perform external
+     * side effects. P5 owns rule validation and the incident journal.
+     */
+    public function withCurrentMonthlyActual(User $owner, array $assetIds, string $month, string $currency,
+        int $scale, string $metric, Closure $consume): array
+    {
+        $connection = DB::connection();
+        if ($connection->getDriverName() !== 'pgsql' || $connection->transactionLevel() !== 0
+            || $connection->getPdo()->inTransaction() || $owner->getConnection() !== $connection
+            || (new FinancialDocument())->getConnection() !== $connection
+            || (new Asset())->getConnection() !== $connection
+            || (new User())->getConnection() !== $connection) {
+            throw new LogicException('Locked monthly evidence requires the owning PostgreSQL connection without an outer transaction.');
+        }
+
+        // Exactly one outer attempt. The canonical monthly read acquires
+        // document -> owner -> account locks in its nested transaction; PG
+        // retains those locks after releasing the savepoint until outer commit.
+        return $connection->transaction(function () use ($connection, $owner, $assetIds, $month, $currency,
+            $scale, $metric, $consume): array {
+            if ($connection->selectOne('SHOW transaction_isolation')->transaction_isolation !== 'read committed') {
+                throw new LogicException('Locked monthly evidence requires READ COMMITTED isolation.');
+            }
+            $evidence = $this->monthlyActual($owner, $assetIds, $month, $currency, $scale, $metric);
+            $result = $consume($evidence);
+            if ($connection->transactionLevel() !== 1 || ! $connection->getPdo()->inTransaction() || ! is_array($result)) {
+                throw new LogicException('Invalid locked monthly evidence consumer contract.');
+            }
+
+            return $result;
+        }, 1);
     }
 }
