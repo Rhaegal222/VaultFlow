@@ -62,11 +62,11 @@ final class StatementRevisionActivationIntentV2Test extends TestCase
         return [$v2, $v1, $doc->id, $scope];
     }
 
-    private function bindSyntheticValidator(array $scope): object
+    private function bindSyntheticValidator(array $scope, array $facts = []): object
     {
-        $double = new class($scope) implements StatementRevisionActivationValidatorV2 {
+        $double = new class($scope, $facts) implements StatementRevisionActivationValidatorV2 {
             public int $calls = 0;
-            public function __construct(private array $scope) {}
+            public function __construct(private array $scope, private array $facts) {}
             public function validateLocked(User $owner, array $verifiedScope, array $request): array
             {
                 ++$this->calls;
@@ -74,7 +74,7 @@ final class StatementRevisionActivationIntentV2Test extends TestCase
                     || $request['accounting_state_digest_v1'] !== str_repeat('a', 64)) {
                     throw ValidationException::withMessages(['revision' => 'Synthetic test double rejection']);
                 }
-                return [];
+                return $this->facts;
             }
         };
         app()->instance(StatementRevisionActivationValidatorV2::class, $double);
@@ -171,6 +171,58 @@ final class StatementRevisionActivationIntentV2Test extends TestCase
             DB::rollBack();
         }
         $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+    }
+
+    public function test_fresh_v2_nonposting_is_held_even_with_synthetic_validator(): void
+    {
+        [$args, , , $scope] = $this->fixture();
+        $double = $this->bindSyntheticValidator($scope);
+        $args[9][0]['code'] = 'non_posting_evidence';
+        $this->reject(fn () => app(StatementRevisionActivationIntentV2::class)->record(...$args));
+        self::assertSame(0, $double->calls);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_nonempty_correction_facts_are_pinned_and_pairs_checked_before_recording(): void
+    {
+        [$args, , , $scope] = $this->fixture();
+        $original = (string) Str::uuid();
+        $correction = (string) Str::uuid();
+        $retired = $args[9][1]['row_id'];
+        // Explicitly synthetic facts, not actual P3 reservations or postings.
+        $facts = [[
+            'original_posting_id' => $original, 'correction_id' => $correction,
+            'basis' => 'source_invalidated', 'inverse_verified' => true,
+            'source_membership' => 'all_posting_sources_in_scope', 'source_count' => 1,
+            'covered_source_count' => 1, 'disposition_authority' => false,
+        ]];
+        $args[9][1]['code'] = 'corrected_consumed';
+        $args[9][1]['proof'] = [
+            'source_row_id' => $retired, 'canonical_row_id' => $retired,
+            'original_posting_id' => $original, 'correction_id' => $correction,
+        ];
+        $args[8] = StatementRevisionActivationProofV2::digest((int) $args[0]->id,
+            $scope['asset_id'], $args[2], $args[3], $args[5], $args[4], $args[6],
+            $scope['scope_digest'], $args[7], $facts);
+        $double = $this->bindSyntheticValidator($scope, $facts);
+        $service = app(StatementRevisionActivationIntentV2::class);
+        $wrong = $args;
+        $wrong[9][1]['proof']['correction_id'] = (string) Str::uuid();
+        $this->reject(fn () => $service->record(...$wrong));
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+        $receipt = $service->record(...$args);
+        $stored = DB::table('statement_revision_activation_intents')->where('id', $receipt['id'])->first();
+        self::assertNotNull($stored);
+        $payload = json_decode(Crypt::decryptString($stored->encrypted_evidence), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame($args[8], $payload['request']['correction_proof_digest_v2']);
+        self::assertSame(StatementRevisionActivationProofV2::dispositions($args[9]), $payload['request']['dispositions']);
+        self::assertFalse($receipt['activation_authority']);
+        self::assertFalse($receipt['posting_authority']);
+        self::assertSame(array_replace($receipt, ['replayed' => true]), $service->record(...$args));
+        self::assertSame(2, $double->calls);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 1);
+        $this->assertDatabaseCount('transactions', 0);
     }
 
     private function lockedTables(array $queries): array

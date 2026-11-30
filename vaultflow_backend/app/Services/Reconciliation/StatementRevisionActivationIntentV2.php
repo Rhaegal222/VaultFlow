@@ -85,6 +85,14 @@ final class StatementRevisionActivationIntentV2
                     $this->fail();
                 }
                 $this->validatePartition($owner, $request);
+                // V2 has no affirmative nonposting receipt pin. Keep fresh
+                // requests held even if a future validator is misconfigured.
+                // Historical replay above remains byte-compatible.
+                foreach ($request['dispositions'] as $entry) {
+                    if ($entry['code'] === 'non_posting_evidence') {
+                        $this->fail();
+                    }
+                }
 
                 // No caller-supplied callback or fallback to the V1 diagnostic.
                 // Until P3 registers the actual validator, fresh V2 fails closed.
