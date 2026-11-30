@@ -83,6 +83,9 @@ final class FrankfurterEcbFxProviderTest extends TestCase
         [$gateway,$client] = $this->fixture();
         foreach ([
             ['[]','missing'],
+            ['{}','invalid_response'],
+            ['{"0":{"date":"2020-02-03","base":"EUR","quote":"USD","rate":1.2}}','invalid_response'],
+            ['{"0":{"date":"2020-02-03","base":"EUR","quote":"USD","rate":1.2},"1":{}}','invalid_response'],
             ['[{"date":"2020-01-31","base":"EUR","quote":"USD","rate":1.2}]','missing'],
             ['[{"date":"2020-02-03","base":"USD","quote":"EUR","rate":1.2}]','invalid_response'],
             ['[{"date":"2020-02-03","base":"EUR","quote":"USD","rate":"1.2"}]','invalid_response'],
@@ -94,6 +97,16 @@ final class FrankfurterEcbFxProviderTest extends TestCase
             $client->body = $body;
             self::assertSame($reason,$gateway->fx('frankfurter-ecb','v2',$this->request())->reason);
         }
+    }
+
+    public function test_list_root_accepts_json_whitespace_without_changing_digest(): void
+    {
+        [$gateway, $client] = $this->fixture();
+        $client->body = " \t\r\n".$client->body;
+        $rate = $gateway->fx('frankfurter-ecb', 'v2', $this->request());
+        self::assertInstanceOf(FxRateCandidate::class, $rate);
+        self::assertSame(hash('sha256', $client->body), $rate->responseDigest);
+        self::assertSame('1.234567890123456789', $rate->rate);
     }
 
     public function test_civil_date_cannot_be_fabricated_as_instant(): void

@@ -19,8 +19,11 @@ final readonly class MarketDataHttpTransport
     }
 
     /** Digest binds the bytes received, not the identity or authenticity of their origin. */
-    public function getCapture(ProviderTransportManifest $manifest, string $endpointKey, array $parameters): ProviderJsonCapture|MarketDataFailure
+    public function getCapture(ProviderTransportManifest $manifest, string $endpointKey, array $parameters, ?string $expectedRoot = null): ProviderJsonCapture|MarketDataFailure
     {
+        if ($expectedRoot !== null && ! in_array($expectedRoot, ['list', 'object'], true)) {
+            return new MarketDataFailure('invalid_response');
+        }
         $endpoint = $manifest->endpoints[$endpointKey] ?? null;
         if ($endpoint === null) {
             return new MarketDataFailure('unsupported');
@@ -54,6 +57,11 @@ final readonly class MarketDataHttpTransport
             return new MarketDataFailure('temporarily_unavailable');
         }
         if ($response->status !== 200 || strlen($response->body) > $manifest->maxResponseBytes) {
+            return new MarketDataFailure('invalid_response');
+        }
+        // PHP arrays erase the distinction between a JSON list and numeric object keys.
+        if ($expectedRoot !== null && ! str_starts_with(ltrim($response->body, " \t\r\n"),
+            $expectedRoot === 'list' ? '[' : '{')) {
             return new MarketDataFailure('invalid_response');
         }
         try {

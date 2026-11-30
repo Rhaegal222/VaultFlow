@@ -45,7 +45,7 @@ final readonly class FrankfurterEcbFxProvider implements FxRateProvider
         }
         $capture = $this->transport->getCapture($this->manifest, 'daily_rates', [
             'base' => $request->baseCurrency, 'quotes' => $request->quoteCurrency, 'date' => $request->referenceOn,
-        ]);
+        ], 'list');
         if ($capture instanceof MarketDataFailure) {
             return $capture;
         }
