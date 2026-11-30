@@ -66,9 +66,46 @@ final class ValuationEvidenceReceipt
                     $this->fail();
                 }
             }
+            return $this->persist($owner, $commandId, $request, $digest, 'declared_valuation_v1', $result, $evidence);
+        }, 3);
+    }
+
+    /** Capture current document evidence, not a reconstruction as of a historical knowledge instant. */
+    public function recordReviewed(User $owner, string $commandId, array $input): array
+    {
+        if (! Str::isUuid($commandId) || ! Str::isUuid($input['asset_id'])) {
+            $this->fail();
+        }
+        $commandId = strtolower($commandId);
+        $request = ['asset_id' => strtolower($input['asset_id']), 'basis' => 'reviewed_cash',
+            'report_currency' => $input['report_currency'], 'currency_scale' => (int) $input['currency_scale'],
+            'effective_cutoff' => $input['effective_cutoff'], 'max_age_days' => (int) $input['max_age_days']];
+        $digest = hash('sha256', json_encode($request, JSON_THROW_ON_ERROR));
+        return DB::transaction(function () use ($owner, $commandId, $request, $digest): array {
+            User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
+            $prior = DB::table('valuation_evidence_receipts')->where('user_id', $owner->getKey())->where('command_id', $commandId)->first();
+            if ($prior !== null) {
+                if (! hash_equals($prior->request_digest, $digest)) {
+                    $this->fail();
+                }
+                return $this->decode($prior) + ['replayed' => true];
+            }
+            if (! Asset::query()->where('user_id', $owner->getKey())->whereKey($request['asset_id'])->exists()) {
+                $this->fail();
+            }
+            $result = (new EvidenceValuationService())->reviewedCashPreview($owner, $request['asset_id'],
+                $request['report_currency'], $request['currency_scale'], $request['effective_cutoff'], $request['max_age_days'], true);
+            $evidence = $result['capture_evidence'];
+            unset($result['capture_evidence']);
+            return $this->persist($owner, $commandId, $request, $digest, 'reviewed_closing_v1', $result, $evidence);
+        }, 3);
+    }
+
+    private function persist(User $owner, string $commandId, array $request, string $digest, string $algorithm, array $result, array $evidence): array
+    {
             $id = (string) Str::uuid();
             $captured = $this->instant(now()->toDateTimeImmutable());
-            $payload = ['format_version' => 1, 'algorithm' => 'declared_valuation_v1',
+            $payload = ['format_version' => 1, 'algorithm' => $algorithm,
                 'id' => $id, 'user_id' => (int) $owner->getKey(), 'command_id' => $commandId,
                 'captured_at' => $captured, 'request' => $request, 'result' => $result, 'evidence' => $evidence];
             $plain = json_encode($payload, JSON_THROW_ON_ERROR);
@@ -82,7 +119,6 @@ final class ValuationEvidenceReceipt
             ]);
             $row = DB::table('valuation_evidence_receipts')->where('id', $id)->first();
             return $this->decode($row) + ['replayed' => false];
-        }, 3);
     }
 
     public function read(User $owner, string $id): array
@@ -98,7 +134,7 @@ final class ValuationEvidenceReceipt
             $plain = Crypt::decryptString($row->encrypted_evidence);
             $p = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
             if (! hash_equals($row->evidence_digest, hash('sha256', $plain))
-                || ($p['format_version'] ?? null) !== 1 || ($p['algorithm'] ?? null) !== 'declared_valuation_v1'
+                || ($p['format_version'] ?? null) !== 1 || ! in_array($p['algorithm'] ?? null, ['declared_valuation_v1', 'reviewed_closing_v1'], true)
                 || ($p['id'] ?? null) !== $row->id || ($p['user_id'] ?? null) !== (int) $row->user_id
                 || ($p['command_id'] ?? null) !== $row->command_id
                 || ($p['captured_at'] ?? null) !== $this->instant(new DateTimeImmutable($row->captured_at))
@@ -110,6 +146,26 @@ final class ValuationEvidenceReceipt
             }
         } catch (DecryptException|\JsonException) {
             $this->fail();
+        }
+        if ($p['algorithm'] === 'reviewed_closing_v1') {
+            if (($p['request']['basis'] ?? null) !== 'reviewed_cash') {
+                $this->fail();
+            }
+            $request = $p['request'];
+            $reproduced = (new EvidenceValuationService())->reviewedCashFromCandidates($p['evidence'],
+                $request['report_currency'], $request['currency_scale'], $request['effective_cutoff'], $request['max_age_days']);
+            if ($reproduced !== $p['result']) {
+                $this->fail();
+            }
+            // Keep the original result, with a bounded summary rather than copying all source candidates.
+            $result = $p['result'];
+            $result['snapshot_count'] = count($result['snapshots']);
+            unset($result['snapshots']);
+            return ['id' => $row->id, 'captured_at' => $p['captured_at'], 'algorithm' => $p['algorithm'],
+                'basis' => 'original_valuation_receipt', 'request' => $request, 'result' => $result,
+                'inputs' => ['reviewed_cash_balance' => ['candidate_count' => count($p['evidence']),
+                    'latest_candidate_count' => $result['snapshot_count']]],
+                'current_validity' => null, 'qualified' => false, 'posting_authority' => false];
         }
         $inputs = [];
         foreach ($p['evidence'] as $metric => $item) {

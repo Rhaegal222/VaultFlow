@@ -45,7 +45,7 @@ final class EvidenceValuationService
      * balance roll-forward, account identity qualification or implicit FX.
      */
     public function reviewedCashPreview(User $owner, string $assetId, string $reportCurrency,
-        int $outputScale, string $effectiveCutoff, int $maxAgeDays): array
+        int $outputScale, string $effectiveCutoff, int $maxAgeDays, bool $captureEvidence = false): array
     {
         $this->validateOutput('EUR', $reportCurrency, $outputScale);
         $asOf = \App\Data\Reconciliation\DateRange::date($effectiveCutoff);
@@ -54,7 +54,33 @@ final class EvidenceValuationService
         }
         // One database statement reads all currently valid document snapshots.
         $candidates = (new ReviewedStatementBalances())->currentCandidates($owner, $assetId, $effectiveCutoff);
-        $latestDate = $candidates[0]['effective_on'] ?? null;
+        $result = $this->reviewedCashFromCandidates($candidates, $reportCurrency, $outputScale, $effectiveCutoff, $maxAgeDays);
+        if ($captureEvidence) {
+            $result['capture_evidence'] = $candidates;
+        }
+        return $result;
+    }
+
+    /** Internal pure arithmetic over captured document candidates; no database read. */
+    public function reviewedCashFromCandidates(array $candidates, string $reportCurrency, int $outputScale,
+        string $effectiveCutoff, int $maxAgeDays): array
+    {
+        $this->validateOutput('EUR', $reportCurrency, $outputScale);
+        $asOf = \App\Data\Reconciliation\DateRange::date($effectiveCutoff);
+        if ($maxAgeDays < 0 || $maxAgeDays > 36500 || count($candidates) > 10000) {
+            throw ValidationException::withMessages(['valuation' => 'A bounded document candidate scope and age are required.']);
+        }
+        $ids = [];
+        foreach ($candidates as $candidate) {
+            if (($candidate['currency'] ?? null) !== 'EUR' || ($candidate['currency_scale'] ?? null) !== 2
+                || ! is_int($candidate['amount_minor'] ?? null) || ($candidate['qualified'] ?? null) !== false
+                || ! is_string($candidate['id'] ?? null) || isset($ids[$candidate['id']])
+                || \App\Data\Reconciliation\DateRange::date($candidate['effective_on']) > $asOf) {
+                throw ValidationException::withMessages(['valuation' => 'Consistent distinct reviewed balance evidence is required.']);
+            }
+            $ids[$candidate['id']] = true;
+        }
+        $latestDate = $candidates === [] ? null : max(array_column($candidates, 'effective_on'));
         $latest = $latestDate === null ? [] : array_values(array_filter($candidates,
             fn (array $candidate): bool => $candidate['effective_on'] === $latestDate));
         $amounts = array_values(array_unique(array_column($latest, 'amount_minor'), SORT_REGULAR));
