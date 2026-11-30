@@ -109,7 +109,7 @@ final class LedgerConcurrencyTest extends TestCase
         } finally {
             // Only committed synthetic rows in the isolated test database.
             // Production rollback remains guarded and no trigger is disabled.
-            DB::statement('TRUNCATE TABLE ledger_refund_reaffirmations, ledger_refund_links, ledger_classification_revisions, ledger_period_verifications, ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
+            $this->clearSyntheticLedger();
         }
     }
 
@@ -133,7 +133,7 @@ final class LedgerConcurrencyTest extends TestCase
             $this->assertSame($expected, $journal->balance($owner, $asset->id)->minor);
             $this->assertDatabaseCount('ledger_period_closures', 1);
         } finally {
-            DB::statement('TRUNCATE TABLE ledger_refund_reaffirmations, ledger_refund_links, ledger_classification_revisions, ledger_period_verifications, ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
+            $this->clearSyntheticLedger();
         }
     }
 
@@ -259,6 +259,17 @@ final class LedgerConcurrencyTest extends TestCase
     private function clearSyntheticLedger(): void
     {
         $this->assertIsolatedDatabase();
-        DB::statement('TRUNCATE TABLE ledger_refund_reaffirmations, ledger_refund_links, ledger_classification_revisions, ledger_period_verifications, ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
+        // These pre-capture tests commit synthetic ordinary journal rows. The
+        // new receipt FK prevents the old isolated fixture cleanup. Exercise the
+        // guarded empty-schema rollback/rebuild rather than disable any trigger
+        // or truncate a receipt table. A nonempty receipt or reserved key fails.
+        $this->assertDatabaseCount('capture_confirmation_receipts', 0);
+        $migration = require database_path('migrations/2026_11_30_233200_create_capture_confirmation_receipts.php');
+        DB::transaction(function () use ($migration): void {
+            $migration->down();
+            DB::statement('TRUNCATE TABLE ledger_refund_reaffirmations, ledger_refund_links, ledger_classification_revisions, ledger_period_verifications, ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
+            $migration->up();
+        });
+        $this->assertDatabaseCount('capture_confirmation_receipts', 0);
     }
 }
