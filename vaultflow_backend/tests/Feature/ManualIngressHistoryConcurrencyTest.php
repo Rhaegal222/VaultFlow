@@ -208,6 +208,67 @@ final class ManualIngressHistoryConcurrencyTest extends TestCase
         });
     }
 
+    public function test_private_persistence_core_uses_caller_transaction_and_receipt_is_atomic(): void
+    {
+        $this->inSyntheticSchema(function (string $schema): void {
+            [$owner, $source, $target, $fields] = $this->fixture();
+            $journal = app(LedgerJournal::class);
+            $history = app(ManualIngressHistory::class);
+            $d = ManualIngressDeclaration::fromFields($fields);
+            $keys = app(ManualIngressIdentity::class)->keys((int) $owner->id, $d);
+            $command = new ManualLedgerCommand($keys['operation_key'], $d->kind, $d->assetId,
+                $d->amount, $d->bookedOn, $d->counterAssetId, $d->expectedCurrentMinor);
+
+            // Test-only invocation of the private core, not an authenticated
+            // command, public method, or alternative production issuer.
+            $core = new \ReflectionMethod(LedgerJournal::class, 'persistWithinTransaction');
+            try {
+                $core->invoke($journal, $owner, $command, $keys['journal_digest']);
+                self::fail('Persistence accepted without a caller transaction.');
+            } catch (LogicException $error) {
+                self::assertSame('Ledger persistence requires an active caller transaction.', $error->getMessage());
+            }
+
+            // Fail the actual receipt FK after a real canonical movement.
+            // The caller must roll back both legs, not commit the first write.
+            foreach ([false, true] as $validReceipt) {
+                $postingId = null;
+                try {
+                    DB::transaction(function () use ($owner, $journal, $history, $d, $keys, $command, $core, $validReceipt, &$postingId): void {
+                        self::assertSame(1, DB::transactionLevel());
+                        self::assertNull($history->inspectLocked($owner, $d));
+                        $posted = $core->invoke($journal, $owner, $command, $keys['journal_digest']);
+                        self::assertSame(1, DB::transactionLevel());
+                        self::assertFalse($posted->replayed);
+                        $postingId = $posted->postingId;
+                        DB::table('manual_ingress_receipts')->insert([
+                            'user_id' => $owner->id, 'operation_id' => $d->operationId,
+                            'declaration_digest' => $d->declarationDigest, 'operation_key' => $keys['operation_key'],
+                            'journal_digest' => $keys['journal_digest'], 'kind' => 'transfer',
+                            'posting_id' => $validReceipt ? $postingId : (string) Str::uuid(),
+                            'contract_version' => 1,
+                        ]);
+                        self::assertSame($postingId, $history->inspectLocked($owner, $d));
+                    }, 1);
+                    self::assertTrue($validReceipt, 'Invalid receipt committed.');
+                } catch (\Illuminate\Database\QueryException $error) {
+                    self::assertFalse($validReceipt);
+                    self::assertSame('23503', (string) $error->getCode());
+                }
+                self::assertNotNull($postingId);
+                self::assertSame(0, DB::transactionLevel());
+                $this->assertDatabaseCount('manual_ingress_receipts', $validReceipt ? 1 : 0);
+                $this->assertDatabaseCount('ledger_postings', $validReceipt ? 3 : 2);
+                self::assertSame($validReceipt ? 174 : 191, $journal->balance($owner, $source->id)->minor);
+                self::assertSame($validReceipt ? 40 : 23, $journal->balance($owner, $target->id)->minor);
+                self::assertSame($validReceipt ? $postingId : null,
+                    DB::transaction(fn () => $history->inspectLocked($owner, $d), 1));
+                $this->assertDatabaseCount('transactions', 0);
+                $this->assertDatabaseCount('ledger_posting_sources', 0);
+            }
+        });
+    }
+
     public function test_waiting_inspection_observes_committed_pair_but_not_rolled_back_pair(): void
     {
         $this->inSyntheticSchema(function (string $schema): void {
