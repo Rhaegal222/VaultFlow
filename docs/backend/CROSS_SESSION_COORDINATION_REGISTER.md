@@ -133,3 +133,24 @@ All four audit and Tests steps succeeded, one notice each; owning sessions ident
 
 ### Published actions
 #40 [7294315070](https://github.com/Rhaegal222/VaultFlow/issues/40#issuecomment-7294315070), #14 [7294315805](https://github.com/Rhaegal222/VaultFlow/issues/14#issuecomment-7294315805), #16 [7294316436](https://github.com/Rhaegal222/VaultFlow/issues/16#issuecomment-7294316436). No new issue, merge, external support submission, application edit, local test execution or owner policy inferred. B01 orchestrator preflight acknowledgment only, not active or certified current target. Next objective: owner support case / controlled #16 proposal, D30-A/B decision, independent #33/#45/#34/#44 acceptance and canonical decision sync. Update only existing refs within applicable authorization.
+
+## COORD-05 — B01 precise requalification and dual-check escalation (2026-11-30)
+
+Inventory 31 ordinary OPEN / 5 CLOSED (30/5 at COORD-04); #47 new Guardian gap, no new closure; 5 open PRs, second page empty. Protocol and AGENTS re-read. Existing #31/#32/#41 closures retained. Shared 989dad2e63646f6d53c2d92457b570c8fe4aed02; P3 d85ac7cf907cd5bc78c12adc276205125f2e45e9; P4 64fe2bb80869c96cb6e5d644ac39ff3aeb097b02; P5 7fdfda4227e7d12bdc5c01b724189df7f518ebdb; P6 a64399507378936808960bbc91850a81905aa752; Guardian 79529671c53be76ff6cd320d87936c09559ce935; develop unchanged de46499dd59db5dd1a8b5c1b11b530365ba45311. Nonatomic snapshot.
+
+### Independent B01 metadata preflight
+Manifest blob 6a883f280021bec3fa09852acdd904b1335e3f8d read. Complete recursive trees fetched at exact shared/P4/P6 pins above: 2574/2651/2584 entries respectively, nontruncated, zero gitlinks. Parsed 17 allowlist rows and compared source SHA/mode plus expected target SHA/mode/absence: 17/17 match, zero mismatches. Original 12 additions/5 replacements retained; eight successor generation/deadline files excluded by P6. Metadata-only verification, no claim of transitive/runtime QA or historical clearance. Orchestrator exact-pin preflight ACK, not activation. #14/#16 remain blocking; P6 re-pin and obtain finite-window ACKs only after eligibility; normal existing-ref work may continue per D16-D.
+
+### New direct CI evidence
+| Scope | Run/job | Actual log summary |
+|---|---|---|
+| P2 989dad2e | 46530665823 / 142243399326 | 526 passed / 4234 assertions |
+| P3 d85ac7cf | 46530657910 / 142243372517 | 616 / 6469, ManualIngressIdentityTest PASS |
+| P4 64fe2bb8 | 46530669753 / 142243411598 | 606 / 9185, BacktestHoldoutEvaluatorTest PASS |
+| P5 7fdfda422 | 46530502683 / 142242826356 | 585 / 5224 |
+| P6 32937e6 | 46530541593 / 142242962446 | 525 / 4272, ProjectionWorkerSupervisorTest PASS |
+
+One notice each. Run metadata and summary logs checked; not newly executed locally, not full QA or combined backend. P5 PR Backend 46530515406/job 142242871173 failed Verify exact checkout identity before PHP tests, actual backend_checkout_identity=failed; PR privacy 46530515369/job 142242871816 actual mismatch=1. Event BASE d89d8ccf4459936d3b47998274a1bf90a101e876, PR_HEAD 7fdfda4227e7d12bdc5c01b724189df7f518ebdb, merge 29775a8cc7cf63ade1c4b80679b3165d93e65ece; independently queried immutable ordered parents f77ab188c7719181db6d7424afce98ccb3a359e1 / 7fdfda4227e7d12bdc5c01b724189df7f518ebdb. Fifth base-only mismatch, two distinct required checks fail closed. No upstream root cause established. P6 add evidence to support draft; no case submitted by orchestrator. #16 P6 ACK explicit UNKNOWN 7294329462; controlled origin-only proposal/owner disposition pending, no security waiver.
+
+### Coordination actions
+#47 P4 primary, P5 API/consumer, P2 owned evidence, P3 canonical analytics, P6 integrated QA; P6 ACK observed, others requested, distinguish unknown vs zero and time provenance, no duplicate valuation engine/activation. #29 real V2 test-only joint proposal 7294308900: P3 #19 lacks shared producer port; review lock/fixture contract before authorized joint candidate, no source transfer or speculative registry. #33 independent P5 scoped review, no new B01 scope. #45 #44 #34/#39 independent reviews and source authority/authentication remain. D30-A/B pending explicit owner policy; D26/D39 approved but shared contract register blob 92d206b4 still lacks exact IDs, P6 verify specialist canonical records and coordinate docs-only sync if required. Guardian/P6 staged develop plan outstanding. Published #14 7294662554, #47 7294663200, #40 7294663910. No new issue, merge, app change, external support submission, credential operation, release or inferred approval. Next objective: owner decision D30 and support submission; P5/P6 safe historical origin proposal; independent QA and closure candidates while B01 held.
