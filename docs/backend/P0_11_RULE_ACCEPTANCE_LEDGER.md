@@ -63,14 +63,14 @@ All listed jobs SUCCESS, one notice per latest suite; counts overlap, not additi
 | BR-11 | P3 | PARTIAL | features/analytics/application/useAnalytics.ts | SCOPED_DOSSIER |
 | BR-12 | P4 | PARTIAL | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts | SCOPED_DOSSIER |
 | BR-13 | P4 | PARTIAL | features/strategy/domain/logic.ts | SCOPED_DOSSIER |
-| BR-14 | P5 | PARTIAL | features/strategy/domain/alertLogic.ts | INDEXED_ONLY |
+| BR-14 | P5 | PARTIAL | features/strategy/domain/alertLogic.ts | SCOPED_DOSSIER |
 | BR-15 | P5 | PARTIAL | features/tax/application/useTax.ts | SCOPED_DOSSIER |
 | BR-16 | P3 | PARTIAL | features/income/application/useIncome.ts | SCOPED_DOSSIER |
 | BR-17 | P3 | ABSENT | features/funds/application/useFunds.ts | SCOPED_DOSSIER |
 | BR-18 | P4 | PARTIAL | features/funds/application/useGoals.ts | SCOPED_DOSSIER |
 | BR-19 | P4 | PARTIAL | features/strategy/domain/strategyImport.ts | SCOPED_DOSSIER |
-| BR-20 | P5 | ABSENT | features/sync/application/syncService.ts | INDEXED_ONLY |
-| BR-21 | P5 | ABSENT | features/subscription/application/subscriptionService.ts | INDEXED_ONLY |
+| BR-20 | P5 | ABSENT | features/sync/application/syncService.ts | SCOPED_DOSSIER |
+| BR-21 | P5 | ABSENT | features/subscription/application/subscriptionService.ts | SCOPED_DOSSIER |
 | DOC-01 | P1 | PARTIAL | BP.lines, BP.pages | SCOPED_DOSSIER |
 | DOC-02 | P1 | PARTIAL | BP.parse | SCOPED_DOSSIER |
 | DOC-03 | P1 | PARTIAL | TR.isTR, TR.parse | SCOPED_DOSSIER |
@@ -96,23 +96,23 @@ All listed jobs SUCCESS, one notice per latest suite; counts overlap, not additi
 | LMF-14 | P4 | PARTIAL | P4 | SCOPED_DOSSIER |
 | LMF-15 | P4 | PARTIAL | P4 | SCOPED_DOSSIER |
 | LMF-16 | P4 | DIVERGENT | P4 | SCOPED_DOSSIER |
-| LMF-17 | P5 | PARTIAL | P5 | INDEXED_ONLY |
+| LMF-17 | P5 | PARTIAL | P5 | SCOPED_DOSSIER |
 | LMF-18 | P5 | PARTIAL | P5 | SCOPED_DOSSIER |
-| LMF-19 | P5 | DIVERGENT | P5 | INDEXED_ONLY |
+| LMF-19 | P5 | DIVERGENT | P5 | SCOPED_DOSSIER |
 | MOB-01 | P5 | PARTIAL | Device-scoped session identity and expiry | SCOPED_DOSSIER |
 | MOB-02 | P5 | DEFECTIVE | Revoke access and associated refresh credentials; local logout cannot guarantee server revocation | SCOPED_DOSSIER |
-| MOB-03 | P5 | ABSENT | Desktop QR authorization currently mocked; one-use expiring server challenge, explicit authenticated approval, anti-replay; no simulated token acceptance | INDEXED_ONLY |
-| MOB-04 | P5 | PARTIAL | Password recovery contract, verify reset code if supported; never disclose OTP | INDEXED_ONLY |
+| MOB-03 | P5 | ABSENT | Desktop QR authorization currently mocked; one-use expiring server challenge, explicit authenticated approval, anti-replay; no simulated token acceptance | SCOPED_DOSSIER |
+| MOB-04 | P5 | PARTIAL | Password recovery contract, verify reset code if supported; never disclose OTP | SCOPED_DOSSIER |
 | MOB-05 | P5 | PARTIAL | Server-side authorization, permission response contract | SCOPED_DOSSIER |
 | MOB-06 | P5 | PARTIAL | Consistent response envelopes, versioned paths, bounded pagination and owner scope | SCOPED_DOSSIER |
-| MOB-07 | P5 | DIVERGENT | Smart capture language option, structured validation and review | INDEXED_ONLY |
+| MOB-07 | P5 | DIVERGENT | Smart capture language option, structured validation and review | SCOPED_DOSSIER |
 | MOB-08 | P5 | PARTIAL | Offline access is local only, never grants server privileges; sync conflict and replay controls | SCOPED_DOSSIER |
-| MOB-09 | P5 | PARTIAL | core/notifications/data/datasources/push_remote_datasource.dart | INDEXED_ONLY |
-| MOB-10 | P5 | PARTIAL | core/notifications/domain/models/notification_preferences.dart | INDEXED_ONLY |
-| MOB-11 | P5 | DEFECTIVE | core/notifications/security/notification_scope_validator.dart; notification_payload_sanitizer.dart | INDEXED_ONLY |
-| MOB-12 | P5 | PARTIAL | features/profile/data/datasources/profile_remote_datasource.dart | INDEXED_ONLY |
-| MOB-13 | P5 | ABSENT | features/support/data/datasources/support_remote_datasource.dart | INDEXED_ONLY |
-| PL-01 | P5 | PARTIAL | P5 | INDEXED_ONLY |
+| MOB-09 | P5 | PARTIAL | core/notifications/data/datasources/push_remote_datasource.dart | SCOPED_DOSSIER |
+| MOB-10 | P5 | PARTIAL | core/notifications/domain/models/notification_preferences.dart | SCOPED_DOSSIER |
+| MOB-11 | P5 | DEFECTIVE | core/notifications/security/notification_scope_validator.dart; notification_payload_sanitizer.dart | SCOPED_DOSSIER |
+| MOB-12 | P5 | PARTIAL | features/profile/data/datasources/profile_remote_datasource.dart | SCOPED_DOSSIER |
+| MOB-13 | P5 | ABSENT | features/support/data/datasources/support_remote_datasource.dart | SCOPED_DOSSIER |
+| PL-01 | P5 | PARTIAL | P5 | SCOPED_DOSSIER |
 | PL-02 | P4 | PARTIAL | P4 | SCOPED_DOSSIER |
 | PL-03 | P5 | PARTIAL | P5 | SCOPED_DOSSIER |
 
@@ -204,3 +204,35 @@ Full body FrankfurterEcbFxProvider.php 882fa7cb5df43401bc0c7da8d407f97780da7d25,
 [#32](https://github.com/Rhaegal222/VaultFlow/issues/32) C87-GOAL-DIRECTION-01 (existing C67-03): equality before month-zero debit incorrectly marks upward target reached after debit. [#33](https://github.com/Rhaegal222/VaultFlow/issues/33) C87-GOAL-BOUND-01 (existing C67-04): authenticated goal projection casts unbounded months and builds rows per scenario; static resource risk, not measured outage. FinancialGoalController.php 522e465f0c9f1b62c021c2bfb5d276e5ec256c21 projection() and routes/api/v1/goals.php 0c56f36e701d9e663e8ce16b78d91f6fba5ae5eb auth+2FA, owner check. Dedicated issues after duplicate search; no production implementation or destructive testing. #31 P2 consumer acknowledged, no date inference. #8 budget candidate pending independent review. #14/#16 unchanged.
 
 Cumulative 51 scoped dossiers (including explicit gap-only records), 14 indexed only, 65/65 indexed. Formal 52 PARTIAL / 8 ABSENT / 3 DIVERGENT / 2 DEFECTIVE retained, 38 packages / 325 scenario groups, 1726 residual IDs / 349 conditional gates, baseline 3/10. No new execution, implementation, merge, private access, deployment or owner policy. Next C88 remaining 14 P5 dossiers BR-14/20/21, LMF-17/19, MOB-03/04/07/09/10/11/12/13 and PL-01, prioritize notification security, QR and entitlement boundaries, retain #30/#32/#33 follow-up.
+
+
+## C88 — platform services, mobile and integration acceptance dossiers (14 additional)
+
+2026-11-30 Europe/Rome. Canonical AGENTS/protocol, C87, P0/P5 progress, acceptance matrix, backlog, open/recent issues/PRs checked. Applicable latest threads #6/#7/#8/#9/#12/#14/#16/#20/#21/#22/#23/#24/#26/#27/#28/#29 reviewed; #30–33 remain tracked, no new disposition on their specialist work. Intake shared 805515ab911d2d10bf810720389fe33490e7469e; P5 exact 3d39a4914c28db26bc8d6a54c9667dd4d86aacf5. No blanket acceptance.
+
+### E10 exact candidate evidence
+[P5 CI 46329751361](https://github.com/Rhaegal222/VaultFlow/actions/runs/46329751361) job 141556598866 SUCCESS 528 passed/4544 assertions/one notice, log inspected. Push privacy 46329751351 SUCCESS, PR privacy 46329758853 FAILURE; cause not independently inspected this cycle. Prior fc75581244bb46937c4df7624a46eff96c58e61e backend 46329471736 SUCCESS, both privacy checks 46329471728/46329477719 SUCCESS (metadata only this cycle). Shared intake backend 46330076091 pending at observation, push privacy 46330076115 SUCCESS. No new test execution. Backend CI does not certify Flutter/TypeScript behavior, native delivery or actual production integration.
+
+Full bodies reviewed at E10: backend SendTransactionPushNotification.php fe4671be3b39eb4bf336d33562cff5d7f3de0001, FcmHttpProvider.php 0dc5938609f43045b001dfb711995a8202be6bbb, NewNotificationEvent.php 168244de9d150d0df7bb503bb176a167ea6e24c3, SmartCaptureService.php d351329c8787d08014bd7120fa52953a08d9a0d3, SmartCaptureController.php 16cf38a9904cdc101cfe4832972b1c9a8a8f5b0d, SmartCaptureResultData.php dff6405f05d824422e06d0a6106263c73865dc50, SmartCaptureRepository.php 108e4f06e86a77ee457104de390090e78243728a; routes/api.php d87482ff1dc652332caf164e7d4593bf3eff43f0, auth.php 6f65c55741fcecfa58657a161f15f73e215e89b1, ai.php cd1dc851c81eb3fc0adb1e73121d59952714a884. Client bodies listed below; auth QR datasource/repository selected symbol excerpts only. AuthResponseSafetyTest and AIPrivacyTest full bodies, LegacyDeviceExchangeIsolationTest selected assertions; named classes PASS. Prior E2–E9 retain original scopes.
+
+| Rule | Producer / dependent consumer | Evidence and scoped result | Outstanding acceptance |
+|---|---|---|---|
+| BR-14 | P5-C07; P3-C09/P4-C05 | TypeScript alertLogic.ts 5e87ce493996904dcffe70c99d376daeb642dfe6 full body, threshold comparison, missing balances default zero, no distinct unknown result, runtime year. | #39 explicit evidence, denomination and period, unknown vs false, deterministic occurrence/outbox. |
+| BR-20 | P5-C05; P5-C01/C02/P3-C01 | syncService.ts e733324a14c47dc3d279de954d7585994d6454d1 full body, generic persistent queue, truncated encoding, no explicit scope; no sync route in inspected API entrypoint. | #37 owner/device isolation, #28 replay-safe typed commands, versions/cursor/tombstones, concurrent replay and account switch. |
+| BR-21 | P5-C04; P5-C02 | subscriptionService.ts 81893e8a90b9c1a745376def8c2fb4183c627531 full body, stale cached premium can survive free result; expiry omitted by isPremium. | #38 server event authority, expiry and scope; no actual backend bypass proven. |
+| LMF-17 | P5-C07; P5-C06/P3-C09/P4-C05 | alertLogic.ts same blob, no occurrence lifecycle; local fund allocation checks, missing/disabled/no trigger collapsed to null. | #39 verified state, dedup, resolution/producer failure, consent and outbox #34. |
+| LMF-19 | P5-C10; P3-C09/P4-C02 | AIPrivacyTest 97bcc4595e83fa587796c4d559dabe1d7e3c3e77 full body PASS no consent => no provider call or transaction; SmartCapture is a write path, not read-only assistant. | Scoped typed assistant with no write tools, evidence and consent, bounded results and injection isolation; #36 separate capture contract. |
+| MOB-03 | P5-C03; P5-C01/C02 | auth_remote_datasource.dart fb5e1465215cd0fd6b1c4614ffc735bccfe4b440 mock desktop login/approval; auth_repository_impl.dart 16be99d8b6788cea9242ec6f02b88e49afba9962 selected save token/user symbols; desktop cubits 75a5c58e721f2d46c366970b2334513d71bc15c3/feab38884baf462b75e17643aefec9d3df32efe3 full bodies; no QR server route in auth.php. | #35 disable simulated production success, one-use bound challenge and explicit approval, no confirmed backend bypass. |
+| MOB-04 | P5-C01; P5-C02 | E10 AuthResponseSafetyTest 72ae7d03858792fb95cc1a21434eca6f9e25f5bb full body, three methods PASS including equal recovery response for sent/unknown/throttled mocked broker and safe invalid reset; no-store. | Actual broker consume/expiry/replay, reset revocation policy, timing/mail side channels and client recovery; #26/#27. |
+| MOB-07 | P5-C09; P3-C01/C04 | E10 AIPrivacyTest PASS negative consent; SmartCaptureService and DTO/repository full bodies show direct write and invented defaults, no versioned draft. | #36 explicit consent, nullable typed draft, separate canonical confirm/replay and language/schema. |
+| MOB-09 | P5-C06; P5-C01/C02 | push_remote_datasource.dart 441c63c1b3482480bcb05018bc4bdaa87aa84e93 registration/unregistration client contract; backend listener uses single user token, no registry verification. | #34 owner/device token binding, rotation and revoke, actual native and provider delivery tests. |
+| MOB-10 | P5-C06; P5-C01/C02 | notification_preferences.dart e0d77b3c54c99ccc6c36759363131f9f077864ec and local datasource b8789baf5999883133c274dab972117dd7b84250 full bodies: enabled defaults, categories, single unscoped key. | #34 effective owner/device preferences, queued delivery recheck, opt-out race and missing state. |
+| MOB-11 | P5-C06; P5-C01/C02 | scope validator ce64702b9dcf125ec20d6992781dfb8bb5a53cef returns true; sanitizer 5c2fa6320be82e5497f504f6e91674f88884f2cc shallow filtering, title/metadata preserved; listener sends financial detail and provider logs raw bodies. Firebase foreground 43c2cbb989126d11d04b9c21bd44ba9d9abd5443 and background ea7e892a150ffe2261dd371d2939700e4292f1a1 bodies reviewed. | #34 fail closed minimal payload, secure fetch, nested marker and native tests; no actual leakage established. |
+| MOB-12 | P5-C11; P5-C02 | profile_remote_datasource.dart 3e0915095745f99fc80192fc533b8de757571c7d full body throws unimplemented for profile/avatar operations. | Allowlisted update, private avatar MIME/size/metadata, deletion and owner authorization; no direct acceptance. |
+| MOB-13 | P5-C11; P5-C02 | support_remote_datasource.dart 61d1774479ce5d150ec81cff85327495c9496cb4 full body client CRUD, mine/manage and cursor; no corresponding support route in inspected entrypoint. | Owner/staff scope, explicit state transition, attachments, bounded cursor and malformed list handling #24/#27. |
+| PL-01 | P5-C13; C03–C12 | E10 CurrentDeviceSessionTest, LegacyDeviceExchangeIsolationTest 0125a1e3bde706e7c330d69c4c335682ae20fd9a, ReverbHttpAuthorizationTest and SystemSecurityTest class PASS. Selected legacy exchange assertions: family cannot use legacy refresh/logout, valid unbound compatibility, pair deadline/generation. | Opt-in strict middleware, no public family issuance; #26/#28, all platform dependencies, staged private restore, no credential restoration or release acceptance. |
+
+### C88 cross-session handoff
+Six distinct static findings deduplicated against current issues and package searches: [#34](https://github.com/Rhaegal222/VaultFlow/issues/34) notification owner/device/payload/opt-out boundary; [#35](https://github.com/Rhaegal222/VaultFlow/issues/35) mock QR login; [#36](https://github.com/Rhaegal222/VaultFlow/issues/36) direct Smart Capture write; [#37](https://github.com/Rhaegal222/VaultFlow/issues/37) unscoped offline queue; [#38](https://github.com/Rhaegal222/VaultFlow/issues/38) stale entitlement cache; [#39](https://github.com/Rhaegal222/VaultFlow/issues/39) unknown-as-zero financial alerts. No live exploitation, real delivery, account access, or data exposure demonstrated. P5/P0.06/client and P3 ownership coordinated; #14/#16 remain security gates. P5 0/13 package acceptance unchanged per producer register. No new owner policy.
+
+First rule-level dossier pass complete: 65 scoped dossiers (including explicit gap-only records), zero indexed only, 65/65 indexed. Formal 52 PARTIAL / 8 ABSENT / 3 DIVERGENT / 2 DEFECTIVE retained, 38 packages / 325 scenario groups, 1726 residual IDs / 349 conditional gates, baseline 3/10. 100% dossier coverage is not semantic/implementation parity. No fresh execution, application edit, merge, private access or deployment. Next C89 reconcile all ledger dispositions against canonical matrices, prioritize open security/correctness and owner decision gates, separate shared vs branch-only evidence and identify defensible rule transitions with explicit unmet criteria; no automatic promotion.

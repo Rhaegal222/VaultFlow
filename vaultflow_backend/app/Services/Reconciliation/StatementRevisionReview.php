@@ -145,9 +145,9 @@ final class StatementRevisionReview
      * Internal, read-only prerequisite report. Never an activation command.
      * Historical correspondence is revalidated against exact immutable rows.
      */
-    public function activationPrerequisites(User $owner, string $currentId): array
+    public function activationPrerequisites(User $owner, string $currentId, bool $includeScope = false): array
     {
-        return DB::transaction(function () use ($owner, $currentId): array {
+        return DB::transaction(function () use ($owner, $currentId, $includeScope): array {
             $current = $this->batch($owner, $currentId);
             abort_if($current === null, 404);
             // Same lock order as overlap and transfer commands: lock the full
@@ -247,7 +247,7 @@ final class StatementRevisionReview
                 return $result;
             }
             $result['direct_overlap_dependencies'] = $edges->count();
-            $result['historical_dependencies'] = (new StatementRevisionDependencies())->inspect($owner, $document->id);
+            $result['historical_dependencies'] = (new StatementRevisionDependencies())->inspect($owner, $document->id, $includeScope);
             if ($result['historical_dependencies']['status'] !== 'inspected') {
                 $result['blockers'][] = 'historical_dependency_scope_unresolved';
             }
@@ -264,6 +264,53 @@ final class StatementRevisionReview
                 $result['blockers'][] = 'revision_gap_requires_review';
             }
             return $result;
+        }, 3);
+    }
+
+    /** Internal server-derived scope for P3; never a client-supplied membership set. */
+    public function consumptionScope(User $owner, string $currentId): ?array
+    {
+        $report = $this->activationPrerequisites($owner, $currentId, true);
+        $scope = $report['historical_dependencies']['consumption_scope'] ?? null;
+        if ($scope === null) {
+            return null;
+        }
+        // The current import identity is immutable; its current-document
+        // validation state was checked by the locked prerequisite calculation.
+        $batch = $this->batch($owner, $currentId);
+        if ($batch === null) {
+            $this->fail();
+        }
+        $basis = $scope['source_basis'];
+        $digest = hash('sha256', json_encode([1, (int) $owner->getKey(), $batch->asset_id,
+            $currentId, $batch->document_extraction_id, $report['review_id'], $basis], JSON_THROW_ON_ERROR));
+        return [
+            'contract' => 'held_revision_consumption_scope_v1',
+            'asset_id' => $batch->asset_id, 'current_import_id' => $currentId,
+            'current_extraction_id' => $batch->document_extraction_id,
+            'current_revision' => (int) $batch->revision, 'review_id' => $report['review_id'],
+            'affected_import_ids' => $scope['affected_import_ids'], 'source_row_ids' => array_keys($basis),
+            'scope_digest' => $digest,
+            'graph_fingerprint' => hash('sha256', json_encode([1, $digest, $scope['historical_graph_digest']], JSON_THROW_ON_ERROR)),
+            'graph_basis' => 'bounded_authenticated_historical_dependencies',
+            'posting_consumption' => null, 'activation_authority' => false,
+        ];
+    }
+
+    /** Internal read-only consumer callback under the same sorted document/owner
+     * locks; the caller must not already hold locks in a conflicting order. */
+    public function withVerifiedConsumptionScope(User $owner, string $currentId, string $expectedExtractionId,
+        string $expectedFingerprint, \Closure $inspect): mixed
+    {
+        return DB::transaction(function () use ($owner, $currentId, $expectedExtractionId, $expectedFingerprint, $inspect) {
+            $scope = $this->consumptionScope($owner, $currentId);
+            if ($scope === null || $scope['current_extraction_id'] !== $expectedExtractionId
+                || ! hash_equals($scope['graph_fingerprint'], $expectedFingerprint)) {
+                $this->fail();
+            }
+            // Nested prerequisite transaction retains locks until this outer
+            // transaction exits. P3 must inspect only; this is not activation.
+            return $inspect($scope);
         }, 3);
     }
 

@@ -27,7 +27,7 @@ final class StatementRevisionDependencies
     }
 
     /** Caller holds all imported document locks and the owner lock. */
-    public function inspect(User $owner, string $documentId): array
+    public function inspect(User $owner, string $documentId, bool $includeScope = false): array
     {
         $ownerId = $owner->getKey();
         $batches = DB::table('statement_imports as i')->join('document_extractions as e', 'e.id', '=', 'i.document_extraction_id')
@@ -103,7 +103,7 @@ final class StatementRevisionDependencies
         $decisions = [];
         foreach (['staged_transfer_reconciliations', 'staged_transfer_rejections'] as $table) {
             $pairs = DB::table($table)->where('user_id', $ownerId)->limit(self::LIMIT + 1)
-                ->get(['id', 'outflow_row_id', 'inflow_row_id']);
+                ->get(['id', 'outflow_row_id', 'inflow_row_id', 'evidence_snapshot_digest']);
             if ($pairs->count() > self::LIMIT) {
                 return $this->unresolved('transfer_scope_exceeded');
             }
@@ -201,6 +201,7 @@ final class StatementRevisionDependencies
         // Legacy decisions lacking snapshots remain explicitly unresolved.
         $counts = [];
         $captured = $uncaptured = 0;
+        $decisionPins = [];
         $sourceIntegrity = new TransferSnapshotSourceIntegrity($rows, $batches);
         foreach (['staged_transfer_reconciliations', 'staged_transfer_rejections'] as $table) {
             $counts[$table] = 0;
@@ -219,9 +220,10 @@ final class StatementRevisionDependencies
                     continue;
                 }
                 $captured++;
+                $decisionPins[$table.':'.$pair->id] = [$pair->outflow_row_id, $pair->inflow_row_id, $pair->evidence_snapshot_digest];
             }
         }
-        return [
+        $result = [
             'status' => $uncaptured === 0 ? 'inspected' : 'unresolved',
             'reason' => $uncaptured === 0 ? null : 'uncaptured_transfer_snapshot',
             'basis' => 'historical_batch_dependency_inventory',
@@ -239,6 +241,47 @@ final class StatementRevisionDependencies
             'posting_consumption' => null,
             'activation_authority' => false,
         ];
+        // Only a fully inspected bounded historical graph can supply membership.
+        // This is not a proof of current economic identity or ledger completeness.
+        if ($includeScope) {
+            $result['consumption_scope'] = null;
+            if ($uncaptured === 0 && $unreviewed === 0) {
+                $basis = $rowPins = $batchPins = $overlapPins = $revisionPins = [];
+                foreach (array_keys($visited) as $id) {
+                    $batch = $batches->get($id);
+                    $batchPins[$id] = [$batch->financial_document_id, $batch->asset_id,
+                        $batch->document_extraction_id, $batch->payload_digest, (int) $batch->revision,
+                        (int) $batch->current_revision, $batch->document_status, $batch->validation_status,
+                        $batch->currency, (int) $batch->currency_scale, (int) $batch->row_count];
+                    foreach ($byBatch->get($id, collect()) as $row) {
+                        $basis[$row->id] = [$id, $batch->document_extraction_id];
+                        $rowPins[$row->id] = [$row->booking_date, $row->value_date, (string) $row->amount_minor,
+                            hash('sha256', $row->encrypted_evidence)];
+                    }
+                    if ($review = $reviews->get($id)) {
+                        $index = $indices[$id] ?? [];
+                        ksort($index, SORT_STRING);
+                        $overlapPins[$id] = [$review->id, $review->payload_digest, $index];
+                    }
+                    if ($receipt = $reviewed->get($id)) {
+                        $revisionPins[$id] = [$receipt->id, $receipt->previous_import_id, $receipt->payload_digest];
+                    }
+                }
+                ksort($basis, SORT_STRING);
+                ksort($rowPins, SORT_STRING);
+                ksort($batchPins, SORT_STRING);
+                ksort($overlapPins, SORT_STRING);
+                ksort($revisionPins, SORT_STRING);
+                ksort($decisionPins, SORT_STRING);
+                $result['consumption_scope'] = [
+                    'source_basis' => $basis,
+                    'affected_import_ids' => array_keys($batchPins),
+                    'historical_graph_digest' => hash('sha256', json_encode([1, $basis, $batchPins, $rowPins,
+                        $overlapPins, $revisionPins, $decisionPins], JSON_THROW_ON_ERROR)),
+                ];
+            }
+        }
+        return $result;
     }
 
     /** Validate a historical receipt without replaying a current command. */
