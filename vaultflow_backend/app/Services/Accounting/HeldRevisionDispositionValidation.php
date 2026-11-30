@@ -65,9 +65,22 @@ final class HeldRevisionDispositionValidation
             }
             $signature = json_encode([$row->asset_id, $row->currency, (int) $row->currency_scale,
                 $row->booking_date, $row->value_date, (string) $row->amount_minor], JSON_THROW_ON_ERROR);
-            $signatures[$signature] = ($signatures[$signature] ?? 0) + 1;
             $rows[$row->id] = ['import_id' => $row->import_id, 'amount_minor' => (string) $row->amount_minor,
                 'signature' => $signature];
+        }
+        // A disconnected owned batch can still contain an economically
+        // ambiguous duplicate. The P2 producer already retains the owner-wide
+        // document union and owner lock. Never acquire additional locks here.
+        $census = DB::table('statement_import_rows as r')->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
+            ->where('i.user_id', $ownerId)->limit(self::LIMIT + 1)
+            ->get(['i.asset_id', 'i.currency', 'i.currency_scale', 'r.booking_date', 'r.value_date', 'r.amount_minor']);
+        if ($census->count() > self::LIMIT) {
+            $this->fail();
+        }
+        foreach ($census as $row) {
+            $signature = json_encode([$row->asset_id, $row->currency, (int) $row->currency_scale,
+                $row->booking_date, $row->value_date, (string) $row->amount_minor], JSON_THROW_ON_ERROR);
+            $signatures[$signature] = ($signatures[$signature] ?? 0) + 1;
         }
         foreach ($rows as &$row) {
             $row['signature_count'] = $signatures[$row['signature']];

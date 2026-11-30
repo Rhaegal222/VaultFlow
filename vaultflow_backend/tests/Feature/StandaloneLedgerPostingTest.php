@@ -47,6 +47,100 @@ final class StandaloneLedgerPostingTest extends TestCase
         return [$asset, DB::table('statement_import_rows')->where('statement_import_id', $receipt->id)->value('id')];
     }
 
+    public function test_v2_real_unmatched_revision_accepts_only_unreserved_or_exact_corrected_retirement(): void
+    {
+        foreach ([false, true] as $consumed) {
+            $owner = User::factory()->create();
+            [$asset, $old] = $this->stage($owner, 'card_payment', false);
+            $journal = app(LedgerJournal::class);
+            $original = $consumed ? app(FinancialPostingPort::class)->post(
+                $journal->prepareStatementMovement($owner, $old, 'original-v2')) : null;
+            DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+            $first = DB::table('statement_import_rows')->where('id', $old)->value('statement_import_id');
+            $doc = DB::table('statement_imports')->where('id', $first)->value('financial_document_id');
+            $next = $this->changedBookingRevision($owner, $doc, $asset);
+            $new = DB::table('statement_import_rows')->where('statement_import_id', $next)->value('id');
+            $producer = app(\App\Services\Reconciliation\StatementRevisionReview::class);
+            $producer->record($owner, $next, $first, [$new => null], [$old], 'Synthetic changed booking evidence');
+            $scope = $producer->consumptionScope($owner, $next);
+            self::assertNotNull($scope);
+            $reader = app(\App\Services\Accounting\HeldRevisionConsumption::class);
+            $validator = app(\App\Services\Accounting\HeldRevisionDispositionValidation::class);
+            $state = fn () => $reader->inspectVerified($owner, $next, $scope['current_extraction_id'], $scope['graph_fingerprint']);
+            $command = fn (array $dispositions, string $pin) => ['version' => 2, 'current_import_id' => $next,
+                'extraction_id' => $scope['current_extraction_id'], 'review_id' => $scope['review_id'],
+                'revision' => 2, 'graph_fingerprint' => $scope['graph_fingerprint'],
+                'accounting_state_digest_v1' => $pin, 'dispositions' => $dispositions];
+            $validate = fn (array $request) => $producer->withVerifiedConsumptionScope($owner, $next,
+                $scope['current_extraction_id'], $scope['graph_fingerprint'],
+                fn (array $locked) => $validator->inspectLocked($owner, $locked, $request));
+            $newItem = ['row_id' => $new, 'code' => 'new_event', 'reason' => 'Synthetic explicit new event', 'proof' => null];
+            $oldItem = ['row_id' => $old, 'code' => 'retired_unconsumed', 'reason' => 'Synthetic retirement', 'proof' => null];
+            $before = $state();
+            $initialCount = DB::table('ledger_postings')->where('user_id', $owner->id)->count();
+            if ($consumed) {
+                $this->rejectV2(fn () => $validate($command([$newItem, $oldItem], $before['accounting_state_digest'])));
+                $correction = $journal->reverseInvalidated($owner, $original->postingId, 'correct-v2',
+                    '2024-02-01', 'Synthetic correction');
+                $after = $state();
+                $proof = ['source_row_id' => $old, 'canonical_row_id' => $old,
+                    'original_posting_id' => $original->postingId, 'correction_id' => $correction->postingId];
+                $oldItem = array_replace($oldItem, ['code' => 'corrected_consumed', 'proof' => $proof]);
+                $this->rejectV2(fn () => $validate($command([$newItem, $oldItem], $before['accounting_state_digest'])));
+                $this->rejectV2(fn () => $validate($command([$newItem, array_replace($oldItem,
+                    ['proof' => array_replace($proof, ['correction_id' => (string) \Illuminate\Support\Str::uuid()])])],
+                    $after['accounting_state_digest'])));
+                self::assertSame($after['correction_evidence'], $validate($command([$newItem, $oldItem], $after['accounting_state_digest'])));
+                self::assertSame($initialCount + 1, DB::table('ledger_postings')->where('user_id', $owner->id)->count());
+                self::assertSame(710, $journal->balance($owner, $asset->id)->minor);
+            } else {
+                $after = $before;
+                self::assertSame([], $validate($command([$newItem, $oldItem], $after['accounting_state_digest'])));
+                self::assertSame($initialCount, DB::table('ledger_postings')->where('user_id', $owner->id)->count());
+            }
+            $this->rejectV2(fn () => $validate($command([array_replace($newItem, ['code' => 'non_posting_evidence']), $oldItem],
+                $after['accounting_state_digest'])));
+            $this->rejectV2(fn () => $validate($command([$newItem], $after['accounting_state_digest'])));
+            $this->assertDatabaseCount('transactions', 0);
+            self::assertSame('requires_review', DB::table('statement_imports')->where('id', $next)->value('status'));
+            $this->rejectV2(fn () => $journal->prepareStatementMovement($owner, $new, 'still-held'));
+        }
+    }
+
+    private function changedBookingRevision(User $owner, string $document, Asset $asset): string
+    {
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        // Synthetic parser correction of immutable original bytes; never edit
+        // earlier extraction/import rows or replace the uploaded document.
+        $parser = new \App\Services\Documents\TradeRepublicStatementParser();
+        $corrected = $this->createMock(\App\Contracts\Documents\DocumentParser::class);
+        $corrected->method('id')->willReturn($parser->id());
+        $corrected->method('version')->willReturn($parser->version());
+        $corrected->method('type')->willReturn($parser->type());
+        $corrected->method('supports')->willReturn(true);
+        $corrected->expects($this->once())->method('parse')->willReturnCallback(
+            fn ($input) => $parser->parse(new \App\Data\Documents\PdfExtraction([
+                str_replace('2024-01-12', '2024-01-13', $input->text()),
+            ]))
+        );
+        $processing = new DocumentProcessingService(app(\App\Services\Documents\PopplerPdfExtractor::class),
+            app(\App\Services\Documents\DocumentTypeDetector::class),
+            new \App\Services\Documents\DocumentParserRegistry([$corrected]));
+        $processing->process($owner, $document);
+        app(DocumentReviewService::class)->decide($owner, $document, 2, 'confirm');
+        return app(StatementImportApplication::class)->import($owner, $document, 2, $asset->id)->id;
+    }
+
+    private function rejectV2(\Closure $operation): void
+    {
+        try {
+            $operation();
+            self::fail('Unproven V2 disposition accepted.');
+        } catch (ValidationException) {
+            self::assertTrue(true);
+        }
+    }
+
     public function test_card_payment_tax_and_refund_post_as_exact_cash_deltas(): void
     {
         $owner = User::factory()->create();
