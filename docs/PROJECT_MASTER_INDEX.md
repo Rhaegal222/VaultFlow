@@ -84,3 +84,6 @@ Complete API specification, dedicated strategy/trading/arbitrage documents, clie
 
 ## Architectural integrity
 - [GUARD-08 Architectural Integrity Audit](PROJECT_ARCHITECTURAL_INTEGRITY_AUDIT.md): selected financial write ingress, #45, #43/#44 ACK and owner-directed incremental synchronization under GUARD-11.
+
+## End-to-end workflow
+- [GUARD-09 End-to-End Workflow Audit](PROJECT_END_TO_END_WORKFLOW_AUDIT.md): C73 staged evidence, scoped posted actuals and broker cases, #48 client lifecycle handoff, integrated acceptance outline. Not executed full E2E.
