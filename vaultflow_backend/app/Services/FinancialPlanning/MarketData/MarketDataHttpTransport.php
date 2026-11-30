@@ -26,7 +26,7 @@ final readonly class MarketDataHttpTransport
         if ($failure !== null) {
             return $failure;
         }
-        $response = $this->client->get($endpoint, $url, $manifest->definition->timeoutMilliseconds, $manifest->maxResponseBytes);
+        $response = $this->client->get($endpoint, $url, $manifest->definition->timeoutMilliseconds, $manifest->maxResponseBytes, $manifest->authentication);
         if ($response instanceof MarketDataFailure) {
             return $response;
         }

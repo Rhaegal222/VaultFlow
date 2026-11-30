@@ -45,7 +45,7 @@ final class MarketDataHttpTransportTest extends TestCase
             public int $calls = 0;
             public array $request = [];
             public ProviderHttpResponse|MarketDataFailure $result;
-            public function get(ProviderHttpEndpoint $endpoint, string $url, int $timeoutMilliseconds, int $maxResponseBytes): ProviderHttpResponse|MarketDataFailure
+            public function get(ProviderHttpEndpoint $endpoint, string $url, int $timeoutMilliseconds, int $maxResponseBytes, ?string $authentication = null): ProviderHttpResponse|MarketDataFailure
             {
                 $this->calls++;
                 $this->request = [$url, $timeoutMilliseconds, $maxResponseBytes];
