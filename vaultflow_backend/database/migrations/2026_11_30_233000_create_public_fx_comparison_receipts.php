@@ -25,7 +25,7 @@ return new class extends Migration
         });
         DB::statement("ALTER TABLE public_fx_comparison_receipts ADD CONSTRAINT p2_public_fx_receipt_shape CHECK (request_digest ~ '^[0-9a-f]{64}$' AND evidence_digest ~ '^[0-9a-f]{64}$' AND length(encrypted_evidence) BETWEEN 1 AND 100000)");
         DB::unprepared(<<<'SQL'
-CREATE FUNCTION p2_guard_public_fx_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION p2_guard_public_fx_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NOT EXISTS (SELECT 1 FROM assets WHERE id = NEW.asset_id AND user_id = NEW.user_id)
