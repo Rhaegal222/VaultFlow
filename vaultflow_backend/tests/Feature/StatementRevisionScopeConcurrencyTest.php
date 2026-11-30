@@ -45,6 +45,36 @@ final class StatementRevisionScopeConcurrencyTest extends TestCase
         }
     }
 
+    private function startBlockedWorker(?Process &$worker, User $owner, string $importId, array $scope, int $parentPid): void
+    {
+        $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_revision_scope.php'),
+            (string) $owner->id, $importId, $scope['current_extraction_id'], $scope['graph_fingerprint']],
+            base_path(), [
+                'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
+                'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
+                'DB_PORT' => (string) config('database.connections.pgsql.port'),
+                'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
+                'DB_PASSWORD' => (string) config('database.connections.pgsql.password'),
+                'DB_URL' => false, 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
+            ]);
+        $worker->setTimeout(25);
+        $worker->start();
+        self::assertTrue($worker->waitUntil(static fn ($type, $output) => preg_match('/PID=\d+\n/', $output) === 1));
+        self::assertSame(1, preg_match('/PID=(\d+)/', $worker->getOutput(), $match));
+        $child = (int) $match[1];
+        self::assertNotSame($parentPid, $child);
+        $blocked = false;
+        for ($i = 0; $i < 100; $i++) {
+            $wait = DB::selectOne('SELECT CAST(? AS integer) = ANY(pg_blocking_pids(CAST(? AS integer))) AS blocked', [$parentPid, $child]);
+            if ($wait->blocked === true || $wait->blocked === 't' || $wait->blocked === 1) {
+                $blocked = true;
+                break;
+            }
+            usleep(50000);
+        }
+        self::assertTrue($blocked, 'Independent scope worker did not wait for the expected peer.');
+    }
+
     public function test_strict_scope_rejects_ambient_and_changed_union_after_actual_owner_lock_wait(): void
     {
         self::assertSame('pgsql', config('database.default'));
@@ -108,32 +138,7 @@ final class StatementRevisionScopeConcurrencyTest extends TestCase
                 try {
                     FinancialDocument::query()->whereKey($payroll)->lockForUpdate()->firstOrFail();
                     User::query()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
-                    $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_revision_scope.php'),
-                        (string) $owner->id, $new->id, $scope['current_extraction_id'], $scope['graph_fingerprint']],
-                        base_path(), [
-                            'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
-                            'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
-                            'DB_PORT' => (string) config('database.connections.pgsql.port'),
-                            'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
-                            'DB_PASSWORD' => (string) config('database.connections.pgsql.password'),
-                            'DB_URL' => false, 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
-                        ]);
-                    $worker->setTimeout(25);
-                    $worker->start();
-                    self::assertTrue($worker->waitUntil(static fn ($type, $output) => preg_match('/PID=\d+\n/', $output) === 1));
-                    self::assertSame(1, preg_match('/PID=(\d+)/', $worker->getOutput(), $match));
-                    $child = (int) $match[1];
-                    self::assertNotSame($parentPid, $child);
-                    $blocked = false;
-                    for ($i = 0; $i < 100; $i++) {
-                        $wait = DB::selectOne('SELECT CAST(? AS integer) = ANY(pg_blocking_pids(CAST(? AS integer))) AS blocked', [$parentPid, $child]);
-                        if ($wait->blocked === true || $wait->blocked === 't' || $wait->blocked === 1) {
-                            $blocked = true;
-                            break;
-                        }
-                        usleep(50000);
-                    }
-                    self::assertTrue($blocked, 'Independent scope worker did not wait for the owner.');
+                    $this->startBlockedWorker($worker, $owner, $new->id, $scope, $parentPid);
                     $link = (new ReviewedSalaryPayrollLink())->link($owner, $obligation['obligation_id'], $payroll,
                         1, 0, 'EUR', 'Synthetic payroll association');
                     self::assertFalse($link['replayed']);
@@ -155,6 +160,43 @@ final class StatementRevisionScopeConcurrencyTest extends TestCase
             }
             // A new explicit inspection sees the expanded union; bank graph identity is unchanged.
             self::assertSame([1, $scope], $inspect());
+
+            // Same complete document union, different current extraction. The
+            // worker waits for the bank row itself; a committed reprocess must
+            // invalidate its old pin even when membership is unchanged.
+            foreach ([false, true] as $commit) {
+                $worker = null;
+                DB::beginTransaction();
+                try {
+                    FinancialDocument::query()->whereKey($bank)->lockForUpdate()->firstOrFail();
+                    $this->startBlockedWorker($worker, $owner, $new->id, $scope, $parentPid);
+                    // Synthetic transition setup, matching the fixture above.
+                    DB::table('financial_documents')->where('id', $bank)->update(['status' => 'pending']);
+                    $processed = app(DocumentProcessingService::class)->process($owner, $bank);
+                    self::assertSame(3, (int) $processed->revision);
+                    app(DocumentReviewService::class)->decide($owner, $bank, 3, 'confirm');
+                    if ($commit) {
+                        DB::commit();
+                    } else {
+                        DB::rollBack();
+                    }
+                    $worker->wait();
+                    self::assertTrue($worker->isSuccessful(), 'Independent scope worker failed.');
+                    self::assertStringContainsString($commit ? "DENIED\n" : "ACCEPTED\n", $worker->getOutput());
+                    self::assertSame($commit ? 3 : 2, (int) FinancialDocument::findOrFail($bank)->revision);
+                    self::assertSame(0, DB::transactionLevel());
+                    $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+                    $this->assertDatabaseCount('transactions', 0);
+                } finally {
+                    if (DB::transactionLevel() > 0) {
+                        DB::rollBack();
+                    }
+                    $worker?->stop(1);
+                }
+            }
+            self::assertNull($review->consumptionScope($owner, $new->id));
+            $this->reject($inspect);
+            self::assertSame('revision_review_recorded', $review->status($owner, $new->id)['status']);
             $this->assertDatabaseCount('statement_revision_reviews', 1);
             $this->assertDatabaseCount('statement_revision_activation_intents', 0);
             $this->assertDatabaseCount('transactions', 0);
