@@ -84,11 +84,51 @@ final class VerifiedRevisionConcurrencyTest extends TestCase
         }
     }
 
+    public function test_verified_consumption_rejects_scope_expansion_while_waiting_for_owner(): void
+    {
+        $this->requireJointProducer();
+        $owner = User::factory()->create();
+        try {
+            $f = $this->fixture($owner);
+            $salary = app(SalaryObligationRegistry::class);
+            $employment = (string) Str::uuid();
+            $salary->declareEmployment($owner, $employment, (string) Str::uuid());
+            $obligation = $salary->record($owner, $employment, '2022-06', 'regular',
+                427, null, '2022-06-01', 0, 'Synthetic new payroll obligation');
+            Sanctum::actingAs($owner, ['*']);
+            $newPayroll = $this->postJson('/api/v1/payslips', ['text' => "Busta paga\nCompetenza: 06/2022\nDatore di lavoro: Synthetic Other Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 7,69\nNetto a pagare: 4,27"])->assertStatus(202)->json('data.id');
+            $this->postJson('/api/v1/documents/'.$newPayroll.'/process')->assertOk();
+            $this->postJson('/api/v1/documents/'.$newPayroll.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+            $consume = ['consume', [$f['current'], $f['extraction'], $f['scope']['graph_fingerprint']]];
+            $link = ['link', [$obligation['obligation_id'], $newPayroll, 1, 0, 'EUR', 'Synthetic new payroll association']];
+
+            // The new association remains uncommitted while the consumer reads
+            // and locks the old union, then actually waits on the owner's row.
+            $results = $this->orderedRace($owner, $link, $consume);
+            self::assertSame(['ok', 'rejected'], array_column($results, 'outcome'));
+            self::assertSame(['financial_documents', 'users'], array_column($results[1]['locks'], 'table'));
+            self::assertSame($f['docs'], $results[1]['locks'][0]['ids']);
+            self::assertSame(2, $results[1]['scope_reads']);
+
+            // No lock-scope expansion after owner acquisition; a new request
+            // can read the enlarged union, with the same statement fingerprint.
+            $after = app(HeldRevisionConsumption::class)->inspectVerified($owner, ...$consume[1]);
+            self::assertSame($f['scope']['scope_digest'], $after['scope_digest']);
+            self::assertSame($f['scope']['graph_fingerprint'], $after['graph_fingerprint']);
+            self::assertSame([], $after['consumed_sources']);
+            self::assertFalse($after['activation_authority']);
+            $this->assertDatabaseCount('salary_payroll_links', 2);
+            $this->assertDatabaseCount('statement_revision_reviews', 1);
+            $this->assertNoAccountingWrites();
+        } finally {
+            User::query()->whereKey($owner->id)->delete();
+        }
+    }
+
     private function requireJointProducer(): void
     {
-        if (! method_exists(StatementRevisionReview::class, 'withVerifiedConsumptionScope')) {
-            $this->markTestSkipped('Joint P2/P3 callback missing from specialist base; mandatory integrated concurrency gate.');
-        }
+        self::assertTrue(method_exists(StatementRevisionReview::class, 'withVerifiedConsumptionScope'),
+            'The integrated P2/P3 producer callback is a mandatory gate.');
         self::assertSame('pgsql', config('database.default'));
         self::assertSame('vaultflow_test', config('database.connections.pgsql.database'));
         self::assertEmpty(config('database.connections.pgsql.url'));

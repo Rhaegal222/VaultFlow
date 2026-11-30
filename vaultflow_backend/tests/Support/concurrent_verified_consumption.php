@@ -35,22 +35,31 @@ try {
 
     try {
         $locks = [];
+        $scopeReads = 0;
         if ($command === 'consume') {
             DB::enableQueryLog();
             try {
                 $report = app(HeldRevisionConsumption::class)->inspectVerified($owner, ...$args);
+            } finally {
                 foreach (DB::getQueryLog() as $query) {
+                    $sql = strtolower($query['query']);
+                    if (str_contains($sql, ' union ') && str_contains($sql, 'statement_imports')
+                        && str_contains($sql, 'salary_payroll_links')) {
+                        $scopeReads++;
+                    }
                     if (preg_match('/\bfrom "([a-z_]+)".*\bfor update\b/i', $query['query'], $parts)) {
                         $locks[] = ['table' => $parts[1], 'ids' => $parts[1] === 'financial_documents'
                             ? array_values(array_filter($query['bindings'], static fn ($value) => is_string($value)
                                 && \Illuminate\Support\Str::isUuid($value))) : []];
                     }
                 }
-            } finally {
                 DB::disableQueryLog();
                 DB::flushQueryLog();
             }
-            $result = ['outcome' => 'ok', 'report' => $report, 'locks' => $locks];
+            $result = ['outcome' => 'ok', 'report' => $report, 'locks' => $locks, 'scope_reads' => $scopeReads];
+        } elseif ($command === 'link') {
+            $link = app(ReviewedSalaryPayrollLink::class)->link($owner, ...$args);
+            $result = ['outcome' => 'ok', 'id' => $link['id']];
         } elseif (in_array($command, ['statement', 'payroll'], true)) {
             $result = DB::transaction(function () use ($owner, $command, $args): array {
                 [$documentId, $expectedRevision, $targetId] = $args;
@@ -85,7 +94,7 @@ try {
         if ($gate !== null && DB::transactionLevel() > 0) {
             DB::rollBack();
         }
-        $result = ['outcome' => 'rejected'];
+        $result = ['outcome' => 'rejected', 'locks' => $locks, 'scope_reads' => $scopeReads];
     }
     fwrite(STDOUT, 'RESULT='.json_encode($result, JSON_THROW_ON_ERROR)."\n");
 } catch (\Throwable) {

@@ -96,9 +96,8 @@ final class ReconciledLedgerPostingTest extends TestCase
 
     public function test_verified_p2_scope_consumes_cross_account_history_under_joint_locks(): void
     {
-        if (! method_exists(\App\Services\Reconciliation\StatementRevisionReview::class, 'withVerifiedConsumptionScope')) {
-            $this->markTestSkipped('Joint P2/P3 producer callback not integrated; this test is a mandatory integrated-candidate gate.');
-        }
+        self::assertTrue(method_exists(\App\Services\Reconciliation\StatementRevisionReview::class, 'withVerifiedConsumptionScope'),
+            'The integrated P2/P3 producer callback is a mandatory gate.');
         $this->heldRevisionScenario(true);
     }
 
