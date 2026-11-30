@@ -469,6 +469,38 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertFalse($prerequisites['posting_authority']);
         $this->assertContains('owner_policy_required', $prerequisites['blockers']);
         $this->assertSame($prerequisites, $service->activationPrerequisites($owner, $next->id));
+        $scope = $service->consumptionScope($owner, $next->id);
+        $this->assertNotNull($scope);
+        $ids = [...$old, ...$new];
+        sort($ids, SORT_STRING);
+        $this->assertSame($ids, $scope['source_row_ids']);
+        $this->assertSame(2, $scope['current_revision']);
+        $this->assertSame($receipt['id'], $scope['review_id']);
+        $basis = DB::table('statement_import_rows as r')->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
+            ->whereIn('r.id', $ids)->orderBy('r.id')->get(['r.id', 'i.id as import_id', 'i.document_extraction_id'])
+            ->mapWithKeys(fn ($row) => [$row->id => [$row->import_id, $row->document_extraction_id]])->all();
+        $this->assertSame(hash('sha256', json_encode([1, (int) $owner->id, $asset->id, $next->id,
+            $scope['current_extraction_id'], $receipt['id'], $basis], JSON_THROW_ON_ERROR)), $scope['scope_digest']);
+        $this->assertSame($scope, $service->withVerifiedConsumptionScope($owner, $next->id,
+            $scope['current_extraction_id'], $scope['graph_fingerprint'], function (array $verified): array {
+                $this->assertGreaterThan(0, DB::transactionLevel());
+                return $verified;
+            }));
+        $this->assertNull($scope['posting_consumption']);
+        $this->assertFalse($scope['activation_authority']);
+        foreach ([
+            fn () => $service->withVerifiedConsumptionScope($owner, $next->id, $scope['current_extraction_id'],
+                str_repeat('0', 64), fn () => $this->fail('Invalid fingerprint accepted.')),
+            fn () => $service->withVerifiedConsumptionScope($owner, $next->id, (string) \Illuminate\Support\Str::uuid(),
+                $scope['graph_fingerprint'], fn () => $this->fail('Wrong extraction accepted.')),
+        ] as $invalid) {
+            try {
+                $invalid();
+                $this->fail('Invalid scope accepted.');
+            } catch (ValidationException) {
+                $this->addToAssertionCount(1);
+            }
+        }
         $this->assertDatabaseCount('statement_revision_reviews', 1);
         $this->assertDatabaseCount('statement_import_rows', 4);
         $this->assertDatabaseCount('statement_balance_observations', 2);
@@ -480,6 +512,7 @@ final class StatementImportApplicationTest extends TestCase
         $stale = $service->activationPrerequisites($owner, $next->id);
         $this->assertContains('stale_or_unconfirmed_revision', $stale['blockers']);
         $this->assertNull($stale['correspondence']);
+        $this->assertNull($service->consumptionScope($owner, $next->id));
         $this->assertFalse($stale['activation_allowed']);
         $this->assertSame($receipt['id'], $service->status($owner, $next->id)['id']);
         $this->expectException(ValidationException::class);
