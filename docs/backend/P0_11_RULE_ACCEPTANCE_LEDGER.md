@@ -58,31 +58,31 @@ All listed jobs SUCCESS, one notice per latest suite; counts overlap, not additi
 | BR-06 | P3 | PARTIAL | features/budget/domain/logic.ts | SCOPED_DOSSIER |
 | BR-07 | P3 | ABSENT | features/funds/domain/logic.ts | SCOPED_DOSSIER |
 | BR-08 | P3 | PARTIAL | features/garage/domain/logic.ts | SCOPED_DOSSIER |
-| BR-09 | P4 | PARTIAL | features/assets/domain/logic.ts | INDEXED_ONLY |
+| BR-09 | P4 | PARTIAL | features/assets/domain/logic.ts | SCOPED_DOSSIER |
 | BR-10 | P3 | PARTIAL | features/debt/application/useDebt.ts | SCOPED_DOSSIER |
 | BR-11 | P3 | PARTIAL | features/analytics/application/useAnalytics.ts | SCOPED_DOSSIER |
-| BR-12 | P4 | PARTIAL | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts | INDEXED_ONLY |
-| BR-13 | P4 | PARTIAL | features/strategy/domain/logic.ts | INDEXED_ONLY |
+| BR-12 | P4 | PARTIAL | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts | SCOPED_DOSSIER |
+| BR-13 | P4 | PARTIAL | features/strategy/domain/logic.ts | SCOPED_DOSSIER |
 | BR-14 | P5 | PARTIAL | features/strategy/domain/alertLogic.ts | INDEXED_ONLY |
 | BR-15 | P5 | PARTIAL | features/tax/application/useTax.ts | SCOPED_DOSSIER |
 | BR-16 | P3 | PARTIAL | features/income/application/useIncome.ts | SCOPED_DOSSIER |
 | BR-17 | P3 | ABSENT | features/funds/application/useFunds.ts | SCOPED_DOSSIER |
-| BR-18 | P4 | PARTIAL | features/funds/application/useGoals.ts | INDEXED_ONLY |
-| BR-19 | P4 | PARTIAL | features/strategy/domain/strategyImport.ts | INDEXED_ONLY |
+| BR-18 | P4 | PARTIAL | features/funds/application/useGoals.ts | SCOPED_DOSSIER |
+| BR-19 | P4 | PARTIAL | features/strategy/domain/strategyImport.ts | SCOPED_DOSSIER |
 | BR-20 | P5 | ABSENT | features/sync/application/syncService.ts | INDEXED_ONLY |
 | BR-21 | P5 | ABSENT | features/subscription/application/subscriptionService.ts | INDEXED_ONLY |
-| DOC-01 | P1 | PARTIAL | BP.lines, BP.pages | INDEXED_ONLY |
-| DOC-02 | P1 | PARTIAL | BP.parse | INDEXED_ONLY |
-| DOC-03 | P1 | PARTIAL | TR.isTR, TR.parse | INDEXED_ONLY |
-| DOC-04 | P1 | PARTIAL | TR.trade, TR.cat | INDEXED_ONLY |
+| DOC-01 | P1 | PARTIAL | BP.lines, BP.pages | SCOPED_DOSSIER |
+| DOC-02 | P1 | PARTIAL | BP.parse | SCOPED_DOSSIER |
+| DOC-03 | P1 | PARTIAL | TR.isTR, TR.parse | SCOPED_DOSSIER |
+| DOC-04 | P1 | PARTIAL | TR.trade, TR.cat | SCOPED_DOSSIER |
 | DOC-05 | P1 | PARTIAL | BP.clean, BP.hash, mergeStmts, importBP, importTR | SCOPED_DOSSIER |
 | DOC-06 | P3 | PARTIAL | BP.categorize, BP.plans | SCOPED_DOSSIER |
-| DOC-07 | P1 | PARTIAL | importBusta, renderPdfImages, validateBusta, docPeriod | INDEXED_ONLY |
+| DOC-07 | P1 | PARTIAL | importBusta, renderPdfImages, validateBusta, docPeriod | SCOPED_DOSSIER |
 | DOC-08 | P2 | PARTIAL | reg, incObs, reliab | SCOPED_DOSSIER |
 | DOC-09 | P2 | PARTIAL | payMatch, reconRow, reconAll | SCOPED_DOSSIER |
-| LMF-01 | P1 | PARTIAL | P1 | INDEXED_ONLY |
-| LMF-02 | P1 | PARTIAL | P1 | INDEXED_ONLY |
-| LMF-03 | P1 | PARTIAL | P1 | INDEXED_ONLY |
+| LMF-01 | P1 | PARTIAL | P1 | SCOPED_DOSSIER |
+| LMF-02 | P1 | PARTIAL | P1 | SCOPED_DOSSIER |
+| LMF-03 | P1 | PARTIAL | P1 | SCOPED_DOSSIER |
 | LMF-04 | P2 | PARTIAL | P2 | SCOPED_DOSSIER |
 | LMF-05 | P2 | PARTIAL | P2 | SCOPED_DOSSIER |
 | LMF-06 | P2 | PARTIAL | P2 | SCOPED_DOSSIER |
@@ -94,8 +94,8 @@ All listed jobs SUCCESS, one notice per latest suite; counts overlap, not additi
 | LMF-12 | P3 | PARTIAL | P3 | SCOPED_DOSSIER |
 | LMF-13 | P3 | PARTIAL | P3 | SCOPED_DOSSIER |
 | LMF-14 | P4 | PARTIAL | P4 | SCOPED_DOSSIER |
-| LMF-15 | P4 | PARTIAL | P4 | INDEXED_ONLY |
-| LMF-16 | P4 | DIVERGENT | P4 | INDEXED_ONLY |
+| LMF-15 | P4 | PARTIAL | P4 | SCOPED_DOSSIER |
+| LMF-16 | P4 | DIVERGENT | P4 | SCOPED_DOSSIER |
 | LMF-17 | P5 | PARTIAL | P5 | INDEXED_ONLY |
 | LMF-18 | P5 | PARTIAL | P5 | SCOPED_DOSSIER |
 | LMF-19 | P5 | DIVERGENT | P5 | INDEXED_ONLY |
@@ -150,3 +150,57 @@ Paths below relative to vaultflow_backend. Full bodies reviewed: app/Services/Ac
 E7 app/Services/Accounting/FinancialDossierReadModel.php 250c349c39975d2e801a3b4dbc66b22dbb699dd2 full body reviewed: explicit scope/window, delegates actual and savings calculations and observations, exact strings/scalar intervals, fails on unexpected objects/floats; no posting, owner-wide net worth or immutable snapshot authority. FinancialActualsTest 6206109d98e1693508cdb19bdce7e802319d100c selected assertions and both named dossier methods PASS (contract qualification and explicit/foreign scope). P5-C08 consumer authorization, persistent immutable/redacted report, format parity and no legacy fallback remain; no stable public endpoint. #29 remains blocked on authoritative revision activation; P2 preparatory c01d2d3 reported, not verified here. No new issue for already planned canonical package gaps, no closure of any open issue.
 
 Cumulative 36 scoped dossiers (including explicit gap-only dossiers), 29 indexed only, 65/65 indexed. 52 PARTIAL / 8 ABSENT / 3 DIVERGENT / 2 DEFECTIVE retained, 38 packages / 325 scenario groups, 1726 residual IDs / 349 conditional gates, baseline 3/10. No application edits, fresh test execution, merge, deployment, personal access or owner policy. Next C86: P1 source acquisition dossiers DOC-01–04/DOC-07/LMF-01–03 and their exact current parser/OCR/validation boundaries; continue #29/#8 and security gate review.
+
+
+## C86 — P1 acquisition and documentary evidence dossiers (8 additional)
+
+2026-11-30 Europe/Rome. Canonical AGENTS/protocol, P0 and P1 progress, P1_FINAL_AUDIT, DOCUMENT_SOURCE_AUDIT, FEATURE_MATRIX, backlog, C85 and open/recent issues/PRs reviewed. Latest applicable threads #6/#7/#8/#14/#16/#21/#27/#29 and new #30 read. Intake shared 906d4850a16ac88b6ee49cd610f5b7d81cf6be4c; prepublication shared 8238a7f23b0f89d042e3b6b99875a7316ebb6865. C86 preserves P1's 15/15 supported-scope closure, not a universal source-layout certificate.
+
+### E8 exact shared evidence
+[fea8fcdf31e4831c5a278363fca60e07aaed9321](https://github.com/Rhaegal222/VaultFlow/commit/fea8fcdf31e4831c5a278363fca60e07aaed9321), [Backend CI 46328865234](https://github.com/Rhaegal222/VaultFlow/actions/runs/46328865234), job 141553815595 SUCCESS: 484 passed / 3614 assertions / one notice, PostgreSQL 17.12. Push privacy 46328865301 SUCCESS. Intake 906d4850 CI 46329023789 pending at observation, push privacy 46329023825 SUCCESS. Compare exact pins: only P0/P2 documentation and P2 ReconciliationConcurrencyTest/worker changed; P1 sources/tests unchanged. No claim of executed tests at intake pin. Prior P1 container 46302358879 on 2ab6c94f175f8ee80b538c2420de9eff48d9e0a4 recorded SUCCESS in P1_FINAL_AUDIT and earlier C46 evidence; not fresh image or production host validation.
+
+Full bodies reviewed at intake (paths relative to vaultflow_backend): app/Services/Documents/DocumentIngestionService.php 447b68d7c16fe1705b42d21574d318c3c4e34fa1, DocumentParserRegistry.php 15b32613145c50b62c335ee4e188a3214ad17e01, DocumentProcessingService.php 59aefb67f138587845d11f505c22834b2104d62d, StatementValidator.php 82b6cf1775a071b6a932885aed6e5e82b6fb80b3, DelimitedStatementParser.php df2f548e318e6fc7217e3155f7a5c754d1739641, BancoPostaPositionedLayout.php a1cada476885d4897cba30051a73a26cd7df0ef9, TradeRepublicPositionedLayout.php cae886819b34c412758914ad9baacede37f247ea, TradeRepublicStatementParser.php eba07db2658f9ce276a1ceaec7548ee81f2058be, PayslipDocumentParser.php 5bd1240f290d5a2b80a1dbdb3c8213f3d715790a, app/Data/Documents/StatementMovement.php 4332a4583f65b60115c58d98fdbe8526d8656755. Selected symbols only: review OCR/core-field guard, bank movement and P2 persistence. Tests below: selected method/assertion excerpts reviewed and named class PASS in E8 logs, not exhaustive assertion or fresh execution.
+
+| Rule | Producer / dependent consumer | Evidence and scoped result | Outstanding acceptance |
+|---|---|---|---|
+| DOC-01 | P1.05/.11; P1.08/.09/.10 | E8 PopplerPdfExtractorTest 9e5baa9f6eab917e19aa20762ce8d2eebbb284e2 page order/positioned words, blank page, malformed/password PDF and timeout. DocumentOcrIntegrationTest 9e8f72ba1204dc711293dea61b57a3fbccc754df raster review and medical date confirmation. DocumentProcessResourceTest 45bacad5323a92ed026ea12f1f14086d4cadc6fa resource bounds. | OCR bank layouts fail closed, actual deployment kernel/architecture and image smoke, all issuer layout geometry; #21. |
+| DOC-02 | P1.07/.08; P2-C01/C03 | E8 BancoPostaPositionedTest ba89746c67202cb4f38e9c98f5dcfb422d5eb3c4 exact multipage signed movements, wrapped description, source page/row, wrong printed totals rejected; adapter requires booking/value dates and explicit column anchors. | Further supported layouts, full malformed/ambiguous boundaries and end-to-end cold-start PDF plus P2 overlap/revision #29. |
+| DOC-03 | P1.07/.09; P2-C01/C03 | E8 TradeRepublicPositionedTest 311039db384dbee43ece1add7602b167bf39b0da running balance mismatch rejected, incomplete/unknown types refused in source; TradeRepublicCustodyLayoutTest 3cbebf6dd4c9f7fa18bb911767a8ac2caa6caa45 separate custody total and mismatch rejection. | Single-date adapter always sets valueDate null; distinct declared dates unsupported, #31. No invented dates. Further layout coverage, exact historical review and #29. |
+| DOC-04 | P1.09; P2-C01/C02/C06 and P3-C04 | E8 TradeRepublicPositionedTest fractional quantity, savings-plan action and MMF evidence; parser explicit known types, trade direction, positive magnitude quantity string and instrument syntax. CustodyReviewTest 6b171c7197f737bf318b1befef9b906b07af4939 independent review required. | All type/sign/quantity edge cases, instrument authority beyond syntax, source quantity magnitude versus signed position delta explicit consumer, no implied classification/valuation authority #6/#30. |
+| DOC-07 | P1.10/.11/.12; P2-C04/C05 | E8 PayslipDocumentParserTest 0d7b7f2aef4cf6e3c05ff1f924615fdb1f7ca26a missing/conflicting fields null, explicit zero, net mismatch, extended fields and thirteenth; ReviewedPayslipImportTest f151ef8480cb165d91368f6186a82730b75d4553 explicit current confirmed revision/replay. | Other employer/form layouts, OCR payroll full core-field review and no implicit verified optional evidence, correction and downstream payment mapping. |
+| LMF-01 | P1.01-.06/.11/.12/.14; P2 | E8 DocumentIntakeAcceptanceTest 3a197d79140d0fa33f773cbecdeaf2162f69fa69 actual content MIME, original bytes and invalid/oversize denial; DocumentDeduplicationConcurrencyTest bf4f08a9e2edf5b3f75b260c6913fd308c166d9b prior C46 reviewed scope and E8 class PASS. Registry selects unique compatible parser only; owner hash and bounded read, content rehash, revision CAS and three failed-attempt limit, requires review. | Client bridge #21, production storage/queue/security release and P6 cold-start; no physical erasure certification. |
+| LMF-02 | P1.07-.09; P2-C01/C03 | E8 StatementValidatorTest c9496a8ae2e0f1f2402dc675cd67149d442e875d exact repeats, missing opening not zero, invalid dates/currency, wrong printed/running balance despite closing and chronological rejection. Delimited adapters require six metadata fields and EUR; distinct bank/broker formats. | Separate broker value-date evidence #31, further currencies/layouts only if supported contract, cross-document overlap/revision authority #29; no arbitrary row dedup. |
+| LMF-03 | P1.10-.13; P2-C04/C05/P3-C14 | E8 PayslipDocumentParserTest hours/days and annual fields separate, decimal strings, computed net separate; parser supports regular/thirteenth/fourteenth/adjustment, no default month or zero for missing, always unverified. ReviewedPayslipImportTest class PASS, import explicit. | Full OCR payroll and CU/extra-kind/rounding semantics, verified optional fields and employment balance provenance; no inference of hours/day conversion or actual payment. |
+
+### C86 cross-session dispositions
+New [#31](https://github.com/Rhaegal222/VaultFlow/issues/31) P1.09/P2-C01: exact current broker single-date restriction, supported dual-date contract or explicit exclusion, missing null, distinct civil dates with provenance and P2 persistence. This is coverage limitation, not demonstrated corruption or real issuer layout assertion. No new business policy. #21 retains client hardening; server byte/MIME/owner boundary reviewed. #29 new P2 concurrency tests at intake pending exact CI; do not activate revised statements. #30 new FX candidate/owned evidence separation acknowledged, no auto qualification or fabricated timestamp, independent body review queued. #8 producer-only dossier disposition and #14/#16 security gates retained. No private source access.
+
+Cumulative 44 scoped dossiers (including explicit gap-only records), 21 indexed only, 65/65 indexed. Formal 52 PARTIAL / 8 ABSENT / 3 DIVERGENT / 2 DEFECTIVE, 38 packages / 325 scenario groups, 1726 IDs / 349 conditional gates, baseline 3/10 unchanged. No fresh execution, application edit, merge or deployment. Next C87 P4 investment/planning dossiers BR-09/12/13/18/19 and LMF-15/16, plus new #30 FX boundary and security/revision dependencies.
+
+
+## C87 — investment, strategy and projection acceptance dossiers (7 additional)
+
+2026-11-30 Europe/Rome. Canonical AGENTS/protocol, C86, P0/P4 progress, feature matrix, backlog and acceptance matrix C67-03/04 checked. Open/recent issues and active PRs inspected, applicable latest comments #6/#7/#8/#12/#14/#16/#25/#29/#30/#31 read. Intake shared 9b1351c5b41c66939921bbbc3a4f309d55be8fbe, prepublication shared 3f5541f29e84180e8dc590d6c6d301980bfe2466. No automatic approval or promotion.
+
+### E9 exact P4 evidence
+35b59423745db98152aa6f6d712889125784e570 [CI 46328894183](https://github.com/Rhaegal222/VaultFlow/actions/runs/46328894183)/job 141553906241 SUCCESS 532 passed /3920 assertions/one notice; current intake 0b8dcf4faba752bb77dd19bd3bcf5c051c3f2b1e [CI 46329338969](https://github.com/Rhaegal222/VaultFlow/actions/runs/46329338969)/job 141555283815 SUCCESS 538/4067/one notice. Both logs inspected, latter delta P2 reconciliation code/tests and registers, no P4 code changes. PHP8.4/PG17.12 environment per P4 register. Push privacy 46328894268/46329338932 SUCCESS, PR privacy 46328899051/46329347259 FAILURE, earlier producer reports parent mismatch; no fresh independent diagnosis. Shared 9b1351c CI 46329396767 SUCCESS metadata only, not log/count claim. No new test execution.
+
+Full bodies reviewed at prior pin, paths relative to vaultflow_backend: app/Services/FinancialPlanning/WealthProjectionService.php b7babe8c26da9ca1cab5624ce8889b5d5f82847c, PortfolioSnapshotService.php e65bd33f2780a0adc828c6ffd67dc6404ea5b947, Strategies/StrategyRegistry.php 7982f65b08ce7dcb6685ab6b295dd6b0e4b314e1, Strategies/FinancingInvestmentArbitrageStrategy.php daa97365896d0839c1a207739cfed7e0b87ede09, app/Services/GoalProjectionService.php ead9da48a9e31422d2969e796f5e928064109c42, FinancialGoalService.php e250b56ad01746ae54ddaae08fd2fdc87ea02441; selected controller/route and FX owner registry symbols. Tests below selected method/assertion excerpts reviewed and named class PASS in E9 first log, not exhaustive test body or execution.
+
+| Rule | Producer / dependent consumer | Evidence and scoped result | Outstanding acceptance |
+|---|---|---|---|
+| BR-09 | P4-C01; P2-C06/P3-C09 | E9 PortfolioSnapshotServiceTest 77da4e9700a2d98a10cbe5e6e3865645b4986a77 liquidity vs investments, reserve, PAC and mixed currency rejection; PortfolioEvidencePreviewTest 7c5b19d4e48d2528479873a83eabf49ca8c8dd9c overlap suppression, exact ratio and missing/zero. | Supplied values are estimates, not canonical net worth; exact cost basis/quantity, verified market/FX identity, stale handling and adjusted history #25/#30. |
+| BR-12 | P4-C02; P3-C09 | E9 WealthProjectionServiceTest 3b22407c1cf253e92f715a0ac0c8a9e41598ba4e nominal monthly formula, tax, zero rate, reserve at opening. GoalProjectionService applies signed month-zero flows but equality direction returns true regardless of post-flow balance. | Explicit direction, post-flow threshold, bounded horizon, exact money and effective/nominal distinction; #32/#33. |
+| BR-13 | P4-C03/C05; P3-C12 | E9 FinancingInvestmentArbitrageStrategyTest afbbd33af0f80e8a4b3fa65c1545d51e56d0939a registry/evaluation, reserve failure, unknown strategy, unconfirmed offer and loan cap. | Registry is not ordered workflow; typed versioned steps, approvals, replay and risk. Financing model does not itself prove full terminal debt/assets, verified flows or qualification (PL-02/#12). |
+| BR-18 | P4-C02; P3-C09 | FinancialGoalService defaults starting balance to float sum of tracked assets, not dated scoped net worth; controller checks owner; GoalProjectionService uses floats. Prior FinancialAuthorizationTest evidence C40, not new body review. | Explicit as-of and scope, zero override, parent ownership and bounded request/response, #32/#33. |
+| BR-19 | P4-C03; P3-C12 | E9 StrategyRegistry rejects duplicate/unknown strategy keys; evaluation evidence only. No import/export acceptance reviewed. | Inert bounded versioned schema, fresh IDs, owned references, order, reject imported completion; no automatic execution. |
+| LMF-15 | P4-C04; P3-C06/C12 | E9 PortfolioSnapshotServiceTest separates monthly contribution and existing wealth; BondOpportunityScreenServiceTest 7f777bc51c33a238b015212efa9d5cbd4a45b240 stale/unverified, goal horizon, spread, no purchase signal. | Not a dated contribution scheduler or drawdown trigger; overdue, eligibility, monthly frequency, cap, duplicate extra and reserve; no live orders. |
+| LMF-16 | P4-C02; P3-C09 | E9 WealthProjectionServiceTest nominal monthly compounding, tax and reserve; code explicitly labels annual nominal fixed, integer-cent outputs with float intermediate. | Historical effective annual convention still DIVERGENT; signed dated flows, scope and exact rounding, #32/#33. |
+
+### C87 #30 FX scoped review
+Full body FrankfurterEcbFxProvider.php 882fa7cb5df43401bc0c7da8d407f97780da7d25, FxRateCandidateRepository.php ff89f18e656b565de06b375442a54cccd9b69f36; selected FxEvidenceRegistry.php 6aa488b0b0ad82c784f65ccd0ad6b0de30fba5cd resolve/record symbols. E9 FrankfurterEcbFxProviderTest 3be14060797855e75183511e9b3f5406d4e5b3cd and FxRateCandidateRepositoryTest 146dfb86a115feffae78d3011b15cd2403cd93b6 selected assertions, named classes PASS both runs: exact decimal, civil date separate, no prior-date or reverse fallback, absent publication/effective instant, exact replay, direction/granularity and cutoff separation, SQL immutability. P2 FxEvidenceRegistryTest 19170933411bfb18d2fc655e17dbe08f17b5974c selected assertions and first run class PASS: owner/direction/withdrawal, historical revision, exact three-factor multiplication and unqualified estimate. Scoped candidate boundary QA_ACCEPTED only: public history is not owner revision; digest is not trusted admission/source attestation, no verified entitlement, withdrawal/ambiguity selection at reviewed pin, statutory FX or automatic conversion. #30 remains open for binding contract; #25 activation and #29 revision remain blocked. No live request or authorization.
+
+### Confirmed static regressions escalated
+[#32](https://github.com/Rhaegal222/VaultFlow/issues/32) C87-GOAL-DIRECTION-01 (existing C67-03): equality before month-zero debit incorrectly marks upward target reached after debit. [#33](https://github.com/Rhaegal222/VaultFlow/issues/33) C87-GOAL-BOUND-01 (existing C67-04): authenticated goal projection casts unbounded months and builds rows per scenario; static resource risk, not measured outage. FinancialGoalController.php 522e465f0c9f1b62c021c2bfb5d276e5ec256c21 projection() and routes/api/v1/goals.php 0c56f36e701d9e663e8ce16b78d91f6fba5ae5eb auth+2FA, owner check. Dedicated issues after duplicate search; no production implementation or destructive testing. #31 P2 consumer acknowledged, no date inference. #8 budget candidate pending independent review. #14/#16 unchanged.
+
+Cumulative 51 scoped dossiers (including explicit gap-only records), 14 indexed only, 65/65 indexed. Formal 52 PARTIAL / 8 ABSENT / 3 DIVERGENT / 2 DEFECTIVE retained, 38 packages / 325 scenario groups, 1726 residual IDs / 349 conditional gates, baseline 3/10. No new execution, implementation, merge, private access, deployment or owner policy. Next C88 remaining 14 P5 dossiers BR-14/20/21, LMF-17/19, MOB-03/04/07/09/10/11/12/13 and PL-01, prioritize notification security, QR and entitlement boundaries, retain #30/#32/#33 follow-up.
