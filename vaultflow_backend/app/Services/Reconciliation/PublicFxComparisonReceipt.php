@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Reconciliation;
 
+use App\Data\Reconciliation\DateRange;
+use App\Models\Asset;
 use App\Models\User;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -24,39 +26,92 @@ final class PublicFxComparisonReceipt
         DateTimeImmutable $recordedCutoff, int $maxAgeDays, string $ownedRevisionId,
         string $expectedCaptureId, array $selection): array
     {
+        $request = $this->scope($commandId, $assetId, $base, $quote, $referenceOn, $effectiveCutoff,
+            $knowledgeCutoff, $recordedCutoff, $maxAgeDays, $ownedRevisionId, $expectedCaptureId);
+        $request['selection'] = $this->selection($selection);
+        return $this->persist($owner, strtolower($commandId), $request, $knowledgeCutoff, $recordedCutoff, null);
+    }
+
+    /** Internal local repository selection only; callback must be read-only and retry-safe.
+     * A committed command is replayed without invoking the selector. */
+    public function recordFromSelection(User $owner, string $commandId, string $assetId, string $base, string $quote,
+        string $referenceOn, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff,
+        DateTimeImmutable $recordedCutoff, int $maxAgeDays, string $ownedRevisionId,
+        string $expectedCaptureId, string $providerId, string $providerVersion, \Closure $select): array
+    {
+        $request = $this->scope($commandId, $assetId, $base, $quote, $referenceOn, $effectiveCutoff,
+            $knowledgeCutoff, $recordedCutoff, $maxAgeDays, $ownedRevisionId, $expectedCaptureId);
+        if (! preg_match('/^[a-z][a-z0-9_.-]{0,63}$/D', $providerId)
+            || ! preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/D', $providerVersion)) {
+            $this->fail();
+        }
+        $request['provider_id'] = $providerId;
+        $request['provider_version'] = $providerVersion;
+        return $this->persist($owner, strtolower($commandId), $request, $knowledgeCutoff, $recordedCutoff, $select);
+    }
+
+    private function scope(string $commandId, string $assetId, string $base, string $quote,
+        string $referenceOn, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff,
+        DateTimeImmutable $recordedCutoff, int $maxAgeDays, string $ownedRevisionId, string $expectedCaptureId): array
+    {
         foreach ([$commandId, $assetId, $ownedRevisionId, $expectedCaptureId] as $id) {
             if (! Str::isUuid($id)) {
                 $this->fail();
             }
         }
-        $commandId = strtolower($commandId);
-        $request = ['asset_id' => strtolower($assetId), 'base_currency' => $base, 'quote_currency' => $quote,
+        return ['asset_id' => strtolower($assetId), 'base_currency' => $base, 'quote_currency' => $quote,
             'reference_on' => $referenceOn, 'effective_cutoff' => $effectiveCutoff,
             'knowledge_cutoff' => $this->instant($knowledgeCutoff), 'recorded_cutoff' => $this->instant($recordedCutoff),
             'max_age_days' => $maxAgeDays, 'owned_revision_id' => strtolower($ownedRevisionId),
-            'requested_capture_id' => strtolower($expectedCaptureId), 'selection' => $this->selection($selection)];
-        $digest = hash('sha256', $this->encode($request));
+            'requested_capture_id' => strtolower($expectedCaptureId)];
+    }
 
-        return DB::transaction(function () use ($owner, $commandId, $request, $digest, $knowledgeCutoff, $recordedCutoff): array {
+    private function persist(User $owner, string $commandId, array $request, DateTimeImmutable $knowledgeCutoff,
+        DateTimeImmutable $recordedCutoff, ?\Closure $select): array
+    {
+        return DB::transaction(function () use ($owner, $commandId, $request, $knowledgeCutoff, $recordedCutoff, $select): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $prior = DB::table('public_fx_comparison_receipts')->where('user_id', $owner->getKey())
                 ->where('command_id', $commandId)->first();
             if ($prior !== null) {
-                if (! hash_equals($prior->request_digest, $digest)) {
+                $receipt = $this->decode($prior);
+                if ($select === null ? ! hash_equals($prior->request_digest, hash('sha256', $this->encode($request)))
+                    : $receipt['request'] !== $request) {
                     $this->fail();
                 }
-                return $this->decode($prior) + ['replayed' => true];
+                return $receipt + ['replayed' => true];
             }
             if ($knowledgeCutoff > now() || $recordedCutoff > now()) {
                 $this->fail();
             }
+            if ($select !== null) {
+                abort_unless(Asset::query()->where('user_id', $owner->getKey())->whereKey($request['asset_id'])->exists(), 404);
+                if (DateRange::date($request['reference_on']) > DateRange::date($request['effective_cutoff'])
+                    || $request['base_currency'] === $request['quote_currency']
+                    || ! preg_match('/^[A-Z]{3}$/D', $request['base_currency'])
+                    || ! preg_match('/^[A-Z]{3}$/D', $request['quote_currency'])
+                    || $request['max_age_days'] < 0 || $request['max_age_days'] > 36500) {
+                    $this->fail();
+                }
+                $selection = $select();
+                if (! is_array($selection)) {
+                    $this->fail();
+                }
+                $request['selection'] = $this->selection($selection);
+                $candidate = $request['selection']['candidate'];
+                if ($candidate !== null && ($candidate['provider_id'] !== $request['provider_id']
+                    || $candidate['provider_version'] !== $request['provider_version'])) {
+                    $this->fail();
+                }
+            }
+            $digest = hash('sha256', $this->encode($request));
             $result = (new PublicFxEvidenceComparison())->inspect($owner, $request['asset_id'],
                 $request['base_currency'], $request['quote_currency'], $request['reference_on'],
                 $request['effective_cutoff'], $knowledgeCutoff, $recordedCutoff, $request['max_age_days'],
                 $request['owned_revision_id'], $request['requested_capture_id'], $request['selection']);
             $id = (string) Str::uuid();
             $captured = $this->instant(now()->toDateTimeImmutable());
-            $payload = ['format_version' => 1, 'id' => $id, 'user_id' => (int) $owner->getKey(),
+            $payload = ['format_version' => $select === null ? 1 : 2, 'id' => $id, 'user_id' => (int) $owner->getKey(),
                 'command_id' => $commandId, 'captured_at' => $captured, 'request' => $request, 'result' => $result];
             $plain = $this->encode($payload);
             DB::table('public_fx_comparison_receipts')->insert(['id' => $id, 'user_id' => $owner->getKey(),
@@ -83,13 +138,28 @@ final class PublicFxComparisonReceipt
             $plain = Crypt::decryptString($row->encrypted_evidence);
             $p = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
             if (! hash_equals($row->evidence_digest, hash('sha256', $plain))
-                || ($p['format_version'] ?? null) !== 1 || ($p['id'] ?? null) !== $row->id
+                || ! in_array($p['format_version'] ?? null, [1, 2], true) || ($p['id'] ?? null) !== $row->id
                 || ($p['user_id'] ?? null) !== (int) $row->user_id || ($p['command_id'] ?? null) !== $row->command_id
                 || ($p['captured_at'] ?? null) !== $this->instant(new DateTimeImmutable($row->captured_at))
                 || ($p['request']['asset_id'] ?? null) !== $row->asset_id
                 || ! hash_equals($row->request_digest, hash('sha256', $this->encode($p['request'] ?? [])))
                 || ($p['result']['contract'] ?? null) !== PublicFxEvidenceComparison::VERSION
                 || ($p['result']['status'] ?? null) !== 'held') {
+                $this->fail();
+            }
+            $scope = $p['request'];
+            if ($p['format_version'] === 2) {
+                if (! is_string($scope['provider_id'] ?? null) || ! is_string($scope['provider_version'] ?? null)
+                    || ! preg_match('/^[a-z][a-z0-9_.-]{0,63}$/D', $scope['provider_id'])
+                    || ! preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/D', $scope['provider_version'])) {
+                    $this->fail();
+                }
+                $candidate = $scope['selection']['candidate'] ?? null;
+                if ($candidate !== null && (($candidate['provider_id'] ?? null) !== $scope['provider_id']
+                    || ($candidate['provider_version'] ?? null) !== $scope['provider_version'])) {
+                    $this->fail();
+                }
+            } elseif (array_key_exists('provider_id', $scope) || array_key_exists('provider_version', $scope)) {
                 $this->fail();
             }
             foreach (self::FLAGS as $flag) {
