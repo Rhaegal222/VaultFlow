@@ -167,3 +167,8 @@ Cycle 18 final overlay: supervisor exact 32937e6 Backend 46530541593/job 1422429
 
 - R03/R06 OPEN #6/#8/#48: COORD-07 7294841215 independently verified comparator scope only; P2 producer PS-01–08 reported, PS-09–11 open. New test-only actual PG17 count and monthly read collector, two authored feature methods pending exact CI; no full scenario A or independent application acceptance.
 - R04 #16 BLOCKED: P5 pure classifier/design QA_ACCEPTED 7294792862 only; actual origin/exposure unknown, synthetic restricted adapter qualification and separate review pending. R02 #14 BLOCKED, B01 inactive. Prior exact bcf17f77 Backend/privacy job metadata SUCCESS. No gate promoted.
+
+## Cycle 23 — synthetic DAG qualification / C73 evidence (2026-12-01)
+
+- R04 #16 BLOCKED. P5 timing correction 7294877422, pure classifier accepted only. New synthetic DAG model, five actual local unit tests PASS; no real scanner binding or historical observation, actual origin/exposure UNKNOWN. P5 independent review and separate restricted custodian qualification remain. #15 isolated. R02 #14 BLOCKED, B01 inactive.
+- R03/R06 OPEN: exact 15c97439 Backend 46534822088/job 142257861954 actual 527/4325, both C73 collector feature methods PASS; privacy 46534821803/job 142257861213 success metadata. Scoped READY_FOR_QA; P2 staged A subset reported authored #6 7294888189, no full integrated C73. No gate promoted.
