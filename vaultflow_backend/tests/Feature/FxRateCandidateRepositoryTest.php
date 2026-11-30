@@ -108,11 +108,75 @@ final class FxRateCandidateRepositoryTest extends TestCase
         foreach ([
             fn()=>DB::table('market_fx_candidates')->update(['rate'=>'2']),
             fn()=>DB::table('market_fx_candidates')->delete(),
-            fn()=>DB::statement('TRUNCATE market_fx_candidates'),
+            fn()=>DB::statement('TRUNCATE market_fx_candidates CASCADE'),
         ] as $operation) {
             $this->rejectSql($operation);
         }
         $this->assertDatabaseCount('market_fx_candidates',1);
+    }
+
+    public function test_selection_conflicts_and_withdrawals_never_fallback(): void
+    {
+        $manifest = $this->manifest();
+        $repo = new FxRateCandidateRepository();
+        $request = $this->request();
+        $after = new DateTimeImmutable('+1 minute');
+        $select = fn ($query = null, $age = 1, $recorded = null) =>
+            $repo->selectAt('synthetic-fx','v1',$query ?? $request,$recorded ?? $after,$age);
+        self::assertSame('missing',$select()->status);
+        $first = (string) Str::uuid();
+        $second = (string) Str::uuid();
+        $conflict = (string) Str::uuid();
+        $repo->record($first,$manifest,$request,$this->rate(value:'1.2'));
+        $repo->record($second,$manifest,$request,$this->rate(value:'1.20'));
+        self::assertSame('fresh',$select()->status);
+        self::assertSame('days',$select()->ageUnit);
+        self::assertSame(1,$select()->age);
+        self::assertSame('stale',$select(age:0)->status);
+        $repo->record($conflict,$manifest,$request,$this->rate(value:'1.3'));
+        self::assertSame('ambiguous',$select()->status);
+        self::assertNull($select()->candidate);
+        $before = new DateTimeImmutable(DB::selectOne('SELECT clock_timestamp() AS ts')->ts);
+        $known = new DateTimeImmutable('2020-02-04T12:00:00Z');
+        self::assertTrue($repo->invalidate($conflict,'source_correction',$known));
+        self::assertFalse($repo->invalidate($conflict,'source_correction',$known));
+        self::assertSame('ambiguous',$select(recorded:$before)->status);
+        self::assertSame('ambiguous',$select($this->request(known:'2020-02-04T01:00:00Z'))->status);
+        self::assertSame('fresh',$select()->status);
+        $repo->invalidate($first,'withdrawn',$known);
+        $repo->invalidate($second,'withdrawn',$known);
+        self::assertSame('invalidated',$select()->status);
+        self::assertNull($select()->candidate);
+        self::assertSame('missing',$select($this->request('2020-02-02'))->status);
+        self::assertSame('missing',$select($this->request(base:'USD',quote:'EUR'))->status);
+        foreach ([
+            fn()=>DB::table('market_fx_invalidations')->update(['reason'=>'integrity']),
+            fn()=>DB::table('market_fx_invalidations')->delete(),
+            fn()=>DB::statement('TRUNCATE market_fx_invalidations'),
+        ] as $operation) {
+            $this->rejectSql($operation);
+        }
+        $this->assertDatabaseCount('market_fx_candidates',3);
+        $this->assertDatabaseCount('market_fx_invalidations',3);
+    }
+
+    public function test_instant_latest_withdrawal_does_not_substitute_older_rate(): void
+    {
+        $manifest = $this->manifest();
+        $repo = new FxRateCandidateRepository();
+        $request = $this->request(null);
+        $older = new FxRateCandidate('synthetic-fx','v1','EUR','USD','1.1',
+            new DateTimeImmutable('2020-02-02T10:00:00Z'),null,null,
+            new DateTimeImmutable('2020-02-04T00:00:00Z'),new DateTimeImmutable('2020-02-04T00:00:00Z'));
+        $repo->record((string)Str::uuid(),$manifest,$request,$older);
+        $id = (string)Str::uuid();
+        $repo->record($id,$manifest,$request,$this->rate(null));
+        $after = new DateTimeImmutable('+1 minute');
+        self::assertSame($id,$repo->selectAt('synthetic-fx','v1',$request,$after,50400)->candidate?->captureId);
+        self::assertSame('fresh',$repo->selectAt('synthetic-fx','v1',$request,$after,50400)->status);
+        self::assertSame('stale',$repo->selectAt('synthetic-fx','v1',$request,$after,50399)->status);
+        $repo->invalidate($id,'withdrawn',new DateTimeImmutable('2020-02-04T12:00:00Z'));
+        self::assertSame('invalidated',$repo->selectAt('synthetic-fx','v1',$request,$after,315360000)->status);
     }
 
     private function rejectSql(callable $operation): void
