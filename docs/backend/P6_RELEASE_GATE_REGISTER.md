@@ -151,3 +151,9 @@ Cycle 18 final overlay: supervisor exact 32937e6 Backend 46530541593/job 1422429
 
 - R04 #16 BLOCKED. COORD-04 7294316436 acknowledged 7294652709. Isolated #15 original draft pins confirmed; restricted custodian proposal and pure synthetic classification helper/tests (four local methods PASS), no actual historical observation, no raw evidence, no credential action, no scanner/CI wiring, no historical clearance. Origin/source/exposure UNKNOWN until authorized evidence. Independent P5 review and synthetic adapter/DAG/containment qualification required; separate owner remediation approval remains mandatory.
 - R02 #14 BLOCKED, B01 inactive; #33 prior exact scoped 525/4272 remains READY_FOR_QA, no full worker/route acceptance. No integration or release gate promoted.
+
+## Cycle 20 — C73 and COORD-05 (2026-12-01)
+
+- R02 #14 BLOCKED. Fifth discrepancy COORD-05 7294662554, ordered parents independently confirmed; PR Backend identity failure before tests and privacy prevention failure confirmed by job metadata. Support draft updated, no external ticket. B01 inactive.
+- R04 #16 BLOCKED. Prior exact 8defe466 privacy 46533155497/job 142252083322 SUCCESS, not historical attribution or P5 independent review.
+- R03/R06 #6/#8/#48 OPEN. C73 scenario A, explicit A0-A7 acceptance mapping, independent synthetic exact observation oracle and four local comparator tests PASS; no actual integrated scenario/adapter or independent acceptance. #48 ACK 7294714341, 202 receipt not import or posting. No client edit. No gate promoted.

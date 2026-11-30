@@ -8,7 +8,7 @@ Status: DRAFT FOR OWNER SUBMISSION; not submitted. 2026-11-30. This report conta
 
 **Expected:** For a pull_request run, the event's base.sha and head.sha describe the two ordered parents of the merge commit identified by github.sha. The checkout and immutable event metadata must agree for our required security check. GitHub documentation describes pull_request GITHUB_SHA as the merge commit and GITHUB_REF as refs/pull/<number>/merge: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows .
 
-**Actual:** Four executed runs rejected the merge candidate with prevention_pr_parent_mismatch=1 (exit 2). The event base was always d89d8ccf4459936d3b47998274a1bf90a101e876, but the first parent independently retrieved from Git commit metadata was different. The second parent matched the event head every time. This is an observed inconsistency; we do not assert its upstream cause.
+**Actual:** Five executed runs rejected the merge candidate with prevention_pr_parent_mismatch=1 (exit 2). The event base was always d89d8ccf4459936d3b47998274a1bf90a101e876, but the first parent independently retrieved from Git commit metadata was different. The second parent matched the event head every time. This is an observed inconsistency; we do not assert its upstream cause.
 
 | PR | Run | Job | Event head / actual second parent | Observed merge SHA | Actual first parent |
 |---|---|---|---|---|---|
@@ -16,6 +16,9 @@ Status: DRAFT FOR OWNER SUBMISSION; not submitted. 2026-11-30. This report conta
 | 11 | 46527051048 | 142230731053 | f84740192c943a329141c03e380318c2eec76f4b | 967b559d74c5e3f6f94afcdc460a0decfeffa645 | cc554840dad1d525ff9ef643cd50f0eaa1de068c |
 | 19 | 46527250742 | 142231434289 | cd15ee3466ecaca33c5b9c337823b30716d0f3cd | 761d4f65a6a3d54751bc554100789a0486ff403f | a0cf5e7fb633873d84b7c3b0af7de827ba88213d |
 | 18 | 46527254008 | 142231441451 | 5fb35f72a2a61baa82de8923eab6de6a80cde1ae | d51e44aff2e7dd47313a191b780dad4333b17841 | a0cf5e7fb633873d84b7c3b0af7de827ba88213d |
+| 18 | 46530515369 | 142242871816 | 7fdfda4227e7d12bdc5c01b724189df7f518ebdb | 29775a8cc7cf63ade1c4b80679b3165d93e65ece | f77ab188c7719181db6d7424afce98ccb3a359e1 |
+
+2026-12-01 COORD-05 overlay: #14 comment 7294662554 reports the same event base d89d8cc and matching event head, plus Backend PR 46530515406/job 142242871173 failure at exact checkout identity before PHP tests. P6 independently queried immutable ordered parents and both job step metadata: privacy prevention failed; Backend checkout identity failed and Tests skipped. Event values are corroborated from the orchestrator's sanitized report, not a new raw log retrieval. Both source checks are distinct from merged candidate evidence. No ticket submitted.
 
 Example: https://github.com/Rhaegal222/VaultFlow/actions/runs/46527051048 . The event-derived BASE and PR_HEAD and HEAD_SHA are available in the job environment log. Independently query GET /repos/Rhaegal222/VaultFlow/git/commits/{observed_merge_sha} to compare ordered parents. Do not fetch raw blobs or download full logs for this report.
 
