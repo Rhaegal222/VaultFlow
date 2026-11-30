@@ -26,6 +26,20 @@ final class StatementRevisionDependencies
         return $ids;
     }
 
+    /** Same owner-wide statement/payroll document union as P3 analytics.
+     * Lock scope only: payroll links are not statement graph membership. */
+    public function jointDocumentScope(User $owner): array
+    {
+        $bank = DB::table('statement_imports')->where('user_id', $owner->getKey())->select('financial_document_id');
+        $payroll = DB::table('salary_payroll_links')->where('user_id', $owner->getKey())->select('financial_document_id');
+        $ids = DB::query()->fromSub($bank->union($payroll), 'sources')
+            ->orderBy('financial_document_id')->limit(self::LIMIT + 1)->pluck('financial_document_id')->all();
+        if (count($ids) > self::LIMIT) {
+            throw ValidationException::withMessages(['revision' => 'Joint historical document scope exceeds the supported limit.']);
+        }
+        return $ids;
+    }
+
     /** Caller holds all imported document locks and the owner lock. */
     public function inspect(User $owner, string $documentId, bool $includeScope = false): array
     {

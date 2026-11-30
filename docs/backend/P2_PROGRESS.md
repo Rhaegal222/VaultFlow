@@ -625,3 +625,10 @@ Cycle exit: candidate 632ebf366a55f6bc8f00e8baf58469fdcd532f02, five changed pat
 Concurrent shared advance ca592b35 modifies P0 progress only; no overlapping paths, reapply without force.
 
 Cycle exit: candidate 74d05aea2f1e8b0b45018f979181837ea7f43657, seven paths verified. #30 fix IN_PROGRESS comment 7265535980; #29 update 7265536485; #7 coordination 7265536904. Exit queue checked, no new P2 assignment. Corrected exact CI unavailable, no execution claim; P5/P6 full PostgreSQL rebuild and concurrency rerun requested. Next certify #30 regression, P3 joint callback/digest/attestation verification, #31 when P1 producer available. No activation or deployment.
+
+
+## P2-C01/C02 — #29 joint payroll/statement lock scope
+
+2026-11-30 intake 9203c952b90d32c3487d97960aeb9a5462cb3d8a: canonical AGENTS/protocol/progress/activation contract and open/recent issues, prioritized threads #6/#7/#8/#9/#14/#16/#25/#28/#29/#30/#31/#36/#39 read. P3 #29 static lock inversion concern 7265516062 confirmed against FinancialAnalyticsService::withScope blob 34a03db. P4 corroborated pre-fix #30 f374471 CI 46330233136/job 141558120647 failed 19/526/3767; corrected 74d05ae exact CI still not exposed; no pass claim. Add bounded sorted owner-wide statement/payroll union for P2 internal consumption inspection, lock all documents then owner then recheck union. No payroll graph/ledger semantics changed, normal prerequisites statement-only. Extend StatementImportApplicationTest to assert actual union/document/owner/recheck SQL order on synthetic statement-only scope. Not mixed payroll/statement concurrency or joint P3 execution, tests authored only. P3 requested matching consumer integration, no policy or activation. #31 producer pending, no deployment.
+
+Concurrent shared advance 6a05354 modifies C89 parity/QA traceability only; no overlapping paths, reapply without force.
