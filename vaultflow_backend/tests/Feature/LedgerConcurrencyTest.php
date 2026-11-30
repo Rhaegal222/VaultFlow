@@ -267,14 +267,31 @@ final class LedgerConcurrencyTest extends TestCase
         $migration = require database_path('migrations/2026_11_30_233200_create_capture_confirmation_receipts.php');
         $this->assertDatabaseCount('manual_ingress_receipts', 0);
         $manual = require database_path('migrations/2026_11_30_233300_create_manual_ingress_receipts.php');
-        DB::transaction(function () use ($migration, $manual): void {
+        // Fund configuration now references enrolled ledger accounts. It
+        // must be empty in these unrelated committed synthetic scenarios.
+        // Rebuild using its guarded migration, never truncate or bypass it.
+        $this->assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        $this->assertDatabaseCount('fund_configuration_versions', 0);
+        $fund = require database_path('migrations/2026_12_01_000100_create_fund_configuration_versions.php');
+        DB::transaction(function () use ($migration, $manual, $fund): void {
+            $fund->down();
             $manual->down();
             $migration->down();
             DB::statement('TRUNCATE TABLE ledger_refund_reaffirmations, ledger_refund_links, ledger_classification_revisions, ledger_period_verifications, ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
             $migration->up();
             $manual->up();
+            $fund->up();
         });
         $this->assertDatabaseCount('capture_confirmation_receipts', 0);
         $this->assertDatabaseCount('manual_ingress_receipts', 0);
+        $this->assertDatabaseCount('fund_configuration_versions', 0);
+        $triggers = DB::select("SELECT tgname FROM pg_trigger
+            WHERE tgrelid = 'fund_configuration_versions'::regclass
+                AND NOT tgisinternal AND tgenabled = 'O' ORDER BY tgname");
+        self::assertSame(['p3_fund_configuration_guard', 'p3_fund_configuration_immutable',
+            'p3_fund_configuration_no_truncate'], array_column($triggers, 'tgname'));
+        $foreignKeys = DB::select("SELECT confrelid::regclass::text AS target FROM pg_constraint
+            WHERE conrelid = 'fund_configuration_versions'::regclass AND contype = 'f' ORDER BY target");
+        self::assertSame(['ledger_accounts', 'ledger_accounts', 'users'], array_column($foreignKeys, 'target'));
     }
 }
