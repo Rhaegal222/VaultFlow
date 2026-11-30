@@ -1,0 +1,157 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Asset;
+use App\Models\User;
+use App\Services\Documents\DocumentIngestionService;
+use App\Services\Documents\DocumentProcessingService;
+use App\Services\Documents\DocumentReviewService;
+use App\Services\Reconciliation\StatementImportApplication;
+use App\Services\Reconciliation\StatementRevisionActivationIntent;
+use App\Services\Reconciliation\StatementRevisionActivationIntentV2;
+use App\Services\Reconciliation\StatementRevisionActivationProofV2;
+use App\Services\Reconciliation\StatementRevisionActivationValidatorV2;
+use App\Services\Reconciliation\StatementRevisionReview;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+/** Producer persistence tests with an explicitly synthetic P3 test double. */
+final class StatementRevisionActivationIntentV2Test extends TestCase
+{
+    use RefreshDatabase;
+
+    private function fixture(): array
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic V2 account', 'type' => 'LIQUIDITY']);
+        $text = "BancoPosta\nEstratto conto\nPeriodo: 01/08/2042 - 31/08/2042\nValuta: EUR\nSaldo iniziale: 8,71\nSaldo finale: 6,34\nTotale entrate: 0,00\nTotale uscite: 2,37\n09/08/2042|09/08/2042|Synthetic movement|2,37|";
+        $doc = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('intent-v2.txt', $text));
+        $imports = app(StatementImportApplication::class);
+        app(DocumentProcessingService::class)->process($owner, $doc->id);
+        app(DocumentReviewService::class)->decide($owner, $doc->id, 1, 'confirm');
+        $previous = $imports->import($owner, $doc->id, 1, $asset->id);
+        DB::table('financial_documents')->where('id', $doc->id)->update(['status' => 'pending']);
+        app(DocumentProcessingService::class)->process($owner, $doc->id);
+        app(DocumentReviewService::class)->decide($owner, $doc->id, 2, 'confirm');
+        $current = $imports->import($owner, $doc->id, 2, $asset->id);
+        $old = DB::table('statement_import_rows')->where('statement_import_id', $previous->id)->value('id');
+        $new = DB::table('statement_import_rows')->where('statement_import_id', $current->id)->value('id');
+        $review = app(StatementRevisionReview::class);
+        $review->record($owner, $current->id, $previous->id, [$new => null], [$old], 'Synthetic unresolved difference');
+        $scope = $review->consumptionScope($owner, $current->id);
+        self::assertNotNull($scope);
+        $state = str_repeat('a', 64); // synthetic test-double pin, not a P3 state oracle
+        $proof = StatementRevisionActivationProofV2::digest((int) $owner->id, $asset->id, $current->id,
+            $scope['current_extraction_id'], 2, $scope['review_id'], $scope['graph_fingerprint'], $scope['scope_digest'], $state, []);
+        $rows = [
+            ['row_id' => $new, 'code' => 'new_event', 'reason' => 'Synthetic proposed event', 'proof' => null],
+            ['row_id' => $old, 'code' => 'retired_unconsumed', 'reason' => 'Synthetic proposed retirement', 'proof' => null],
+        ];
+        $v2 = [$owner, (string) Str::uuid(), $current->id, $scope['current_extraction_id'], $scope['review_id'], 2,
+            $scope['graph_fingerprint'], $state, $proof, $rows];
+        $v1 = array_slice($v2, 0, 8);
+        $v1[] = array_map(fn (array $row) => array_diff_key($row, ['proof' => true]), $rows);
+        return [$v2, $v1, $doc->id, $scope];
+    }
+
+    private function bindSyntheticValidator(array $scope): object
+    {
+        $double = new class($scope) implements StatementRevisionActivationValidatorV2 {
+            public int $calls = 0;
+            public function __construct(private array $scope) {}
+            public function validateLocked(User $owner, array $verifiedScope, array $request): array
+            {
+                ++$this->calls;
+                if (DB::transactionLevel() < 1 || $verifiedScope !== $this->scope || $request['version'] !== 2
+                    || $request['accounting_state_digest_v1'] !== str_repeat('a', 64)) {
+                    throw ValidationException::withMessages(['revision' => 'Synthetic test double rejection']);
+                }
+                return [];
+            }
+        };
+        app()->instance(StatementRevisionActivationValidatorV2::class, $double);
+        return $double;
+    }
+
+    public function test_unbound_validator_and_incomplete_partition_fail_closed(): void
+    {
+        [$args, , , $scope] = $this->fixture();
+        $service = app(StatementRevisionActivationIntentV2::class);
+        self::assertFalse(app()->bound(StatementRevisionActivationValidatorV2::class));
+        $this->reject(fn () => $service->record(...$args));
+        $double = $this->bindSyntheticValidator($scope);
+        $this->reject(fn () => $service->record(...array_replace($args, [9 => [$args[9][0]]])));
+        self::assertSame(0, $double->calls);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_versions_share_command_identity_and_historical_replay_is_not_activation(): void
+    {
+        [$v2, $v1, $doc, $scope] = $this->fixture();
+        $double = $this->bindSyntheticValidator($scope);
+        $one = app(StatementRevisionActivationIntent::class);
+        $two = app(StatementRevisionActivationIntentV2::class);
+        $first = $one->record(...$v1);
+        $this->reject(fn () => $two->record(...$v2));
+        $v2[1] = (string) Str::uuid();
+        $second = $two->record(...$v2);
+        $this->reject(fn () => $one->record(...array_replace($v1, [1 => $v2[1]])));
+        self::assertNotSame($first['id'], $second['id']);
+        foreach (['identity_promoted', 'activation_authority', 'posting_authority'] as $flag) {
+            self::assertFalse($second[$flag]);
+        }
+        $row = DB::table('statement_revision_activation_intents')->where('id', $second['id'])->first();
+        $plain = Crypt::decryptString($row->encrypted_evidence);
+        $payload = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame(2, $payload['request']['version']);
+        self::assertSame($v2[8], $payload['request']['correction_proof_digest_v2']);
+        self::assertSame($row->evidence_digest, hash('sha256', $plain));
+        self::assertSame($row->request_digest, hash('sha256', json_encode($payload['request'], JSON_THROW_ON_ERROR)));
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        $v2[9] = array_reverse($v2[9]);
+        self::assertSame(array_replace($second, ['replayed' => true]), $two->record(...$v2));
+        self::assertSame(array_replace($first, ['replayed' => true]), $one->record(...$v1));
+        $this->reject(fn () => $two->record(...array_replace($v2, [8 => str_repeat('b', 64)])));
+        self::assertSame(1, $double->calls);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 2);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_proof_digest_mismatch_and_rollback_leave_no_intent(): void
+    {
+        [$args, , , $scope] = $this->fixture();
+        $double = $this->bindSyntheticValidator($scope);
+        $service = app(StatementRevisionActivationIntentV2::class);
+        $this->reject(fn () => $service->record(...array_replace($args, [8 => str_repeat('b', 64)])));
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+        DB::beginTransaction();
+        try {
+            $service->record(...$args);
+            $this->assertDatabaseCount('statement_revision_activation_intents', 1);
+        } finally {
+            DB::rollBack();
+        }
+        self::assertSame(2, $double->calls);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    private function reject(\Closure $command): void
+    {
+        try {
+            $command();
+            self::fail('Invalid V2 intent accepted.');
+        } catch (ValidationException) {
+            self::assertTrue(true);
+        }
+    }
+}
