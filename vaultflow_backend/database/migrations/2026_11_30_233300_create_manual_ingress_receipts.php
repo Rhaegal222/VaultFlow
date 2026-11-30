@@ -56,7 +56,7 @@ return new class extends Migration
                     REFERENCES ledger_postings (user_id, id, operation_key, payload_digest, kind) ON DELETE RESTRICT
             );
 
-            CREATE FUNCTION p3_require_manual_ingress_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION p3_require_manual_ingress_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 IF NOT EXISTS (
                     SELECT 1 FROM manual_ingress_receipts r WHERE r.user_id = NEW.user_id
@@ -73,7 +73,7 @@ return new class extends Migration
                 WHEN (left(NEW.operation_key, 10) = 'manual.v1:')
                 EXECUTE FUNCTION p3_require_manual_ingress_receipt();
 
-            CREATE FUNCTION p3_guard_manual_ingress_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
+            CREATE OR REPLACE FUNCTION p3_guard_manual_ingress_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 RAISE EXCEPTION 'Manual ingress receipt is immutable' USING ERRCODE = '23514';
             END;

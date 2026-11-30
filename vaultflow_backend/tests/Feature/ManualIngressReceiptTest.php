@@ -136,4 +136,38 @@ final class ManualIngressReceiptTest extends TestCase
         $this->assertDatabaseHas('ledger_postings', ['id' => $posting['id'], 'operation_key' => $posting['operation_key']]);
         self::assertSame(334, $journal->balance($owner, $asset->id)->minor);
     }
+
+    public function test_migration_rebuilds_after_tables_are_removed_but_functions_survive(): void
+    {
+        self::assertSame('testing', app()->environment());
+        self::assertSame('pgsql', config('database.default'));
+        self::assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        self::assertEmpty(config('database.connections.pgsql.url'));
+        $this->assertDatabaseCount('manual_ingress_receipts', 0);
+        $this->assertDatabaseCount('ledger_postings', 0);
+
+        // Model the empty test-schema table-only cleanup performed by migrate:fresh.
+        // Leave both functions installed deliberately; RefreshDatabase rolls back
+        // this transactional DDL. Never bypass triggers or remove any receipt.
+        DB::statement('DROP TRIGGER ledger_manual_receipt_required ON ledger_postings');
+        DB::statement('DROP TABLE manual_ingress_receipts');
+        DB::statement('ALTER TABLE ledger_postings DROP CONSTRAINT ledger_manual_reserved_shape, DROP CONSTRAINT ledger_manual_receipt_ref_unique');
+        self::assertNotNull(DB::selectOne("SELECT to_regprocedure('p3_require_manual_ingress_receipt()')::text AS name")->name);
+        self::assertNotNull(DB::selectOne("SELECT to_regprocedure('p3_guard_manual_ingress_receipt()')::text AS name")->name);
+
+        $migration = require database_path('migrations/2026_11_30_233300_create_manual_ingress_receipts.php');
+        $migration->up();
+        [$owner, $asset, $journal, $opening, $posting, $receipt] = $this->fixture();
+        $this->rejectsSql(function () use ($posting): void {
+            DB::table('ledger_postings')->insert($posting);
+            DB::statement('SET CONSTRAINTS ledger_manual_receipt_required IMMEDIATE');
+        }, ['23514']);
+        DB::table('ledger_postings')->insert($posting);
+        DB::table('manual_ingress_receipts')->insert($receipt);
+        DB::statement('SET CONSTRAINTS ledger_manual_receipt_required IMMEDIATE');
+        DB::statement('SET CONSTRAINTS ledger_manual_receipt_required DEFERRED');
+        $this->rejectsSql(fn () => DB::table('manual_ingress_receipts')->delete(), ['23514']);
+        $this->assertDatabaseCount('manual_ingress_receipts', 1);
+        self::assertSame(334, $journal->balance($owner, $asset->id)->minor);
+    }
 }
