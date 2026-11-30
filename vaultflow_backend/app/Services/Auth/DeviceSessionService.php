@@ -27,6 +27,7 @@ final class DeviceSessionService
         }
 
         return DB::transaction(function () use ($user, $deviceLabel): array {
+            $this->lockOwner($user);
             $id = (string) Str::uuid();
             $now = CarbonImmutable::now();
             $until = $now->addMinutes(AuthService::REFRESH_TOKEN_EXPIRY);
@@ -68,6 +69,7 @@ final class DeviceSessionService
         if (! $current instanceof PersonalAccessToken) {
             $this->deny();
         }
+        $this->lockOwner($user);
         $link = DB::table('device_session_credentials')->where('token_id', $current->getKey())->first();
         if ($link === null) {
             $this->deny();
@@ -90,6 +92,19 @@ final class DeviceSessionService
         }
 
         return [$session, $now];
+    }
+
+    /**
+     * Owner -> family -> credential is the common mutation order. Retain the
+     * owner row lock until the outer transaction commits, so a future verified
+     * recovery command can serialize against issuance and rotation.
+     * This is not a recovery authorization or revocation policy.
+     */
+    private function lockOwner(User $user): void
+    {
+        if (User::query()->whereKey($user->getKey())->lockForUpdate()->first(['id']) === null) {
+            $this->deny();
+        }
     }
 
     private function mint(User $user, string $id, CarbonImmutable $now, CarbonImmutable $until, int $generation): array

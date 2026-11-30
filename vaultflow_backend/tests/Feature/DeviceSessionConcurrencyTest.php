@@ -49,7 +49,15 @@ final class DeviceSessionConcurrencyTest extends TestCase
             $owner = User::create(['name' => 'Synthetic owner', 'email' => 'owner@example.test', 'password' => 'synthetic-only']);
             $other = User::create(['name' => 'Synthetic other', 'email' => 'other@example.test', 'password' => 'synthetic-only']);
             $service = new DeviceSessionService;
-            $first = $service->issue($owner, 'Synthetic A');
+            config(['database.connections.p5_session_probe' => array_replace(config('database.connections.pgsql'), ['search_path' => $schema])]);
+            self::assertSame($schema, DB::connection('p5_session_probe')->selectOne('SELECT current_schema() AS name')->name);
+            self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid,
+                (int) DB::connection('p5_session_probe')->selectOne('SELECT pg_backend_pid() AS pid')->pid);
+            $first = DB::transaction(function () use ($service, $owner, $other): array {
+                $issued = $service->issue($owner, 'Synthetic A');
+                $this->assertOwnerMutationLock((int) $owner->id, (int) $other->id);
+                return $issued;
+            });
             $second = $service->issue($other, 'Synthetic B');
             $access = PersonalAccessToken::findToken($first['access_token']);
             $refresh = PersonalAccessToken::findToken($first['refresh_token']);
@@ -108,7 +116,18 @@ final class DeviceSessionConcurrencyTest extends TestCase
 
             // Existing explicit single-family revocation must not affect another
             // device of the same owner or the newly completed challenge family.
-            $service->revokeCurrentFamily($owner->withAccessToken(PersonalAccessToken::findToken($unaffected['access_token'])));
+            $unaffected = DB::transaction(function () use ($service, $owner, $other, $unaffected): array {
+                $rotated = $service->rotate($owner->withAccessToken(PersonalAccessToken::findToken($unaffected['refresh_token'])));
+                $this->assertOwnerMutationLock((int) $owner->id, (int) $other->id);
+                self::assertSame(2, $rotated['generation']);
+                return $rotated;
+            });
+            DB::transaction(function () use ($service, $owner, $other, $unaffected): void {
+                $service->revokeCurrentFamily($owner->withAccessToken(PersonalAccessToken::findToken($unaffected['access_token'])));
+                $this->assertOwnerMutationLock((int) $owner->id, (int) $other->id);
+            });
+            self::assertSame((int) $owner->id, (int) DB::connection('p5_session_probe')
+                ->selectOne('SELECT id FROM users WHERE id = ? FOR NO KEY UPDATE NOWAIT', [$owner->id])->id);
             self::assertNull(PersonalAccessToken::findToken($unaffected['access_token']));
             self::assertNull(PersonalAccessToken::findToken($unaffected['refresh_token']));
             self::assertNull(DB::table('device_sessions')->where('id', $newFamily->id)->value('revoked_at'));
@@ -116,9 +135,25 @@ final class DeviceSessionConcurrencyTest extends TestCase
             self::assertNotNull(PersonalAccessToken::findToken($second['access_token']));
         } finally {
             DB::setDefaultConnection('pgsql');
+            DB::purge('p5_session_probe');
             DB::purge('p5_session_test');
             DB::connection('pgsql')->statement('DROP SCHEMA "'.$schema.'" CASCADE');
         }
+    }
+
+    private function assertOwnerMutationLock(int $ownerId, int $otherId): void
+    {
+        // NO KEY UPDATE is compatible with ordinary FK KEY SHARE locks;
+        // denial therefore checks the explicit mutation lock, not mere FK use.
+        $peer = DB::connection('p5_session_probe');
+        try {
+            $peer->selectOne('SELECT id FROM users WHERE id = ? FOR NO KEY UPDATE NOWAIT', [$ownerId]);
+            self::fail('Owner mutation lock was not retained.');
+        } catch (QueryException $error) {
+            self::assertSame('55P03', (string) $error->getCode());
+        }
+        self::assertSame($otherId, (int) $peer->selectOne(
+            'SELECT id FROM users WHERE id = ? FOR NO KEY UPDATE NOWAIT', [$otherId])->id);
     }
 
     private function reject(callable $change): void
