@@ -55,3 +55,7 @@ Incremental moving-average generator consumes ordered closes, yields a decision 
 ## Cycle 49 overlay — #44 versioned strategy contract
 
 Closed exact-version strategy registry and shared diagnostic runner, canonical typed parameters, explicit warmup index, consumed-close count and complete yield sequence checks. Moving-average algorithm and inert cash baseline share schedule, snapshot, RiskGate and next-open simulation; v2 digest binds engine version and canonical parameters, v1 wrapper preserves existing receipt format. Three authored tests; exact CI and independent QA pending. No arbitrary unreviewed plugins, dynamic execution, source authentication, financial qualification or action authority; UO-04 remains partial.
+
+## Cycle 50 overlay — #44 diagnostic performance
+
+Separate evaluator consumes internally generated run, replays exact fills/equity and calculates net P&L, realized and unrealized split, paid commissions, close-only drawdown and exposure, return and nominal unremunerated cash benchmark. Ratios exact numerator/denominator strings, undefined denominator null, input and metrics digest; existing run receipt v1/v2 unchanged. No annualization, intraday risk, tax/corporate actions or future exit fee, no financial authority. Four authored tests, exact CI and independent QA pending. UO-04 remains partial.
