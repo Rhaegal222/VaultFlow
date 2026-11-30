@@ -1,0 +1,79 @@
+# VaultFlow — Cross-session coordination register
+
+Cycle COORD-01 — 2026-11-30 Europe/Rome. Operational index only; [Issues](https://github.com/Rhaegal222/VaultFlow/issues) and exact evidence remain authoritative. Protocol blob 9e1dc7e3a3838431368e436d49b63a410deaed24 read in full; AGENTS read. Shared snapshot 805515ab911d2d10bf810720389fe33490e7469e; concurrent branch updates observed, not a transactionally consistent snapshot. No package acceptance, financial policy approval, deployment, client edits, or personal data. No test execution by orchestrator.
+
+## Issue register
+Initial inventory: 19 ordinary open issues, two closed, six open PRs; page 2 empty. Operational states below are coordination assessments of whole outstanding scope, not lifecycle promotions. Scoped QA does not accept the whole issue. Evidence comment links are on the corresponding issue.
+
+| Issue | Primary owner | Consumer / reviewer | Priority | Observed state | Dependency / next action |
+|---|---|---|---|---|---|
+| #7 | Cross-Session Orchestrator / Master Hub | all | NORMAL | IN_PROGRESS | Verify P1, P0.06, P0.10, P6 adoption; existing P2–P5/P0.11/Master Hub acknowledgments; no presumed chat delivery |
+| #6 | P3-C01/C04/C09 | P2/P5/P6; P0.11 | HIGH | IN_PROGRESS | #29, #31, C73; latest P3 7265402817; complete cold-start and canonical posting/read evidence |
+| #8 | P5-C08 | P3; P0.11/P6 | HIGH | IN_PROGRESS | 7265402141 scoped producer accepted, consumer snapshot/render parity pending, #6/#29; no cutover |
+| #9 | P5 | P2/P3; P0.11/P6 | HIGH | IN_PROGRESS | 7265404332; #6/#29; legacy unresolved state, no independent reclassification |
+| #12 | P5-C12 | P4-C05; P0.11/P6 | HIGH | IN_PROGRESS | 7265164472; durable dated fiscal authority and cost evidence pending, no qualification; #26/#27 priority |
+| #14 | P0.06 | P6, P3/P4/P5 | HIGH | BLOCKED integration | 7265404866/7265422482; dispatch 7265489598; exact parent mismatch investigation, no guard weakening |
+| #16 | P0.06 | P6 | HIGH | BLOCKED full-history integration | 7264601337; dispatch 7265490013; #15 held, #17 selective merge separate; actual credential exposure not established |
+| #20 | P5-C13 | P3/future client; P0.11 | NORMAL | IN_PROGRESS | 7265336668 scoped P3 recurrence tested, preserve distinct civil/instant semantics |
+| #21 | P5-C13 / future mobile | P1/P2; P0.06/P0.11 | HIGH | ACKNOWLEDGED | 7265337353 scoped server intake QA, mobile bridge gate remains; no confirmed backend bypass |
+| #22 | P5-C02/C13 / future client | P0.06/P0.11 | HIGH | IN_PROGRESS | 7265316754 scoped backend candidate, #26; client gate remains |
+| #23 | P5-C02/C13 | P6; future client | NORMAL | ACKNOWLEDGED | 7264841622; dispatch 7265490921 requests P6 trusted configuration acknowledgment |
+| #24 | P5-C02/C11 / future client | P2; P0.11 | HIGH | ACKNOWLEDGED | 7264965977 confirmed static first-page limitation; #9, no client edits |
+| #25 | P4-C01.03 | P0.06/P0.11/P6 | HIGH | IN_PROGRESS | 7265421458; activation blocked on native egress/credential and quota proof, no live request |
+| #26 | P5-C01/C02 | P0.06/P0.11/P6 | CRITICAL proposed before activation | IN_PROGRESS | 7265401128; dispatch 7265491347 conditional independent QA exact CI, #28; no family activation |
+| #27 | P5-C02/C13 / future mobile | P0.06 | CRITICAL proposed for sensitive diagnostics | IN_PROGRESS | 7265243114 scoped response tests, broader sink/client review remains |
+| #28 | P5-C02/C05 | P2/P3; P0.11/P0.06 | HIGH | IN_PROGRESS | 7265401647; #26, per-command reauthorization, no generic retry |
+| #29 | P2-C01/C02 | P3; P0.11/P6 | HIGH | IN_PROGRESS | 7265444173/7265457245; authenticated graph/fingerprint and atomic recheck, activation held pending explicit policy |
+| #30 | P4-C01.06 with P2 evidence producer | P0.11/P0.06/P6 | HIGH | IN_PROGRESS | 7265443651; held receipt 82dcb243, CI unverified, #25 and adapter/binding policy, no authority |
+| #31 | P1.09 | P2-C01, P3/P4; P0.11/P6 | NORMAL | REPORTED (producer acknowledgment not evidenced) | 7265405830 consumer acknowledgment; dispatch 7265490501; supported dual-date or explicit exclusion |
+| #32 | P4-C02 | P0.11/P6 | HIGH | ACKNOWLEDGED | 7265477535; direction and signed month-zero regression, CI pending |
+| #33 | P4-C02 | P0.06/P0.11/P6 | HIGH | ACKNOWLEDGED | 7265478093; resource ceilings provisional, service/HTTP and negative tests, CI pending |
+| #10 | P2-C01 | P3/P0.11 | scoped | CLOSED | 7264724072 exact integrated evidence, no release closure |
+| #13 | P2-C02 | P3/P0.11 | scoped | CLOSED | 7264724914 exact integrated evidence, no release closure |
+
+## Dependency register
+| Producer | Consumer | Contract / issue | State | Next gate |
+|---|---|---|---|---|
+| P0.06 | P6 and all PR producers | G-04 #14 #16 | integration hold (full history #15) | exact candidate checks and sanitized disposition |
+| P1 | P2 | G-02 #31 | producer intake pending | dual-date synthetic parser and persisted evidence |
+| P2 | P3 | G-01/G-02 #29 | activation held, diagnostic work in progress | authenticated affected-source graph, atomic lock/recheck, explicit policy then independent QA |
+| P3 | P5 | #6 #8 #9 | scoped producer read accepted, downstream not | consumer snapshot and C73, no legacy fallback |
+| P2 | P4 | #30 | held comparison only | jointly reviewed versioned receipt/selection adapter; #25 |
+| P5 | P4 | G-03 #12 | nonqualifying fiscal candidate | durable versioned fiscal authority, unknown vs zero, no actionable qualification |
+| P5 | P2/P3/P6 | #26 #28 | candidate, no activation | exact security/semantic review; per-command reauthorization |
+| P5 | P6 | #23 | P5 acknowledgment | trusted release config and P6 acknowledgment |
+| P1/P2/P3/P5 | P6 | C73 | release gate open | synthetic clean install and historical reacquisition, no real deletion |
+
+## Session status register
+Branch observations refreshed via branches endpoint; registers inspected separately and may have moved concurrently.
+| Session | Branch / observed HEAD | Progress | Next action |
+|---|---|---|---|
+| Master Hub | features/backend-development 805515ab | P0_PROGRESS.md / completion report | coordinate reviewed integration, protocol adopted 7264110310 |
+| P0.06 | features/security-remediation 1c9544d9 | specialist ledger to reconcile | #14/#16 and conditional #26 review, explicit #7 acknowledgment |
+| P0.10 | shared | P0_10_RESIDUAL_REGISTER.md | no new verified assignment; verify #7 adoption |
+| P0.11 | shared | P0_PROGRESS.md / P0_11_RULE_ACCEPTANCE_LEDGER.md | continue C88, route scoped reviews when evidence ready; adopted 7264081047 |
+| P1 | shared | P1_PROGRESS.md | #31 producer intake; supported-scope closure not universal parity |
+| P2 | shared 805515ab | P2_PROGRESS.md | #29 graph/fingerprint priority, #30 adapter, #31 consumer; adopted 7264101815 |
+| P3 | features/backend-p3-accounting 167ba295 | P3_PROGRESS.md | #29 diagnostic, #6/#8/#9; adopted 7264074536 |
+| P4 | features/backend-p4-financial-intelligence f3744710 | P4_PROGRESS.md | #32/#33 acknowledged; #25/#30/#12 held; adopted 7264303853 |
+| P5 | features/backend-p5-platform-services fda13411 | P5_PROGRESS.md | #26/#27/#28 and #8/#12/#23; adopted 7264553066 |
+| P6 | no dedicated branch/register verified | P6_PROGRESS.md not found at shared snapshot | #14/#16/#23, C73; protocol intake |
+| Orchestrator | features/cross-session-coordination | this file | update issue index from deltas, no specialist writes |
+
+## Decision queue
+No new owner decision submitted in cycle 01. #29 activation/replacement and #30 binding policy require explicit proposals if necessary; held states remain. #33 technical resource bounds require review and owner input if they introduce product policy. #26 recovery/logout policy remains unapproved. Do not duplicate CON decisions; see CONTRACT_CONSISTENCY_REVIEW.md.
+
+## Dispatch register
+| ID | Session | Issue | Published comment | Acknowledged |
+|---|---|---|---|---|
+| COORD-001 | P0.06/P6 | #14 | 7265489598 | pending |
+| COORD-002 | P0.06/P6 | #16 | 7265490013 | pending |
+| COORD-003 | P1/P2 | #31 | 7265490501 | producer pending |
+| COORD-004 | P6 | #23 | 7265490921 | P6 pending |
+| COORD-005 | P0.06/P0.11, P5 evidence | #26 | 7265491347 | conditional review pending |
+
+## PR and integration observations
+#2 open to main, historical technical debt; reconcile against backlog before disposition. #11/#18/#19 draft open, not accepted or integrated at latest HEAD; #15 draft blocked, do not merge. #17 merged at 3dbe607e; selective history path does not close #16. No merge performed by orchestrator. PR diffs and actual workflow logs not exhaustively audited this cycle; comment-reported tests are attributed, not independently executed.
+
+## Next cycle
+Refresh protocol and current refs, all open/recent issues and changed comments. Verify acknowledgment of published dispatches; reconcile exact CI for #26 and #29/#30 and P4 #32/#33; keep #14/#16 separate, request independent QA only on eligible pins. Review full remaining canonical dossiers and specialist security register; P6 progress not located. Confirm decisions with owner only when material alternatives are defined. No closure without full issue criteria. Prioritize security, P1 producer intake and P2/P3 contract while independent tasks continue.
