@@ -43,7 +43,8 @@ final class TransactionPartialUpdateBoundaryTest extends TestCase
         $posting = $journal->post($owner, new ManualLedgerCommand('synthetic-opening', LedgerOperation::Opening,
             $asset->id, new MinorAmount(867, 'EUR', 2), '2024-08-01'));
         $before = (array) DB::table('ledger_postings')->where('id', $posting->postingId)->first();
-        $original = $row->getRawOriginal();
+        // Compare persisted PostgreSQL representations, not pre-insert casts.
+        $original = $row->refresh()->getRawOriginal();
         $url = '/api/v1/transactions/'.$row->id;
         $this->patchJson($url, ['description' => 'Synthetic revised description'])->assertOk();
         $row->refresh();
