@@ -16,9 +16,21 @@ ip link set lo up
 ip addr add 8.8.8.8/32 dev lo
 ip addr add 8.8.4.4/32 dev lo
 cd /tmp
-openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=market.example.test \
-  -addext 'subjectAltName=DNS:market.example.test,DNS:api.coingecko.com' \
-  -keyout fixture.key -out fixture.crt >/dev/null 2>&1
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=VaultFlow-synthetic-root \
+  -addext 'basicConstraints=critical,CA:TRUE' -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+  -keyout root.key -out root.crt >/dev/null 2>&1
+openssl req -new -newkey rsa:2048 -nodes -subj /CN=market.example.test \
+  -keyout fixture.key -out fixture.csr >/dev/null 2>&1
+cat > leaf.ext <<'EXT'
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:market.example.test,DNS:api.coingecko.com
+EXT
+openssl x509 -req -in fixture.csr -CA root.crt -CAkey root.key -CAcreateserial \
+  -days 1 -extfile leaf.ext -out fixture.crt >/dev/null 2>&1
+openssl verify -purpose sslserver -CAfile root.crt -verify_hostname market.example.test fixture.crt
+openssl verify -purpose sslserver -CAfile root.crt -verify_hostname api.coingecko.com fixture.crt
 cat > server.py <<'PY'
 import http.server, ssl, time
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -89,6 +101,9 @@ if (getenv('FIXTURE_UNTRUSTED') === '1') {
     exit;
 }
 $result = $get('/ok');
+if ($result instanceof MarketDataFailure) {
+    printf("Synthetic application positive probe: reason=%s\n", $result->reason);
+}
 check($result instanceof ProviderHttpResponse && $result->status===200 && $result->body==='{"ok":true}','trusted TLS and exact pin');
 check($get('/ok','wrong.example.test') instanceof MarketDataFailure,'wrong hostname rejected');
 $result = $get('/redirect');
@@ -112,12 +127,39 @@ PHP
 # Deliberately invalid trust store, then the fixture trust store. No production trust changes.
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=unrelated-fixture \
   -keyout unrelated.key -out unrelated.crt >/dev/null 2>&1
-FIXTURE_UNTRUSTED=1 php -d curl.cainfo=/tmp/unrelated.crt verify.php
-HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY= php -d curl.cainfo=/tmp/fixture.crt verify.php
+FIXTURE_UNTRUSTED=1 php -d curl.cainfo=/tmp/unrelated.crt -d openssl.cafile=/tmp/unrelated.crt verify.php
+# Independent strict probe to separate trust/namespace failures from application behavior.
+# Explicit CA is fixture-only; no production client options are changed.
+cat > probe.php <<'PHP'
+<?php
+$curl = curl_init('https://market.example.test/probe');
+curl_setopt_array($curl, [
+    CURLOPT_CAINFO => '/tmp/root.crt',
+    CURLOPT_SSL_VERIFYPEER => true,
+    CURLOPT_SSL_VERIFYHOST => 2,
+    CURLOPT_PROXY => '',
+    CURLOPT_NOPROXY => '*',
+    CURLOPT_RESOLVE => ['market.example.test:443:8.8.8.8'],
+    CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+    CURLOPT_FOLLOWLOCATION => false,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_TIMEOUT_MS => 1000,
+]);
+$result = curl_exec($curl);
+$errno = curl_errno($curl);
+$status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+$peer = curl_getinfo($curl, CURLINFO_PRIMARY_IP) === '8.8.8.8'
+    && (int) curl_getinfo($curl, CURLINFO_PRIMARY_PORT) === 443;
+printf("Synthetic strict probe: errno=%d status=%d peer_match=%d TLS=%s\n",
+    $errno, $status, (int) $peer, curl_version()['ssl_version']);
+if ($result !== '{"ok":true}' || $errno !== 0 || $status !== 200 || !$peer) exit(1);
+PHP
+php probe.php
+HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY= php -d curl.cainfo=/tmp/root.crt -d openssl.cafile=/tmp/root.crt verify.php
 # Each accepted HTTP request must appear exactly once; failed TLS/pin/auth never reaches the handler.
-for path in /ok /redirect /headers /body /slow; do
+for path in /probe /ok /redirect /headers /body /slow; do
   test "$(grep -Fxc "$path" /tmp/requests)" -eq 1
 done
 test "$(grep -Fxc /api/v3/simple/price /tmp/requests)" -eq 2
-test "$(wc -l < /tmp/requests)" -eq 7
+test "$(wc -l < /tmp/requests)" -eq 8
 INNER
