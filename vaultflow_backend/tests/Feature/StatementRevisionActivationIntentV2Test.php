@@ -434,6 +434,53 @@ final class StatementRevisionActivationIntentV2Test extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_verified_scope_locks_and_callback_share_one_transaction_boundary(): void
+    {
+        [$args, , , $scope] = $this->fixture();
+        $review = app(StatementRevisionReview::class);
+        $baseline = DB::transactionLevel();
+        $levels = [];
+        $collect = true;
+        DB::listen(function (\Illuminate\Database\Events\QueryExecuted $event) use (&$levels, &$collect): void {
+            if ($collect && str_contains(strtolower($event->sql), 'for update')) {
+                $levels[] = $event->connection->transactionLevel();
+            }
+        });
+        try {
+            $observed = $review->withVerifiedConsumptionScope(
+                $args[0], $args[2], $args[3], $args[6],
+                function (array $verified) use ($scope, $baseline): int {
+                    self::assertSame($scope, $verified);
+                    self::assertSame($baseline + 1, DB::transactionLevel());
+                    return DB::transactionLevel();
+                }
+            );
+            self::assertSame($baseline + 1, $observed);
+            self::assertSame([$observed, $observed], $levels);
+            self::assertSame($baseline, DB::transactionLevel());
+
+            $levels = [];
+            $called = false;
+            $this->reject(function () use ($review, $args, &$called): void {
+                $review->withVerifiedConsumptionScope(
+                    $args[0], $args[2], $args[3], str_repeat('f', 64),
+                    function () use (&$called): void {
+                        $called = true;
+                    }
+                );
+            });
+            self::assertFalse($called);
+            self::assertSame([$observed, $observed], $levels);
+            self::assertSame($baseline, DB::transactionLevel());
+        } finally {
+            $collect = false;
+        }
+        self::assertSame($scope, $review->consumptionScope($args[0], $args[2]));
+        $this->assertDatabaseCount('statement_revision_reviews', 1);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     private function lockedTables(array $queries): array
     {
         $tables = [];
