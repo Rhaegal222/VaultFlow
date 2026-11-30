@@ -61,3 +61,8 @@ Exact d85ac7cf Backend 46530657910/job 142243372517 SUCCESS 616/6469, all four n
 ## Independent history lock/visibility test candidate
 
 Two PG feature methods with five peer schedules: no transaction refusal and genuine independent owner/source/target row-lock waits, then waiting history inspection after synthetic reserved transfer pair rollback vs commit. Uses same guarded random disposable schema pattern as capture concurrency, explicit database/schema verification, bounded worker timeout and pg_blocking_pids, no public reset. Synthetic SQL fixture demonstrates visibility and exact historical identity only; not an issuer or authorization. Tests authored, exact CI pending. Actual fresh/replay authorization, session metadata, canonical issuer, races with device revocation and receipt insert failure, independent QA and retention remain. No new policy or activation.
+
+
+## PHPUnit discovery correction
+
+Exact c1270f1 Backend 46533542706/job 142253433456 failed before tests ran: final PHPUnit TestCase::result() collision with private helper. Rename to collectHistoryPeerResult and both invocations, preserving all assertions and worker byte-for-byte. Prior verified cfdfb13 Backend 46533068490/job 142251779262 619/6488/one notice; three history methods PASS. New concurrency tests remain uncertified; successor CI and independent review required. No change to production behavior or auth.

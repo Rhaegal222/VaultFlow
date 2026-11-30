@@ -118,7 +118,7 @@ final class ManualIngressHistoryConcurrencyTest extends TestCase
         self::assertTrue($blocked, 'Independent peer must actually wait on the retained transaction.');
     }
 
-    private function result(Process $worker): array
+    private function collectHistoryPeerResult(Process $worker): array
     {
         $worker->wait();
         self::assertTrue($worker->isSuccessful(), 'Independent synthetic history worker failed.');
@@ -148,7 +148,7 @@ final class ManualIngressHistoryConcurrencyTest extends TestCase
                 }
                 DB::commit();
                 foreach ($workers as $worker) {
-                    self::assertSame(['outcome' => 'locked'], $this->result($worker));
+                    self::assertSame(['outcome' => 'locked'], $this->collectHistoryPeerResult($worker));
                 }
             } finally {
                 if (DB::transactionLevel() > 0) {
@@ -200,7 +200,7 @@ final class ManualIngressHistoryConcurrencyTest extends TestCase
                         DB::rollBack();
                     }
                     self::assertSame(['outcome' => 'inspected', 'posting_id' => $commit ? $id : null],
-                        $this->result($worker));
+                        $this->collectHistoryPeerResult($worker));
                 } finally {
                     if (DB::transactionLevel() > 0) {
                         DB::rollBack();
