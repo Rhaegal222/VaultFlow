@@ -176,8 +176,13 @@ final class P2C73ScenarioACoverageTest extends TestCase
             ->assertJsonPath('data.allocated_minor', 875)->assertJsonPath('data.replayed', false)->json('data.id');
         $this->postJson($mayUrl.'/allocate', $allocation)->assertOk()
             ->assertJsonPath('data.id', $decision)->assertJsonPath('data.replayed', true);
-        $this->postJson($mayUrl.'/allocate', array_replace($allocation, ['operation_id' => (string) Str::uuid()]))
-            ->assertUnprocessable();
+        // The ten requests to the shared salary throttle are exhausted.
+        // Preserve the actual middleware and test its boundary before the
+        // domain duplicate check in the next permitted window.
+        $duplicate = array_replace($allocation, ['operation_id' => (string) Str::uuid()]);
+        $this->postJson($mayUrl.'/allocate', $duplicate)->assertStatus(429);
+        $this->travel(61)->seconds();
+        $this->postJson($mayUrl.'/allocate', $duplicate)->assertUnprocessable();
         $this->getJson($mayUrl)->assertOk()->assertJsonPath('data.matching_status', 'matched')
             ->assertJsonPath('data.expected_net_minor', null)->assertJsonPath('data.confirmed_payroll_net_minor', 875)
             ->assertJsonPath('data.allocated_minor', 875)->assertJsonPath('data.residual_minor', 0)
