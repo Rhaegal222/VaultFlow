@@ -34,6 +34,10 @@ final class DeviceSessionConcurrencyTest extends TestCase
             $extension->up();
             $extension->down();
             $extension->up();
+            $guard = require database_path('migrations/2026_11_30_010200_guard_device_session_transitions.php');
+            $guard->up();
+            $guard->down();
+            $guard->up();
 
             $owner = User::create(['name' => 'Synthetic owner', 'email' => 'owner@example.test', 'password' => 'synthetic-only']);
             $other = User::create(['name' => 'Synthetic other', 'email' => 'other@example.test', 'password' => 'synthetic-only']);
