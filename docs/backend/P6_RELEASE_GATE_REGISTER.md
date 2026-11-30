@@ -79,3 +79,11 @@ Cycle 04 exit W02: ACK P2 7292480091, P3 7292508881, P5 7292508227; P4/orchestra
 No release gate passed, no release authorization.
 
 Cycle 07 verification overlay: canonical 44a44fe exact Backend/Privacy push PASS 504/4009, P5 73a2e0d exact Backend/Privacy push PASS 561/4939; W02 fresh ACK request 7293075237, no active freeze. P2 final #41 sync ACK 7293067394; P5 final #41 sync not yet observed. P5 #16 mandate ACK 7293041465; substantive sanitized classification and proposal remain pending, no security gate promotion. R05 operational incident recovery accepted, native closure conditional; R04/R02 remain blocked. No other session progress overwritten.
+
+
+## Cycle 08 — framework-aware admission and finite W02 disposition
+
+- G-04/R05/R02/R06 #33: framework-aware admission 75773cc READY_FOR_QA scoped 7293239115, actual Backend 46522285787/job 142213977937 PASS 509/4131, three named Laravel tests plus previous five admission tests; exact PDO/transaction/read-only repeatable snapshot, denial/release, synthetic lost session fails without query retry. Actual privacy push 46522285671 PASS. No route wiring or production capacity, trusted callback only; P5 independent review and route/ORM/envelope/error tests, generation/namespace, worker termination, ingress/budget/CRUD remain.
+- G-01/G-04/R02 #36: independently scoped fixture lifecycle QA_ACCEPTED 7293195888, exact 023b46f Backend 46520766013 PASS 590/5962, guarded isolated empty receipt down/up and synthetic cleanup, historical 35 failures retained. Typed ca0827b exact 594/6010 PASS; functional/concurrency review and retention pending. No activation.
+- G-01/G-02/R03 #29: unreferenced 4b5c1ab V2 intent/proof/validator port scoped static review 7293240183, not executed or accepted, P3 authoritative validator and joint tests required.
+- R02 BLOCKED / #14: W02 never active; fresh P2/P3/P4 ACKs, P5/orchestrator exact-pair confirmation absent. Explicit release of voluntary preholds 7293252429, normal specialist publication allowed under own scope; no sync/merge or new refs. Fresh tested pins/all ACKs required for another bounded window. R04 #16 separate and blocked pending P5 substantive classification/proposal. #41 R05 operational acceptance retained, P5 final sync not observed; native closure conditional. No release gate passed or release authorization.
