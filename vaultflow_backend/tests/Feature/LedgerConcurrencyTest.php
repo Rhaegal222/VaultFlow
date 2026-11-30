@@ -265,11 +265,16 @@ final class LedgerConcurrencyTest extends TestCase
         // or truncate a receipt table. A nonempty receipt or reserved key fails.
         $this->assertDatabaseCount('capture_confirmation_receipts', 0);
         $migration = require database_path('migrations/2026_11_30_233200_create_capture_confirmation_receipts.php');
-        DB::transaction(function () use ($migration): void {
+        $this->assertDatabaseCount('manual_ingress_receipts', 0);
+        $manual = require database_path('migrations/2026_11_30_233300_create_manual_ingress_receipts.php');
+        DB::transaction(function () use ($migration, $manual): void {
+            $manual->down();
             $migration->down();
             DB::statement('TRUNCATE TABLE ledger_refund_reaffirmations, ledger_refund_links, ledger_classification_revisions, ledger_period_verifications, ledger_period_closures, ledger_posting_sources, ledger_postings, ledger_accounts');
             $migration->up();
+            $manual->up();
         });
         $this->assertDatabaseCount('capture_confirmation_receipts', 0);
+        $this->assertDatabaseCount('manual_ingress_receipts', 0);
     }
 }

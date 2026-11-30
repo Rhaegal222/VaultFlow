@@ -692,6 +692,9 @@ final class LedgerJournal
         if (str_starts_with($operationKey, self::CAPTURE_OPERATION_PREFIX)) {
             $this->fail('Reserved capture operation key requires the dedicated confirmation contract.');
         }
+        if (str_starts_with($operationKey, 'manual.v1:')) {
+            $this->fail('Reserved manual operation key requires the dedicated ingress contract.');
+        }
     }
 
     private function fail(string $message): never
