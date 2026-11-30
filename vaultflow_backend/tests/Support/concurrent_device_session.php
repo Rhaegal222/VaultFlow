@@ -8,6 +8,8 @@ $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 use App\Models\User;
 use App\Services\Auth\DeviceSessionService;
+use App\Services\Auth\DeviceSessionAuthentication;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\DB;
 
@@ -30,8 +32,21 @@ try {
     $token = $user->tokens()->findOrFail((int) $argv[4]);
     $user->withAccessToken($token);
     $command = $argv[5];
-    if (! in_array($command, ['rotate', 'revoke'], true)) {
+    if (! in_array($command, ['rotate', 'revoke', 'complete'], true)) {
         exit(2);
+    }
+    // Only fabricated test credentials, sent via stdin, never argv or output.
+    // Seed separate process-local OTP caches to prove the database guard is
+    // sufficient even when both workers hold the same previously valid proof.
+    $proof = null;
+    if ($command === 'complete') {
+        $proof = json_decode(stream_get_contents(STDIN), true, 8, JSON_THROW_ON_ERROR);
+        if (! is_array($proof) || ! is_string($proof['bearer'] ?? null)
+            || ! is_string($proof['code'] ?? null)
+            || config('cache.default') !== 'array') {
+            exit(2);
+        }
+        Cache::put('2fa_code_'.$user->id.'_'.$token->id, $proof['code'], now()->addMinutes(5));
     }
     $lock = (int) $argv[2];
     fwrite(STDOUT, "READY\n");
@@ -41,8 +56,10 @@ try {
         $service = new DeviceSessionService;
         if ($command === 'rotate') {
             $service->rotate($user);
-        } else {
+        } elseif ($command === 'revoke') {
             $service->revokeCurrentFamily($user);
+        } else {
+            app(DeviceSessionAuthentication::class)->complete($user, $proof['bearer'], $proof['code']);
         }
         $outcome = $command;
     } catch (AuthenticationException) {
