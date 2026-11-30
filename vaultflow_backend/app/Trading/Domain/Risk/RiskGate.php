@@ -10,6 +10,24 @@ use InvalidArgumentException;
  */
 final class RiskGate
 {
+    /**
+     * Only for retrospective simulations on declared data. The ordinary gate
+     * is still denied; this result cannot authorize a paper or live order.
+     */
+    public function assessDiagnosticBacktest(array $account, array $order, array $policy): array
+    {
+        if (($order['mode'] ?? null) !== 'BACKTEST') {
+            throw new InvalidArgumentException('Diagnostic simulation requires BACKTEST mode.');
+        }
+        $order['instrument_verified'] = false;
+        $order['market_data_fresh'] = false;
+        $decision = $this->assess($account, $order, $policy);
+        $constraints = array_values(array_diff($decision['reasons'], ['instrument_unverified', 'market_data_stale']));
+
+        return ['simulation_allowed' => $constraints === [], 'reasons' => $constraints,
+            'risk_gate_authorized' => false, 'evidence_reasons' => $decision['reasons']];
+    }
+
     public function assess(array $account, array $order, array $policy): array
     {
         foreach (['equity_cents', 'liquid_reserve_cents', 'current_exposure_cents'] as $key) {

@@ -3,6 +3,7 @@
 namespace App\Trading\Application\Backtesting;
 
 use App\Trading\Domain\Risk\RiskGate;
+use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
@@ -12,6 +13,10 @@ use InvalidArgumentException;
  */
 final class DailyBarBacktester
 {
+    /**
+     * Legacy declared-data diagnostic. Historical fill mechanics are preserved;
+     * this is not authenticated point-in-time or risk-gate-authorized evidence.
+     */
     public function run(array $bars, array $signals, int $startingCashCents, int $commissionCents, array $policy): array
     {
         if ($startingCashCents < 0 || $commissionCents < 0 || count($bars) < 2) {
@@ -46,13 +51,13 @@ final class DailyBarBacktester
                 $quantity = intdiv($budget, $open);
                 if ($quantity > 0) {
                     $cost = $quantity * $open + $commissionCents;
-                    $decision = $gate->assess(
+                    $decision = $gate->assessDiagnosticBacktest(
                         ['equity_cents' => $cash, 'liquid_reserve_cents' => $cash, 'current_exposure_cents' => 0],
                         ['notional_cents' => $quantity * $open, 'cash_required_cents' => $cost,
-                         'mode' => 'BACKTEST', 'instrument_verified' => true, 'market_data_fresh' => true],
+                         'mode' => 'BACKTEST'],
                         $policy
                     );
-                    if ($decision['allowed']) {
+                    if ($decision['simulation_allowed']) {
                         $cash -= $cost;
                         $shares = $quantity;
                         $fills[] = ['date' => $bar['date'], 'side' => 'BUY', 'quantity' => $shares, 'price_cents' => $open];
@@ -75,7 +80,29 @@ final class DailyBarBacktester
             'rejections' => $rejections,
             'equity_curve' => $equity,
             'mode' => 'BACKTEST',
+            'evidence_status' => 'unverified_declared_data',
+            'risk_gate_authorized' => false,
+            'qualified' => false,
+            'execution_authority' => false,
             'limitations' => ['no_slippage_or_market_impact', 'no_corporate_actions', 'single_instrument', 'long_only'],
         ];
+    }
+
+    /**
+     * Validates declared lineage, prefix and temporal availability before using
+     * the same diagnostic simulator. Does not authenticate a source or prove
+     * that the signal was actually computed exclusively from the pinned prefix.
+     */
+    public function runPointInTimeDiagnostic(array $evidence, array $signalEvidence, DateTimeImmutable $recordedCutoff,
+        int $startingCashCents, int $commissionCents, array $policy): array
+    {
+        $snapshot = (new DeclaredBacktestSnapshot())->inspect($evidence, $signalEvidence, $recordedCutoff);
+        $result = $this->run($snapshot['bars'], $snapshot['signals'], $startingCashCents, $commissionCents, $policy);
+        $result['evidence_status'] = 'declared_temporal_consistency';
+        $result['snapshot_digest'] = $snapshot['digest'];
+        $result['limitations'][] = 'declared_lineage_not_authenticated';
+        $result['limitations'][] = 'retrospective_open_fill_not_an_executable_quote';
+
+        return $result;
     }
 }
