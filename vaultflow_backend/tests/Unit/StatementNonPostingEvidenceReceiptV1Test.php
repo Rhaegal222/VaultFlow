@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Services\Reconciliation\StatementNonPostingEvidenceReceiptV1 as Receipt;
+use App\Services\Reconciliation\StatementNonPostingEvidenceEnvelopeV1 as Envelope;
+use Illuminate\Encryption\Encrypter;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -91,4 +93,63 @@ final class StatementNonPostingEvidenceReceiptV1Test extends TestCase
             }
         }
     }
+
+    public function test_encrypted_envelope_round_trip_and_exact_index(): void
+    {
+        $receipt = $this->fixture();
+        $codec = new Envelope(new Encrypter(random_bytes(32), 'AES-256-CBC'));
+        $stored = $codec->seal(array_reverse($receipt, true));
+        self::assertSame(['id', 'user_id', 'command_id', 'row_id', 'receipt_digest', 'encrypted_evidence'], array_keys($stored));
+        self::assertSame(Receipt::digest($receipt), $stored['receipt_digest']);
+        self::assertStringNotContainsString($receipt['reason'], $stored['encrypted_evidence']);
+        self::assertSame($receipt, $codec->open($stored, $receipt['owner_id']));
+        $again = $codec->seal($receipt);
+        self::assertNotSame($stored['encrypted_evidence'], $again['encrypted_evidence']);
+        self::assertSame($stored['receipt_digest'], $again['receipt_digest']);
+        self::assertSame($receipt, $codec->open($again, $receipt['owner_id']));
+    }
+
+    public function test_envelope_refuses_mismatched_index_and_noncanonical_plaintext(): void
+    {
+        $receipt = $this->fixture();
+        $key = new Encrypter(random_bytes(32), 'AES-256-CBC');
+        $codec = new Envelope($key);
+        $stored = $codec->seal($receipt);
+        $plain = json_encode($receipt, JSON_THROW_ON_ERROR);
+        $other = $codec->seal(array_replace($receipt, ['reason' => 'Different synthetic evidence']));
+        $invalid = [
+            array_diff_key($stored, ['row_id' => true]),
+            $stored + ['activation_authority' => true],
+            array_replace($stored, ['id' => $receipt['command_id']]),
+            array_replace($stored, ['command_id' => $receipt['receipt_id']]),
+            array_replace($stored, ['row_id' => $receipt['import_id']]),
+            array_replace($stored, ['user_id' => 999]),
+            array_replace($stored, ['user_id' => (string) $receipt['owner_id']]),
+            array_replace($stored, ['receipt_digest' => str_repeat('f', 64)]),
+            array_replace($stored, ['encrypted_evidence' => $other['encrypted_evidence']]),
+            array_replace($stored, ['encrypted_evidence' => 'invalid']),
+            array_replace($stored, ['encrypted_evidence' => str_repeat('a', 32769)]),
+            array_replace($stored, ['encrypted_evidence' => $key->encryptString(' '.$plain)]),
+            array_replace($stored, ['encrypted_evidence' => $key->encryptString('{"version":1,'.substr($plain, 1))]),
+            array_replace($stored, ['encrypted_evidence' => $key->encryptString(json_encode(array_reverse($receipt, true), JSON_THROW_ON_ERROR))]),
+            array_replace($stored, ['encrypted_evidence' => $key->encryptString('null')]),
+        ];
+        foreach ($invalid as $input) {
+            $this->rejectEnvelope(fn () => $codec->open($input, $receipt['owner_id']));
+        }
+        $this->rejectEnvelope(fn () => $codec->open($stored, $receipt['owner_id'] + 1));
+        $wrongKey = new Envelope(new Encrypter(random_bytes(32), 'AES-256-CBC'));
+        $this->rejectEnvelope(fn () => $wrongKey->open($stored, $receipt['owner_id']));
+    }
+
+    private function rejectEnvelope(\Closure $operation): void
+    {
+        try {
+            $operation();
+            self::fail('Invalid storage envelope accepted.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
+    }
+
 }
