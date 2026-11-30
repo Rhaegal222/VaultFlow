@@ -51,3 +51,7 @@ RiskGate uses quotient/remainder basis-point floor and compares remaining capaci
 ## Cycle 48 overlay — #44 prefix-only generation
 
 Incremental moving-average generator consumes ordered closes, yields a decision before requesting the next price, retains bounded window and exact mean arithmetic. GeneratedTrendBacktest validates complete explicit cutoff/expiry schedule and declared prefix, computes its own signals, excludes final bar from signal generation, binds versioned run input digest. No external signal acceptance in this path, no authenticated provenance, no actual historical trusted clock, no order authority. Three authored regression methods (stream consumption and prefix invariance, replay/future mutation, invalid schedule). UO-04 remains partial pending exact CI, independent review and trusted data/integration.
+
+## Cycle 49 overlay — #44 versioned strategy contract
+
+Closed exact-version strategy registry and shared diagnostic runner, canonical typed parameters, explicit warmup index, consumed-close count and complete yield sequence checks. Moving-average algorithm and inert cash baseline share schedule, snapshot, RiskGate and next-open simulation; v2 digest binds engine version and canonical parameters, v1 wrapper preserves existing receipt format. Three authored tests; exact CI and independent QA pending. No arbitrary unreviewed plugins, dynamic execution, source authentication, financial qualification or action authority; UO-04 remains partial.
