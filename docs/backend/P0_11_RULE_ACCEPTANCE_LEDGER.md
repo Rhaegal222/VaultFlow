@@ -58,17 +58,17 @@ All listed jobs SUCCESS, one notice per latest suite; counts overlap, not additi
 | BR-06 | P3 | PARTIAL | features/budget/domain/logic.ts | SCOPED_DOSSIER |
 | BR-07 | P3 | ABSENT | features/funds/domain/logic.ts | SCOPED_DOSSIER |
 | BR-08 | P3 | PARTIAL | features/garage/domain/logic.ts | SCOPED_DOSSIER |
-| BR-09 | P4 | PARTIAL | features/assets/domain/logic.ts | INDEXED_ONLY |
+| BR-09 | P4 | PARTIAL | features/assets/domain/logic.ts | SCOPED_DOSSIER |
 | BR-10 | P3 | PARTIAL | features/debt/application/useDebt.ts | SCOPED_DOSSIER |
 | BR-11 | P3 | PARTIAL | features/analytics/application/useAnalytics.ts | SCOPED_DOSSIER |
-| BR-12 | P4 | PARTIAL | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts | INDEXED_ONLY |
-| BR-13 | P4 | PARTIAL | features/strategy/domain/logic.ts | INDEXED_ONLY |
+| BR-12 | P4 | PARTIAL | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts | SCOPED_DOSSIER |
+| BR-13 | P4 | PARTIAL | features/strategy/domain/logic.ts | SCOPED_DOSSIER |
 | BR-14 | P5 | PARTIAL | features/strategy/domain/alertLogic.ts | INDEXED_ONLY |
 | BR-15 | P5 | PARTIAL | features/tax/application/useTax.ts | SCOPED_DOSSIER |
 | BR-16 | P3 | PARTIAL | features/income/application/useIncome.ts | SCOPED_DOSSIER |
 | BR-17 | P3 | ABSENT | features/funds/application/useFunds.ts | SCOPED_DOSSIER |
-| BR-18 | P4 | PARTIAL | features/funds/application/useGoals.ts | INDEXED_ONLY |
-| BR-19 | P4 | PARTIAL | features/strategy/domain/strategyImport.ts | INDEXED_ONLY |
+| BR-18 | P4 | PARTIAL | features/funds/application/useGoals.ts | SCOPED_DOSSIER |
+| BR-19 | P4 | PARTIAL | features/strategy/domain/strategyImport.ts | SCOPED_DOSSIER |
 | BR-20 | P5 | ABSENT | features/sync/application/syncService.ts | INDEXED_ONLY |
 | BR-21 | P5 | ABSENT | features/subscription/application/subscriptionService.ts | INDEXED_ONLY |
 | DOC-01 | P1 | PARTIAL | BP.lines, BP.pages | SCOPED_DOSSIER |
@@ -94,8 +94,8 @@ All listed jobs SUCCESS, one notice per latest suite; counts overlap, not additi
 | LMF-12 | P3 | PARTIAL | P3 | SCOPED_DOSSIER |
 | LMF-13 | P3 | PARTIAL | P3 | SCOPED_DOSSIER |
 | LMF-14 | P4 | PARTIAL | P4 | SCOPED_DOSSIER |
-| LMF-15 | P4 | PARTIAL | P4 | INDEXED_ONLY |
-| LMF-16 | P4 | DIVERGENT | P4 | INDEXED_ONLY |
+| LMF-15 | P4 | PARTIAL | P4 | SCOPED_DOSSIER |
+| LMF-16 | P4 | DIVERGENT | P4 | SCOPED_DOSSIER |
 | LMF-17 | P5 | PARTIAL | P5 | INDEXED_ONLY |
 | LMF-18 | P5 | PARTIAL | P5 | SCOPED_DOSSIER |
 | LMF-19 | P5 | DIVERGENT | P5 | INDEXED_ONLY |
@@ -176,3 +176,31 @@ Full bodies reviewed at intake (paths relative to vaultflow_backend): app/Servic
 New [#31](https://github.com/Rhaegal222/VaultFlow/issues/31) P1.09/P2-C01: exact current broker single-date restriction, supported dual-date contract or explicit exclusion, missing null, distinct civil dates with provenance and P2 persistence. This is coverage limitation, not demonstrated corruption or real issuer layout assertion. No new business policy. #21 retains client hardening; server byte/MIME/owner boundary reviewed. #29 new P2 concurrency tests at intake pending exact CI; do not activate revised statements. #30 new FX candidate/owned evidence separation acknowledged, no auto qualification or fabricated timestamp, independent body review queued. #8 producer-only dossier disposition and #14/#16 security gates retained. No private source access.
 
 Cumulative 44 scoped dossiers (including explicit gap-only records), 21 indexed only, 65/65 indexed. Formal 52 PARTIAL / 8 ABSENT / 3 DIVERGENT / 2 DEFECTIVE, 38 packages / 325 scenario groups, 1726 IDs / 349 conditional gates, baseline 3/10 unchanged. No fresh execution, application edit, merge or deployment. Next C87 P4 investment/planning dossiers BR-09/12/13/18/19 and LMF-15/16, plus new #30 FX boundary and security/revision dependencies.
+
+
+## C87 — investment, strategy and projection acceptance dossiers (7 additional)
+
+2026-11-30 Europe/Rome. Canonical AGENTS/protocol, C86, P0/P4 progress, feature matrix, backlog and acceptance matrix C67-03/04 checked. Open/recent issues and active PRs inspected, applicable latest comments #6/#7/#8/#12/#14/#16/#25/#29/#30/#31 read. Intake shared 9b1351c5b41c66939921bbbc3a4f309d55be8fbe, prepublication shared 3f5541f29e84180e8dc590d6c6d301980bfe2466. No automatic approval or promotion.
+
+### E9 exact P4 evidence
+35b59423745db98152aa6f6d712889125784e570 [CI 46328894183](https://github.com/Rhaegal222/VaultFlow/actions/runs/46328894183)/job 141553906241 SUCCESS 532 passed /3920 assertions/one notice; current intake 0b8dcf4faba752bb77dd19bd3bcf5c051c3f2b1e [CI 46329338969](https://github.com/Rhaegal222/VaultFlow/actions/runs/46329338969)/job 141555283815 SUCCESS 538/4067/one notice. Both logs inspected, latter delta P2 reconciliation code/tests and registers, no P4 code changes. PHP8.4/PG17.12 environment per P4 register. Push privacy 46328894268/46329338932 SUCCESS, PR privacy 46328899051/46329347259 FAILURE, earlier producer reports parent mismatch; no fresh independent diagnosis. Shared 9b1351c CI 46329396767 SUCCESS metadata only, not log/count claim. No new test execution.
+
+Full bodies reviewed at prior pin, paths relative to vaultflow_backend: app/Services/FinancialPlanning/WealthProjectionService.php b7babe8c26da9ca1cab5624ce8889b5d5f82847c, PortfolioSnapshotService.php e65bd33f2780a0adc828c6ffd67dc6404ea5b947, Strategies/StrategyRegistry.php 7982f65b08ce7dcb6685ab6b295dd6b0e4b314e1, Strategies/FinancingInvestmentArbitrageStrategy.php daa97365896d0839c1a207739cfed7e0b87ede09, app/Services/GoalProjectionService.php ead9da48a9e31422d2969e796f5e928064109c42, FinancialGoalService.php e250b56ad01746ae54ddaae08fd2fdc87ea02441; selected controller/route and FX owner registry symbols. Tests below selected method/assertion excerpts reviewed and named class PASS in E9 first log, not exhaustive test body or execution.
+
+| Rule | Producer / dependent consumer | Evidence and scoped result | Outstanding acceptance |
+|---|---|---|---|
+| BR-09 | P4-C01; P2-C06/P3-C09 | E9 PortfolioSnapshotServiceTest 77da4e9700a2d98a10cbe5e6e3865645b4986a77 liquidity vs investments, reserve, PAC and mixed currency rejection; PortfolioEvidencePreviewTest 7c5b19d4e48d2528479873a83eabf49ca8c8dd9c overlap suppression, exact ratio and missing/zero. | Supplied values are estimates, not canonical net worth; exact cost basis/quantity, verified market/FX identity, stale handling and adjusted history #25/#30. |
+| BR-12 | P4-C02; P3-C09 | E9 WealthProjectionServiceTest 3b22407c1cf253e92f715a0ac0c8a9e41598ba4e nominal monthly formula, tax, zero rate, reserve at opening. GoalProjectionService applies signed month-zero flows but equality direction returns true regardless of post-flow balance. | Explicit direction, post-flow threshold, bounded horizon, exact money and effective/nominal distinction; #32/#33. |
+| BR-13 | P4-C03/C05; P3-C12 | E9 FinancingInvestmentArbitrageStrategyTest afbbd33af0f80e8a4b3fa65c1545d51e56d0939a registry/evaluation, reserve failure, unknown strategy, unconfirmed offer and loan cap. | Registry is not ordered workflow; typed versioned steps, approvals, replay and risk. Financing model does not itself prove full terminal debt/assets, verified flows or qualification (PL-02/#12). |
+| BR-18 | P4-C02; P3-C09 | FinancialGoalService defaults starting balance to float sum of tracked assets, not dated scoped net worth; controller checks owner; GoalProjectionService uses floats. Prior FinancialAuthorizationTest evidence C40, not new body review. | Explicit as-of and scope, zero override, parent ownership and bounded request/response, #32/#33. |
+| BR-19 | P4-C03; P3-C12 | E9 StrategyRegistry rejects duplicate/unknown strategy keys; evaluation evidence only. No import/export acceptance reviewed. | Inert bounded versioned schema, fresh IDs, owned references, order, reject imported completion; no automatic execution. |
+| LMF-15 | P4-C04; P3-C06/C12 | E9 PortfolioSnapshotServiceTest separates monthly contribution and existing wealth; BondOpportunityScreenServiceTest 7f777bc51c33a238b015212efa9d5cbd4a45b240 stale/unverified, goal horizon, spread, no purchase signal. | Not a dated contribution scheduler or drawdown trigger; overdue, eligibility, monthly frequency, cap, duplicate extra and reserve; no live orders. |
+| LMF-16 | P4-C02; P3-C09 | E9 WealthProjectionServiceTest nominal monthly compounding, tax and reserve; code explicitly labels annual nominal fixed, integer-cent outputs with float intermediate. | Historical effective annual convention still DIVERGENT; signed dated flows, scope and exact rounding, #32/#33. |
+
+### C87 #30 FX scoped review
+Full body FrankfurterEcbFxProvider.php 882fa7cb5df43401bc0c7da8d407f97780da7d25, FxRateCandidateRepository.php ff89f18e656b565de06b375442a54cccd9b69f36; selected FxEvidenceRegistry.php 6aa488b0b0ad82c784f65ccd0ad6b0de30fba5cd resolve/record symbols. E9 FrankfurterEcbFxProviderTest 3be14060797855e75183511e9b3f5406d4e5b3cd and FxRateCandidateRepositoryTest 146dfb86a115feffae78d3011b15cd2403cd93b6 selected assertions, named classes PASS both runs: exact decimal, civil date separate, no prior-date or reverse fallback, absent publication/effective instant, exact replay, direction/granularity and cutoff separation, SQL immutability. P2 FxEvidenceRegistryTest 19170933411bfb18d2fc655e17dbe08f17b5974c selected assertions and first run class PASS: owner/direction/withdrawal, historical revision, exact three-factor multiplication and unqualified estimate. Scoped candidate boundary QA_ACCEPTED only: public history is not owner revision; digest is not trusted admission/source attestation, no verified entitlement, withdrawal/ambiguity selection at reviewed pin, statutory FX or automatic conversion. #30 remains open for binding contract; #25 activation and #29 revision remain blocked. No live request or authorization.
+
+### Confirmed static regressions escalated
+[#32](https://github.com/Rhaegal222/VaultFlow/issues/32) C87-GOAL-DIRECTION-01 (existing C67-03): equality before month-zero debit incorrectly marks upward target reached after debit. [#33](https://github.com/Rhaegal222/VaultFlow/issues/33) C87-GOAL-BOUND-01 (existing C67-04): authenticated goal projection casts unbounded months and builds rows per scenario; static resource risk, not measured outage. FinancialGoalController.php 522e465f0c9f1b62c021c2bfb5d276e5ec256c21 projection() and routes/api/v1/goals.php 0c56f36e701d9e663e8ce16b78d91f6fba5ae5eb auth+2FA, owner check. Dedicated issues after duplicate search; no production implementation or destructive testing. #31 P2 consumer acknowledged, no date inference. #8 budget candidate pending independent review. #14/#16 unchanged.
+
+Cumulative 51 scoped dossiers (including explicit gap-only records), 14 indexed only, 65/65 indexed. Formal 52 PARTIAL / 8 ABSENT / 3 DIVERGENT / 2 DEFECTIVE retained, 38 packages / 325 scenario groups, 1726 residual IDs / 349 conditional gates, baseline 3/10. No new execution, implementation, merge, private access, deployment or owner policy. Next C88 remaining 14 P5 dossiers BR-14/20/21, LMF-17/19, MOB-03/04/07/09/10/11/12/13 and PL-01, prioritize notification security, QR and entitlement boundaries, retain #30/#32/#33 follow-up.
