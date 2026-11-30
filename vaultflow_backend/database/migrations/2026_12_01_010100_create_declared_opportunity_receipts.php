@@ -40,7 +40,7 @@ ALTER TABLE declared_opportunity_receipts ADD CONSTRAINT p4_opportunity_receipt_
         AND available_until IS NOT NULL AND isfinite(available_until))
         OR (state = 'withdrawn' AND revision_digest IS NULL AND available_until IS NULL))
 );
-CREATE FUNCTION p4_guard_opportunity_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION p4_guard_opportunity_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     previous_row declared_opportunity_receipts%ROWTYPE;
 BEGIN
@@ -83,6 +83,7 @@ SQL);
 
     public function down(): void
     {
+        DB::statement('LOCK TABLE declared_opportunity_receipts IN ACCESS EXCLUSIVE MODE');
         if (DB::table('declared_opportunity_receipts')->exists()) {
             throw new \RuntimeException('Opportunity receipt history requires review before rollback.');
         }
