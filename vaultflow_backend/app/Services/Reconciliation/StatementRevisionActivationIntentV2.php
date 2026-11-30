@@ -18,33 +18,8 @@ final class StatementRevisionActivationIntentV2
         string $reviewId, int $revision, string $graphFingerprint, string $accountingStateDigestV1,
         string $correctionProofDigestV2, array $dispositions): array
     {
-        foreach ([$commandId, $importId, $extractionId, $reviewId] as $id) {
-            if (! Str::isUuid($id) || strtolower($id) !== $id) {
-                $this->fail();
-            }
-        }
-        foreach ([$graphFingerprint, $accountingStateDigestV1, $correctionProofDigestV2] as $pin) {
-            if (! preg_match('/^[0-9a-f]{64}$/D', $pin)) {
-                $this->fail();
-            }
-        }
-        if ($revision < 1) {
-            $this->fail();
-        }
-        try {
-            $normalized = StatementRevisionActivationProofV2::dispositions($dispositions);
-        } catch (InvalidArgumentException) {
-            $this->fail();
-        }
-        $request = ['version' => 2, 'current_import_id' => $importId, 'extraction_id' => $extractionId,
-            'review_id' => $reviewId, 'revision' => $revision, 'graph_fingerprint' => $graphFingerprint,
-            'accounting_state_digest_v1' => $accountingStateDigestV1,
-            'correction_proof_digest_v2' => $correctionProofDigestV2, 'dispositions' => $normalized];
-        $plainRequest = json_encode($request, JSON_THROW_ON_ERROR);
-        if (strlen($plainRequest) > 4000000) {
-            $this->fail();
-        }
-        $digest = hash('sha256', $plainRequest);
+        [$request, $digest] = $this->prepareRequest($commandId, $importId, $extractionId, $reviewId,
+            $revision, $graphFingerprint, $accountingStateDigestV1, $correctionProofDigestV2, $dispositions);
 
         // A missing historical command must not take the owner lock before
         // documents. In an ambient transaction a savepoint release retains
@@ -72,59 +47,105 @@ final class StatementRevisionActivationIntentV2
                 if ($prior !== null) {
                     return $prior;
                 }
-                if (DB::transactionLevel() < 1 || ($scope['contract'] ?? null) !== 'held_revision_consumption_scope_v1'
-                    || ($scope['graph_basis'] ?? null) !== 'bounded_authenticated_historical_dependencies'
-                    || ($scope['activation_authority'] ?? null) !== false
-                    || ! array_key_exists('posting_consumption', $scope) || $scope['posting_consumption'] !== null
-                    || ($scope['current_import_id'] ?? null) !== $request['current_import_id']
-                    || ($scope['current_extraction_id'] ?? null) !== $request['extraction_id']
-                    || ($scope['review_id'] ?? null) !== $request['review_id']
-                    || ($scope['current_revision'] ?? null) !== $request['revision']
-                    || ($scope['graph_fingerprint'] ?? null) !== $request['graph_fingerprint']
-                    || ! is_string($scope['asset_id'] ?? null) || ! is_string($scope['scope_digest'] ?? null)) {
-                    $this->fail();
-                }
-                $this->validatePartition($owner, $request);
-                // V2 has no affirmative nonposting receipt pin. Keep fresh
-                // requests held even if a future validator is misconfigured.
-                // Historical replay above remains byte-compatible.
-                foreach ($request['dispositions'] as $entry) {
-                    if ($entry['code'] === 'non_posting_evidence') {
-                        $this->fail();
-                    }
-                }
+                $this->validateFreshLocked($owner, $scope, $request);
 
-                // No caller-supplied callback or fallback to the V1 diagnostic.
-                // Until P3 registers the actual validator, fresh V2 fails closed.
-                if (! app()->bound(StatementRevisionActivationValidatorV2::class)) {
-                    $this->fail();
-                }
-                $facts = app(StatementRevisionActivationValidatorV2::class)->validateLocked($owner, $scope, $request);
-                try {
-                    $proofDigest = StatementRevisionActivationProofV2::digest((int) $owner->getKey(),
-                        $scope['asset_id'], $request['current_import_id'], $request['extraction_id'],
-                        $request['revision'], $request['review_id'], $request['graph_fingerprint'], $scope['scope_digest'],
-                        $request['accounting_state_digest_v1'], $facts);
-                    StatementRevisionActivationProofV2::assertReferencedPairs($request['dispositions'], $facts);
-                } catch (InvalidArgumentException) {
-                    $this->fail();
-                }
-                if (! hash_equals($request['correction_proof_digest_v2'], $proofDigest)) {
-                    $this->fail();
-                }
-
-                $id = (string) Str::uuid();
-                $payload = json_encode(['id' => $id, 'user_id' => (int) $owner->getKey(),
-                    'command_id' => $commandId, 'request' => $request], JSON_THROW_ON_ERROR);
-                DB::table('statement_revision_activation_intents')->insert([
-                    'id' => $id, 'user_id' => $owner->getKey(), 'command_id' => $commandId,
-                    'current_import_id' => $request['current_import_id'], 'review_id' => $request['review_id'],
-                    'recorded_at' => now(), 'request_digest' => $digest, 'evidence_digest' => hash('sha256', $payload),
-                    'encrypted_evidence' => Crypt::encryptString($payload),
-                ]);
-                return $this->result($id, false);
+                return $this->persistValidatedIntent($owner, $commandId, $request, $digest);
             }
         );
+    }
+
+    /** Canonical command syntax and digest only; no database read or authority. */
+    private function prepareRequest(string $commandId, string $importId, string $extractionId,
+        string $reviewId, int $revision, string $graphFingerprint, string $accountingStateDigestV1,
+        string $correctionProofDigestV2, array $dispositions): array
+    {
+        foreach ([$commandId, $importId, $extractionId, $reviewId] as $id) {
+            if (! Str::isUuid($id) || strtolower($id) !== $id) {
+                $this->fail();
+            }
+        }
+        foreach ([$graphFingerprint, $accountingStateDigestV1, $correctionProofDigestV2] as $pin) {
+            if (! preg_match('/^[0-9a-f]{64}$/D', $pin)) {
+                $this->fail();
+            }
+        }
+        if ($revision < 1) {
+            $this->fail();
+        }
+        try {
+            $normalized = StatementRevisionActivationProofV2::dispositions($dispositions);
+        } catch (InvalidArgumentException) {
+            $this->fail();
+        }
+        $request = ['version' => 2, 'current_import_id' => $importId, 'extraction_id' => $extractionId,
+            'review_id' => $reviewId, 'revision' => $revision, 'graph_fingerprint' => $graphFingerprint,
+            'accounting_state_digest_v1' => $accountingStateDigestV1,
+            'correction_proof_digest_v2' => $correctionProofDigestV2, 'dispositions' => $normalized];
+        $plainRequest = json_encode($request, JSON_THROW_ON_ERROR);
+        if (strlen($plainRequest) > 4000000) {
+            $this->fail();
+        }
+        return [$request, hash('sha256', $plainRequest)];
+    }
+
+    /** Fresh intent validation inside the existing retained document/owner scope. */
+    private function validateFreshLocked(User $owner, array $scope, array $request): void
+    {
+        if (DB::transactionLevel() < 1 || ($scope['contract'] ?? null) !== 'held_revision_consumption_scope_v1'
+            || ($scope['graph_basis'] ?? null) !== 'bounded_authenticated_historical_dependencies'
+            || ($scope['activation_authority'] ?? null) !== false
+            || ! array_key_exists('posting_consumption', $scope) || $scope['posting_consumption'] !== null
+            || ($scope['current_import_id'] ?? null) !== $request['current_import_id']
+            || ($scope['current_extraction_id'] ?? null) !== $request['extraction_id']
+            || ($scope['review_id'] ?? null) !== $request['review_id']
+            || ($scope['current_revision'] ?? null) !== $request['revision']
+            || ($scope['graph_fingerprint'] ?? null) !== $request['graph_fingerprint']
+            || ! is_string($scope['asset_id'] ?? null) || ! is_string($scope['scope_digest'] ?? null)) {
+            $this->fail();
+        }
+        $this->validatePartition($owner, $request);
+        // V2 has no affirmative nonposting receipt pin. Keep fresh
+        // requests held even if a future validator is misconfigured.
+        // Historical replay above remains byte-compatible.
+        foreach ($request['dispositions'] as $entry) {
+            if ($entry['code'] === 'non_posting_evidence') {
+                $this->fail();
+            }
+        }
+
+        // No caller-supplied callback or fallback to the V1 diagnostic.
+        // Until P3 registers the actual validator, fresh V2 fails closed.
+        if (! app()->bound(StatementRevisionActivationValidatorV2::class)) {
+            $this->fail();
+        }
+        $facts = app(StatementRevisionActivationValidatorV2::class)->validateLocked($owner, $scope, $request);
+        try {
+            $proofDigest = StatementRevisionActivationProofV2::digest((int) $owner->getKey(),
+                $scope['asset_id'], $request['current_import_id'], $request['extraction_id'],
+                $request['revision'], $request['review_id'], $request['graph_fingerprint'], $scope['scope_digest'],
+                $request['accounting_state_digest_v1'], $facts);
+            StatementRevisionActivationProofV2::assertReferencedPairs($request['dispositions'], $facts);
+        } catch (InvalidArgumentException) {
+            $this->fail();
+        }
+        if (! hash_equals($request['correction_proof_digest_v2'], $proofDigest)) {
+            $this->fail();
+        }
+    }
+
+    /** Private final step only; never expose a prepared request as a write grant. */
+    private function persistValidatedIntent(User $owner, string $commandId, array $request, string $digest): array
+    {
+        $id = (string) Str::uuid();
+        $payload = json_encode(['id' => $id, 'user_id' => (int) $owner->getKey(),
+            'command_id' => $commandId, 'request' => $request], JSON_THROW_ON_ERROR);
+        DB::table('statement_revision_activation_intents')->insert([
+            'id' => $id, 'user_id' => $owner->getKey(), 'command_id' => $commandId,
+            'current_import_id' => $request['current_import_id'], 'review_id' => $request['review_id'],
+            'recorded_at' => now(), 'request_digest' => $digest, 'evidence_digest' => hash('sha256', $payload),
+            'encrypted_evidence' => Crypt::encryptString($payload),
+        ]);
+        return $this->result($id, false);
     }
 
     private function validatePartition(User $owner, array $request): void
