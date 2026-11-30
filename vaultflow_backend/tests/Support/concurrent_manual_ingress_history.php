@@ -31,6 +31,29 @@ try {
     $d = ManualIngressDeclaration::fromFields($input['fields']);
     fwrite(STDOUT, 'READY PID='.$identity->pid."\n");
     fflush(STDOUT);
+    if ($input['action'] === 'compose') {
+        // Test-only invocation of the unbound private accounting component.
+        // No real bearer, public route or production authorization alternative.
+        try {
+            $result = DB::transaction(function () use ($owner, $d): array {
+                $journal = app(\App\Services\Accounting\LedgerJournal::class);
+                $core = new ReflectionMethod($journal, 'composeManualIngressWithinTransaction');
+                $receipt = $core->invoke($journal, $owner, $d);
+                return ['outcome' => 'composed', 'posting_id' => $receipt->postingId,
+                    'replayed' => $receipt->replayed];
+            }, 1);
+        } catch (\Illuminate\Validation\ValidationException $error) {
+            if ($error->errors() !== ['ledger' => ['Manual ingress history conflicts or account scope is invalid.']]) {
+                throw $error;
+            }
+            $result = ['outcome' => 'conflict'];
+        }
+        if (DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
+            throw new LogicException('Synthetic worker transaction was not released.');
+        }
+        fwrite(STDOUT, 'RESULT='.json_encode($result, JSON_THROW_ON_ERROR)."\n");
+        exit(0);
+    }
     $result = DB::transaction(function () use ($owner, $d, $input): array {
         if ($input['action'] === 'inspect') {
             return ['outcome' => 'inspected', 'posting_id' => app(ManualIngressHistory::class)->inspectLocked($owner, $d)];

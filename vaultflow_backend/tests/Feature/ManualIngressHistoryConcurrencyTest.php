@@ -375,6 +375,69 @@ final class ManualIngressHistoryConcurrencyTest extends TestCase
         });
     }
 
+    public function test_concurrent_manual_composition_serializes_exact_and_conflicting_requests(): void
+    {
+        $this->inSyntheticSchema(function (string $schema): void {
+            $journal = app(LedgerJournal::class);
+            $core = new \ReflectionMethod(LedgerJournal::class, 'composeManualIngressWithinTransaction');
+            foreach ([[true, false], [true, true], [false, false], [false, true]] as [$commit, $changed]) {
+                // A separate synthetic owner/account pair and operation per schedule.
+                [$owner, $source, $target, $fields] = $this->fixture();
+                $d = ManualIngressDeclaration::fromFields($fields);
+                $peerFields = $changed ? array_replace($fields, ['amount_minor' => '18']) : $fields;
+                $peerDeclaration = ManualIngressDeclaration::fromFields($peerFields);
+                $worker = null;
+                DB::beginTransaction();
+                try {
+                    $first = $core->invoke($journal, $owner, $d);
+                    self::assertFalse($first->replayed);
+                    self::assertSame(1, DB::transactionLevel());
+                    $worker = $this->startPeer($schema, $owner, $peerFields, 'compose');
+                    $this->assertBlocked($worker);
+                    if ($commit) {
+                        DB::commit();
+                    } else {
+                        DB::rollBack();
+                    }
+                    $result = $this->collectHistoryPeerResult($worker);
+                } finally {
+                    if (DB::transactionLevel() > 0) {
+                        DB::rollBack();
+                    }
+                    $worker?->stop(1);
+                }
+
+                if ($commit && $changed) {
+                    self::assertSame(['outcome' => 'conflict'], $result);
+                } else {
+                    self::assertSame('composed', $result['outcome']);
+                    self::assertSame($commit, $result['replayed']);
+                    if ($commit) {
+                        self::assertSame($first->postingId, $result['posting_id']);
+                    } else {
+                        self::assertNotSame($first->postingId, $result['posting_id']);
+                        $this->assertDatabaseMissing('ledger_postings', ['id' => $first->postingId]);
+                    }
+                }
+                $accepted = $commit ? $d : $peerDeclaration;
+                $expectedId = $commit ? $first->postingId : $result['posting_id'];
+                $receipt = DB::table('manual_ingress_receipts')->where('user_id', $owner->id)->sole();
+                self::assertSame($expectedId, $receipt->posting_id);
+                self::assertSame($accepted->declarationDigest, $receipt->declaration_digest);
+                self::assertSame(3, DB::table('ledger_postings')->where('user_id', $owner->id)->count());
+                $moved = ! $commit && $changed ? 18 : 17;
+                self::assertSame(191 - $moved, $journal->balance($owner, $source->id)->minor);
+                self::assertSame(23 + $moved, $journal->balance($owner, $target->id)->minor);
+                self::assertSame($expectedId, DB::transaction(fn () =>
+                    app(ManualIngressHistory::class)->inspectLocked($owner, $accepted), 1));
+                $this->assertDatabaseCount('transactions', 0);
+                $this->assertDatabaseCount('ledger_posting_sources', 0);
+            }
+            $this->assertDatabaseCount('manual_ingress_receipts', 4);
+            $this->assertDatabaseCount('ledger_postings', 12);
+        });
+    }
+
     public function test_waiting_inspection_observes_committed_pair_but_not_rolled_back_pair(): void
     {
         $this->inSyntheticSchema(function (string $schema): void {
