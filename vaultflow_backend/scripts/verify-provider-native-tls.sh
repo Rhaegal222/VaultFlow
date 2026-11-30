@@ -65,14 +65,23 @@ server.socket = ctx.wrap_socket(server.socket,server_side=True)
 open('/tmp/ready','w').close()
 server.serve_forever()
 PY
-python3 server.py &
+echo "Synthetic TLS server startup"
+python3 -u /tmp/server.py </dev/null &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
-for i in $(seq 1 50); do
+for i in $(seq 1 100); do
   test ! -f /tmp/ready || break
+  if ! kill -0 "$pid" 2>/dev/null; then
+    echo "Synthetic TLS server exited before readiness" >&2
+    exit 1
+  fi
   sleep .1
 done
-test -f /tmp/ready
+if ! test -f /tmp/ready; then
+  echo "Synthetic TLS server readiness deadline exceeded" >&2
+  exit 1
+fi
+echo "Synthetic TLS server ready"
 cat > verify.php <<'PHP'
 <?php
 declare(strict_types=1);
