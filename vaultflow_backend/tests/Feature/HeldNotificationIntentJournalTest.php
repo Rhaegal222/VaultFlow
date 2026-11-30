@@ -153,4 +153,47 @@ final class HeldNotificationIntentJournalTest extends TestCase
         self::assertSame('suppressed', $journal->inspect($owner, $intent['intent_id'])['status']);
         self::assertFalse($journal->inspect($owner, $intent['intent_id'])['notification_authority']);
     }
+
+    public function test_event_binding_rejects_reconsent_before_first_preparation(): void
+    {
+        $owner = User::factory()->create();
+        $pair = $this->device($owner);
+        $this->consent($owner, $pair);
+        $event = $this->observation($owner, $this->rule($owner), (string) Str::uuid(), '0')['held_event_id'];
+        $consents = app(AlertNotificationConsentJournal::class);
+        $consents->record($owner, $pair['access_token'], 'owner', false);
+        $consents->record($owner, $pair['access_token'], 'owner', true);
+
+        try {
+            app(HeldNotificationIntentJournal::class)->prepareLocked($owner, $pair['access_token'], $event);
+            self::fail('Changed consent revision bound to an earlier event.');
+        } catch (QueryException $error) {
+            self::assertSame('23514', (string) $error->getCode());
+        }
+        $this->assertDatabaseCount('alert_held_delivery_intents', 0);
+        $fresh = $this->observation($owner, $this->rule($owner), (string) Str::uuid(), '0')['held_event_id'];
+        self::assertSame('held_pending_evidence',
+            app(HeldNotificationIntentJournal::class)->prepareLocked($owner, $pair['access_token'], $fresh)['status']);
+    }
+
+    public function test_event_binding_rejects_rotation_before_first_preparation(): void
+    {
+        $owner = User::factory()->create();
+        $pair = $this->device($owner);
+        $this->consent($owner, $pair);
+        $event = $this->observation($owner, $this->rule($owner), (string) Str::uuid(), '0')['held_event_id'];
+        $next = app(DeviceSessionService::class)->rotate($owner->withAccessToken(PersonalAccessToken::findToken($pair['refresh_token'])));
+        $owner->withAccessToken(PersonalAccessToken::findToken($next['access_token']));
+
+        try {
+            app(HeldNotificationIntentJournal::class)->prepareLocked($owner, $next['access_token'], $event);
+            self::fail('New generation bound to an earlier event.');
+        } catch (QueryException $error) {
+            self::assertSame('23514', (string) $error->getCode());
+        }
+        $this->assertDatabaseCount('alert_held_delivery_intents', 0);
+        $fresh = $this->observation($owner, $this->rule($owner), (string) Str::uuid(), '0')['held_event_id'];
+        self::assertSame('held_pending_evidence',
+            app(HeldNotificationIntentJournal::class)->prepareLocked($owner, $next['access_token'], $fresh)['status']);
+    }
 }

@@ -73,6 +73,14 @@ final readonly class HeldNotificationIntentJournal
 
     private function statusLocked(object $row): string
     {
+        // Old events have no captured binding. Never promote them implicitly.
+        $bound = DB::table('alert_held_outbox')->where('user_id', $row->user_id)
+            ->where('event_id', $row->event_id)
+            ->whereRaw("consent_binding -> CAST(? AS text) = jsonb_build_object('generation', CAST(? AS bigint), 'owner_revision', CAST(? AS bigint), 'device_revision', CAST(? AS bigint))",
+                [$row->session_id, $row->generation, $row->owner_revision, $row->device_revision])->exists();
+        if (! $bound) {
+            return 'suppressed';
+        }
         $family = DB::table('device_sessions')->where('id', $row->session_id)->where('user_id', $row->user_id)->first();
         $owner = DB::table('alert_owner_notification_consents')->where('user_id', $row->user_id)->orderByDesc('revision')->first();
         $device = DB::table('alert_device_notification_consents')->where('user_id', $row->user_id)
