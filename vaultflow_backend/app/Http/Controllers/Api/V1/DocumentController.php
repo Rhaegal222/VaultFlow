@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Data\Payslips\PayslipImportReceipt;
 use App\Http\Controllers\Controller;
+use App\Responses\ErrorResponse;
+use Illuminate\Validation\ValidationException;
 use App\Models\FinancialDocument;
 use App\Enums\FinancialDocumentType;
 use App\Services\Documents\DocumentClassificationService;
@@ -118,11 +121,20 @@ final class DocumentController extends Controller
             (int) $input['revision'], $input['decision'], $input['corrections'] ?? [])));
     }
 
-    public function importPayslip(Request $request, string $id, \App\Services\Payslips\ReviewedPayslipImportService $service): ResultResponse
+    public function importPayslip(Request $request, string $id, \App\Services\Payslips\ReviewedPayslipImportService $service): ResultResponse|ErrorResponse
     {
         $this->show($request, $id);
         $input = $request->validate(['revision' => ['required', 'integer', 'min:1', 'max:2147483647']]);
-        return new ResultResponse($service->import($request->user(), $id, (int) $input['revision']));
+        $revision = (int) $input['revision'];
+        try {
+            $payslip = $service->import($request->user(), $id, $revision);
+        } catch (ValidationException) {
+            return new ErrorResponse('Payslip import rejected.', 422, ['code' => 'PAYSLIP_IMPORT_REJECTED']);
+        }
+
+        $receipt = PayslipImportReceipt::fromImported($request->user(), $id, $revision, $payslip);
+
+        return new ResultResponse($receipt->toArray());
     }
 
     public function classify(Request $request, string $id, DocumentClassificationService $service): ResultResponse

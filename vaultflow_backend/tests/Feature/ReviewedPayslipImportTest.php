@@ -20,13 +20,28 @@ final class ReviewedPayslipImportTest extends TestCase
         $id = $this->postJson('/api/v1/payslips', ['text' => $text])->assertStatus(202)->json('data.id');
         $url = '/api/v1/documents/'.$id;
         $this->postJson($url.'/process')->assertOk();
-        $this->postJson($url.'/import-payslip', ['revision' => 1])->assertUnprocessable();
+        $this->postJson($url.'/import-payslip', ['revision' => 1])->assertUnprocessable()
+            ->assertJsonPath('success', false)->assertJsonPath('errors.code', 'PAYSLIP_IMPORT_REJECTED')
+            ->assertJsonMissingPath('data');
         $this->postJson($url.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
         $this->assertDatabaseCount('payslips', 0);
-        $this->postJson($url.'/import-payslip', ['revision' => 2])->assertUnprocessable();
-        $payslip = $this->postJson($url.'/import-payslip', ['revision' => 1])->assertOk()
-            ->assertJsonPath('data.net_amount', '80.00')->assertJsonPath('data.financial_document_id', $id)->json('data.id');
-        $this->postJson($url.'/import-payslip', ['revision' => 1])->assertOk()->assertJsonPath('data.id', $payslip);
+        $this->postJson($url.'/import-payslip', ['revision' => 2])->assertUnprocessable()
+            ->assertJsonPath('success', false)->assertJsonPath('errors.code', 'PAYSLIP_IMPORT_REJECTED')
+            ->assertJsonMissingPath('data');
+        $first = $this->postJson($url.'/import-payslip', ['revision' => 1])->assertOk()
+            ->assertJsonPath('data.net_amount', '80.00')->assertJsonPath('data.financial_document_id', $id)
+            ->assertJsonPath('data.contract', 'payslip_import_receipt_v1')
+            ->assertJsonPath('data.revision', 1)->assertJsonPath('data.import_status', 'imported')
+            ->assertJsonPath('data.posting_authority', false);
+        $receipt = $first->json('data');
+        $this->assertEqualsCanonicalizing(['contract', 'id', 'financial_document_id', 'document_extraction_id',
+            'revision', 'import_status', 'posting_authority', 'payment_kind', 'month', 'employer',
+            'gross_amount', 'net_amount', 'worked_hours', 'inps_contribution', 'irpef_withholding',
+            'created_at', 'updated_at'], array_keys($receipt));
+        $this->postJson($url.'/import-payslip', ['revision' => 1])->assertOk()
+            ->assertJsonPath('data.id', $receipt['id'])
+            ->assertJsonPath('data.document_extraction_id', $receipt['document_extraction_id'])
+            ->assertJsonPath('data.revision', 1)->assertJsonPath('data.posting_authority', false);
         $this->assertDatabaseCount('payslips', 1);
         $this->assertDatabaseCount('transactions', 0);
         Sanctum::actingAs(User::factory()->create(), ['*']);
