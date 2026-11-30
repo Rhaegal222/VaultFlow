@@ -114,7 +114,7 @@ final class ProviderTransportStoreTest extends TestCase
                 fn () => DB::statement('TRUNCATE market_provider_revocations'),
                 fn () => DB::table('market_provider_manifest_bindings')->update(['fingerprint' => str_repeat('a', 64)]),
                 fn () => DB::table('market_provider_manifest_bindings')->delete(),
-                fn () => DB::statement('TRUNCATE market_provider_manifest_bindings'),
+                fn () => DB::statement('TRUNCATE market_provider_manifest_bindings CASCADE'),
             ] as $operation) {
                 try {
                     DB::transaction($operation);
@@ -123,6 +123,15 @@ final class ProviderTransportStoreTest extends TestCase
                     self::assertSame('23514', $error->errorInfo[0]);
                 }
             }
+            try {
+                DB::transaction(fn () => DB::statement('TRUNCATE market_provider_manifest_bindings'));
+                self::fail('Referenced binding truncated.');
+            } catch (QueryException $error) {
+                self::assertSame('0A000', $error->errorInfo[0]);
+            }
+            self::assertSame(4, DB::table('market_provider_manifest_bindings')->count());
+            self::assertSame(3, DB::table('market_provider_activations')->count());
+            self::assertSame(2, DB::table('market_provider_revocations')->count());
             try {
                 DB::transaction(fn () => $migration->down());
                 self::fail('Populated binding rollback accepted.');
