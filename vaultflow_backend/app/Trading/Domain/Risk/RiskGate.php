@@ -40,16 +40,10 @@ final class RiskGate
                 throw new InvalidArgumentException("Invalid order {$key}");
             }
         }
-        foreach (['minimum_reserve_cents', 'max_total_exposure_bps'] as $key) {
-            if (!isset($policy[$key]) || !is_int($policy[$key]) || $policy[$key] < 0) {
-                throw new InvalidArgumentException("Invalid policy {$key}");
-            }
-        }
-        if ($policy['max_total_exposure_bps'] > 10000) {
-            throw new InvalidArgumentException('Exposure limit must not exceed 100% in this no-leverage gate');
-        }
+        $this->validatePolicy($policy);
 
         $reasons = [];
+
         if (($policy['enabled'] ?? false) !== true) {
             $reasons[] = 'policy_not_enabled';
         }
@@ -65,10 +59,28 @@ final class RiskGate
         if ($account['liquid_reserve_cents'] - $order['cash_required_cents'] < $policy['minimum_reserve_cents']) {
             $reasons[] = 'liquidity_floor_violation';
         }
-        $maxExposure = intdiv($account['equity_cents'] * $policy['max_total_exposure_bps'], 10000);
-        if ($account['current_exposure_cents'] + $order['notional_cents'] > $maxExposure) {
+        // Split the quotient and remainder before multiplying; both terms and
+        // their sum fit because the validated exposure limit is at most 100%.
+        $equity = $account['equity_cents'];
+        $bps = $policy['max_total_exposure_bps'];
+        $maxExposure = intdiv($equity, 10000) * $bps + intdiv(($equity % 10000) * $bps, 10000);
+        $current = $account['current_exposure_cents'];
+        if ($current > $maxExposure || $order['notional_cents'] > $maxExposure - $current) {
             $reasons[] = 'exposure_limit_violation';
         }
         return ['allowed' => $reasons === [], 'reasons' => $reasons];
+    }
+
+    /** Validate even when a simulation has no orders. */
+    public function validatePolicy(array $policy): void
+    {
+        foreach (['minimum_reserve_cents', 'max_total_exposure_bps'] as $key) {
+            if (!isset($policy[$key]) || !is_int($policy[$key]) || $policy[$key] < 0) {
+                throw new InvalidArgumentException("Invalid policy {$key}");
+            }
+        }
+        if ($policy['max_total_exposure_bps'] > 10000) {
+            throw new InvalidArgumentException('Exposure limit must not exceed 100% in this no-leverage gate');
+        }
     }
 }

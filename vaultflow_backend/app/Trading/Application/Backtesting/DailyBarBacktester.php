@@ -3,6 +3,8 @@
 namespace App\Trading\Application\Backtesting;
 
 use App\Trading\Domain\Risk\RiskGate;
+use App\Trading\Domain\TradingIntegerMath;
+use DomainException;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
@@ -19,7 +21,7 @@ final class DailyBarBacktester
      */
     public function run(array $bars, array $signals, int $startingCashCents, int $commissionCents, array $policy): array
     {
-        if ($startingCashCents < 0 || $commissionCents < 0 || count($bars) < 2) {
+        if ($startingCashCents < 0 || $commissionCents < 0 || ! array_is_list($bars) || count($bars) < 2) {
             throw new InvalidArgumentException('Invalid initial backtest inputs');
         }
         $previousDate = '';
@@ -40,6 +42,7 @@ final class DailyBarBacktester
         $equity = [];
         $rejections = [];
         $gate = new RiskGate();
+        $gate->validatePolicy($policy);
         foreach ($bars as $i => $bar) {
             $open = $bar['open_cents'];
             $priorSignal = $signals[$i - 1] ?? 'HOLD';
@@ -47,13 +50,15 @@ final class DailyBarBacktester
                 throw new InvalidArgumentException('Unsupported signal');
             }
             if ($priorSignal === 'ENTER_LONG' && $shares === 0) {
-                $budget = max(0, $cash - ($policy['minimum_reserve_cents'] ?? $cash) - $commissionCents);
+                $available = $cash > $policy['minimum_reserve_cents'] ? $cash - $policy['minimum_reserve_cents'] : 0;
+                $budget = $available > $commissionCents ? $available - $commissionCents : 0;
                 $quantity = intdiv($budget, $open);
                 if ($quantity > 0) {
-                    $cost = $quantity * $open + $commissionCents;
+                    $notional = TradingIntegerMath::multiply($quantity, $open);
+                    $cost = TradingIntegerMath::add($notional, $commissionCents);
                     $decision = $gate->assessDiagnosticBacktest(
                         ['equity_cents' => $cash, 'liquid_reserve_cents' => $cash, 'current_exposure_cents' => 0],
-                        ['notional_cents' => $quantity * $open, 'cash_required_cents' => $cost,
+                        ['notional_cents' => $notional, 'cash_required_cents' => $cost,
                          'mode' => 'BACKTEST'],
                         $policy
                     );
@@ -66,11 +71,21 @@ final class DailyBarBacktester
                     }
                 }
             } elseif ($priorSignal === 'EXIT_LONG' && $shares > 0) {
-                $cash += $shares * $open - $commissionCents;
+                $gross = TradingIntegerMath::multiply($shares, $open);
+                // Subtract the fee before addition to avoid a spurious overflow.
+                if ($gross >= $commissionCents) {
+                    $cash = TradingIntegerMath::add($cash, $gross - $commissionCents);
+                } else {
+                    $shortfall = $commissionCents - $gross;
+                    if ($shortfall > $cash) {
+                        throw new DomainException('Diagnostic sale would require negative cash.');
+                    }
+                    $cash -= $shortfall;
+                }
                 $fills[] = ['date' => $bar['date'], 'side' => 'SELL', 'quantity' => $shares, 'price_cents' => $open];
                 $shares = 0;
             }
-            $equity[] = ['date' => $bar['date'], 'equity_cents' => $cash + $shares * $bar['close_cents']];
+            $equity[] = ['date' => $bar['date'], 'equity_cents' => TradingIntegerMath::add($cash, TradingIntegerMath::multiply($shares, $bar['close_cents']))];
         }
         return [
             'ending_cash_cents' => $cash,
