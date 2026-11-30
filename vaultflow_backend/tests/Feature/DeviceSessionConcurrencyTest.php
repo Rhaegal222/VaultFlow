@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Services\Auth\DeviceSessionService;
 use App\Services\Auth\DeviceSessionAuthentication;
 use Illuminate\Database\QueryException;
+use Illuminate\Auth\Passwords\PasswordBrokerManager;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\Process\Process;
@@ -133,6 +135,42 @@ final class DeviceSessionConcurrencyTest extends TestCase
             self::assertNull(DB::table('device_sessions')->where('id', $newFamily->id)->value('revoked_at'));
             self::assertSame(2, DB::table('device_session_credentials')->where('session_id', $newFamily->id)->count());
             self::assertNotNull(PersonalAccessToken::findToken($second['access_token']));
+            // The same verified reset proof is presented by two independent
+            // workers. Only one may commit, and every owner credential is gone.
+            $broker = (new PasswordBrokerManager(app()))->broker('users');
+            $proof = ['email' => $owner->email, 'token' => $broker->createToken($owner),
+                'password' => 'Synthetic-recovery-one!', 'password_confirmation' => 'Synthetic-recovery-one!'];
+            self::assertSame(['denied', 'recover'], $this->race($schema, (int) $owner->id,
+                [[0, 'recover'], [0, 'recover']], $proof));
+            self::assertTrue(Hash::check($proof['password'], $owner->fresh()->password));
+            self::assertSame(0, $owner->tokens()->count());
+            self::assertSame(0, DB::table('device_sessions')->where('user_id', $owner->id)->whereNull('revoked_at')->count());
+            self::assertFalse(DB::table('password_reset_tokens')->where('email', $owner->email)->exists());
+            self::assertNotNull(PersonalAccessToken::findToken($second['access_token']));
+
+            // Competing old-password login and refresh may finish before reset
+            // or be rejected afterwards, but neither may leave a surviving grant.
+            $owner = $owner->fresh();
+            $owner->forceFill(['two_factor_enabled' => false])->save();
+            $active = $service->issue($owner, 'Synthetic recovery race family');
+            $refreshId = PersonalAccessToken::findToken($active['refresh_token'])->id;
+            $secondProof = ['email' => $owner->email, 'token' => $broker->createToken($owner),
+                'password' => 'Synthetic-recovery-two!', 'password_confirmation' => 'Synthetic-recovery-two!',
+                'old_password' => $proof['password']];
+            $outcomes = $this->race($schema, (int) $owner->id,
+                [[0, 'recover'], [$refreshId, 'rotate'], [0, 'legacy-login']], $secondProof);
+            self::assertContains($outcomes, [
+                ['denied', 'denied', 'recover'], ['denied', 'recover', 'rotate'],
+                ['denied', 'legacy-login', 'recover'], ['legacy-login', 'recover', 'rotate'],
+            ]);
+            self::assertTrue(Hash::check($secondProof['password'], $owner->fresh()->password));
+            self::assertSame(0, $owner->tokens()->count());
+            self::assertSame(0, DB::table('device_sessions')->where('user_id', $owner->id)->whereNull('revoked_at')->count());
+            self::assertFalse(DB::table('password_reset_tokens')->where('email', $owner->email)->exists());
+            self::assertSame(in_array('rotate', $outcomes, true) ? 4 : 2,
+                DB::table('device_credential_consumptions')->where('session_id', $active['session_id'])->count());
+            self::assertNotNull(PersonalAccessToken::findToken($second['access_token']));
+            self::assertNotNull(PersonalAccessToken::findToken($second['refresh_token']));
         } finally {
             DB::setDefaultConnection('pgsql');
             DB::purge('p5_session_probe');
@@ -190,7 +228,11 @@ final class DeviceSessionConcurrencyTest extends TestCase
                 $worker->setTimeout(25);
                 $workers[] = $worker;
                 $worker->start();
-                self::assertTrue($worker->waitUntil(static fn ($type, $output) => str_contains($output, 'READY')));
+                $ready = '';
+                self::assertTrue($worker->waitUntil(static function ($type, $chunk) use (&$ready): bool {
+                    $ready .= $chunk;
+                    return str_contains($ready, "READY\n");
+                }));
             }
             DB::select('SELECT pg_advisory_unlock(?)', [$lock]);
             $held = false;
@@ -198,7 +240,7 @@ final class DeviceSessionConcurrencyTest extends TestCase
             foreach ($workers as $worker) {
                 $worker->wait();
                 self::assertTrue($worker->isSuccessful(), 'Independent session worker failed.');
-                self::assertSame(1, preg_match('/RESULT=(rotate|revoke|complete|denied)\b/', $worker->getOutput(), $match));
+                self::assertSame(1, preg_match('/RESULT=(rotate|revoke|complete|recover|legacy-login|denied)\b/', $worker->getOutput(), $match));
                 $results[] = $match[1];
             }
             sort($results);
