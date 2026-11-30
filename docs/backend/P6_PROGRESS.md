@@ -7,7 +7,7 @@ Protocol read in full (blob 9e1dc7e3a3838431368e436d49b63a410deaed24); AGENTS re
 
 | Package | Subtask | State | Commit | Test | Issue | Block | QA |
 |---|---|---|---|---|---|---|---|
-| P6-C01 | Integration Branch & Merge Governance | IN_PROGRESS | baseline fb563fd | Not run | #7, #14, #16, #41 | Scoped diagnostic PR passed; original PR/push-history and integrated CI pending | Pending |
+| P6-C01 | Integration Branch & Merge Governance | IN_PROGRESS | baseline fb563fd | Not run | #7, #14, #16, #41 | Scoped diagnostic PR and integrated Backend CI passed; original PR and broader push-history gate unresolved | Pending |
 | P6-C02 | Requirement Closure & Traceability | NOT_STARTED | — | Not run | — | Not assessed | Pending |
 | P6-C03 | Cross-Milestone Contract Integration | NOT_STARTED | — | Not run | — | Not assessed | Pending |
 | P6-C04 | Canonical Financial Authority Verification | NOT_STARTED | — | Not run | — | Not assessed | Pending |
@@ -68,3 +68,6 @@ Owner redirected cycle to P5/P6 coordination, no new discretionary activity. #14
 P6 actual log inspection P2 shared d8ffb60 498/3918 (46502492091/job 142143922978), P3 4fc1f16 507/4347 (46502138792/job 142142680171), P4 e92efc12 567/4454 (46510942748/job 142173762572), P5 c572e5a 550/4754 (46502131210/job 142142653075), all PHP8.4.28 PG17.12 audit clean, one notice each. Operational recovery independently corroborated; P6 comment 7291794908, P5 7291807959, P2 7291851690. Original issue requires maintainer cause disposition and exact held-candidate checks, no specific billing remediation verified. Remaining PR #14 distinct; scoped runner recovery accepted, native closure not yet justified until disposition synchronized. No new issue or self-QA.
 
 Next: finish exact merged-object Backend CI log verification, obtain P5/custodian sanitized classification of broader new-branch push findings, record release/continuation of freeze, then sequence #18/#19 only on reviewed pins. No release, no deployment, no personal data access, no guard/settings changes, no force push, no shared merge. No package or release gate fully accepted.
+
+### Cycle 02 final disposition
+Exact integrated Backend CI 46512754358/job 142180158100 SUCCESS, checkout a8beab5fc7f1f2be2cc5b3e8893268746a9bdd7e, 569/4511/one notice, PHP8.4.28 PG17.12 audit clean. P6 evidence comment 7291931630; P5 independent review requested. Diagnostic #42 closed unmerged; original #11 remains draft/open and failed. Exact merged-ref push failure remains material; both validation refs retained for evidence, no merge. Shared and P4 refs rechecked unchanged after tests. End first stabilization window; release shared and specialist write hold, no authorization to merge unverified candidates; future windows require fresh ACK and re-pin. #41 scoped operational recovery QA accepted, formal closure pending maintainer disposition and held-head checks. Next prioritize #14/#16 sanitized historical path classification, existing PR runtime stale-event disposition, then #18/#19 in separate coordinated windows. No new issue, no gate or package fully accepted.
