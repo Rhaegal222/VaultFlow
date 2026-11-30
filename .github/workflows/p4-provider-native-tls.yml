@@ -23,7 +23,7 @@ jobs:
         run: |
           docker build --tag vaultflow-native-tls-test:local - <<'DOCKERFILE'
           FROM php:8.4.27-cli-alpine
-          RUN apk add --no-cache bash python3 openssl iproute2 \
+          RUN apk add --no-cache bash python3 openssl iproute2 nftables \
               && php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 && extension_loaded("curl") ? 0 : 1);'
           DOCKERFILE
           docker image inspect --format '{{.Id}}' vaultflow-native-tls-test:local
