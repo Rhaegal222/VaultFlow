@@ -157,3 +157,8 @@ Cycle 18 final overlay: supervisor exact 32937e6 Backend 46530541593/job 1422429
 - R02 #14 BLOCKED. Fifth discrepancy COORD-05 7294662554, ordered parents independently confirmed; PR Backend identity failure before tests and privacy prevention failure confirmed by job metadata. Support draft updated, no external ticket. B01 inactive.
 - R04 #16 BLOCKED. Prior exact 8defe466 privacy 46533155497/job 142252083322 SUCCESS, not historical attribution or P5 independent review.
 - R03/R06 #6/#8/#48 OPEN. C73 scenario A, explicit A0-A7 acceptance mapping, independent synthetic exact observation oracle and four local comparator tests PASS; no actual integrated scenario/adapter or independent acceptance. #48 ACK 7294714341, 202 receipt not import or posting. No client edit. No gate promoted.
+
+## Cycle 21 — observation normalization (2026-12-01)
+
+- R03/R06 OPEN #6/#8/#48. P3 current scoped actual/ledger/snapshot interface inspected; isolated C73 normalization and five local synthetic tests PASS. No real collector, integrated runtime, report/restore, full provenance or independent review; packet identity/digest consistency is not authentication. P3/P5 ACK only.
+- R02/R04 BLOCKED #14/#16, B01 inactive. Prior exact 71f0182 Backend 46533701710/job 142253971522 and privacy 46533701782/job 142253971431 SUCCESS by job metadata; no gate promotion. #29 replay test QA pending. No merge or release authorization.
