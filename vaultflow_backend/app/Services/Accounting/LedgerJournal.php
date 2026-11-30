@@ -6,6 +6,7 @@ namespace App\Services\Accounting;
 
 use App\Data\Accounting\CaptureConfirmationCommand;
 use App\Data\Accounting\CaptureConfirmationReceipt;
+use App\Data\Accounting\ManualIngressDeclaration;
 use App\Data\Accounting\ManualLedgerCommand;
 use App\Data\Reconciliation\DateRange;
 use App\Data\Reconciliation\MinorAmount;
@@ -120,6 +121,46 @@ final class LedgerJournal
 
             return new CaptureConfirmationReceipt($confirmation->draftId, $confirmation->revision, $posted->postingId, false);
         }, 3);
+    }
+
+    /**
+     * Unbound private accounting composition for the future manual issuer.
+     * The eventual caller MUST retain P5 authorization before acquiring any
+     * account locks, inspect history under those locks, and recheck the same
+     * current bearer immediately before invoking this method and before commit.
+     * No public entry point, credential check, retry grant or authority here.
+     * An exception must abort the owning outer transaction.
+     */
+    private function composeManualIngressWithinTransaction(User $owner, ManualIngressDeclaration $declaration): PostingReceipt
+    {
+        $history = app(ManualIngressHistory::class);
+        $prior = $history->inspectLocked($owner, $declaration);
+        if ($prior !== null) {
+            return new PostingReceipt($prior, true);
+        }
+
+        $ownerId = (int) $owner->getKey();
+        $keys = app(ManualIngressIdentity::class)->keys($ownerId, $declaration);
+        $command = new ManualLedgerCommand($keys['operation_key'], $declaration->kind,
+            $declaration->assetId, $declaration->amount, $declaration->bookedOn,
+            $declaration->counterAssetId, $declaration->expectedCurrentMinor);
+        $posted = $this->persistWithinTransaction($owner, $command, $keys['journal_digest']);
+        if ($posted->replayed) {
+            $this->fail('Manual ingress posting exists without its exact receipt.');
+        }
+
+        DB::table('manual_ingress_receipts')->insert([
+            'user_id' => $ownerId, 'operation_id' => $declaration->operationId,
+            'declaration_digest' => $declaration->declarationDigest,
+            'operation_key' => $keys['operation_key'], 'journal_digest' => $keys['journal_digest'],
+            'kind' => $declaration->kind->value, 'posting_id' => $posted->postingId,
+            'contract_version' => 1,
+        ]);
+        if ($history->inspectLocked($owner, $declaration) !== $posted->postingId) {
+            $this->fail('Manual ingress receipt does not match the canonical posting.');
+        }
+
+        return $posted;
     }
 
     private function persist(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null, ?string $canonicalId = null, ?string $sourceKind = null, ?string $counterBookedOn = null, ?string $salaryDecisionId = null): PostingReceipt

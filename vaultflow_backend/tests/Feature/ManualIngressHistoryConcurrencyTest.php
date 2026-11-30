@@ -269,6 +269,112 @@ final class ManualIngressHistoryConcurrencyTest extends TestCase
         });
     }
 
+    public function test_private_manual_composition_exact_replay_conflict_and_outer_rollback(): void
+    {
+        $this->inSyntheticSchema(function (string $schema): void {
+            [$owner, $source, $target, $fields] = $this->fixture();
+            $journal = app(LedgerJournal::class);
+            // Exercise the unbound private accounting composition only.
+            // No production authentication bypass or public issuer exists.
+            $core = new \ReflectionMethod(LedgerJournal::class, 'composeManualIngressWithinTransaction');
+            $d = ManualIngressDeclaration::fromFields($fields);
+            $invoke = fn (User $actor, ManualIngressDeclaration $declaration) =>
+                DB::transaction(fn () => $core->invoke($journal, $actor, $declaration), 1);
+
+            try {
+                $core->invoke($journal, $owner, $d);
+                self::fail('Manual composition accepted without the outer transaction.');
+            } catch (LogicException $error) {
+                self::assertSame('Manual ingress history requires a retained transaction.', $error->getMessage());
+            }
+
+            try {
+                DB::transaction(function () use ($core, $journal, $owner, $d): void {
+                    $receipt = $core->invoke($journal, $owner, $d);
+                    self::assertFalse($receipt->replayed);
+                    self::assertSame(1, DB::transactionLevel());
+                    throw new \RuntimeException('Synthetic final boundary rejection.');
+                }, 1);
+                self::fail('Synthetic boundary rejection did not abort.');
+            } catch (\RuntimeException $error) {
+                self::assertSame('Synthetic final boundary rejection.', $error->getMessage());
+            }
+            $this->assertDatabaseCount('manual_ingress_receipts', 0);
+            $this->assertDatabaseCount('ledger_postings', 2);
+            self::assertSame(191, $journal->balance($owner, $source->id)->minor);
+            self::assertSame(23, $journal->balance($owner, $target->id)->minor);
+
+            $posted = $invoke($owner, $d);
+            self::assertFalse($posted->replayed);
+            $replayed = $invoke($owner, $d);
+            self::assertTrue($replayed->replayed);
+            self::assertSame($posted->postingId, $replayed->postingId);
+
+            $other = User::factory()->create();
+            foreach ([
+                fn () => $invoke($owner, ManualIngressDeclaration::fromFields(array_replace($fields, ['amount_minor' => '18']))),
+                fn () => $invoke($other, $d),
+            ] as $invalid) {
+                try {
+                    $invalid();
+                    self::fail('Conflicting declaration or foreign owner accepted.');
+                } catch (\Illuminate\Validation\ValidationException $error) {
+                    self::assertArrayHasKey('ledger', $error->errors());
+                }
+            }
+
+            $this->assertDatabaseCount('manual_ingress_receipts', 1);
+            $this->assertDatabaseCount('ledger_postings', 3);
+            self::assertSame(174, $journal->balance($owner, $source->id)->minor);
+            self::assertSame(40, $journal->balance($owner, $target->id)->minor);
+            $this->assertDatabaseCount('transactions', 0);
+            $this->assertDatabaseCount('ledger_posting_sources', 0);
+        });
+    }
+
+    public function test_private_manual_composition_preserves_set_cas_and_historical_identity(): void
+    {
+        $this->inSyntheticSchema(function (string $schema): void {
+            [$owner, $source, $target, $fields] = $this->fixture();
+            $journal = app(LedgerJournal::class);
+            $core = new \ReflectionMethod(LedgerJournal::class, 'composeManualIngressWithinTransaction');
+            $invoke = fn (ManualIngressDeclaration $declaration) =>
+                DB::transaction(fn () => $core->invoke($journal, $owner, $declaration), 1);
+            $setFields = array_replace($fields, ['kind' => 'set', 'counter_asset_id' => null,
+                'amount_minor' => '163', 'expected_current_minor' => '191']);
+            $set = ManualIngressDeclaration::fromFields($setFields);
+            $first = $invoke($set);
+            self::assertFalse($first->replayed);
+            self::assertSame(163, $journal->balance($owner, $source->id)->minor);
+            $deposit = ManualIngressDeclaration::fromFields(array_replace($setFields, [
+                'operation_id' => (string) Str::uuid(), 'kind' => 'deposit',
+                'amount_minor' => '11', 'expected_current_minor' => null, 'booked_on' => '2024-07-03',
+            ]));
+            self::assertFalse($invoke($deposit)->replayed);
+            self::assertSame(174, $journal->balance($owner, $source->id)->minor);
+
+            // Replay verifies the original signed delta, not the current balance.
+            $historical = $invoke($set);
+            self::assertTrue($historical->replayed);
+            self::assertSame($first->postingId, $historical->postingId);
+            $stale = ManualIngressDeclaration::fromFields(array_replace($setFields, [
+                'operation_id' => (string) Str::uuid(), 'booked_on' => '2024-07-04',
+            ]));
+            try {
+                $invoke($stale);
+                self::fail('Fresh SET accepted a stale expected balance.');
+            } catch (\Illuminate\Validation\ValidationException $error) {
+                self::assertArrayHasKey('ledger', $error->errors());
+            }
+            $this->assertDatabaseCount('manual_ingress_receipts', 2);
+            $this->assertDatabaseCount('ledger_postings', 4);
+            self::assertSame(174, $journal->balance($owner, $source->id)->minor);
+            self::assertSame(23, $journal->balance($owner, $target->id)->minor);
+            $this->assertDatabaseCount('transactions', 0);
+            $this->assertDatabaseCount('ledger_posting_sources', 0);
+        });
+    }
+
     public function test_waiting_inspection_observes_committed_pair_but_not_rolled_back_pair(): void
     {
         $this->inSyntheticSchema(function (string $schema): void {
