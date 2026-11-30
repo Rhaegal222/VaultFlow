@@ -192,4 +192,82 @@ final class ManualIngressReceiptTest extends TestCase
         self::assertSame(335, $journal->balance($owner, $asset->id)->minor);
         $this->assertDatabaseCount('manual_ingress_receipts', 1);
     }
+
+    public function test_locked_history_distinguishes_absent_exact_and_conflicting_request(): void
+    {
+        [$owner, $asset, $journal, $opening, $posting, $receipt, $d] = $this->fixture();
+        $history = app(\App\Services\Accounting\ManualIngressHistory::class);
+        self::assertNull($history->inspectLocked($owner, $d));
+        DB::table('ledger_postings')->insert($posting);
+        $this->rejectHistory(fn () => $history->inspectLocked($owner, $d));
+        DB::table('manual_ingress_receipts')->insert($receipt);
+        DB::statement('SET CONSTRAINTS ledger_manual_receipt_required IMMEDIATE');
+        DB::statement('SET CONSTRAINTS ledger_manual_receipt_required DEFERRED');
+        self::assertSame($posting['id'], $history->inspectLocked($owner, $d));
+        // A later ordinary movement cannot turn a historical receipt into a new operation.
+        $journal->post($owner, new ManualLedgerCommand('later-ordinary', LedgerOperation::Deposit,
+            $asset->id, new MinorAmount(7, 'EUR', 2), '2024-10-03'));
+        self::assertSame($posting['id'], $history->inspectLocked($owner, $d));
+        $changed = $this->historyDeclaration($d, $asset->id, '42');
+        $this->rejectHistory(fn () => $history->inspectLocked($owner, $changed));
+        $this->assertDatabaseCount('manual_ingress_receipts', 1);
+        $this->assertDatabaseCount('ledger_postings', 3);
+        self::assertSame(341, $journal->balance($owner, $asset->id)->minor);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_locked_history_keeps_owner_and_both_account_legs_scoped(): void
+    {
+        [$owner, $asset, $journal, $opening, $posting, $receipt, $d] = $this->fixture();
+        DB::table('ledger_postings')->insert($posting);
+        DB::table('manual_ingress_receipts')->insert($receipt);
+        DB::statement('SET CONSTRAINTS ledger_manual_receipt_required IMMEDIATE');
+        DB::statement('SET CONSTRAINTS ledger_manual_receipt_required DEFERRED');
+        $history = app(\App\Services\Accounting\ManualIngressHistory::class);
+        $other = User::factory()->create();
+        $otherAsset = Asset::create(['user_id' => $other->id, 'name' => 'Synthetic peer account', 'type' => 'LIQUIDITY']);
+        $this->rejectHistory(fn () => $history->inspectLocked($other, $d));
+        self::assertNull($history->inspectLocked($other, $this->historyDeclaration($d, $otherAsset->id, '41')));
+        $transfer = ManualIngressDeclaration::fromFields(['version' => 1, 'operation_id' => (string) Str::uuid(),
+            'kind' => 'transfer', 'asset_id' => $asset->id, 'amount_minor' => '9', 'currency' => 'EUR',
+            'scale' => 2, 'booked_on' => '2024-10-04', 'counter_asset_id' => $otherAsset->id,
+            'expected_current_minor' => null, 'confirmed' => true]);
+        $this->rejectHistory(fn () => $history->inspectLocked($owner, $transfer));
+        self::assertSame($posting['id'], $history->inspectLocked($owner, $d));
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('manual_ingress_receipts', 1);
+    }
+
+    public function test_locked_history_refuses_relationally_valid_wrong_economic_delta(): void
+    {
+        [$owner, $asset, $journal, $opening, $posting, $receipt, $d] = $this->fixture();
+        $posting['delta_minor'] = 42;
+        DB::table('ledger_postings')->insert($posting);
+        DB::table('manual_ingress_receipts')->insert($receipt);
+        DB::statement('SET CONSTRAINTS ledger_manual_receipt_required IMMEDIATE');
+        DB::statement('SET CONSTRAINTS ledger_manual_receipt_required DEFERRED');
+        $history = app(\App\Services\Accounting\ManualIngressHistory::class);
+        $this->rejectHistory(fn () => $history->inspectLocked($owner, $d));
+        $this->assertDatabaseCount('manual_ingress_receipts', 1);
+        $this->assertDatabaseCount('ledger_postings', 2);
+        self::assertSame(335, $journal->balance($owner, $asset->id)->minor);
+    }
+
+    private function historyDeclaration(ManualIngressDeclaration $d, string $assetId, string $amount): ManualIngressDeclaration
+    {
+        return ManualIngressDeclaration::fromFields(['version' => 1, 'operation_id' => $d->operationId,
+            'kind' => 'deposit', 'asset_id' => $assetId, 'amount_minor' => $amount, 'currency' => 'EUR',
+            'scale' => 2, 'booked_on' => $d->bookedOn, 'counter_asset_id' => null,
+            'expected_current_minor' => null, 'confirmed' => true]);
+    }
+
+    private function rejectHistory(\Closure $attempt): void
+    {
+        try {
+            $attempt();
+            self::fail('Conflicting or foreign manual history accepted.');
+        } catch (ValidationException $error) {
+            self::assertSame(['Manual ingress history conflicts or account scope is invalid.'], $error->errors()['ledger']);
+        }
+    }
 }
