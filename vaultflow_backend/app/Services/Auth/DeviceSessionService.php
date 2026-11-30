@@ -35,7 +35,7 @@ final class DeviceSessionService
                 'issued_at' => $now, 'expires_at' => $until, 'generation' => 1,
             ]);
 
-            return $this->mint($user, $id, $now, $until);
+            return $this->mint($user, $id, $now, $until, 1);
         });
     }
 
@@ -47,7 +47,7 @@ final class DeviceSessionService
             $this->removeCredentials($session->id);
             DB::table('device_sessions')->where('id', $session->id)->increment('generation');
 
-            return $this->mint($user, $session->id, $now, CarbonImmutable::parse($session->expires_at));
+            return $this->mint($user, $session->id, $now, CarbonImmutable::parse($session->expires_at), (int) $session->generation + 1);
         });
     }
 
@@ -90,7 +90,7 @@ final class DeviceSessionService
         return [$session, $now];
     }
 
-    private function mint(User $user, string $id, CarbonImmutable $now, CarbonImmutable $until): array
+    private function mint(User $user, string $id, CarbonImmutable $now, CarbonImmutable $until, int $generation): array
     {
         $accessUntil = $now->addMinutes(AuthService::ACCESS_TOKEN_EXPIRY);
         if ($accessUntil > $until) {
@@ -99,8 +99,12 @@ final class DeviceSessionService
         $access = $user->createToken('device_access', ['*'], $accessUntil);
         $refresh = $user->createToken('device_refresh', ['issue-access-token'], $until);
         DB::table('device_session_credentials')->insert([
-            ['session_id' => $id, 'token_id' => $access->accessToken->getKey(), 'role' => 'access'],
-            ['session_id' => $id, 'token_id' => $refresh->accessToken->getKey(), 'role' => 'refresh'],
+            ['session_id' => $id, 'token_id' => $access->accessToken->getKey(), 'role' => 'access',
+                'user_id' => $user->getKey(), 'generation' => $generation, 'tokenable_type' => $user->getMorphClass(),
+                'token_abilities' => $access->accessToken->getRawOriginal('abilities')],
+            ['session_id' => $id, 'token_id' => $refresh->accessToken->getKey(), 'role' => 'refresh',
+                'user_id' => $user->getKey(), 'generation' => $generation, 'tokenable_type' => $user->getMorphClass(),
+                'token_abilities' => $refresh->accessToken->getRawOriginal('abilities')],
         ]);
 
         return ['session_id' => $id, 'access_token' => $access->plainTextToken, 'refresh_token' => $refresh->plainTextToken];
