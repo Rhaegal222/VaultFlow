@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Services\FinancialPlanning\MarketData\FxRateCandidate;
+use App\Services\FinancialPlanning\MarketData\FxRateCandidateRepository;
+use App\Services\FinancialPlanning\MarketData\FxRateRequest;
+use App\Services\FinancialPlanning\MarketData\MarketDataCapability;
+use App\Services\FinancialPlanning\MarketData\MarketDataProviderDefinition;
+use App\Services\FinancialPlanning\MarketData\PostgresProviderTransportStore;
+use App\Services\FinancialPlanning\MarketData\ProviderHttpEndpoint;
+use App\Services\FinancialPlanning\MarketData\ProviderTransportManifest;
+use DateTimeImmutable;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+use Tests\TestCase;
+
+final class FxRateCandidateRepositoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function manifest(): ProviderTransportManifest
+    {
+        $manifest = new ProviderTransportManifest(new MarketDataProviderDefinition('synthetic-fx','v1',[
+            MarketDataCapability::fx('EUR','USD','historical'),
+            MarketDataCapability::fx('USD','EUR','historical'),
+        ], 500, 5), ['rate'=>new ProviderHttpEndpoint('market.example.test','/rates')],1024);
+        (new PostgresProviderTransportStore())->bind($manifest);
+        return $manifest;
+    }
+
+    private function request(?string $date = '2020-02-03', string $base = 'EUR', string $quote = 'USD',
+        string $known = '2020-02-05T00:00:00Z'): FxRateRequest
+    {
+        return new FxRateRequest($base,$quote,'historical',new DateTimeImmutable('2020-02-04T00:00:00Z'),
+            new DateTimeImmutable($known),$date);
+    }
+
+    private function rate(?string $date = '2020-02-03', string $value = '1.234567890123456789',
+        string $known = '2020-02-04T00:00:00Z'): FxRateCandidate
+    {
+        $at = new DateTimeImmutable($known);
+        return new FxRateCandidate('synthetic-fx','v1','EUR','USD',$value,
+            $date === null ? new DateTimeImmutable('2020-02-03T10:00:00Z') : null,null,null,$at,$at,$date,
+            hash('sha256','synthetic response'));
+    }
+
+    public function test_exact_replay_direction_granularity_and_three_cutoffs(): void
+    {
+        $manifest = $this->manifest();
+        $repo = new FxRateCandidateRepository();
+        $civil = (string) Str::uuid();
+        $instant = (string) Str::uuid();
+        $request = $this->request();
+        self::assertTrue($repo->record($civil,$manifest,$request,$this->rate()));
+        self::assertFalse($repo->record($civil,$manifest,$request,$this->rate(known:'2020-02-04T01:00:00+01:00')));
+        self::assertTrue($repo->record($instant,$manifest,$this->request(null),$this->rate(null)));
+        $stored = $repo->read($civil);
+        self::assertSame('1.234567890123456789',$stored?->rate->rate);
+        self::assertSame('2020-02-03',$stored?->rate->referenceOn);
+        self::assertNull($stored?->rate->effectiveAt);
+        self::assertSame(hash('sha256','synthetic response'),$stored?->rate->responseDigest);
+        self::assertSame($manifest->fingerprint(),$stored?->manifestFingerprint);
+        $after = new DateTimeImmutable('+1 minute');
+        foreach ([
+            [$request,[$civil]],
+            [$this->request(null),[$instant]],
+            [$this->request('2020-02-02'),[]],
+            [$this->request(base:'USD',quote:'EUR'),[]],
+            [$this->request(known:'2020-02-03T00:00:00Z'),[]],
+        ] as [$query,$ids]) {
+            self::assertSame($ids,array_map(fn($row)=>$row->captureId,$repo->candidatesAt('synthetic-fx','v1',$query,$after)));
+        }
+        self::assertSame([],$repo->candidatesAt('synthetic-fx','v1',$request,new DateTimeImmutable('2020-02-05T00:00:00Z')));
+        try {
+            $repo->record($civil,$manifest,$request,$this->rate(value:'1.2'));
+            self::fail('Conflicting FX replay accepted.');
+        } catch (InvalidArgumentException) {
+            $this->assertDatabaseCount('market_fx_candidates',2);
+        }
+        try {
+            $repo->record((string)Str::uuid(),$manifest,$this->request(base:'USD',quote:'EUR'),$this->rate());
+            self::fail('Inverse direction accepted.');
+        } catch (InvalidArgumentException) {
+            $this->assertDatabaseCount('market_fx_candidates',2);
+        }
+    }
+
+    public function test_raw_database_guards_and_immutability(): void
+    {
+        $manifest = $this->manifest();
+        (new FxRateCandidateRepository())->record((string) Str::uuid(),$manifest,$this->request(),$this->rate());
+        $row = (array) DB::table('market_fx_candidates')->first();
+        foreach ([
+            ['effective_at'=>'2020-02-03T00:00:00Z'],
+            ['quote_currency'=>'EUR'],
+            ['rate'=>'0'],
+            ['response_digest'=>'invalid'],
+            ['known_at'=>'2099-01-01T00:00:00Z'],
+        ] as $invalid) {
+            $this->rejectSql(fn()=>DB::table('market_fx_candidates')->insert(array_replace($row,['capture_id'=>(string)Str::uuid()],$invalid)));
+        }
+        foreach ([
+            fn()=>DB::table('market_fx_candidates')->update(['rate'=>'2']),
+            fn()=>DB::table('market_fx_candidates')->delete(),
+            fn()=>DB::statement('TRUNCATE market_fx_candidates'),
+        ] as $operation) {
+            $this->rejectSql($operation);
+        }
+        $this->assertDatabaseCount('market_fx_candidates',1);
+    }
+
+    private function rejectSql(callable $operation): void
+    {
+        try {
+            DB::transaction($operation);
+            self::fail('Invalid FX history mutation accepted.');
+        } catch (QueryException $error) {
+            self::assertSame('23514',$error->errorInfo[0]);
+        }
+    }
+}
