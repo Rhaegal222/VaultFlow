@@ -47,3 +47,7 @@ Existing simulator explicitly diagnostic, no constant positive evidence flags; R
 ## Cycle 47 overlay — #44 exact arithmetic
 
 RiskGate uses quotient/remainder basis-point floor and compares remaining capacity rather than overflowing sum. DailyBarBacktester uses checked integer cents, safe budget subtraction and rejects negative cash or unrepresentable gross/equity; no float/saturation/partial result. Trend strategy compares exact rational means with bounded remainder products (windows <=1000 unchanged), no future bar access. Five authored regression methods; prior temporal diagnostic tests executed and passed; new arithmetic CI pending. UO-04 remains partial, no verified market data, actual signal causality or execution authority.
+
+## Cycle 48 overlay — #44 prefix-only generation
+
+Incremental moving-average generator consumes ordered closes, yields a decision before requesting the next price, retains bounded window and exact mean arithmetic. GeneratedTrendBacktest validates complete explicit cutoff/expiry schedule and declared prefix, computes its own signals, excludes final bar from signal generation, binds versioned run input digest. No external signal acceptance in this path, no authenticated provenance, no actual historical trusted clock, no order authority. Three authored regression methods (stream consumption and prefix invariance, replay/future mutation, invalid schedule). UO-04 remains partial pending exact CI, independent review and trusted data/integration.
