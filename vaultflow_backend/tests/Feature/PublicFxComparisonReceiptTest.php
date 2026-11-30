@@ -196,4 +196,52 @@ final class PublicFxComparisonReceiptTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
+
+    public function test_receipt_formats_coexist_but_command_identity_cannot_switch_formats(): void
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic format compatibility', 'type' => 'LIQUIDITY']);
+        $service = new PublicFxComparisonReceipt();
+        $legacyKey = (string) Str::uuid();
+        $lazyKey = (string) Str::uuid();
+        $revision = (string) Str::uuid();
+        $capture = (string) Str::uuid();
+        $cutoff = new DateTimeImmutable('2020-07-02T12:00:00Z');
+        $scope = fn ($key) => [$owner, $key, $asset->id, 'CHF', 'CAD', '2020-07-01',
+            '2020-07-02', $cutoff, $cutoff, 1, $revision, $capture];
+        $selection = ['status' => 'missing'];
+        $legacy = fn ($key) => $service->record(...[...$scope($key), $selection]);
+        $lazy = fn ($key, $select) => $service->recordFromSelection(...[...$scope($key), 'synthetic-fx', 'v1', $select]);
+        $v1 = $legacy($legacyKey);
+        $v2 = $lazy($lazyKey, fn () => $selection);
+        $this->assertFalse($v1['replayed']);
+        $this->assertFalse($v2['replayed']);
+        $this->assertNotSame($v1['id'], $v2['id']);
+        $this->assertSame($v1['result'], $v2['result']);
+        $this->assertArrayNotHasKey('provider_id', $v1['request']);
+        $this->assertSame('synthetic-fx', $v2['request']['provider_id']);
+        $this->assertSame('v1', $v2['request']['provider_version']);
+        $before = DB::table('public_fx_comparison_receipts')->orderBy('id')->get()->map(fn ($row) => (array) $row)->all();
+        foreach ([$v1['id'] => 1, $v2['id'] => 2] as $id => $version) {
+            $encrypted = DB::table('public_fx_comparison_receipts')->where('id', $id)->value('encrypted_evidence');
+            $payload = json_decode(\Illuminate\Support\Facades\Crypt::decryptString($encrypted), true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame($version, $payload['format_version']);
+            $this->assertSame(['status' => 'missing', 'candidate' => null], $payload['request']['selection']);
+        }
+        $never = fn () => $this->fail('Selector invoked on incompatible command or replay.');
+        foreach ([fn () => $lazy($legacyKey, $never), fn () => $legacy($lazyKey)] as $conflict) {
+            try {
+                $conflict();
+                $this->fail('Command switched receipt formats.');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('fx_receipt', $e->errors());
+            }
+        }
+        $this->assertSame($service->read($owner, $v1['id']) + ['replayed' => true], $legacy($legacyKey));
+        $this->assertSame($service->read($owner, $v2['id']) + ['replayed' => true], $lazy($lazyKey, $never));
+        $this->assertSame($before, DB::table('public_fx_comparison_receipts')->orderBy('id')->get()->map(fn ($row) => (array) $row)->all());
+        $this->assertDatabaseCount('public_fx_comparison_receipts', 2);
+        $this->assertDatabaseCount('valuation_evidence_receipts', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
 }
