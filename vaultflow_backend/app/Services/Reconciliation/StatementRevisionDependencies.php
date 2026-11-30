@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Reconciliation;
 
 use App\Models\User;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -38,7 +40,7 @@ final class StatementRevisionDependencies
         }
         $rows = DB::table('statement_import_rows as r')->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
             ->where('i.user_id', $ownerId)->orderBy('r.id')->limit(self::LIMIT + 1)
-            ->get(['r.id', 'r.statement_import_id', 'r.booking_date', 'r.amount_minor'])->keyBy('id');
+            ->get(['r.id', 'r.statement_import_id', 'r.booking_date', 'r.value_date', 'r.amount_minor'])->keyBy('id');
         if ($rows->count() > self::LIMIT) {
             return $this->unresolved('row_scope_exceeded');
         }
@@ -96,6 +98,26 @@ final class StatementRevisionDependencies
         if ($seeds->isEmpty()) {
             return $this->unresolved('missing_revision_chain');
         }
+        // Add both endpoints of historical decisions, even reversed or rejected.
+        // This is a conservative impact graph, not current transfer eligibility.
+        $decisions = [];
+        foreach (['staged_transfer_reconciliations', 'staged_transfer_rejections'] as $table) {
+            $pairs = DB::table($table)->where('user_id', $ownerId)->limit(self::LIMIT + 1)
+                ->get(['id', 'outflow_row_id', 'inflow_row_id']);
+            if ($pairs->count() > self::LIMIT) {
+                return $this->unresolved('transfer_scope_exceeded');
+            }
+            foreach ($pairs as $pair) {
+                $out = $rows->get($pair->outflow_row_id);
+                $in = $rows->get($pair->inflow_row_id);
+                if ($out === null || $in === null || $out->statement_import_id === $in->statement_import_id) {
+                    return $this->unresolved('invalid_transfer_endpoint');
+                }
+                $adjacency[$out->statement_import_id][$in->statement_import_id] = true;
+                $adjacency[$in->statement_import_id][$out->statement_import_id] = true;
+                $decisions[$table][] = $pair;
+            }
+        }
         $visited = array_fill_keys($seeds->keys()->all(), true);
         $queue = new \SplQueue();
         foreach (array_keys($visited) as $id) {
@@ -126,33 +148,63 @@ final class StatementRevisionDependencies
                 $stale++;
             }
         }
+        // Verify every predecessor receipt of the revised document against
+        // immutable historical rows, not the current-document status.
         $chain = $seeds->sortBy('revision')->values();
         $reviewed = DB::table('statement_revision_reviews')->where('user_id', $ownerId)
-            ->whereIn('current_import_id', $seeds->keys()->all())->pluck('previous_import_id', 'current_import_id');
-        $unreviewed = 0;
+            ->whereIn('current_import_id', $seeds->keys()->all())->get()->keyBy('current_import_id');
+        $unreviewed = $authenticated = 0;
         for ($i = 1; $i < $chain->count(); $i++) {
-            if ($reviewed->get($chain[$i]->id) !== $chain[$i - 1]->id
-                || (int) $chain[$i]->revision !== (int) $chain[$i - 1]->revision + 1) {
+            $current = $chain[$i];
+            $previous = $chain[$i - 1];
+            $receipt = $reviewed->get($current->id);
+            if ($receipt === null) {
+                $unreviewed++;
+                continue;
+            }
+            if ($receipt->previous_import_id !== $previous->id
+                || ! $this->authenticatesRevision($receipt, $current, $previous,
+                    $byBatch->get($current->id, collect())->keyBy('id'),
+                    $byBatch->get($previous->id, collect())->keyBy('id'))) {
+                return $this->unresolved('invalid_revision_receipt');
+            }
+            $authenticated++;
+            if ((int) $current->revision !== (int) $previous->revision + 1) {
                 $unreviewed++;
             }
         }
-        // Historical decisions are references only: no revalidation of the
-        // original decision snapshot, release of active legs or P3 postings.
+        // Authenticate the original captured decision (not today's policy).
+        // Legacy decisions lacking snapshots remain explicitly unresolved.
         $counts = [];
+        $captured = $uncaptured = 0;
         foreach (['staged_transfer_reconciliations', 'staged_transfer_rejections'] as $table) {
-            $pairs = DB::table($table)->where('user_id', $ownerId)->limit(self::LIMIT + 1)
-                ->get(['id', 'outflow_row_id', 'inflow_row_id']);
-            if ($pairs->count() > self::LIMIT) {
-                return $this->unresolved('transfer_scope_exceeded');
+            $counts[$table] = 0;
+            foreach ($decisions[$table] ?? [] as $pair) {
+                if (! isset($affectedRows[$pair->outflow_row_id]) && ! isset($affectedRows[$pair->inflow_row_id])) {
+                    continue;
+                }
+                $counts[$table]++;
+                try {
+                    $evidence = (new TransferDecisionEvidence())->forDecision($owner, $pair->id);
+                } catch (ValidationException) {
+                    return $this->unresolved('invalid_transfer_snapshot');
+                }
+                if ($evidence['status'] !== 'captured') {
+                    $uncaptured++;
+                    continue;
+                }
+                $captured++;
             }
-            $counts[$table] = $pairs->filter(fn ($pair) => isset($affectedRows[$pair->outflow_row_id])
-                || isset($affectedRows[$pair->inflow_row_id]))->count();
         }
         return [
-            'status' => 'inspected',
+            'status' => $uncaptured === 0 ? 'inspected' : 'unresolved',
+            'reason' => $uncaptured === 0 ? null : 'uncaptured_transfer_snapshot',
             'basis' => 'historical_batch_dependency_inventory',
             'revision_imports' => $seeds->count(),
             'unreviewed_prior_revisions' => $unreviewed,
+            'authenticated_revision_receipts' => $authenticated,
+            'authenticated_transfer_snapshots' => $captured,
+            'uncaptured_transfer_snapshots' => $uncaptured,
             'affected_imports' => count($visited),
             'affected_rows' => count($affectedRows),
             'stale_imports' => $stale,
@@ -161,6 +213,57 @@ final class StatementRevisionDependencies
             'posting_consumption' => null,
             'activation_authority' => false,
         ];
+    }
+
+    /** Validate a historical receipt without replaying a current command. */
+    private function authenticatesRevision(object $receipt, object $current, object $previous,
+        \Illuminate\Support\Collection $newRows, \Illuminate\Support\Collection $oldRows): bool
+    {
+        try {
+            $plain = Crypt::decryptString($receipt->encrypted_evidence);
+            $payload = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
+        } catch (DecryptException|\JsonException) {
+            return false;
+        }
+        if (! hash_equals($receipt->payload_digest, hash('sha256', $plain))
+            || ($payload['current_import_id'] ?? null) !== $current->id
+            || ($payload['previous_import_id'] ?? null) !== $previous->id
+            || ! is_array($payload['mapping'] ?? null) || ! is_array($payload['retired'] ?? null)
+            || ! array_is_list($payload['retired']) || ! is_string($payload['reason'] ?? null)
+            || trim($payload['reason']) === '' || mb_strlen($payload['reason']) > 1000
+            || $current->financial_document_id !== $previous->financial_document_id
+            || $current->asset_id !== $previous->asset_id || $current->currency !== $previous->currency
+            || (int) $current->currency_scale !== (int) $previous->currency_scale
+            || $newRows->count() !== (int) $current->row_count || $oldRows->count() !== (int) $previous->row_count
+            || count($payload['mapping']) !== $newRows->count()) {
+            return false;
+        }
+        $used = [];
+        foreach ($payload['mapping'] as $id => $target) {
+            $row = $newRows->get($id);
+            if ($row === null) {
+                return false;
+            }
+            if ($target === null) {
+                continue;
+            }
+            if (! is_string($target)) {
+                return false;
+            }
+            $old = $oldRows->get($target);
+            if ($old === null || isset($used[$target]) || $row->booking_date !== $old->booking_date
+                || $row->value_date !== $old->value_date || (int) $row->amount_minor !== (int) $old->amount_minor) {
+                return false;
+            }
+            $used[$target] = true;
+        }
+        foreach ($payload['retired'] as $id) {
+            if (! is_string($id) || ! $oldRows->has($id) || isset($used[$id])) {
+                return false;
+            }
+            $used[$id] = true;
+        }
+        return count($used) === $oldRows->count();
     }
 
     private function unresolved(string $reason): array
