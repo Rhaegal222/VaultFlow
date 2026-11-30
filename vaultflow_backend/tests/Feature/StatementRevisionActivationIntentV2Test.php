@@ -225,6 +225,36 @@ final class StatementRevisionActivationIntentV2Test extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_historical_replay_does_not_require_current_validator_or_document_eligibility(): void
+    {
+        [$args, , $doc, $scope] = $this->fixture();
+        $double = $this->bindSyntheticValidator($scope);
+        $service = app(StatementRevisionActivationIntentV2::class);
+        $first = $service->record(...$args);
+        $stored = DB::table('statement_revision_activation_intents')->where('id', $first['id'])->first();
+        self::assertNotNull($stored);
+
+        // A historical receipt is not a new authorization. The current
+        // validator may have been withdrawn after the original record.
+        app()->forgetInstance(StatementRevisionActivationValidatorV2::class);
+        self::assertFalse(app()->bound(StatementRevisionActivationValidatorV2::class));
+        self::assertSame(array_replace($first, ['replayed' => true]), $service->record(...$args));
+        $fresh = array_replace($args, [1 => (string) Str::uuid()]);
+        $this->reject(fn () => $service->record(...$fresh));
+
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        self::assertSame(array_replace($first, ['replayed' => true]), $service->record(...$args));
+        $this->reject(fn () => $service->record(...array_replace($args, [8 => str_repeat('b', 64)])));
+        $after = DB::table('statement_revision_activation_intents')->where('id', $first['id'])->first();
+        self::assertEquals($stored, $after);
+        self::assertSame(1, $double->calls);
+        self::assertFalse($first['identity_promoted']);
+        self::assertFalse($first['activation_authority']);
+        self::assertFalse($first['posting_authority']);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     private function lockedTables(array $queries): array
     {
         $tables = [];
