@@ -354,6 +354,59 @@ final class StatementImportApplicationTest extends TestCase
     }
 
 
+    public function test_revision_dependency_inventory_follows_transitive_historical_overlap_without_promoting_identity(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $import = new StatementImportApplication();
+        $document = $this->document($owner);
+        $first = $import->import($owner, $document, 1, $asset->id);
+        $second = $import->import($owner, $this->document($owner, '01/02/2040', '15/04/2040'), 1, $asset->id);
+        $third = $import->import($owner, $this->document($owner, '15/01/2040', '30/04/2040'), 1, $asset->id);
+        $rows = static fn ($id) => DB::table('statement_import_rows')->where('statement_import_id', $id)
+            ->orderBy('source_row')->pluck('id')->all();
+        $old = $rows($first->id);
+        $middle = $rows($second->id);
+        $last = $rows($third->id);
+        $overlap = new \App\Services\Reconciliation\StatementOverlapReview();
+        $overlap->review($owner, $second->id, array_combine($middle, $old), 'Synthetic first overlap');
+        $overlap->review($owner, $third->id, array_combine($last, $middle), 'Synthetic transitive overlap');
+        $review = new \App\Services\Reconciliation\StatementRevisionReview();
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        app(\App\Services\Documents\DocumentProcessingService::class)->process($owner, $document);
+        app(\App\Services\Documents\DocumentReviewService::class)->decide($owner, $document, 2, 'confirm');
+        $next = $import->import($owner, $document, 2, $asset->id);
+        $review->record($owner, $next->id, $first->id, array_combine($rows($next->id), $old), [], 'Synthetic correspondence');
+        $result = $review->activationPrerequisites($owner, $next->id);
+        $this->assertSame(2, $result['direct_overlap_dependencies']);
+        $this->assertSame('inspected', $result['historical_dependencies']['status']);
+        $this->assertSame(4, $result['historical_dependencies']['affected_imports']);
+        $this->assertSame(8, $result['historical_dependencies']['affected_rows']);
+        $this->assertSame(1, $result['historical_dependencies']['stale_imports']);
+        $this->assertSame(0, $result['historical_dependencies']['historical_transfer_pairs']);
+        $this->assertSame(0, $result['historical_dependencies']['unreviewed_prior_revisions']);
+        $this->assertFalse($result['activation_allowed']);
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        app(\App\Services\Documents\DocumentProcessingService::class)->process($owner, $document);
+        app(\App\Services\Documents\DocumentReviewService::class)->decide($owner, $document, 3, 'confirm');
+        $latest = $import->import($owner, $document, 3, $asset->id);
+        $review->record($owner, $latest->id, $next->id, array_combine($rows($latest->id), $rows($next->id)), [], 'Synthetic next correspondence');
+        $result = $review->activationPrerequisites($owner, $latest->id);
+        $this->assertSame(0, $result['direct_overlap_dependencies']);
+        $this->assertSame(5, $result['historical_dependencies']['affected_imports']);
+        $this->assertSame(10, $result['historical_dependencies']['affected_rows']);
+        $this->assertSame(3, $result['historical_dependencies']['revision_imports']);
+        $this->assertSame(2, $result['historical_dependencies']['authenticated_revision_receipts']);
+        $this->assertSame(0, $result['historical_dependencies']['uncaptured_transfer_snapshots']);
+        $this->assertSame(2, $result['historical_dependencies']['stale_imports']);
+        $this->assertFalse($result['posting_authority']);
+        $this->assertNull($result['historical_dependencies']['posting_consumption']);
+        $this->assertSame([], (new \App\Services\Reconciliation\CanonicalStatementMovements())->forOwner($owner)['movements']);
+        $this->assertDatabaseCount('statement_revision_reviews', 2);
+        $this->assertDatabaseCount('statement_overlap_reviews', 2);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     public function test_reprocessed_statement_requires_explicit_revision_review_without_identity_promotion(): void
     {
         $owner = User::factory()->create();
