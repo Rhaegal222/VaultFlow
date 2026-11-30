@@ -221,6 +221,67 @@ final class GoalProjectionBoundaryTest extends TestCase
         $this->assertDatabaseCount('goal_scenarios', 2);
     }
 
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function test_escaped_aggregate_projection_in_isolated_process(): void
+    {
+        [$owner, $goal, $scenario] = $this->fixture([], '0.00', '0.00', '0.00', '0.00');
+        // Within 255 characters per label; deliberately exercise UTF-8, control and HTML-sensitive characters.
+        $label = str_repeat("<>&'\"", 32).str_repeat("\u{1F600}", 20).str_repeat("\t\n", 5);
+        $flows = [];
+        for ($i = 0; $i < 128; $i++) {
+            $flows[] = ['month_offset' => $i === 127 ? 600 : $i,
+                'amount' => '0.01', 'label' => $label];
+        }
+        GoalProjectionService::validateFlowsForPersistence($flows);
+        $scenario->one_time_costs = $flows;
+        $scenario->save();
+        for ($i = 1; $i < 16; $i++) {
+            GoalScenario::create(['financial_goal_id'=>$goal->id, 'name'=>'Synthetic escaped '.$i,
+                'monthly_income'=>'0.00', 'monthly_fixed_expenses'=>'0.00', 'one_time_costs'=>$flows]);
+        }
+        $sizes = DB::table('goal_scenarios')->where('financial_goal_id', $goal->id)
+            ->selectRaw('octet_length(one_time_costs::text) AS bytes')->pluck('bytes');
+        self::assertCount(16, $sizes);
+        foreach ($sizes as $size) {
+            self::assertGreaterThanOrEqual(60 * 1024, (int) $size);
+            self::assertLessThanOrEqual(65536, (int) $size);
+        }
+        Sanctum::actingAs($owner, ['*']);
+        memory_reset_peak_usage();
+        $baseline = memory_get_usage(false);
+        $response = $this->getJson('/api/v1/goals/'.$goal->id.'/projection?months=600&target_direction=at_least')
+            ->assertOk();
+        $bytes = strlen($response->getContent());
+        $peak = memory_get_peak_usage(false);
+        $allocated = memory_get_peak_usage(true);
+        // Reviewer planning envelope for this synthetic case, NOT a production admission budget.
+        self::assertLessThanOrEqual(9 * 1024 * 1024, $bytes);
+        self::assertGreaterThanOrEqual($baseline, $peak);
+        $results = $response->json('data.scenarios');
+        self::assertCount(16, $results);
+        $rows = 0;
+        $count = 0;
+        foreach ($results as $result) {
+            self::assertCount(601, $result['months']);
+            self::assertSame('128', $result['months'][600]['balance_minor']);
+            self::assertSame(0, $result['target_crossing_month']);
+            $rows += count($result['months']);
+            foreach ($result['months'] as $month) {
+                foreach ($month['one_time_costs'] as $flow) {
+                    self::assertSame($label, $flow['label']);
+                    self::assertSame('1', $flow['amount_minor']);
+                    $count++;
+                }
+            }
+        }
+        self::assertSame(9616, $rows);
+        self::assertSame(2048, $count);
+        // Captured PHPUnit output, never raw payload or identifiers.
+        echo sprintf("P4 synthetic escaped aggregate bytes=%d rows=%d flows=%d baseline=%d peak=%d allocated_peak=%d\n",
+            $bytes, $rows, $count, $baseline, $peak, $allocated);
+    }
+
     private function reject(callable $operation,string $key): void
     {
         try {
