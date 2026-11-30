@@ -46,15 +46,24 @@ final class StatementRevisionActivationIntentV2
         }
         $digest = hash('sha256', $plainRequest);
 
-        // Same immutable owner/command key as V1; historical replay never
-        // re-enters current document scope or upgrades an earlier command.
-        $prior = DB::transaction(function () use ($owner, $commandId, $digest) {
-            User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
-            return $this->replay($owner, $commandId, $digest);
-        }, 3);
-        if ($prior !== null) {
-            return $prior;
+        // A missing historical command must not take the owner lock before
+        // documents. In an ambient transaction a savepoint release retains
+        // row locks until the outer commit. Probe without a lock first.
+        // An existing command is immutable; only that replay-only path locks
+        // the owner and rechecks the envelope, never acquiring documents later.
+        if (DB::table('statement_revision_activation_intents')->where('user_id', $owner->getKey())
+            ->where('command_id', $commandId)->exists()) {
+            return DB::transaction(function () use ($owner, $commandId, $digest) {
+                User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
+                $prior = $this->replay($owner, $commandId, $digest);
+                if ($prior === null) {
+                    $this->fail();
+                }
+                return $prior;
+            }, 3);
         }
+        // A concurrent first insert after the probe is handled by the existing
+        // replay check under the full document-first/owner lock boundary.
 
         return app(StatementRevisionReview::class)->withVerifiedConsumptionScope(
             $owner, $importId, $extractionId, $graphFingerprint,

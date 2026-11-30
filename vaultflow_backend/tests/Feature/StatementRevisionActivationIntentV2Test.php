@@ -145,6 +145,47 @@ final class StatementRevisionActivationIntentV2Test extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_fresh_intent_inside_transaction_locks_documents_before_owner_and_replay_stays_owner_only(): void
+    {
+        [$args, , , $scope] = $this->fixture();
+        $double = $this->bindSyntheticValidator($scope);
+        $service = app(StatementRevisionActivationIntentV2::class);
+        DB::beginTransaction();
+        try {
+            DB::enableQueryLog();
+            DB::flushQueryLog();
+            $first = $service->record(...$args);
+            $locks = $this->lockedTables(DB::getQueryLog());
+            self::assertNotEmpty($locks);
+            self::assertSame('financial_documents', $locks[0]);
+            self::assertContains('users', $locks);
+            self::assertLessThan(array_search('users', $locks, true), array_search('financial_documents', $locks, true));
+            DB::flushQueryLog();
+            self::assertSame(array_replace($first, ['replayed' => true]), $service->record(...$args));
+            self::assertSame(['users'], $this->lockedTables(DB::getQueryLog()));
+            self::assertSame(1, $double->calls);
+            $this->assertDatabaseCount('statement_revision_activation_intents', 1);
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+            DB::rollBack();
+        }
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+    }
+
+    private function lockedTables(array $queries): array
+    {
+        $tables = [];
+        foreach ($queries as $query) {
+            $sql = strtolower($query['query']);
+            if (str_contains($sql, 'for update')
+                && preg_match('/\bfrom\s+"(financial_documents|users)"/', $sql, $match)) {
+                $tables[] = $match[1];
+            }
+        }
+        return $tables;
+    }
+
     private function reject(\Closure $command): void
     {
         try {
