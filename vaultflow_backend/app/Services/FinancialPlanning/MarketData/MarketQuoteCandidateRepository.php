@@ -99,6 +99,77 @@ final class MarketQuoteCandidateRepository
             ->limit($limit)->get()->map(fn (stdClass $row) => $this->hydrate($row))->all();
     }
 
+    /**
+     * One SQL statement gives a consistent snapshot of candidate and quality events.
+     * Same-effective conflicting prices are ambiguous, never resolved by arrival order.
+     * Older surviving candidates after invalidation/failure are diagnostic last-good only.
+     */
+    public function selectAt(
+        string $instrumentId, int $instrumentVersion, string $provider, string $providerVersion,
+        string $currency, string $quoteType, DateTimeImmutable $effectiveCutoff,
+        DateTimeImmutable $knowledgeCutoff, DateTimeImmutable $recordedCutoff, int $maxAgeSeconds,
+    ): MarketQuoteSelection {
+        if ($maxAgeSeconds < 0 || $maxAgeSeconds > 315360000 || $instrumentVersion < 1) {
+            throw new InvalidArgumentException('Invalid quote selection policy.');
+        }
+        $rows = DB::select(<<<'SQL'
+WITH scope AS (
+    SELECT CAST(? AS varchar) AS instrument_id, CAST(? AS integer) AS instrument_version,
+        CAST(? AS varchar) AS provider_id, CAST(? AS varchar) AS provider_version,
+        CAST(? AS varchar) AS currency, CAST(? AS varchar) AS quote_type,
+        CAST(? AS timestamptz) AS effective_cutoff, CAST(? AS timestamptz) AS knowledge_cutoff,
+        CAST(? AS timestamptz) AS recorded_cutoff
+), eligible AS (
+    SELECT c.*, (i.capture_id IS NOT NULL) AS invalidated
+    FROM market_quote_candidates c CROSS JOIN scope s
+    LEFT JOIN market_quote_invalidations i ON i.capture_id = c.capture_id
+        AND i.known_at <= s.knowledge_cutoff AND i.recorded_at <= s.recorded_cutoff
+    WHERE c.instrument_id = s.instrument_id AND c.instrument_version = s.instrument_version
+        AND c.provider_id = s.provider_id AND c.provider_version = s.provider_version
+        AND c.currency = s.currency AND c.quote_type = s.quote_type
+        AND c.effective_at <= s.effective_cutoff AND c.known_at <= s.knowledge_cutoff AND c.recorded_at <= s.recorded_cutoff
+), bounds AS (
+    SELECT max(effective_at) AS latest_any, max(effective_at) FILTER (WHERE NOT invalidated) AS latest_surviving FROM eligible
+), failure AS (
+    SELECT f.reason, f.attempted_at
+    FROM market_quote_failures f CROSS JOIN scope s
+    WHERE f.instrument_id = s.instrument_id AND f.instrument_version = s.instrument_version
+        AND f.provider_id = s.provider_id AND f.provider_version = s.provider_version
+        AND f.currency = s.currency AND f.quote_type = s.quote_type
+        AND f.known_at <= s.knowledge_cutoff AND f.recorded_at <= s.recorded_cutoff
+    ORDER BY f.attempted_at DESC, f.known_at DESC, f.recorded_at DESC, f.event_id LIMIT 1
+), group_stats AS (
+    SELECT count(DISTINCT e.price::numeric) AS distinct_prices
+    FROM eligible e CROSS JOIN bounds b WHERE NOT e.invalidated AND e.effective_at = b.latest_surviving
+), representative AS (
+    SELECT e.* FROM eligible e CROSS JOIN bounds b
+    WHERE NOT e.invalidated AND e.effective_at = b.latest_surviving
+    ORDER BY e.known_at DESC, e.recorded_at DESC, e.capture_id LIMIT 1
+)
+SELECT r.*, b.latest_any, b.latest_surviving, g.distinct_prices,
+    f.reason AS failure_reason, f.attempted_at AS failure_attempted_at
+FROM bounds b CROSS JOIN group_stats g LEFT JOIN representative r ON true LEFT JOIN failure f ON true
+SQL, [$instrumentId, $instrumentVersion, $provider, $providerVersion, $currency, $quoteType,
+            $this->time($effectiveCutoff), $this->time($knowledgeCutoff), $this->time($recordedCutoff)]);
+        $row = $rows[0];
+        $newerInvalidated = $row->latest_any !== null && ($row->latest_surviving === null
+            || new DateTimeImmutable($row->latest_any) > new DateTimeImmutable($row->latest_surviving));
+        if ((int) $row->distinct_prices > 1) {
+            return new MarketQuoteSelection('ambiguous', null, null, $row->failure_reason, $newerInvalidated);
+        }
+        if ($row->capture_id === null) {
+            return new MarketQuoteSelection($newerInvalidated ? 'invalidated' : ($row->failure_reason !== null ? 'unavailable' : 'missing'),
+                null, null, $row->failure_reason, $newerInvalidated);
+        }
+        $candidate = $this->hydrate($row);
+        $freshness = $candidate->quote->availabilityAt($effectiveCutoff, $knowledgeCutoff, $maxAgeSeconds);
+        $recentFailure = $row->failure_attempted_at !== null
+            && new DateTimeImmutable($row->failure_attempted_at) >= $candidate->quote->acquiredAt;
+        $status = $newerInvalidated || $recentFailure ? 'last_good_only' : $freshness;
+
+        return new MarketQuoteSelection($status, $candidate, $freshness, $row->failure_reason, $newerInvalidated);
+    }
+
     private function payload(string $fingerprint, PointInTimeQuote $quote): array
     {
         return [

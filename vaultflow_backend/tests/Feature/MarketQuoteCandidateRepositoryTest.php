@@ -88,7 +88,7 @@ final class MarketQuoteCandidateRepositoryTest extends TestCase
         foreach ([
             fn () => DB::table('market_quote_candidates')->update(['price' => '5']),
             fn () => DB::table('market_quote_candidates')->delete(),
-            fn () => DB::statement('TRUNCATE market_quote_candidates'),
+            fn () => DB::statement('TRUNCATE market_quote_candidates CASCADE'),
         ] as $operation) {
             try {
                 DB::transaction($operation);
