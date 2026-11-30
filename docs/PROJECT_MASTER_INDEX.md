@@ -75,3 +75,6 @@ GUARD-03 initial navigational index, 2026-11-30. Baseline shared commit 44a44fe9
 
 ## Unresolved coverage
 Complete API specification, dedicated strategy/trading/arbitrage documents, client-roadmap decisions, security specialist closure register, all acceptance reports and full historical decision inventory require further discovery and exact verification. This index is not exhaustive and does not invent paths for missing sources. [Master Feature Catalog](PROJECT_FEATURE_CATALOG.md) is now published as initial 65-ID / 16-domain index. [Product Completeness Matrix](PRODUCT_COMPLETENESS_MATRIX.md) is now published as initial GUARD-05 evidence projection (65 canonical rows plus 12 broader scope records). Use canonical matrices for formal classifications; exact implementation and availability verification remains ongoing. README stack and BACKEND_GOAL sequencing are historical; BACKEND_COMPLETION_REPORT and CANONICAL_BACKLOG govern current sequencing. Historical opportunity architecture dependency blocker is not a current CI claim. No new product pricing or client-stack decision.
+
+## Historical recovery
+- [GUARD-06 Historical Feature Recovery Audit](PROJECT_HISTORICAL_RECOVERY_AUDIT.md): 1726/1726 source hashes located across 13 immutable trees, 408 nonshared IDs indexed, 349 conditional gates preserved. Structural availability only, no semantic acceptance.
