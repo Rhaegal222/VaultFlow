@@ -179,3 +179,28 @@ P6 owns integrated matrix and independent reviewer coordination. Fixture/oracle 
 - Actual log summaries: P2 98bcfc18 run 46533066572/job 142251772869 527/4248 StatementRevisionActivationIntentV2Test PASS; P3 cfdfb13b run 46533068490/job 142251779262 619/6488 ManualIngressReceiptTest PASS; P5 c69400de run 46533085738/job 142251839292 587/5230 HeldNotificationIntentJournalTest PASS. One notice each; P4 46533242124 and P6 46533155381 running at inspection, no result claimed. No new local execution or integrated QA. #33/#45/#34/#39/#29 scoped independent reviews outstanding.
 
 Published #48 7294719748, #6 7294720398, #40 7294721195. No new issue, merge, external support submission, app/client modification, credential action, release or inferred decision. Next: P5 #16 review, owner support case and D30-A/B disposition; P6 matrix/oracle and shared decision index; #48 intake and QA closure candidates. P6/Guardian staged develop integration remains subject to existing gates.
+
+## COORD-07 — independent synthetic C73 comparator verification and retained authorization dependency (2026-12-01)
+
+32 ordinary OPEN / 5 CLOSED unchanged, five open PRs, second page empty; no new native closure. Protocol/AGENTS read. Observed pins shared d03a77985499d8936dd92443067fd2c09248406d, P3 384ee3f5553511fd64cdf58d4169d579a5e7ba9c, P4 457feeb6d151564241d486825c465b3e92c212b6, P5 f9f4fb5635ac953952abffbfd2ba2d88d9e59567, P6 71f018278eacbacff0f5e150fb8cb8b1d436a3f5, Guardian f0e817ef13ed1320fea2460d0bab85f99000d531; develop de46499dd59db5dd1a8b5c1b11b530365ba45311 unchanged. Nonatomic observations.
+
+### Independent verification (local synthetic code only)
+P6 scenario A doc 6abf90935281d1c3e61635d88f211c2db2b72601 and scripts/qa/c73_oracle.py, test_c73_oracle.py read at exact 71f01827. Recreated local copies, git hash-object equality to 12c5b5dfd5a416924dc34fc8a80662532e3d8175/e1911394b08a6b5d93bceb37659b7f5deccd841b, actual local unittest 4/4 PASS. Independent synthetic arithmetic and conservation pass (total balances 1343 = opening 700 + savings 643; correction A=275; transfer not income/expense). All 22 scalar leaves independently mutated in five type/value variants plus removal: 132/132 pass, fixed labels only. No app, PG17, actual data, or formal P0.11 acceptance. Comparator is not actual evidence adapter. Before integrated acceptance require independently extracted actual counts, strict minor-unit conversion, semantic-ID mapping with provenance, distinct installs, transfer checkpoints, closed history and reversal, report parity and restore; no EXPECTED-derived observed data or silent defaults. P2/P3/P5 domain reviews retained; P6 owns A0–A7 residuals; #6 7294841215.
+
+### Direct CI summary logs
+| Scope | Run/job | Actual log summary |
+|---|---|---|
+| P2 d03a7798 | 46534004081 / 142255039342 | 531/4400 |
+| P3 384ee3f5 | 46533904594 / 142254684271 | 621/6572; ManualIngressHistoryConcurrencyTest PASS |
+| P4 457feeb6 | 46533846661 / 142254478034 | 613/9266 |
+| P5 f9f4fb56 | 46533655573 / 142253818460 | 588/5286; HeldNotificationIntentConcurrencyTest PASS |
+| P6 71f01827 | 46533701710 / 142253971522 | 525/4272 |
+
+One notice each. P3 previous PHPUnit helper naming/discovery failure resolved by test-only successor, no production authority inferred. P4 native TLS run 46533846681 success metadata only, #25 acceptance not inferred. No integrated backend CI.
+
+### Dependency dispositions
+- #16 authorized P5 scoped design/helper QA_ACCEPTED 7294792862 (4/4 local and 559872 matrix checks reported by P5); next restricted adapter proposal and independent synthetic DAG/missing object/duplicate correlation/output containment tests, actual origin/source/exposure UNKNOWN, R04 blocked, no actual history scan or clearance. #14 support draft now includes fifth discrepancy, blob 23b653c8d732f39592c54b4b971d6e27d1c0b420 at 71f01827; no case submitted/observed. B01 inactive; no repetitive preflight or stale rerun.
+- #26 retained current bearer authorization cross-cutting dependency #29/#36/#45/#28, P3 concrete request 7294774877. P5 asked exact source pin/symbol and narrow lock/transaction/reauthorization contract or precise blocked deliverable, non-author review; no copied auth or route activation. #26 7294841985. #39 P3 locked monthly source still pending, #34 and #33 independent QA outstanding. #47 all owners acknowledged, #48 P2/P5/P6 intake, P3 posting boundary retained; no client edit.
+- D26/D39 specialist approved decisions already verified; shared contract register blob 92d206b4 still lacks explicit entries, P6 link reconciliation pending. D30-A/B owner decision pending, no inferred approval. P6/Guardian staged develop integration remains subject to existing gates.
+
+Published #6 7294841215, #26 7294841985, #40 7294842665. No new issue, merge, app change, actual history access, external support submission or policy change. Next: P5 retained auth contract and #16 adapter review; P6 actual observation adapter design and owner-facing decision/support dispositions. No repetitive coordination-only cycle unless substantive delta or new evidence available.
