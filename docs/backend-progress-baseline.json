@@ -326,13 +326,13 @@
     {
       "id": "P4-C03",
       "name": "Strategies",
-      "level": 0,
-      "evidence": "No current qualifying C03 increment established; legacy helpers not promoted",
+      "level": 2,
+      "evidence": "Exact 44843c67 BR-19 portable strategy parser/preview, CI 46538771643/job 142271649453 success; Guardian exact two-source standalone 15137 cases PASS, UUID stub; no formal C03 semantic mandate, persistence or authority. See 5eed91d.",
       "source": "P4",
       "audit": {
-        "category": "adjacent_only",
-        "evidence": "StrategyRegistry 7982f65b inspected: duplicate/unknown key guard and evaluate dispatch only; no versioned ordered workflow/inert import or ownership. DiagnosticStrategyRegistry belongs C05 backtest.",
-        "date": "2026-12-01"
+        "category": "promoted",
+        "date": "2026-12-01",
+        "evidence": "Exact 44843c67 BR-19 portable strategy parser/preview, CI 46538771643/job 142271649453 success; Guardian exact two-source standalone 15137 cases PASS, UUID stub; no formal C03 semantic mandate, persistence or authority. See 5eed91d."
       }
     },
     {
@@ -717,11 +717,11 @@
     "open_prs": 5
   },
   "latest_audit": {
-    "id": "GUARD-10.05",
-    "previous_blob": "01dbe349c8e585b04f08b94c090c52313d3f05d7",
-    "prior_points": 128,
-    "current_points": 131,
+    "id": "GUARD-10.06",
+    "previous_blob": "961c7fc8b16c75f36536264b4f40a680685fd075",
+    "prior_points": 131,
+    "current_points": 133,
     "denominator": 292,
-    "scope": "Owner-authorized #43/#44 scoped semantic QA; tested C06 pure declared preview. No whole closure; #29 failed peer fixture, no promotion."
+    "scope": "Distinct BR-19 tested inert portable strategy. #29 and C06 regressions recovered; no additional level for already scored packages."
   }
 }
