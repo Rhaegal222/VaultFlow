@@ -109,4 +109,58 @@ final class ObservationSelectionTest extends TestCase
         $this->travelBack();
     }
 
+
+    public function test_declared_quantity_cutoffs_do_not_prove_historical_instrument_identity(): void
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic position', 'type' => 'CRYPTO',
+            'crypto_config' => ['coin_id' => 'synthetic-alpha']]);
+        $other = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic separate position', 'type' => 'CRYPTO',
+            'crypto_config' => ['coin_id' => 'synthetic-alpha']]);
+        $source = (string) Str::uuid();
+        $registry = new ObservationRegistry();
+        $selector = new ObservationSelection();
+        $this->travelTo(new DateTimeImmutable('2046-06-01T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 3, 1, 30, true, 0,
+            'Synthetic declared quantity policy')['id'];
+        $initial = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null,
+            '2046-05-31', '0.000000000000000017', 0, 'Synthetic first quantity');
+        $registry->record($owner, $other->id, $source, 'quantity', 'manual', null,
+            '2046-05-31', '19', 0, 'Synthetic separate asset');
+        $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null,
+            '2046-06-02', '23', 0, 'Synthetic future-effective quantity');
+        $oldCutoff = new DateTimeImmutable('2046-06-01T10:00:00Z');
+        $read = fn (DateTimeImmutable $cutoff) => $selector->select($owner, $asset->id, 'quantity',
+            null, '2046-06-01', $cutoff, $policy);
+        $before = $read($oldCutoff);
+        $this->assertSame($initial['revision_id'], $before['selected']['revision_id']);
+        $this->assertSame('0.000000000000000017', $before['selected']['value']);
+        $this->assertSame('units', $before['selected']['unit']);
+        $this->assertNull($before['selected']['currency']);
+        $this->assertNull($before['selected']['verified_at']);
+        $this->assertFalse($before['qualified']);
+        $this->assertCount(1, $before['candidates']);
+
+        $this->travelTo(new DateTimeImmutable('2046-06-03T10:00:00Z'));
+        $updated = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null,
+            '2046-05-31', '0', 1, 'Synthetic late correction');
+        $newCutoff = new DateTimeImmutable('2046-06-03T10:00:00Z');
+        $after = $read($newCutoff);
+        $this->assertSame($updated['revision_id'], $after['selected']['revision_id']);
+        $this->assertSame('0', $after['selected']['value']);
+        $this->assertFalse($after['qualified']);
+        $this->assertSame($before, $read($oldCutoff));
+        // Current mutable alias is not stored in the observation stream. A
+        // change does not constitute a versioned historical instrument binding.
+        $asset->update(['crypto_config' => ['coin_id' => 'synthetic-beta']]);
+        $this->assertSame($after, $read($newCutoff));
+        $this->assertSame($before, $read($oldCutoff));
+        $this->assertArrayNotHasKey('instrument_id', $after['selected']);
+        $this->assertArrayNotHasKey('instrument_version', $after['selected']);
+        $this->assertArrayNotHasKey('recorded_at', $after['selected']);
+        $this->assertDatabaseCount('observation_streams', 3);
+        $this->assertDatabaseCount('observation_revisions', 4);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
 }
