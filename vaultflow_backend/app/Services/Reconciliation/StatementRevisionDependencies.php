@@ -245,7 +245,22 @@ final class StatementRevisionDependencies
         // This is not a proof of current economic identity or ledger completeness.
         if ($includeScope) {
             $result['consumption_scope'] = null;
-            if ($uncaptured === 0 && $unreviewed === 0) {
+            // A connected document may have a pending or newer unimported
+            // revision. Historical membership is still diagnostic, but it
+            // cannot be supplied as a consistent current inspection scope.
+            $currentScopeAvailable = true;
+            foreach ($chains as $chain) {
+                if (! isset($visited[$chain->first()->id])) {
+                    continue;
+                }
+                $latest = $chain->sortByDesc('revision')->first();
+                if ((int) $latest->revision !== (int) $latest->current_revision
+                    || $latest->document_status !== 'validated' || $latest->validation_status !== 'validated') {
+                    $currentScopeAvailable = false;
+                    break;
+                }
+            }
+            if ($uncaptured === 0 && $unreviewed === 0 && $currentScopeAvailable) {
                 $basis = $rowPins = $batchPins = $overlapPins = $revisionPins = [];
                 foreach (array_keys($visited) as $id) {
                     $batch = $batches->get($id);
