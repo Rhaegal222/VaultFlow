@@ -172,6 +172,52 @@ final class ReconciliationConcurrencyTest extends TestCase
         }
     }
 
+
+    public function test_ordered_lazy_fx_receipt_duplicate_and_conflicting_provider(): void
+    {
+        $this->assertSame('pgsql', config('database.default'));
+        $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        $owner = User::factory()->create();
+        try {
+            $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic concurrent FX', 'type' => 'LIQUIDITY']);
+            $reference = '2020-06-01';
+            $cutoff = '2020-06-02T12:00:00Z';
+            $revision = (string) Str::uuid();
+            $capture = (string) Str::uuid();
+            $command = (string) Str::uuid();
+            // Missing selection deliberately has no candidate; provider/version
+            // still belong to the immutable command scope.
+            $args = [$command, $asset->id, $reference, $cutoff, $revision, $capture,
+                'synthetic-fx', 'v1', ['status' => 'missing']];
+            $duplicate = $args;
+            $duplicate[8] = ['status' => 'invalidated'];
+            $results = $this->orderedRace($owner, ['public_fx_receipt', $args], ['public_fx_receipt', $duplicate]);
+            $this->assertSame(['ok', 'ok'], array_column($results, 'outcome'));
+            $this->assertSame([false, true], array_column($results, 'replayed'));
+            $this->assertSame([1, 0], array_column($results, 'selection_calls'));
+            $this->assertSame($results[0]['id'], $results[1]['id']);
+            $original = $results[0]['receipt'];
+            $this->assertSame(array_replace($original, ['replayed' => true]), $results[1]['receipt']);
+            $this->assertSame('public_reference_missing', $original['result']['blocker']);
+            $this->assertNull($original['current_validity']);
+            $this->assertFalse($original['binding_authority']);
+            $this->assertDatabaseCount('public_fx_comparison_receipts', 1);
+
+            $args[0] = (string) Str::uuid();
+            $conflict = $args;
+            $conflict[7] = 'v2';
+            $results = $this->orderedRace($owner, ['public_fx_receipt', $args], ['public_fx_receipt', $conflict]);
+            $this->assertSame(['ok', 'rejected'], array_column($results, 'outcome'));
+            $this->assertSame([1, 0], array_column($results, 'selection_calls'));
+            $this->assertDatabaseCount('public_fx_comparison_receipts', 2);
+            $this->assertDatabaseCount('valuation_evidence_receipts', 0);
+            $this->assertDatabaseCount('transactions', 0);
+        } finally {
+            // Only synthetic committed fixtures; keep production guards intact.
+            User::query()->whereKey($owner->id)->delete();
+        }
+    }
+
     public function test_ordered_revision_reprocess_and_review_both_lock_schedules(): void
     {
         foreach ([true, false] as $reviewFirst) {
