@@ -121,3 +121,45 @@ At each Guardian cycle, read canonical protocol, current owning progress and app
 ## Limits
 
 Initial conservative manual evidence mapping from registers and selected issue excerpts, not exhaustive source audit. The 0–4 scale and equal weighting are Guardian reporting choices, not effort estimates or owner policy. No new application test executed, no private access, no merge or release. P2/P3/P4/P5/P6 package-level formal closures not identified in sampled records. Data companion: [backend-progress-baseline.json](backend-progress-baseline.json).
+
+## GUARD-12.01 — audit of 31 level-zero units (2026-12-01)
+
+Previous 126/292 = 43.15%; current 128/292 = 43.84% (+0.68 percentage points unrounded). 43/73 documented implementation/tested scopes, 27/73 scoped QA or closure, 15/73 formal closure, 30/73 level-zero. P6 13/80 = 16.25%, previously 11/80 = 13.75%; other milestone scores unchanged. Increase is recovery of previously uncredited evidence, NOT code delivered during Guardian cycle. No independent review/closure/release promotion.
+
+Read exact P3 6fd6fdc, P4 1bc4333, P5 db998af, P6 00e4d40 untruncated recursive trees (2659/2663/2648/2600 entries respectively), filtered relevant source/test/docs paths; selected bodies inspected (debt helper and tests, salary actuals excerpt, strategy registry, dossier excerpt, build workflow and release register). Shared P2 cc739ed register and P3–P6 progress read; exact refs and blob manifest in JSON. 12 priority issue threads sampled, 32 open and five PRs. No exhaustive body/path search; filename non-match is not proof of absence. Initial branch API URL lookup failed; resolved pins via identical-ref comparisons and immutable Git objects. Audit classifications operational only.
+
+| Unit | Disposition | Evidence / next obligation |
+|---|---|---|
+| P3-C06 | not_located | FundAllocationService not located by selected tree names; atomic owner-scoped reservations/transfer distinction needed. |
+| P3-C08 | adjacent_only | DebtCarryCoverageService a4562d10 and tests a6e9113d inspected: planning estimate using floating payment/interest arithmetic, no persistent principal/payment allocation, reversal or accrual ledger. |
+| P3-C10 | adjacent_only | SalaryLedgerActualsTest 64d308be and P2 salary registry/allocations: existing producer/posting/actuals evidence already scored elsewhere; independent income calendar, due/anomaly and employer/kind consumption not established. |
+| P3-C12 | not_located | FinancialProtocolService not located; budget/fund/analytics/income dependencies, protect reserve once. |
+| P3-C13 | adjacent_only | RecurrencePlanPreview 66cde69b is a planning normalizer, not merchant/coverage-aware recurrence detection; already scored P3-C03. |
+| P3-C14 | adjacent_only | Payslip/medical document intake is already scored P1/P2; no verified EmploymentBalanceService or typed period/cumulative balance projection found. |
+| P4-C03 | adjacent_only | StrategyRegistry 7982f65b inspected: duplicate/unknown key guard and evaluate dispatch only; no versioned ordered workflow/inert import or ownership. DiagnosticStrategyRegistry belongs C05 backtest. |
+| P4-C04 | not_located | No dedicated ContributionPlanService/OpportunisticContributionPolicy located; budget/reserve/drawdown and status obligations remain. |
+| P5-C03 | tracked_gap | #35 7265572782; one-use bound challenge, approval/redeem/replay and #26 prerequisites; no dedicated candidate located. |
+| P5-C04 | tracked_gap | #38 7265573755; verified events and fail-closed expiry; no dedicated candidate located. |
+| P5-C05 | tracked_gap | #37 7265573313 and #28; owner/device queue/cursor/tombstones/conflicts, retained auth; no dedicated candidate located. |
+| P5-C08 | adjacent_only | ExportDossierService e2cf66bf body excerpt retains float asset sum and LegacyCashFlowPreview; existing legacy test not canonical immutable report snapshot. #8 remains. |
+| P5-C10 | not_located | No dedicated scoped ReadOnlyAssistantApplication found; AI capture not assistant and counted C09. |
+| P5-C11 | tracked_gap | #24 7265506114 support API not established in inspected entrypoint; profile/avatar/owner-staff support and typed envelope evidence needed. |
+| P5-C13 | tracked_gap | #20/#21/#22; no composed canonical platform or staged private restore proof; #48 additive receipt belongs C02. |
+| P6-C02 | planning_only | Existing traceability/backlog and release register R01 OPEN; no distinct P6 requirement-closure implementation/evidence beyond inherited planning found. |
+| P6-C03 | adjacent_only | Existing integration diagnostics and reviewed branch union are already credited C01; no distinct accepted cross-milestone composition proof. #26/#29/#45. |
+| P6-C04 | adjacent_only | P3 posting/authority and P6 C73 collector evidence already credited C01/C06 and P3; independent cross-domain authority proof not established. |
+| P6-C05 | adjacent_only | P6C73 collectors already credited C06; no separate mixed-domain end-to-end regression evidence. |
+| P6-C07 | adjacent_only | Inherited P2MigrationLifecycleTest 299d601a and PG17 CI; no distinct P6 upgrade/downgrade/clean-install migration certification. |
+| P6-C08 | adjacent_only | Domain-level process races counted in P2/P3/P5 and P6-C14; no separate integrated integrity/concurrency qualification. |
+| P6-C10 | tracked_gap | #23 7291694359 and #48; inherited API tests and producer receipt counted elsewhere; no complete P6 wire/contract validation. |
+| P6-C11 | promoted | Exact P6 b0f97c2ae4794e9b3e31b9f73b1511c99f209184, workflow 5ea06f81c66a25b3153e3792229be7b1582f2783, composer.json 9d4605d9e49c5bbe6073a4d3f210b835b1f67330, lock 3438a2ff3f2fe0fac098fd8883ff67b24ad51100. Direct run 46536390776/job 142263327319: Verify PHP and dependency lock, Install locked dependencies, Security audit all SUCCESS. Distinct build validation steps, not reused Tests step. Scoped lock-based dependency installation only; no bit-reproducible image/toolchain or release gate. |
+| P6-C12 | adjacent_only | ProjectionWorkerSupervisor ee8175db and tests f031d7dd already credited C14; P2 queue tests counted P2, no operational worker/scheduler recovery qualification. |
+| P6-C13 | adjacent_only | P4 provider evidence C01, no separate P6 runtime outage/quotas/retry integration. |
+| P6-C15 | not_located | No dedicated runtime monitoring/observability acceptance evidence located. |
+| P6-C16 | not_located | No backup/restore/disaster recovery test evidence located; #8/#6 residuals. |
+| P6-C17 | adjacent_only | DocumentRetentionService 133b8ca8 inherited P1; no distinct P6 lifecycle/legal deletion/backup retention acceptance. |
+| P6-C18 | adjacent_only | Inherited Dockerfile 5d28cdc0 and P1 image smoke; no separate target infrastructure readiness verification. |
+| P6-C19 | tracked_gap | #48 7295135925 typed receipt authored on P5 db998af, exact CI pending at report; #23/#8. No P6 consumer acceptance, no client edit. |
+| P6-C20 | blocked | P6 release register 1ba8e070; R02/R04 blocked #14/#16; no release authorization. |
+
+Category totals: not_located 6; adjacent_only 15; tracked_gap 7; planning_only 1; promoted 1; blocked 1. Adjacent evidence is not double counted. Existing #35/#37/#38/#8/#24/#23/#48/#14/#16 remain owners' tracked obligations. For other zero units use canonical backlog; no new issue solely for metric gap. Request owners identify exact distinct scoped source and tests or next concrete missing deliverable in #40, prioritize P3 funds/debt and P6 operational gates, not premature downstream activation. No new application tests, code, issue closure, merge, history/private access or policy.
