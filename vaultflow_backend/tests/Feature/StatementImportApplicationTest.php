@@ -396,6 +396,8 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertSame(5, $result['historical_dependencies']['affected_imports']);
         $this->assertSame(10, $result['historical_dependencies']['affected_rows']);
         $this->assertSame(3, $result['historical_dependencies']['revision_imports']);
+        $this->assertSame(2, $result['historical_dependencies']['authenticated_revision_receipts']);
+        $this->assertSame(0, $result['historical_dependencies']['uncaptured_transfer_snapshots']);
         $this->assertSame(2, $result['historical_dependencies']['stale_imports']);
         $this->assertFalse($result['posting_authority']);
         $this->assertNull($result['historical_dependencies']['posting_consumption']);

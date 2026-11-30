@@ -41,6 +41,83 @@ final class StagedTransferReconciliationTest extends TestCase
         return Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic transfer account', 'type' => 'LIQUIDITY', 'balance' => '31.00']);
     }
 
+    public function test_revision_inventory_authenticates_historical_transfer_and_includes_counterparty(): void
+    {
+        $owner = User::factory()->create();
+        $a = $this->asset($owner);
+        $b = $this->asset($owner);
+        [$out, $document] = $this->stage($owner, $a, false);
+        [$in, $counterpartyDocument] = $this->stage($owner, $b, true);
+        $transfers = new StagedTransferReconciliation();
+        $pair = $transfers->confirmExact($owner, $out, $in);
+        $prior = DB::table('statement_import_rows')->where('id', $out)->value('statement_import_id');
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        app(DocumentProcessingService::class)->process($owner, $document);
+        app(DocumentReviewService::class)->decide($owner, $document, 2, 'confirm');
+        $next = app(StatementImportApplication::class)->import($owner, $document, 2, $a->id);
+        $new = DB::table('statement_import_rows')->where('statement_import_id', $next->id)->value('id');
+        $review = new \App\Services\Reconciliation\StatementRevisionReview();
+        $review->record($owner, $next->id, $prior, [$new => $out], [], 'Synthetic correspondence');
+        $report = $review->activationPrerequisites($owner, $next->id);
+        $inventory = $report['historical_dependencies'];
+        $this->assertSame('inspected', $inventory['status']);
+        $this->assertSame(3, $inventory['affected_imports']);
+        $this->assertSame(3, $inventory['affected_rows']);
+        $this->assertSame(1, $inventory['authenticated_revision_receipts']);
+        $this->assertSame(1, $inventory['historical_transfer_pairs']);
+        $this->assertSame(1, $inventory['authenticated_transfer_snapshots']);
+        $this->assertFalse($report['activation_allowed']);
+        $this->assertNull($inventory['posting_consumption']);
+        $this->assertDatabaseCount('staged_transfer_active_legs', 2);
+        $transfers->reverse($owner, $pair['id'], 'Synthetic correction');
+        $this->assertSame($inventory, $review->activationPrerequisites($owner, $next->id)['historical_dependencies']);
+        // A later counterparty revision has no direct transfer edge of its own.
+        $counterpartyPrior = DB::table('statement_import_rows')->where('id', $in)->value('statement_import_id');
+        DB::table('financial_documents')->where('id', $counterpartyDocument)->update(['status' => 'pending']);
+        app(DocumentProcessingService::class)->process($owner, $counterpartyDocument);
+        app(DocumentReviewService::class)->decide($owner, $counterpartyDocument, 2, 'confirm');
+        $counterpartyNext = app(StatementImportApplication::class)->import($owner, $counterpartyDocument, 2, $b->id);
+        $held = $review->activationPrerequisites($owner, $next->id);
+        $this->assertSame(4, $held['historical_dependencies']['affected_imports']);
+        $this->assertSame(1, $held['historical_dependencies']['unreviewed_prior_revisions']);
+        $this->assertContains('prior_revision_correspondence_required', $held['blockers']);
+        $counterpartyRow = DB::table('statement_import_rows')->where('statement_import_id', $counterpartyNext->id)->value('id');
+        $review->record($owner, $counterpartyNext->id, $counterpartyPrior, [$counterpartyRow => $in], [], 'Synthetic counterparty correspondence');
+        $complete = $review->activationPrerequisites($owner, $next->id);
+        $this->assertSame(2, $complete['historical_dependencies']['connected_documents']);
+        $this->assertSame(2, $complete['historical_dependencies']['authenticated_revision_receipts']);
+        $this->assertSame(0, $complete['historical_dependencies']['unreviewed_prior_revisions']);
+        $this->assertFalse($complete['activation_allowed']);
+        $this->assertDatabaseCount('staged_transfer_active_legs', 0);
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_historical_snapshot_source_integrity_rejects_changed_or_incomplete_membership(): void
+    {
+        $owner = User::factory()->create();
+        [$out] = $this->stage($owner, $this->asset($owner), false);
+        [$in] = $this->stage($owner, $this->asset($owner), true);
+        $pair = (new StagedTransferReconciliation())->confirmExact($owner, $out, $in);
+        $stored = DB::table('staged_transfer_reconciliations')->where('id', $pair['id'])->first();
+        $payload = json_decode(\Illuminate\Support\Facades\Crypt::decryptString($stored->evidence_snapshot), true, 512, JSON_THROW_ON_ERROR);
+        $rows = DB::table('statement_import_rows')->get()->keyBy('id');
+        $batches = DB::table('statement_imports')->where('user_id', $owner->id)->get()->keyBy('id');
+        $integrity = new \App\Services\Reconciliation\TransferSnapshotSourceIntegrity($rows, $batches);
+        $this->assertTrue($integrity->matches($payload));
+        $changed = $payload;
+        $changed['scope'][$out]['source_ciphertext_hashes'][$out] = str_repeat('0', 64);
+        $this->assertFalse($integrity->matches($changed));
+        $incomplete = $payload;
+        unset($incomplete['scope'][$in]);
+        $this->assertFalse($integrity->matches($incomplete));
+        $duplicate = $payload;
+        $duplicate['scope'][$out]['source_ids'][] = $out;
+        $this->assertFalse($integrity->matches($duplicate));
+        $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     public function test_exact_pair_replay_and_reversal_preserve_source_and_balance(): void
     {
         $owner = User::factory()->create();
