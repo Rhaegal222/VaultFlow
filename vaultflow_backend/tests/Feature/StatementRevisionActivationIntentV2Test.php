@@ -286,6 +286,50 @@ final class StatementRevisionActivationIntentV2Test extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_failed_fresh_validation_never_persists_and_exact_retry_can_be_reviewed_again(): void
+    {
+        [$args, , , $scope] = $this->fixture();
+        $validator = new class($scope) implements StatementRevisionActivationValidatorV2 {
+            public int $calls = 0;
+
+            public function __construct(private array $scope) {}
+
+            public function validateLocked(User $owner, array $verifiedScope, array $request): array
+            {
+                if ($verifiedScope !== $this->scope || DB::transactionLevel() < 1
+                    || DB::table('statement_revision_activation_intents')->where('user_id', $owner->getKey())->exists()) {
+                    throw new \LogicException('Unexpected synthetic validation boundary.');
+                }
+                if (++$this->calls === 1) {
+                    throw ValidationException::withMessages(['revision' => 'Synthetic validation denial']);
+                }
+
+                return [];
+            }
+        };
+        app()->instance(StatementRevisionActivationValidatorV2::class, $validator);
+        $service = app(StatementRevisionActivationIntentV2::class);
+        $baseline = DB::transactionLevel();
+        $this->reject(fn () => $service->record(...$args));
+        self::assertSame($baseline, DB::transactionLevel());
+        self::assertSame(1, $validator->calls);
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+
+        $receipt = $service->record(...$args);
+        self::assertFalse($receipt['replayed']);
+        self::assertFalse($receipt['activation_authority']);
+        self::assertFalse($receipt['posting_authority']);
+        self::assertSame(2, $validator->calls);
+        $row = DB::table('statement_revision_activation_intents')->where('id', $receipt['id'])->first();
+        self::assertNotNull($row);
+        self::assertSame(array_replace($receipt, ['replayed' => true]), $service->record(...$args));
+        self::assertSame(2, $validator->calls);
+        self::assertEquals($row, DB::table('statement_revision_activation_intents')->where('id', $receipt['id'])->first());
+        self::assertSame($baseline, DB::transactionLevel());
+        $this->assertDatabaseCount('statement_revision_activation_intents', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     private function lockedTables(array $queries): array
     {
         $tables = [];
