@@ -48,3 +48,7 @@ LMF-07: accepted documentary refunds reduce net expense, never income. Initial s
 ### C81 combined oracle and input hardening
 
 Refund candidate tested at integrated 3ae9769f (CI 46325629331, 477/3443); scoped independent review still required. C81 separate salary/correction review at 5ec4579 does not certify refunds. New synthetic combined March scope adds documentary refund and confirmed distinct-date transfer to salary and expense; tests check exact net expense, transit, incomplete prior months, and invalidated opposite-leg evidence. Account scope now validates each lowercase UUID string before duplicate comparison; no coercion of heterogeneous values. No API or new policy, no historical replacement/restatement; combined CI pending.
+
+### Explicit same-link reaffirmation (candidate)
+
+When a new accepted classification revision makes a prior refund link stale, an authorized explicit reaffirm command may bind the unchanged original link to the current accepted expense revision in an open month. The append-only stream has expected version (initially 0), operation-key payload binding, encrypted reason, current exact source basis and independent database structural guards. Same-key replay is historical, not renewed acceptance. A later expense revision again requires explicit review; individual refunds are reaffirmed separately. No reassignment, cap release, cash mutation, closed-period revision, replacement or automatic inference. New tests pending CI; no consumer API acceptance.
