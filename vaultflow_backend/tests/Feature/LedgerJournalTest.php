@@ -32,6 +32,69 @@ final class LedgerJournalTest extends TestCase
         return new ManualLedgerCommand($key, $kind, $asset->id, new MinorAmount($minor, $currency, $scale), $date, $counter?->id, $expected);
     }
 
+    public function test_capture_candidate_is_strict_owner_bound_and_never_posts(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $asset = $this->asset($owner);
+        $foreign = $this->asset($other);
+        $unopened = $this->asset($owner);
+        $journal = app(LedgerJournal::class);
+        $journal->post($owner, $this->command('open', LedgerOperation::Opening, $asset, 83));
+        $journal->post($other, $this->command('open', LedgerOperation::Opening, $foreign, 19));
+        $service = app(\App\Services\Accounting\CapturePostingCandidate::class);
+        $draft = (string) \Illuminate\Support\Str::uuid();
+        $fields = ['kind' => 'withdrawal', 'asset_id' => $asset->id, 'amount_minor' => '13',
+            'currency' => 'EUR', 'scale' => 2, 'booked_on' => '2025-02-02'];
+        $candidate = $service->inspect($owner, $draft, 1, $fields);
+        self::assertSame($fields, $candidate['fields']);
+        self::assertFalse($candidate['review_verified']);
+        self::assertFalse($candidate['posting_authority']);
+        self::assertFalse($candidate['notification_authority']);
+        self::assertSame($candidate, $service->inspect($owner, $draft, 1, array_reverse($fields, true)));
+        self::assertNotSame($candidate['candidate_digest'], $service->inspect($owner, $draft, 2, $fields)['candidate_digest']);
+        self::assertNotSame($candidate['candidate_digest'], $service->inspect($owner, (string) \Illuminate\Support\Str::uuid(), 1, $fields)['candidate_digest']);
+        foreach ([
+            ['kind' => 'deposit'], ['amount_minor' => '14'], ['booked_on' => '2025-02-03'],
+        ] as $change) {
+            self::assertNotSame($candidate['candidate_digest'], $service->inspect($owner, $draft, 1, array_replace($fields, $change))['candidate_digest']);
+        }
+        foreach ([
+            ['amount_minor' => null], ['amount_minor' => '0'], ['amount_minor' => '013'],
+            ['amount_minor' => '-13'], ['amount_minor' => 13], ['amount_minor' => 0.13],
+            ['amount_minor' => '9223372036854775808'], ['booked_on' => '2025-02-30'],
+            ['booked_on' => null], ['booked_on' => '9999-12-31'],
+            ['currency' => 'USD'], ['scale' => 0], ['scale' => '2'],
+            ['kind' => 'transfer'], ['kind' => 'opening'], ['kind' => 'set'],
+            ['asset_id' => $foreign->id], ['asset_id' => $unopened->id], ['confidence' => 1],
+        ] as $change) {
+            try {
+                $service->inspect($owner, $draft, 1, array_replace($fields, $change));
+                self::fail('Invalid capture field accepted.');
+            } catch (ValidationException $error) {
+                self::assertArrayHasKey('capture', $error->errors());
+            }
+        }
+        foreach ([
+            fn () => $service->inspect($owner, $draft, 0, $fields),
+            fn () => $service->inspect($owner, 'invalid', 1, $fields),
+            fn () => $service->inspect($other, $draft, 1, $fields),
+            fn () => $service->inspect($owner, $draft, 1, array_diff_key($fields, ['booked_on' => true])),
+        ] as $invalid) {
+            try {
+                $invalid();
+                self::fail('Invalid capture identity or incomplete input accepted.');
+            } catch (ValidationException $error) {
+                self::assertArrayHasKey('capture', $error->errors());
+            }
+        }
+        self::assertSame(83, $journal->balance($owner, $asset->id)->minor);
+        self::assertSame(19, $journal->balance($other, $foreign->id)->minor);
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('ledger_posting_sources', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     public function test_explicit_opening_exact_transfer_set_and_historical_projection(): void
     {
         $owner = User::factory()->create();
