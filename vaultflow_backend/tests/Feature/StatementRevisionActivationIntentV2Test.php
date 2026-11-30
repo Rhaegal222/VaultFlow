@@ -255,6 +255,37 @@ final class StatementRevisionActivationIntentV2Test extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_verified_scope_callback_is_nested_but_read_scope_returns_to_caller_boundary(): void
+    {
+        [$args, , , $scope] = $this->fixture();
+        $review = app(StatementRevisionReview::class);
+        $baseline = DB::transactionLevel();
+
+        DB::transaction(function () use ($review, $args, $scope, $baseline): void {
+            $outer = DB::transactionLevel();
+            self::assertSame($baseline + 1, $outer);
+            $read = $review->consumptionScope($args[0], $args[2]);
+            self::assertSame($scope, $read);
+            self::assertSame($outer, DB::transactionLevel());
+
+            // Diagnostic only: a future level-one retained authorization
+            // guard cannot be called inside this additional transaction.
+            $observed = $review->withVerifiedConsumptionScope(
+                $args[0], $args[2], $args[3], $args[6],
+                function (array $verified) use ($scope, $outer): int {
+                    self::assertSame($scope, $verified);
+                    self::assertSame($outer + 1, DB::transactionLevel());
+                    return DB::transactionLevel();
+                }
+            );
+            self::assertSame($outer + 1, $observed);
+            self::assertSame($outer, DB::transactionLevel());
+        });
+        self::assertSame($baseline, DB::transactionLevel());
+        $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     private function lockedTables(array $queries): array
     {
         $tables = [];
