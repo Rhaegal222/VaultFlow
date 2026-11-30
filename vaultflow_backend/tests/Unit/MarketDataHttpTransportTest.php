@@ -135,6 +135,42 @@ final class MarketDataHttpTransportTest extends TestCase
         self::assertTrue(CurlProviderHttpClient::isPublicIpv4('8.8.8.8'));
     }
 
+
+    public function test_native_client_refuses_unpinned_or_nonpublic_destination_without_credentials(): void
+    {
+        $endpoint = new ProviderHttpEndpoint('api.coingecko.com', '/api/v3/simple/price');
+        $credentials = new class implements \App\Services\FinancialPlanning\MarketData\ProviderCredentialSource {
+            public int $calls = 0;
+            public function coinGeckoDemo(): ?string
+            {
+                $this->calls++;
+                return null;
+            }
+        };
+        foreach ([[], ['api.coingecko.com'=>'127.0.0.1'], ['api.coingecko.com'=>'169.254.169.254'],
+            ['api.coingecko.com'=>'224.0.0.1'], ['api.coingecko.com'=>'192.0.2.1']] as $pins) {
+            $client = new CurlProviderHttpClient($pins, $credentials);
+            $result = $client->get($endpoint, $endpoint->url([]), 100, 128, 'coingecko_demo');
+            self::assertInstanceOf(MarketDataFailure::class, $result);
+            self::assertSame(function_exists('curl_init') ? 'temporarily_unavailable' : 'invalid_response', $result->reason);
+        }
+        self::assertSame(0, $credentials->calls);
+    }
+
+    public function test_native_client_rejects_mismatched_destination_before_network(): void
+    {
+        $endpoint = new ProviderHttpEndpoint('market.example.test', '/v1/rates');
+        $client = new CurlProviderHttpClient(['market.example.test'=>'8.8.8.8']);
+        foreach (['https://market.example.test/v1/rates/extra',
+            'https://market.example.test/v1/rates?x=1#fragment',
+            'https://other.example.test/v1/rates',
+            'http://market.example.test/v1/rates'] as $url) {
+            $result = $client->get($endpoint, $url, 100, 128);
+            self::assertInstanceOf(MarketDataFailure::class, $result);
+            self::assertSame('invalid_response', $result->reason);
+        }
+    }
+
     public function test_fingerprint_covers_configuration_without_order_dependency(): void
     {
         $a = $this->manifest();
