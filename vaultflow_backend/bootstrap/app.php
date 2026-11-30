@@ -18,7 +18,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'two-factor' => \App\Http\Middleware\EnsureTwoFactorVerified::class,
+            'device-session' => \App\Http\Middleware\EnsureCurrentDeviceSession::class,
         ]);
+        // The opt-in strict family gate also runs before resource resolution.
+        $middleware->prependToPriorityList(
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\EnsureCurrentDeviceSession::class,
+        );
         // Authentication and full-access gate must precede implicit model resolution.
         $middleware->prependToPriorityList(
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
