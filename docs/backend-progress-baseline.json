@@ -219,13 +219,13 @@
     {
       "id": "P3-C06",
       "name": "Funds",
-      "level": 0,
-      "evidence": "No qualifying package increment identified in sampled register",
+      "level": 2,
+      "evidence": "FundAllocationPreview exact bae8d6e source cabc929a and tests 9bce6e4e, CI 46538316235/job 142270050693 SUCCESS, P3 reports all three methods PASS; static Guardian review 6fe3cfd; no owned authority or persistence QA.",
       "source": "P3",
       "audit": {
-        "category": "not_located",
-        "evidence": "FundAllocationService not located by selected tree names; atomic owner-scoped reservations/transfer distinction needed.",
-        "date": "2026-12-01"
+        "category": "promoted",
+        "date": "2026-12-01",
+        "evidence": "FundAllocationPreview exact bae8d6e source cabc929a and tests 9bce6e4e, CI 46538316235/job 142270050693 SUCCESS, P3 reports all three methods PASS; static Guardian review 6fe3cfd; no owned authority or persistence QA."
       }
     },
     {
@@ -350,8 +350,8 @@
     {
       "id": "P4-C05",
       "name": "Universal opportunities/backtest",
-      "level": 2,
-      "evidence": "#43 CI 46525596974, #44 CI 46533242124; Guardian technical review not formal substitution",
+      "level": 3,
+      "evidence": "Owner-authorized exact scoped semantic QA #43 comparator 2444251 and #44 declared walk-forward 7d7497d; Guardian record 6fe3cfd; #43 local 14470/14470 rerun, #44 static and existing named CI/P2/P3 review. Full persistence/source/integration held.",
       "source": "P4"
     },
     {
@@ -717,25 +717,11 @@
     "open_prs": 5
   },
   "latest_audit": {
-    "id": "GUARD-12.01",
-    "previous_blob": "9f7474270f4550ec563b5002d670487986c80fe0",
-    "prior_points": 126,
-    "current_points": 128,
+    "id": "GUARD-10.05",
+    "previous_blob": "01dbe349c8e585b04f08b94c090c52313d3f05d7",
+    "prior_points": 128,
+    "current_points": 131,
     "denominator": 292,
-    "pins": {
-      "P2": "cc739eda6519865a83fcc2670d73bda9b0340ae3",
-      "P3": "6fd6fdc2b946156c0a6452ffaaf6f4767cfb6a35",
-      "P4": "1bc4333ed8e34cfeb2ef0953f2db406fb9a2c1db",
-      "P5": "db998aff9720293ca9ee9f04262498d8091b0862",
-      "P6": "00e4d40649c351b160b1e492d5e4c4eea726e09d"
-    },
-    "source_blobs": {
-      "P2": "5e25ec9c46d748c2c7aee62d11c32a91deb70561",
-      "P3": "b7dc023b8ba04f1703390abd743400e85f5df0f5",
-      "P4": "a0dffa2fd952a15bdf6d8ada2118e70089b0705a",
-      "P5": "3b1634ed63c7f6085214665b1fd73371ac9ab61b",
-      "P6": "849e4dc399a418c8fb49ead92020e00a6a2608cd"
-    },
-    "scope": "31 formerly level-zero units triaged from exact current trees, selected source bodies and owning registers; not exhaustive semantic audit. No actual application test run by Guardian. Increase is evidence recovery, not new implementation."
+    "scope": "Owner-authorized #43/#44 scoped semantic QA; tested C06 pure declared preview. No whole closure; #29 failed peer fixture, no promotion."
   }
 }
