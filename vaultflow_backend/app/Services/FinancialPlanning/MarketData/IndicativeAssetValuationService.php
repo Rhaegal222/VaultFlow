@@ -93,16 +93,23 @@ final class IndicativeAssetValuationService
                 || $storedFx->delivery !== $fxRequest->delivery || $fxRequest->effectiveCutoff != $effectiveCutoff
                 || $fxRequest->knowledgeCutoff != $knowledgeCutoff || $fx->knownAt > $knowledgeCutoff
                 || $storedFx->recordedAt < $fx->knownAt || $storedFx->recordedAt > $recordedCutoff
-                || $fx->referenceOn !== $fxRequest->referenceOn) {
+                || $fx->referenceOn !== $fxRequest->referenceOn
+                || ! preg_match('/^[a-f0-9]{64}$/D', $storedFx->manifestFingerprint)
+                || $fx->knownAt > $storedFx->requestedKnowledgeCutoff
+                || $fxSelection->ageUnit !== ($civil ? 'days' : 'seconds')) {
                 return $unknown('fx_not_eligible');
             }
             if ($civil) {
                 $reference = new DateTimeImmutable($fxRequest->referenceOn, new DateTimeZone('UTC'));
                 $day = $effectiveCutoff->setTimezone(new DateTimeZone('UTC'))->setTime(0, 0);
-                if ($fx->effectiveAt !== null || $reference > $day || $reference->diff($day)->days > $fxMaxAge) {
+                $captureDay = $storedFx->requestedEffectiveCutoff->setTimezone(new DateTimeZone('UTC'))->setTime(0, 0);
+                if ($fx->effectiveAt !== null || $reference > $captureDay || $reference > $day
+                    || $fxSelection->age !== (int) $reference->diff($day)->days || $reference->diff($day)->days > $fxMaxAge) {
                     return $unknown('fx_not_eligible');
                 }
             } elseif ($fx->effectiveAt === null || $fx->effectiveAt > $effectiveCutoff
+                || $fx->effectiveAt > $storedFx->requestedEffectiveCutoff
+                || $fxSelection->age !== $effectiveCutoff->getTimestamp() - $fx->effectiveAt->getTimestamp()
                 || $fx->effectiveAt->setTimezone(new DateTimeZone('UTC'))->modify('+'.$fxMaxAge.' seconds') < $effectiveCutoff) {
                 return $unknown('fx_not_eligible');
             }

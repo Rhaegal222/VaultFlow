@@ -96,4 +96,56 @@ final class IndicativeAssetValuationServiceTest extends TestCase
         self::assertSame('quantity_scale_mismatch',$this->estimate('1.0001')['reason']);
         self::assertSame('minor_amount_overflow',$this->estimate('999999999999999999999999999999')['reason']);
     }
+
+    public function test_inconsistent_fx_capture_scope_and_age_are_not_estimates(): void
+    {
+        [$request, $selection, $maxAge] = $this->fx();
+        $stored = $selection->candidate;
+        $candidate = fn (string $fingerprint, DateTimeImmutable $effective, DateTimeImmutable $known) =>
+            new StoredFxRateCandidate($stored->captureId, $fingerprint, $stored->delivery,
+                $stored->recordedAt, $effective, $known, $stored->rate);
+        $invalid = [
+            new FxRateSelection('fresh', $stored, 0, 'seconds'),
+            new FxRateSelection('fresh', $stored, 1, 'days'),
+            new FxRateSelection('fresh', $stored, null, 'days'),
+            new FxRateSelection('fresh', $candidate('invalid', $this->date(), $this->date()), 0, 'days'),
+            new FxRateSelection('fresh', $candidate($stored->manifestFingerprint, $this->date('2020-03-01'), $this->date()), 0, 'days'),
+            new FxRateSelection('fresh', $candidate($stored->manifestFingerprint, $this->date(), $this->date('2020-03-02T10:59:59Z')), 0, 'days'),
+        ];
+        foreach ($invalid as $bad) {
+            $result = $this->estimate(currency: 'USD', fx: [$request, $bad, $maxAge]);
+            self::assertSame('fx_not_eligible', $result['reason']);
+            self::assertNull($result['estimate_minor']);
+            self::assertNull($result['qualified_amount']);
+            self::assertFalse($result['qualified']);
+            self::assertFalse($result['posting_authority']);
+        }
+        // A later valuation can legitimately reuse a capture from an earlier request.
+        $valid = new FxRateSelection('fresh', $candidate($stored->manifestFingerprint,
+            $this->date('2020-03-02T11:00:00Z'), $this->date('2020-03-02T11:00:00Z')), 0, 'days');
+        self::assertSame(126, $this->estimate(currency: 'USD', fx: [$request, $valid, $maxAge])['estimate_minor']);
+    }
+
+    public function test_instant_fx_checks_original_cutoff_and_exact_freshness_boundary(): void
+    {
+        $request = new FxRateRequest('EUR', 'USD', 'historical', $this->date(), $this->date());
+        $instant = $this->date('2020-03-02T11:59:59.500000Z');
+        $rate = new FxRateCandidate('synthetic-fx', 'v1', 'EUR', 'USD', '1.25', $instant, null, null,
+            $instant, $instant);
+        $make = fn (DateTimeImmutable $captureEffective, int $age, string $unit) => new FxRateSelection('fresh',
+            new StoredFxRateCandidate('synthetic-instant', str_repeat('b', 64), 'historical', $this->date(),
+                $captureEffective, $this->date(), $rate), $age, $unit);
+        self::assertSame(126, $this->estimate(currency: 'USD', fx: [$request, $make($instant, 1, 'seconds'), 1])['estimate_minor']);
+        foreach ([
+            [$make($instant, 1, 'seconds'), 0],
+            [$make($this->date('2020-03-02T11:59:59.499999Z'), 1, 'seconds'), 1],
+            [$make($instant, 0, 'seconds'), 1],
+            [$make($instant, 1, 'days'), 1],
+        ] as [$bad, $age]) {
+            $result = $this->estimate(currency: 'USD', fx: [$request, $bad, $age]);
+            self::assertSame('fx_not_eligible', $result['reason']);
+            self::assertNull($result['estimate_minor']);
+            self::assertFalse($result['qualified']);
+        }
+    }
 }
