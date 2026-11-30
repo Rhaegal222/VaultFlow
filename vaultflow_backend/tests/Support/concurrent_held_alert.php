@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+require __DIR__.'/../../vendor/autoload.php';
+$app = require __DIR__.'/../../bootstrap/app.php';
+$app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+use App\Models\User;
+use App\Services\Alerts\AlertNotificationConsentJournal;
+use App\Services\Alerts\HeldNotificationIntentJournal;
+use App\Services\Auth\DeviceSessionService;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\PersonalAccessToken;
+use Tests\Support\SyntheticHeldAlert;
+
+$schema = $argv[1] ?? '';
+$command = $argv[3] ?? '';
+if (! $app->environment('testing') || config('database.default') !== 'pgsql'
+    || config('database.connections.pgsql.database') !== 'vaultflow_test'
+    || config('database.connections.pgsql.url')
+    || ! preg_match('/^p5_alert_race_[a-f0-9]{16}$/D', $schema)
+    || ! in_array($command, ['opt-out', 'revoke', 'open', 'attach'], true)) {
+    exit(2);
+}
+try {
+    config(['database.connections.pgsql.search_path' => $schema]);
+    DB::purge('pgsql');
+    $scope = DB::selectOne('SELECT current_database() AS database, current_schema() AS schema, pg_backend_pid() AS pid');
+    if ($scope->database !== 'vaultflow_test' || $scope->schema !== $schema) {
+        exit(2);
+    }
+    DB::statement("SET lock_timeout = '12s'");
+    $input = json_decode(stream_get_contents(STDIN), true, 8, JSON_THROW_ON_ERROR);
+    $bearer = $input['bearer'];
+    $owner = User::findOrFail((int) $argv[2]);
+    $token = PersonalAccessToken::findToken($bearer);
+    if ($token === null) {
+        exit(2);
+    }
+    $owner->withAccessToken($token);
+    fwrite(STDOUT, "READY=".$scope->pid."\n");
+    fflush(STDOUT);
+
+    $outcome = DB::transaction(function () use ($owner, $bearer, $command, $input): string {
+        if ($command === 'opt-out') {
+            app(AlertNotificationConsentJournal::class)->record($owner, $bearer, 'owner', false);
+            return 'opt-out';
+        }
+        if ($command === 'revoke') {
+            app(DeviceSessionService::class)->revokeCurrentFamily($owner);
+            return 'revoke';
+        }
+        $event = $command === 'open' ? SyntheticHeldAlert::open($owner) : $input['event'];
+        try {
+            $result = app(HeldNotificationIntentJournal::class)->prepareLocked($owner, $bearer, $event);
+        } catch (AuthenticationException) {
+            return 'auth-denied';
+        } catch (LogicException $error) {
+            if ($error->getMessage() !== 'Held notification intent is unavailable.') {
+                throw $error;
+            }
+            return 'held-denied';
+        }
+        if ($result['status'] !== 'held_pending_evidence' || $result['notification_authority'] !== false) {
+            throw new RuntimeException('Unexpected held result.');
+        }
+        return 'held';
+    });
+    fwrite(STDOUT, "RESULT=".$outcome."\n");
+} catch (Throwable) {
+    fwrite(STDERR, "Independent synthetic alert worker failed.\n");
+    exit(1);
+}
