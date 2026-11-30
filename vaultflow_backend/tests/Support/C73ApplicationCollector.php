@@ -6,6 +6,7 @@ namespace Tests\Support;
 
 use App\Models\User;
 use App\Services\Accounting\FinancialAnalyticsService;
+use App\Services\Accounting\LedgerJournal;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -73,6 +74,70 @@ final class C73ApplicationCollector
         }
 
         return hash('sha256', json_encode($checkpoint, JSON_THROW_ON_ERROR));
+    }
+
+    /** Quiescent same-install test checkpoint, not a transactionally atomic or
+     * cross-install provenance proof. Do not publish the returned digest.
+     */
+    public function ledgerCheckpoint(User $owner): array
+    {
+        $this->guard();
+        $ownerId = $owner->getKey();
+        $queries = [
+            'accounts' => DB::table('ledger_accounts')->where('user_id', $ownerId)
+                ->orderBy('asset_id')->select('asset_id', 'currency', 'currency_scale'),
+            'postings' => DB::table('ledger_postings')->where('user_id', $ownerId)->orderBy('id')
+                ->select('id', 'kind', 'asset_id', 'counter_asset_id', 'currency', 'currency_scale',
+                    'delta_minor', 'counter_delta_minor', 'booked_on', 'counter_booked_on',
+                    'effective_on', 'counter_effective_on', 'provenance', 'contract_version',
+                    'reconciliation_id', 'canonical_movement_id', 'source_kind', 'reversal_of',
+                    'correction_basis', 'correction_source_id', 'correction_reversal_id', 'correction_document_revision'),
+            'entries' => DB::table('ledger_entries')->where('user_id', $ownerId)
+                ->orderBy('posting_id')->orderBy('leg')
+                ->select('posting_id', 'leg', 'asset_id', 'currency', 'currency_scale', 'delta_minor',
+                    'booked_on', 'effective_on', 'kind'),
+            'sources' => DB::table('ledger_posting_sources')->where('user_id', $ownerId)
+                ->orderBy('source_row_id')->select('source_row_id', 'posting_id', 'canonical_row_id', 'extraction_id'),
+        ];
+        $checkpoint = [];
+        foreach ($queries as $name => $query) {
+            $rows = $query->limit(1001)->get();
+            if ($rows->count() > 1000) {
+                throw new RuntimeException('C73 ledger checkpoint exceeds synthetic fixture limit.');
+            }
+            $checkpoint[$name] = $rows->map(static fn (object $row): array => (array) $row)->all();
+        }
+
+        return [
+            'counts' => array_map('count', $checkpoint),
+            'digest' => hash('sha256', json_encode($checkpoint, JSON_THROW_ON_ERROR)),
+        ];
+    }
+
+    /** Null is missing opening evidence, never a zero balance. */
+    public function canonicalBalance(User $owner, string $assetId, string $bookedThrough): ?string
+    {
+        $this->guard();
+        $amount = app(LedgerJournal::class)->balance($owner, $assetId, $bookedThrough);
+        if ($amount === null) {
+            return null;
+        }
+        if ($amount->currency !== 'EUR' || $amount->scale !== 2) {
+            throw new RuntimeException('C73 ledger denomination mismatch.');
+        }
+
+        return (string) $amount->minor;
+    }
+
+    public function canonicalTransit(User $owner, string $bookedThrough): string
+    {
+        $this->guard();
+        $amount = app(LedgerJournal::class)->cashInTransit($owner, $bookedThrough, 'EUR', 2);
+        if ($amount->currency !== 'EUR' || $amount->scale !== 2) {
+            throw new RuntimeException('C73 ledger denomination mismatch.');
+        }
+
+        return (string) $amount->minor;
     }
 
     /** The canonical service may acquire locks; this is not a read-only SQL transaction. */
