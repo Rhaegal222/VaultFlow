@@ -74,6 +74,77 @@ final class FinancialActualsTest extends TestCase
         $this->assertDatabaseCount('ledger_period_verifications', 1);
     }
 
+    public function test_alert_evidence_distinguishes_known_zero_unknown_stale_and_producer_errors(): void
+    {
+        [$owner, $asset, $doc] = $this->fixture();
+        $alerts = app(\App\Services\Accounting\FinancialAlertEvidence::class);
+        $scope = [$asset->id];
+        $unknown = $alerts->monthlyActual($owner, $scope, '2024-02', 'EUR', 2, 'income_minor');
+        self::assertSame('unknown', $unknown['status']);
+        self::assertNull($unknown['value_minor']);
+        self::assertNull($unknown['attestations'][0]['attestation_id']);
+        self::assertSame(['start' => '2024-02-01', 'end' => '2024-02-29'], $unknown['period']);
+
+        $verify = app(AccountingPeriodVerificationService::class);
+        $receipt = $verify->closeVerifiedMonth($owner, $asset->id, '2024-02', 'verify', 'Synthetic verification');
+        $known = $alerts->monthlyActual($owner, $scope, '2024-02', 'EUR', 2, 'income_minor');
+        self::assertSame('known', $known['status']);
+        self::assertSame('0', $known['value_minor']);
+        self::assertSame('EUR', $known['currency']);
+        self::assertSame(2, $known['scale']);
+        self::assertSame($scope, $known['required_asset_ids']);
+        self::assertSame($receipt['id'], $known['attestations'][0]['attestation_id']);
+        self::assertSame($receipt['evidence_digest'], $known['attestations'][0]['attestation_digest']);
+        self::assertSame([], $known['blockers']);
+        self::assertFalse($known['scope_is_owner_wide']);
+        self::assertFalse($known['posting_authority']);
+        self::assertFalse($known['notification_authority']);
+        self::assertSame('117', $alerts->monthlyActual($owner, $scope, '2024-02', 'EUR', 2, 'net_expense_minor')['value_minor']);
+        self::assertSame('-117', $alerts->monthlyActual($owner, $scope, '2024-02', 'EUR', 2, 'savings_minor')['value_minor']);
+
+        $other = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic unobserved alert account', 'type' => 'LIQUIDITY']);
+        foreach ([
+            $alerts->monthlyActual($owner, [$asset->id, $other->id], '2024-02', 'EUR', 2, 'income_minor'),
+            $alerts->monthlyActual($owner, $scope, '2024-03', 'EUR', 2, 'income_minor'),
+            $alerts->monthlyActual($owner, $scope, '2024-02', 'USD', 2, 'income_minor'),
+        ] as $unqualified) {
+            self::assertSame('unknown', $unqualified['status']);
+            self::assertNull($unqualified['value_minor']);
+            self::assertNotEmpty($unqualified['blockers']);
+        }
+
+        foreach ([
+            fn () => $alerts->monthlyActual($owner, $scope, '2024-02', 'EUR', 2, 'net_worth'),
+            fn () => $alerts->monthlyActual($owner, $scope, '2024-13', 'EUR', 2, 'income_minor'),
+            fn () => $alerts->monthlyActual($owner, [], '2024-02', 'EUR', 2, 'income_minor'),
+        ] as $invalid) {
+            try {
+                $invalid();
+                self::fail('Invalid evidence request converted to successful observation.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 2);
+            }
+        }
+        try {
+            $alerts->monthlyActual(User::factory()->create(), $scope, '2024-02', 'EUR', 2, 'income_minor');
+            self::fail('Foreign scope accepted.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            $this->assertDatabaseCount('ledger_postings', 2);
+        }
+
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        $stale = $alerts->monthlyActual($owner, $scope, '2024-02', 'EUR', 2, 'income_minor');
+        self::assertSame('stale', $stale['status']);
+        self::assertNull($stale['value_minor']);
+        self::assertSame('review_required', $stale['attestations'][0]['current_validity']);
+        self::assertSame($receipt['id'], $stale['attestations'][0]['attestation_id']);
+        self::assertSame($receipt, $verify->snapshot($owner, $asset->id, '2024-02'));
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('ledger_period_verifications', 1);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     public function test_attested_but_unclassified_expense_and_missing_required_account_block_totals(): void
     {
         [$owner, $asset] = $this->fixture(false);
