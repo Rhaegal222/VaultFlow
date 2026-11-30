@@ -150,11 +150,22 @@ final class StatementRevisionReview
         return DB::transaction(function () use ($owner, $currentId): array {
             $current = $this->batch($owner, $currentId);
             abort_if($current === null, 404);
-            $document = FinancialDocument::query()->where('user_id', $owner->getKey())
-                ->whereKey($current->financial_document_id)->lockForUpdate()->firstOrFail();
+            // Same lock order as overlap and transfer commands: lock the full
+            // existing owner document scope before the owner, then recheck it.
+            $scope = (new StatementRevisionDependencies())->documentScope($owner);
+            $documents = FinancialDocument::query()->where('user_id', $owner->getKey())
+                ->whereIn('id', $scope)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
+            if ($documents->count() !== count($scope)
+                || $scope !== (new StatementRevisionDependencies())->documentScope($owner)) {
+                $this->fail();
+            }
             $current = $this->batch($owner, $currentId);
             abort_if($current === null, 404);
+            $document = $documents->get($current->financial_document_id);
+            if ($document === null) {
+                $this->fail();
+            }
             $historical = $this->status($owner, $currentId);
             $result = [
                 'contract' => 'statement_revision_prerequisites_v1',
@@ -164,6 +175,7 @@ final class StatementRevisionReview
                 'previous_import_id' => $historical['previous_import_id'] ?? null,
                 'correspondence' => null,
                 'direct_overlap_dependencies' => null,
+                'historical_dependencies' => null,
                 'identity_promoted' => false,
                 'posting_authority' => false,
                 'activation_allowed' => false,
@@ -235,6 +247,13 @@ final class StatementRevisionReview
                 return $result;
             }
             $result['direct_overlap_dependencies'] = $edges->count();
+            $result['historical_dependencies'] = (new StatementRevisionDependencies())->inspect($owner, $document->id);
+            if ($result['historical_dependencies']['status'] !== 'inspected') {
+                $result['blockers'][] = 'historical_dependency_scope_unresolved';
+            }
+            if (($result['historical_dependencies']['unreviewed_prior_revisions'] ?? 0) > 0) {
+                $result['blockers'][] = 'prior_revision_correspondence_required';
+            }
             if ($edges->isNotEmpty()) {
                 $result['blockers'][] = 'direct_overlap_dependencies_present';
             }
