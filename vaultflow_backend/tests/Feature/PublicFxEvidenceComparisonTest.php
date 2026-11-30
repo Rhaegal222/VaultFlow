@@ -126,5 +126,40 @@ final class PublicFxEvidenceComparisonTest extends TestCase
         $this->assertDatabaseCount('valuation_evidence_receipts',0);
         $this->assertDatabaseCount('public_fx_comparison_receipts',0);
         $this->assertDatabaseCount('transactions',0);
+        $command = (string) Str::uuid();
+        $this->travelTo($after->modify('+1 minute'));
+        $record = fn (string $key, DateTimeImmutable $cutoff, string $version = 'v1') => $adapter->record(
+            $owner,$key,$asset->id,'synthetic-fx',$version,'CAD','JPY','2020-06-01','2020-06-02',
+            $cutoff,$cutoff,1,$owned['revision_id'],$capture);
+        $first = $record($command,$after);
+        self::assertFalse($first['replayed']);
+        self::assertSame($result,$first['result']);
+        self::assertSame('synthetic-fx',$first['request']['provider_id']);
+        self::assertSame('v1',$first['request']['provider_version']);
+        $repo->invalidate($capture,'withdrawn',new DateTimeImmutable('2020-06-03T00:00:00Z'));
+        $db = \Illuminate\Support\Facades\DB::connection();
+        $db->enableQueryLog();
+        $db->flushQueryLog();
+        try {
+            $replay = $record($command,$after);
+            self::assertSame(array_replace($first,['replayed'=>true]),$replay);
+            foreach ($db->getQueryLog() as $query) {
+                self::assertStringNotContainsString('market_fx_candidates',strtolower($query['query']));
+                self::assertStringNotContainsString('market_fx_invalidations',strtolower($query['query']));
+            }
+        } finally {
+            $db->disableQueryLog();
+            $db->flushQueryLog();
+        }
+        try {
+            $record($command,$after,'v2');
+            self::fail('Conflicting provider version replay accepted.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('public_fx_comparison_receipts',1);
+        }
+        $this->travelBack();
+        $this->assertDatabaseCount('valuation_evidence_receipts',0);
+        $this->assertDatabaseCount('transactions',0);
+
     }
 }
