@@ -481,11 +481,45 @@ final class StatementImportApplicationTest extends TestCase
             ->mapWithKeys(fn ($row) => [$row->id => [$row->import_id, $row->document_extraction_id]])->all();
         $this->assertSame(hash('sha256', json_encode([1, (int) $owner->id, $asset->id, $next->id,
             $scope['current_extraction_id'], $receipt['id'], $basis], JSON_THROW_ON_ERROR)), $scope['scope_digest']);
-        $this->assertSame($scope, $service->withVerifiedConsumptionScope($owner, $next->id,
-            $scope['current_extraction_id'], $scope['graph_fingerprint'], function (array $verified): array {
-                $this->assertGreaterThan(0, DB::transactionLevel());
-                return $verified;
-            }));
+        $dependencies = new \App\Services\Reconciliation\StatementRevisionDependencies();
+        $this->assertSame([$document], $dependencies->jointDocumentScope($owner));
+        // Inspect the actual query sequence, not a mock of the scope provider.
+        DB::enableQueryLog();
+        try {
+            $this->assertSame($scope, $service->withVerifiedConsumptionScope($owner, $next->id,
+                $scope['current_extraction_id'], $scope['graph_fingerprint'], function (array $verified): array {
+                    $this->assertGreaterThan(0, DB::transactionLevel());
+                    $queries = array_column(DB::getQueryLog(), 'query');
+                    $union = $documentLock = $ownerLock = $recheck = null;
+                    foreach ($queries as $index => $sql) {
+                        $sql = strtolower($sql);
+                        if (str_contains($sql, 'salary_payroll_links') && str_contains($sql, 'union')) {
+                            if ($union === null) {
+                                $union = $index;
+                            } elseif ($ownerLock !== null && $index > $ownerLock) {
+                                $recheck ??= $index;
+                            }
+                        }
+                        if (str_contains($sql, '"financial_documents"') && str_contains($sql, 'for update')) {
+                            $documentLock ??= $index;
+                        }
+                        if (str_contains($sql, '"users"') && str_contains($sql, 'for update')) {
+                            $ownerLock ??= $index;
+                        }
+                    }
+                    $this->assertNotNull($union);
+                    $this->assertNotNull($documentLock);
+                    $this->assertNotNull($ownerLock);
+                    $this->assertNotNull($recheck);
+                    $this->assertLessThan($documentLock, $union);
+                    $this->assertLessThan($ownerLock, $documentLock);
+                    $this->assertGreaterThan($ownerLock, $recheck);
+                    return $verified;
+                }));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
         $this->assertNull($scope['posting_consumption']);
         $this->assertFalse($scope['activation_authority']);
         foreach ([
