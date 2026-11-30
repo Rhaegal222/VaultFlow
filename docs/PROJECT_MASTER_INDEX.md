@@ -81,3 +81,6 @@ Complete API specification, dedicated strategy/trading/arbitrage documents, clie
 
 ## Design conformance
 - [GUARD-07 Design Conformance Register](PROJECT_DESIGN_CONFORMANCE_REGISTER.md): eleven scoped dispositions for opportunity-first, universal lifecycle, strategies, risk, provider, accounting and AI boundaries. Static evidence, not full acceptance.
+
+## Architectural integrity
+- [GUARD-08 Architectural Integrity Audit](PROJECT_ARCHITECTURAL_INTEGRITY_AUDIT.md): selected financial write ingress, #45, #43/#44 ACK and owner-directed incremental synchronization under GUARD-11.
