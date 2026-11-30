@@ -91,6 +91,19 @@ final class ReconciledLedgerPostingTest extends TestCase
 
     public function test_held_revision_consumption_finds_both_attestations_and_rejects_foreign_source(): void
     {
+        $this->heldRevisionScenario(false);
+    }
+
+    public function test_verified_p2_scope_consumes_cross_account_history_under_joint_locks(): void
+    {
+        if (! method_exists(\App\Services\Reconciliation\StatementRevisionReview::class, 'withVerifiedConsumptionScope')) {
+            $this->markTestSkipped('Joint P2/P3 producer callback not integrated; this test is a mandatory integrated-candidate gate.');
+        }
+        $this->heldRevisionScenario(true);
+    }
+
+    private function heldRevisionScenario(bool $verified): void
+    {
         $owner = User::factory()->create();
         $a = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic debit account', 'type' => 'LIQUIDITY']);
         $b = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic credit account', 'type' => 'LIQUIDITY']);
@@ -178,6 +191,41 @@ final class ReconciledLedgerPostingTest extends TestCase
         foreach ($full['historical_attestations'] as $receipt) {
             self::assertTrue($receipt['matched_by_import']);
         }
+        $producer = app(\App\Services\Reconciliation\StatementRevisionReview::class);
+        $scope = null;
+        if ($verified) {
+            $scope = $producer->consumptionScope($owner, $next->id);
+            self::assertNotNull($scope);
+            $joint = $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint']);
+            self::assertSame($scope['scope_digest'], $joint['scope_digest']);
+            self::assertSame($scope['graph_fingerprint'], $joint['graph_fingerprint']);
+            self::assertSame('p2_verified_historical_scope', $joint['scope_authentication']);
+            self::assertSame('unknown', $joint['graph_completeness']);
+            self::assertSame($full['consumed_sources'], $joint['consumed_sources']);
+            self::assertSame($full['historical_attestations'], $joint['historical_attestations']);
+            self::assertFalse($joint['posting_authority']);
+            self::assertFalse($joint['replacement_authority']);
+            self::assertFalse($joint['activation_authority']);
+            self::assertFalse($joint['identity_promoted']);
+            foreach ([
+                fn () => $service->inspectVerified($owner, $next->id, $extraction, str_repeat('0', 64)),
+                fn () => $service->inspectVerified($owner, $next->id, (string) \Illuminate\Support\Str::uuid(), $scope['graph_fingerprint']),
+            ] as $invalid) {
+                try {
+                    $invalid();
+                    self::fail('Mismatched verified scope accepted.');
+                } catch (ValidationException) {
+                    $this->assertDatabaseCount('ledger_postings', 3);
+                }
+            }
+        } elseif (! method_exists($producer, 'withVerifiedConsumptionScope')) {
+            try {
+                $service->inspectVerified($owner, $next->id, $extraction, str_repeat('a', 64));
+                self::fail('Unavailable producer accepted.');
+            } catch (ValidationException $error) {
+                self::assertSame(['Verified P2 consumption scope is not available on this candidate.'], $error->errors()['revision']);
+            }
+        }
         $foreign = User::factory()->create();
         $foreignAsset = Asset::create(['user_id' => $foreign->id, 'name' => 'Synthetic unrelated account', 'type' => 'LIQUIDITY']);
         [$foreignRow] = $this->stage($foreign, $foreignAsset, false, '31/01/2024', '12/01/2024');
@@ -197,6 +245,19 @@ final class ReconciledLedgerPostingTest extends TestCase
             self::assertSame($corrected->postingId, $source['correction_id']);
         }
         self::assertFalse($after['replacement_authority']);
+        if ($verified) {
+            $jointAfter = $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint']);
+            self::assertSame($after['consumed_sources'], $jointAfter['consumed_sources']);
+            self::assertSame($after['historical_attestations'], $jointAfter['historical_attestations']);
+            self::assertSame($scope['scope_digest'], $jointAfter['scope_digest']);
+            DB::table('financial_documents')->where('id', $otherDoc)->update(['status' => 'pending']);
+            try {
+                $service->inspectVerified($owner, $next->id, $extraction, $scope['graph_fingerprint']);
+                self::fail('Changed connected document accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 4);
+            }
+        }
         self::assertSame($leftSnapshot, $verify->snapshot($owner, $a->id, '2024-01'));
         self::assertSame($rightSnapshot, $verify->snapshot($owner, $b->id, '2024-01'));
         $this->assertDatabaseCount('ledger_postings', 4);
