@@ -103,6 +103,52 @@ final class CaptureDraftReviewTest extends TestCase
         DB::table('capture_draft_review_events')->where('draft_id', $draft['draft_id'])->update(['payload_digest' => str_repeat('b', 64)]);
     }
 
+    public function test_capture_mutations_share_the_persisted_owner_first_lock_order(): void
+    {
+        [$owner, $pair, $fields, $draft] = $this->fixture();
+        $registry = app(CaptureDraftRegistry::class);
+        $review = app(CaptureDraftReview::class);
+        $id = $draft['draft_id'];
+        $digest = $draft['payload_digest'];
+        $this->assertLockOrder(
+            fn () => $registry->create($owner, $fields, true),
+            ['users'],
+        );
+        $this->assertLockOrder(
+            fn () => $review->review($owner, $pair['access_token'], $id, 1, $digest, true),
+            ['users', 'device_sessions', 'personal_access_tokens', 'capture_drafts'],
+        );
+        $this->assertLockOrder(
+            fn () => $review->revokeConsent($owner, $pair['access_token'], $id, 1, $digest),
+            ['users', 'device_sessions', 'personal_access_tokens', 'capture_drafts'],
+        );
+        $this->assertLockOrder(
+            fn () => $registry->revise($owner, $id, 1, $fields, true),
+            ['users', 'capture_drafts'],
+        );
+        $this->assertDatabaseCount('ledger_postings', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    private function assertLockOrder(callable $operation, array $expected): void
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $operation();
+            $locked = [];
+            foreach (DB::getQueryLog() as $query) {
+                if (preg_match('/\bfrom "([a-z_]+)".*\bfor update\b/i', $query['query'], $parts)) {
+                    $locked[] = $parts[1];
+                }
+            }
+            self::assertSame($expected, $locked);
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+    }
+
     private function reject(callable $attempt): void
     {
         try {

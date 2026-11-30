@@ -18,9 +18,7 @@ final class CaptureDraftRegistry
         $ownerId = $this->ownerId($owner);
         $this->requireConsent($consent);
         return DB::transaction(function () use ($ownerId, $fields): array {
-            if (! DB::table('users')->where('id', $ownerId)->exists()) {
-                $this->deny();
-            }
+            $this->lockOwner($ownerId);
             $id = (string) Str::uuid();
             DB::table('capture_drafts')->insert(['id' => $id, 'user_id' => $ownerId, 'created_at' => now()]);
             return $this->append($ownerId, $id, 1, $fields);
@@ -33,6 +31,7 @@ final class CaptureDraftRegistry
         $this->requireConsent($consent);
         $this->requireId($draftId);
         return DB::transaction(function () use ($ownerId, $draftId, $expectedRevision, $fields): array {
+            $this->lockOwner($ownerId);
             $draft = DB::table('capture_drafts')->where('id', $draftId)->where('user_id', $ownerId)->lockForUpdate()->first();
             if ($draft === null) {
                 $this->deny();
@@ -83,6 +82,14 @@ final class CaptureDraftRegistry
             'complete_positive_shape' => $fields->completePositiveFields() !== null,
             'review_verified' => false, 'posting_authority' => false, 'notification_authority' => false,
         ];
+    }
+
+    /** P3 journal and capture mutations share the persisted owner-first lock. */
+    private function lockOwner(int $ownerId): void
+    {
+        if (DB::table('users')->where('id', $ownerId)->lockForUpdate()->first(['id']) === null) {
+            $this->deny();
+        }
     }
 
     private function ownerId(User $owner): int

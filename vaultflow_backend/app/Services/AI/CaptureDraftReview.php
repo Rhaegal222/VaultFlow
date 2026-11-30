@@ -90,7 +90,12 @@ final class CaptureDraftReview
     private function lockSession(User $owner, #[\SensitiveParameter] string $bearer): CurrentDeviceSession
     {
         $context = $this->sessions->verify($owner, $bearer, 'access');
-        // Same family -> token order as DeviceSessionService; then draft row.
+        // Match P3 owner -> account ordering, and existing family -> token ordering.
+        // Never acquire a draft lock first; the initial verifier only reads.
+        $persistedOwner = DB::table('users')->where('id', $context->ownerId)->lockForUpdate()->first(['id']);
+        if ($persistedOwner === null) {
+            $this->deny();
+        }
         $family = DB::table('device_sessions')->where('id', $context->sessionId)
             ->where('user_id', $context->ownerId)->lockForUpdate()->first(['id']);
         $token = DB::table('personal_access_tokens')->where('id', $context->credentialId)

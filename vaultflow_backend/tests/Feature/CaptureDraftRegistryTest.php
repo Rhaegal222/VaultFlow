@@ -97,6 +97,30 @@ final class CaptureDraftRegistryTest extends TestCase
         $this->assertDatabaseCount('capture_draft_revisions', 2);
     }
 
+    public function test_deleted_persisted_owner_cannot_create_or_revise_draft(): void
+    {
+        $registry = app(CaptureDraftRegistry::class);
+        $owner = User::factory()->create();
+        $fields = CaptureDraftFields::fromFields([]);
+        $draft = $registry->create($owner, $fields, true);
+        $staleOwner = User::query()->findOrFail($owner->id);
+        $owner->delete();
+
+        foreach ([
+            fn () => $registry->create($staleOwner, $fields, true),
+            fn () => $registry->revise($staleOwner, $draft['draft_id'], 1, $fields, true),
+        ] as $attempt) {
+            try {
+                $attempt();
+                self::fail('Deleted owner accepted.');
+            } catch (ValidationException $exception) {
+                self::assertArrayHasKey('capture', $exception->errors());
+            }
+        }
+        $this->assertDatabaseCount('capture_drafts', 0);
+        $this->assertDatabaseCount('capture_draft_revisions', 0);
+    }
+
     public function test_database_rejects_revision_update(): void
     {
         $owner = User::factory()->create();
