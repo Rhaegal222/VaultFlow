@@ -264,11 +264,21 @@ final class StatementRevisionReview
 
     /** Internal read-only consumer callback under the same sorted document/owner
      * locks (including the P3 payroll union); the caller must enter before
-     * acquiring any owner/asset lock. Consumer must not expand the lock scope. */
+     * acquiring any owner/asset lock. Consumer must not expand the lock scope.
+     * Strict root mode is an opt-in transaction boundary, not authorization.
+     * It does not expose a route, authenticate a bearer or permit posting. */
     public function withVerifiedConsumptionScope(User $owner, string $currentId, string $expectedExtractionId,
-        string $expectedFingerprint, \Closure $inspect): mixed
+        string $expectedFingerprint, \Closure $inspect, bool $requireRoot = false): mixed
     {
-        return DB::transaction(function () use ($owner, $currentId, $expectedExtractionId, $expectedFingerprint, $inspect) {
+        if ($requireRoot) {
+            $this->assertScopeConnection($owner, 0);
+        }
+
+        return DB::transaction(function () use ($owner, $currentId, $expectedExtractionId, $expectedFingerprint,
+            $inspect, $requireRoot) {
+            if ($requireRoot) {
+                $this->assertScopeConnection($owner, 1);
+            }
             $scope = $this->consumptionScopeWithinTransaction($owner, $currentId);
             if ($scope === null || $scope['current_extraction_id'] !== $expectedExtractionId
                 || ! hash_equals($scope['graph_fingerprint'], $expectedFingerprint)) {
@@ -276,8 +286,35 @@ final class StatementRevisionReview
             }
             // The complete scope and callback share this transaction boundary.
             // P3 must inspect only; this is not activation.
-            return $inspect($scope);
-        }, 3);
+            $result = $inspect($scope);
+            if ($requireRoot) {
+                $this->assertScopeConnection($owner, 1);
+            }
+
+            return $result;
+        }, $requireRoot ? 1 : 3);
+    }
+
+    /** Structural precondition only. The P5 credential guard remains separate. */
+    private function assertScopeConnection(User $owner, int $level): void
+    {
+        $connection = DB::connection();
+        if ($connection->getDriverName() !== 'pgsql'
+            || $owner->getConnection() !== $connection
+            || (new FinancialDocument())->getConnection() !== $connection
+            || $connection->transactionLevel() !== $level
+            || $connection->getPdo()->inTransaction() !== ($level === 1)) {
+            $this->fail();
+        }
+        if ($level === 1) {
+            $settings = $connection->selectOne(
+                "SELECT current_setting('server_version_num') AS version, current_setting('transaction_isolation') AS isolation",
+                [], false);
+            if ((int) $settings->version < 170000 || (int) $settings->version >= 180000
+                || $settings->isolation !== 'read committed') {
+                $this->fail();
+            }
+        }
     }
 
     /** Canonical syntax and digest shared by recording and read-only verification. */
