@@ -40,6 +40,16 @@ final class StatementImportApplicationTest extends TestCase
 
     public function test_reviewed_broker_dual_date_evidence_survives_import_and_revision(): void
     {
+        $this->brokerDualDateRevision(false);
+    }
+
+    public function test_changed_broker_value_date_cannot_retain_exact_revision_identity(): void
+    {
+        $this->brokerDualDateRevision(true);
+    }
+
+    private function brokerDualDateRevision(bool $changed): void
+    {
         $owner = User::factory()->create();
         $asset = $this->asset($owner);
         Sanctum::actingAs($owner, ['*']);
@@ -62,13 +72,52 @@ final class StatementImportApplicationTest extends TestCase
         $this->assertSame(1, $evidence['page']);
         $this->assertSame(9, $evidence['row']);
         DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
-        app(\App\Services\Documents\DocumentProcessingService::class)->process($owner, $document);
+        if ($changed) {
+            // Simulate a corrected parser interpretation of identical immutable bytes.
+            // No historical extraction or imported row is edited.
+            $parser = new \App\Services\Documents\TradeRepublicStatementParser();
+            $corrected = $this->createMock(\App\Contracts\Documents\DocumentParser::class);
+            $corrected->method('id')->willReturn($parser->id());
+            $corrected->method('version')->willReturn($parser->version());
+            $corrected->method('type')->willReturn($parser->type());
+            $corrected->method('supports')->willReturn(true);
+            $corrected->expects($this->once())->method('parse')->willReturnCallback(
+                fn ($input) => $parser->parse(new \App\Data\Documents\PdfExtraction([
+                    str_replace('2047-04-02', '2047-04-03', $input->text()),
+                ]))
+            );
+            $processing = new \App\Services\Documents\DocumentProcessingService(
+                app(\App\Services\Documents\PopplerPdfExtractor::class),
+                app(\App\Services\Documents\DocumentTypeDetector::class),
+                new \App\Services\Documents\DocumentParserRegistry([$corrected])
+            );
+            $processing->process($owner, $document);
+        } else {
+            app(\App\Services\Documents\DocumentProcessingService::class)->process($owner, $document);
+        }
         app(\App\Services\Documents\DocumentReviewService::class)->decide($owner, $document, 2, 'confirm');
         $next = $import->import($owner, $document, 2, $asset->id);
         $new = $rows($next->id);
-        $this->assertSame('2047-04-02', $new[0]->value_date);
+        $this->assertSame($changed ? '2047-04-03' : '2047-04-02', $new[0]->value_date);
         $this->assertNull($new[1]->value_date);
         $review = new \App\Services\Reconciliation\StatementRevisionReview();
+        if ($changed) {
+            $this->assertSame($old[0]->booking_date, $new[0]->booking_date);
+            $this->assertSame((int) $old[0]->amount_minor, (int) $new[0]->amount_minor);
+            try {
+                $review->record($owner, $next->id, $first->id,
+                    [$new[0]->id => $old[0]->id, $new[1]->id => $old[1]->id], [], 'Synthetic changed civil date');
+                $this->fail('Changed value date retained exact identity.');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('revision', $e->errors());
+            }
+            $this->assertDatabaseCount('statement_revision_reviews', 0);
+            $this->assertDatabaseCount('statement_import_rows', 4);
+            $this->assertDatabaseCount('transactions', 0);
+            $this->assertSame('2047-04-02', $rows($first->id)[0]->value_date);
+            $this->assertSame('not_recorded', $review->status($owner, $next->id)['status']);
+            return;
+        }
         $receipt = $review->record($owner, $next->id, $first->id,
             [$new[0]->id => $old[0]->id, $new[1]->id => $old[1]->id], [], 'Synthetic same civil dates');
         $this->assertFalse($receipt['identity_promoted']);
