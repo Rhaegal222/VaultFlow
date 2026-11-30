@@ -150,125 +150,140 @@ final class StatementRevisionReview
         return DB::transaction(function () use ($owner, $currentId, $includeScope): array {
             $current = $this->batch($owner, $currentId);
             abort_if($current === null, 404);
-            // The joint P3 inspection may read payroll evidence. Acquire the
-            // complete union before the owner, never new payroll locks after it.
-            $dependencies = new StatementRevisionDependencies();
-            $readScope = fn () => $includeScope
-                ? $dependencies->jointDocumentScope($owner)
-                : $dependencies->documentScope($owner);
-            $scope = $readScope();
-            $documents = FinancialDocument::query()->where('user_id', $owner->getKey())
-                ->whereIn('id', $scope)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-            User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
-            if ($documents->count() !== count($scope)
-                || $scope !== $readScope()) {
-                $this->fail();
-            }
-            $current = $this->batch($owner, $currentId);
-            abort_if($current === null, 404);
-            $document = $documents->get($current->financial_document_id);
-            if ($document === null) {
-                $this->fail();
-            }
-            $historical = $this->status($owner, $currentId);
-            $result = [
-                'contract' => 'statement_revision_prerequisites_v1',
-                'status' => 'held',
-                'current_import_id' => $currentId,
-                'review_id' => $historical['id'] ?? null,
-                'previous_import_id' => $historical['previous_import_id'] ?? null,
-                'correspondence' => null,
-                'direct_overlap_dependencies' => null,
-                'historical_dependencies' => null,
-                'identity_promoted' => false,
-                'posting_authority' => false,
-                'activation_allowed' => false,
-                'blockers' => ['owner_policy_required', 'p3_correction_contract_required',
-                    'transitive_overlap_and_transfer_review_required', 'independent_acceptance_required'],
-            ];
-            if ($document->status !== 'validated' || $document->validation_status !== 'validated'
-                || (int) $document->revision !== (int) $current->revision) {
-                $result['blockers'][] = 'stale_or_unconfirmed_revision';
-                return $result;
-            }
-            if ($historical['status'] !== 'revision_review_recorded') {
-                $result['blockers'][] = 'correspondence_not_recorded';
-                return $result;
-            }
-            $previous = $this->batch($owner, $historical['previous_import_id']);
-            $review = DB::table('statement_revision_reviews')->where('id', $historical['id'])
-                ->where('user_id', $owner->getKey())->first();
-            if ($previous === null || $review === null) {
-                $this->fail();
-            }
-            try {
-                $plain = Crypt::decryptString($review->encrypted_evidence);
-                $payload = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
-            } catch (DecryptException|\JsonException) {
-                $this->fail();
-            }
-            if (! hash_equals($review->payload_digest, hash('sha256', $plain))
-                || ($payload['current_import_id'] ?? null) !== $currentId
-                || ($payload['previous_import_id'] ?? null) !== $previous->id
-                || ! is_array($payload['mapping'] ?? null) || ! is_array($payload['retired'] ?? null)
-                || ! is_string($payload['reason'] ?? null)) {
-                $this->fail();
-            }
-            // Reuse the complete existing exact correspondence validator and
-            // latest imported predecessor check. Existing receipt is required:
-            // under the same locks this is a replay, never a new command.
-            $replay = $this->record($owner, $currentId, $previous->id,
-                $payload['mapping'], $payload['retired'], $payload['reason']);
-            if (! $replay['replayed'] || $replay['id'] !== $review->id) {
-                $this->fail();
-            }
-            $retained = count(array_filter($payload['mapping'], static fn ($target) => $target !== null));
-            $result['correspondence'] = [
-                'retained_exact' => $retained,
-                'new_unmatched' => count($payload['mapping']) - $retained,
-                'retired_unmatched' => count($payload['retired']),
-                'previous_revision' => (int) $previous->revision,
-                'current_revision' => (int) $current->revision,
-            ];
-            // Historical edges touching either revision, not an assertion of
-            // current economic identity. Include inbound and outbound aliases.
-            $ids = [$currentId, $previous->id];
-            $edges = DB::table('statement_overlap_lineage as l')
-                ->join('statement_import_rows as s', 's.id', '=', 'l.source_row_id')
-                ->join('statement_imports as si', 'si.id', '=', 's.statement_import_id')
-                ->leftJoin('statement_import_rows as t', 't.id', '=', 'l.target_row_id')
-                ->leftJoin('statement_imports as ti', 'ti.id', '=', 't.statement_import_id')
-                ->where('si.user_id', $owner->getKey())
-                ->where(function ($query) use ($owner) {
-                    $query->whereNull('l.target_row_id')->orWhere('ti.user_id', $owner->getKey());
-                })
-                ->where(function ($query) use ($ids) {
-                    $query->whereIn('si.id', $ids)->orWhereIn('ti.id', $ids);
-                })->whereNotNull('l.target_row_id')
-                ->orderBy('l.source_row_id')->limit(10001)->get(['l.source_row_id']);
-            if ($edges->count() > 10000) {
-                $result['blockers'][] = 'overlap_dependency_scope_exceeded';
-                return $result;
-            }
-            $result['direct_overlap_dependencies'] = $edges->count();
-            $result['historical_dependencies'] = (new StatementRevisionDependencies())->inspect($owner, $document->id, $includeScope);
-            if ($result['historical_dependencies']['status'] !== 'inspected') {
-                $result['blockers'][] = 'historical_dependency_scope_unresolved';
-            }
-            if (($result['historical_dependencies']['unreviewed_prior_revisions'] ?? 0) > 0) {
-                $result['blockers'][] = 'prior_revision_correspondence_required';
-            }
-            if ($edges->isNotEmpty()) {
-                $result['blockers'][] = 'direct_overlap_dependencies_present';
-            }
-            if ($result['correspondence']['new_unmatched'] > 0 || $result['correspondence']['retired_unmatched'] > 0) {
-                $result['blockers'][] = 'unmatched_rows_require_explicit_disposition';
-            }
-            if ((int) $previous->revision + 1 !== (int) $current->revision) {
-                $result['blockers'][] = 'revision_gap_requires_review';
-            }
-            return $result;
+            $documents = $this->lockDocumentScope($owner, $includeScope);
+
+            return $this->activationPrerequisitesLocked($owner, $currentId, $includeScope, $documents);
         }, 3);
+    }
+
+    /** Acquire the complete owned scope before the owner lock; no nested transaction. */
+    private function lockDocumentScope(User $owner, bool $includeScope): \Illuminate\Support\Collection
+    {
+        // The joint P3 inspection may read payroll evidence. Acquire the
+        // complete union before the owner, never new payroll locks after it.
+        $dependencies = new StatementRevisionDependencies();
+        $readScope = fn () => $includeScope
+            ? $dependencies->jointDocumentScope($owner)
+            : $dependencies->documentScope($owner);
+        $scope = $readScope();
+        $documents = FinancialDocument::query()->where('user_id', $owner->getKey())
+            ->whereIn('id', $scope)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+        User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
+        if ($documents->count() !== count($scope)
+            || $scope !== $readScope()) {
+            $this->fail();
+        }
+        return $documents;
+    }
+
+    /** Evaluate only the scope acquired above, within the same transaction. */
+    private function activationPrerequisitesLocked(User $owner, string $currentId, bool $includeScope,
+        \Illuminate\Support\Collection $documents): array
+    {
+        $current = $this->batch($owner, $currentId);
+        abort_if($current === null, 404);
+        $document = $documents->get($current->financial_document_id);
+        if ($document === null) {
+            $this->fail();
+        }
+        $historical = $this->status($owner, $currentId);
+        $result = [
+            'contract' => 'statement_revision_prerequisites_v1',
+            'status' => 'held',
+            'current_import_id' => $currentId,
+            'review_id' => $historical['id'] ?? null,
+            'previous_import_id' => $historical['previous_import_id'] ?? null,
+            'correspondence' => null,
+            'direct_overlap_dependencies' => null,
+            'historical_dependencies' => null,
+            'identity_promoted' => false,
+            'posting_authority' => false,
+            'activation_allowed' => false,
+            'blockers' => ['owner_policy_required', 'p3_correction_contract_required',
+                'transitive_overlap_and_transfer_review_required', 'independent_acceptance_required'],
+        ];
+        if ($document->status !== 'validated' || $document->validation_status !== 'validated'
+            || (int) $document->revision !== (int) $current->revision) {
+            $result['blockers'][] = 'stale_or_unconfirmed_revision';
+            return $result;
+        }
+        if ($historical['status'] !== 'revision_review_recorded') {
+            $result['blockers'][] = 'correspondence_not_recorded';
+            return $result;
+        }
+        $previous = $this->batch($owner, $historical['previous_import_id']);
+        $review = DB::table('statement_revision_reviews')->where('id', $historical['id'])
+            ->where('user_id', $owner->getKey())->first();
+        if ($previous === null || $review === null) {
+            $this->fail();
+        }
+        try {
+            $plain = Crypt::decryptString($review->encrypted_evidence);
+            $payload = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
+        } catch (DecryptException|\JsonException) {
+            $this->fail();
+        }
+        if (! hash_equals($review->payload_digest, hash('sha256', $plain))
+            || ($payload['current_import_id'] ?? null) !== $currentId
+            || ($payload['previous_import_id'] ?? null) !== $previous->id
+            || ! is_array($payload['mapping'] ?? null) || ! is_array($payload['retired'] ?? null)
+            || ! is_string($payload['reason'] ?? null)) {
+            $this->fail();
+        }
+        // Reuse the complete existing exact correspondence validator and
+        // latest imported predecessor check. Existing receipt is required:
+        // under the same locks this is a replay, never a new command.
+        $replay = $this->record($owner, $currentId, $previous->id,
+            $payload['mapping'], $payload['retired'], $payload['reason']);
+        if (! $replay['replayed'] || $replay['id'] !== $review->id) {
+            $this->fail();
+        }
+        $retained = count(array_filter($payload['mapping'], static fn ($target) => $target !== null));
+        $result['correspondence'] = [
+            'retained_exact' => $retained,
+            'new_unmatched' => count($payload['mapping']) - $retained,
+            'retired_unmatched' => count($payload['retired']),
+            'previous_revision' => (int) $previous->revision,
+            'current_revision' => (int) $current->revision,
+        ];
+        // Historical edges touching either revision, not an assertion of
+        // current economic identity. Include inbound and outbound aliases.
+        $ids = [$currentId, $previous->id];
+        $edges = DB::table('statement_overlap_lineage as l')
+            ->join('statement_import_rows as s', 's.id', '=', 'l.source_row_id')
+            ->join('statement_imports as si', 'si.id', '=', 's.statement_import_id')
+            ->leftJoin('statement_import_rows as t', 't.id', '=', 'l.target_row_id')
+            ->leftJoin('statement_imports as ti', 'ti.id', '=', 't.statement_import_id')
+            ->where('si.user_id', $owner->getKey())
+            ->where(function ($query) use ($owner) {
+                $query->whereNull('l.target_row_id')->orWhere('ti.user_id', $owner->getKey());
+            })
+            ->where(function ($query) use ($ids) {
+                $query->whereIn('si.id', $ids)->orWhereIn('ti.id', $ids);
+            })->whereNotNull('l.target_row_id')
+            ->orderBy('l.source_row_id')->limit(10001)->get(['l.source_row_id']);
+        if ($edges->count() > 10000) {
+            $result['blockers'][] = 'overlap_dependency_scope_exceeded';
+            return $result;
+        }
+        $result['direct_overlap_dependencies'] = $edges->count();
+        $result['historical_dependencies'] = (new StatementRevisionDependencies())->inspect($owner, $document->id, $includeScope);
+        if ($result['historical_dependencies']['status'] !== 'inspected') {
+            $result['blockers'][] = 'historical_dependency_scope_unresolved';
+        }
+        if (($result['historical_dependencies']['unreviewed_prior_revisions'] ?? 0) > 0) {
+            $result['blockers'][] = 'prior_revision_correspondence_required';
+        }
+        if ($edges->isNotEmpty()) {
+            $result['blockers'][] = 'direct_overlap_dependencies_present';
+        }
+        if ($result['correspondence']['new_unmatched'] > 0 || $result['correspondence']['retired_unmatched'] > 0) {
+            $result['blockers'][] = 'unmatched_rows_require_explicit_disposition';
+        }
+        if ((int) $previous->revision + 1 !== (int) $current->revision) {
+            $result['blockers'][] = 'revision_gap_requires_review';
+        }
+        return $result;
     }
 
     /** Internal server-derived scope for P3; never a client-supplied membership set. */
