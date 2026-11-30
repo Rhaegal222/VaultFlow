@@ -124,16 +124,7 @@ final class ObservationReconciliationController extends Controller
 
     public function preview(Request $request, EvidenceValuationService $service): ResultResponse
     {
-        $i = $request->validate($this->cutoffRules() + [
-            'asset_id' => ['required', 'uuid'], 'basis' => ['required', 'in:cash,position'],
-            'source_currency' => ['required', self::CURRENCY], 'report_currency' => ['required', self::CURRENCY],
-            'currency_scale' => ['required', 'integer', 'min:0', 'max:18'],
-            'cash_policy_id' => ['required_if:basis,cash', 'prohibited_if:basis,position', 'uuid'],
-            'quantity_policy_id' => ['required_if:basis,position', 'prohibited_if:basis,cash', 'uuid'],
-            'quote_policy_id' => ['required_if:basis,position', 'prohibited_if:basis,cash', 'uuid'],
-            'fx_revision_id' => ['nullable', 'uuid', 'required_with:fx_max_age_days'],
-            'fx_max_age_days' => ['nullable', 'integer', 'min:0', 'max:36500', 'required_with:fx_revision_id'],
-        ]);
+        $i = $request->validate($this->valuationRules());
         $known = new DateTimeImmutable($i['knowledge_cutoff']);
         $fx = $i['fx_revision_id'] ?? null;
         $age = isset($i['fx_max_age_days']) ? (int) $i['fx_max_age_days'] : null;
@@ -142,8 +133,32 @@ final class ObservationReconciliationController extends Controller
                 (int) $i['currency_scale'], $i['effective_cutoff'], $known, $i['cash_policy_id'], $fx, $age)
             : $service->positionPreview($request->user(), $i['asset_id'], $i['source_currency'], $i['report_currency'],
                 (int) $i['currency_scale'], $i['effective_cutoff'], $known, $i['quantity_policy_id'], $i['quote_policy_id'], $fx, $age);
-
         return new ResultResponse($result);
+    }
+
+    public function captureValuation(Request $request, \App\Services\Reconciliation\ValuationEvidenceReceipt $service): ResultResponse
+    {
+        $i = $request->validate($this->valuationRules() + ['command_id' => ['required', 'uuid']]);
+        return new ResultResponse($service->record($request->user(), $i['command_id'], $i));
+    }
+
+    public function valuationReceipt(Request $request, string $id, \App\Services\Reconciliation\ValuationEvidenceReceipt $service): ResultResponse
+    {
+        return new ResultResponse($service->read($request->user(), $id));
+    }
+
+    private function valuationRules(): array
+    {
+        return $this->cutoffRules() + [
+            'asset_id' => ['required', 'uuid'], 'basis' => ['required', 'in:cash,position'],
+            'source_currency' => ['required', self::CURRENCY], 'report_currency' => ['required', self::CURRENCY],
+            'currency_scale' => ['required', 'integer', 'min:0', 'max:18'],
+            'cash_policy_id' => ['required_if:basis,cash', 'prohibited_if:basis,position', 'uuid'],
+            'quantity_policy_id' => ['required_if:basis,position', 'prohibited_if:basis,cash', 'uuid'],
+            'quote_policy_id' => ['required_if:basis,position', 'prohibited_if:basis,cash', 'uuid'],
+            'fx_revision_id' => ['nullable', 'uuid', 'required_with:fx_max_age_days'],
+            'fx_max_age_days' => ['nullable', 'integer', 'min:0', 'max:36500', 'required_with:fx_revision_id'],
+        ];
     }
 
     private function scopeRules(): array
