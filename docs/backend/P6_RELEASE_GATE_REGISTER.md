@@ -172,3 +172,7 @@ Cycle 18 final overlay: supervisor exact 32937e6 Backend 46530541593/job 1422429
 
 - R04 #16 BLOCKED. P5 timing correction 7294877422, pure classifier accepted only. New synthetic DAG model, five actual local unit tests PASS; no real scanner binding or historical observation, actual origin/exposure UNKNOWN. P5 independent review and separate restricted custodian qualification remain. #15 isolated. R02 #14 BLOCKED, B01 inactive.
 - R03/R06 OPEN: exact 15c97439 Backend 46534822088/job 142257861954 actual 527/4325, both C73 collector feature methods PASS; privacy 46534821803/job 142257861213 success metadata. Scoped READY_FOR_QA; P2 staged A subset reported authored #6 7294888189, no full integrated C73. No gate promoted.
+
+## Cycle 24 — scoped producer QA and identity observations
+
+R03/R06 OPEN: #6 7294983791 bank-stage exact 43cce53 scoped QA_ACCEPTED, salary d631de40 QA_REJECTED 429 vs 422; P2 corrective 651a1a3 reported pending independent verification. P6 document identity checkpoint and feature assertions authored, no exact successor execution at publication. Full integrated C73 pending. R02/R04 BLOCKED #14/#16, model QA queued, B01 inactive. Prior exact a74ea8c9 Backend 527/4325 and privacy success. #26 retained auth unbound. No gate promoted.
