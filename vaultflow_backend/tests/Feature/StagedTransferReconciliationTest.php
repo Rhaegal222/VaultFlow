@@ -68,12 +68,35 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertSame(1, $inventory['authenticated_transfer_snapshots']);
         $this->assertFalse($report['activation_allowed']);
         $this->assertNull($inventory['posting_consumption']);
+        $scope = $review->consumptionScope($owner, $next->id);
+        $this->assertNotNull($scope);
+        $expected = [$out, $in, $new];
+        sort($expected, SORT_STRING);
+        $this->assertSame($expected, $scope['source_row_ids']);
+        $this->assertSame($scope, $review->consumptionScope($owner, $next->id));
+        $foreignOwner = User::factory()->create();
+        [$foreignRow] = $this->stage($foreignOwner, $this->asset($foreignOwner), true);
+        $this->assertNotContains($foreignRow, $review->consumptionScope($owner, $next->id)['source_row_ids']);
+        $this->assertSame($scope, $review->consumptionScope($owner, $next->id));
+        try {
+            $review->consumptionScope($foreignOwner, $next->id);
+            $this->fail('Foreign revision scope accepted.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            $this->assertSame(404, $e->getStatusCode());
+        }
+        // Unconnected owned evidence is not silently added to this graph.
+        [$unrelated] = $this->stage($owner, $this->asset($owner), true, description: 'Synthetic unrelated source');
+        $this->assertNotContains($unrelated, $review->consumptionScope($owner, $next->id)['source_row_ids']);
+        $this->assertSame($scope, $review->consumptionScope($owner, $next->id));
         $this->assertDatabaseCount('staged_transfer_active_legs', 2);
         $transfers->reverse($owner, $pair['id'], 'Synthetic correction');
         $this->assertSame($inventory, $review->activationPrerequisites($owner, $next->id)['historical_dependencies']);
+        // Historical graph pin is intentionally independent of present transfer validity.
+        $this->assertSame($scope, $review->consumptionScope($owner, $next->id));
         // A later counterparty revision has no direct transfer edge of its own.
         $counterpartyPrior = DB::table('statement_import_rows')->where('id', $in)->value('statement_import_id');
         DB::table('financial_documents')->where('id', $counterpartyDocument)->update(['status' => 'pending']);
+        $this->assertNull($review->consumptionScope($owner, $next->id));
         app(DocumentProcessingService::class)->process($owner, $counterpartyDocument);
         app(DocumentReviewService::class)->decide($owner, $counterpartyDocument, 2, 'confirm');
         $counterpartyNext = app(StatementImportApplication::class)->import($owner, $counterpartyDocument, 2, $b->id);
@@ -81,6 +104,7 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertSame(4, $held['historical_dependencies']['affected_imports']);
         $this->assertSame(1, $held['historical_dependencies']['unreviewed_prior_revisions']);
         $this->assertContains('prior_revision_correspondence_required', $held['blockers']);
+        $this->assertNull($review->consumptionScope($owner, $next->id));
         $counterpartyRow = DB::table('statement_import_rows')->where('statement_import_id', $counterpartyNext->id)->value('id');
         $review->record($owner, $counterpartyNext->id, $counterpartyPrior, [$counterpartyRow => $in], [], 'Synthetic counterparty correspondence');
         $complete = $review->activationPrerequisites($owner, $next->id);
@@ -88,6 +112,23 @@ final class StagedTransferReconciliationTest extends TestCase
         $this->assertSame(2, $complete['historical_dependencies']['authenticated_revision_receipts']);
         $this->assertSame(0, $complete['historical_dependencies']['unreviewed_prior_revisions']);
         $this->assertFalse($complete['activation_allowed']);
+        $updated = $review->consumptionScope($owner, $next->id);
+        $this->assertNotNull($updated);
+        $expected[] = $counterpartyRow;
+        sort($expected, SORT_STRING);
+        $this->assertSame($expected, $updated['source_row_ids']);
+        $this->assertSame($scope['current_extraction_id'], $updated['current_extraction_id']);
+        $this->assertNotSame($scope['scope_digest'], $updated['scope_digest']);
+        $this->assertNotSame($scope['graph_fingerprint'], $updated['graph_fingerprint']);
+        try {
+            $review->withVerifiedConsumptionScope($owner, $next->id, $scope['current_extraction_id'],
+                $scope['graph_fingerprint'], fn () => $this->fail('Obsolete connected scope accepted.'));
+            $this->fail('Obsolete pin accepted.');
+        } catch (ValidationException) {
+            $this->addToAssertionCount(1);
+        }
+        $this->assertSame($updated, $review->withVerifiedConsumptionScope($owner, $next->id,
+            $updated['current_extraction_id'], $updated['graph_fingerprint'], fn (array $verified) => $verified));
         $this->assertDatabaseCount('staged_transfer_active_legs', 0);
         $this->assertDatabaseCount('staged_transfer_reconciliations', 1);
         $this->assertDatabaseCount('transactions', 0);

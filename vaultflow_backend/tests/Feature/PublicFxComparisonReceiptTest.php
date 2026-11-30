@@ -21,6 +21,29 @@ final class PublicFxComparisonReceiptTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_empty_table_rebuild_retains_guard_when_function_survives(): void
+    {
+        $this->assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        $this->assertDatabaseCount('public_fx_comparison_receipts', 0);
+        // Reproduce the PostgreSQL schema rebuild case: dropping a table also
+        // drops its triggers, but not the standalone trigger function.
+        DB::statement('DROP TABLE public_fx_comparison_receipts');
+        $this->assertNotNull(DB::selectOne("SELECT to_regprocedure('p2_guard_public_fx_receipt()') AS guard")->guard);
+        $migration = require database_path('migrations/2026_11_30_233000_create_public_fx_comparison_receipts.php');
+        $migration->up();
+        $triggers = DB::table('pg_trigger')->whereRaw("tgrelid = 'public_fx_comparison_receipts'::regclass")
+            ->whereIn('tgname', ['p2_public_fx_receipt_guard', 'p2_public_fx_receipt_truncate_guard'])
+            ->orderBy('tgname')->pluck('tgname')->all();
+        $this->assertSame(['p2_public_fx_receipt_guard', 'p2_public_fx_receipt_truncate_guard'], $triggers);
+        try {
+            DB::transaction(fn () => DB::statement('TRUNCATE public_fx_comparison_receipts'));
+            $this->fail('Rebuilt receipt truncate guard missing.');
+        } catch (QueryException $e) {
+            $this->assertSame('23514', $e->errorInfo[0]);
+        }
+        $this->assertDatabaseCount('public_fx_comparison_receipts', 0);
+    }
+
     public function test_original_comparison_is_immutable_and_replay_does_not_reselect(): void
     {
         $owner = User::factory()->create();
