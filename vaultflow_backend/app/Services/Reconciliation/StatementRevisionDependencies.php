@@ -40,7 +40,7 @@ final class StatementRevisionDependencies
         }
         $rows = DB::table('statement_import_rows as r')->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
             ->where('i.user_id', $ownerId)->orderBy('r.id')->limit(self::LIMIT + 1)
-            ->get(['r.id', 'r.statement_import_id', 'r.booking_date', 'r.value_date', 'r.amount_minor'])->keyBy('id');
+            ->get(['r.id', 'r.statement_import_id', 'r.booking_date', 'r.value_date', 'r.amount_minor', 'r.encrypted_evidence'])->keyBy('id');
         if ($rows->count() > self::LIMIT) {
             return $this->unresolved('row_scope_exceeded');
         }
@@ -118,6 +118,18 @@ final class StatementRevisionDependencies
                 $decisions[$table][] = $pair;
             }
         }
+        // Any affected import implicates the full historical chain of that
+        // document, including revisions with no separate overlap/transfer edge.
+        $chains = $batches->groupBy('financial_document_id');
+        foreach ($chains as $chain) {
+            $root = $chain->first()->id;
+            foreach ($chain as $member) {
+                if ($member->id !== $root) {
+                    $adjacency[$root][$member->id] = true;
+                    $adjacency[$member->id][$root] = true;
+                }
+            }
+        }
         $visited = array_fill_keys($seeds->keys()->all(), true);
         $queue = new \SplQueue();
         foreach (array_keys($visited) as $id) {
@@ -148,35 +160,48 @@ final class StatementRevisionDependencies
                 $stale++;
             }
         }
-        // Verify every predecessor receipt of the revised document against
-        // immutable historical rows, not the current-document status.
-        $chain = $seeds->sortBy('revision')->values();
+        // Verify each connected document's complete imported revision chain.
         $reviewed = DB::table('statement_revision_reviews')->where('user_id', $ownerId)
-            ->whereIn('current_import_id', $seeds->keys()->all())->get()->keyBy('current_import_id');
-        $unreviewed = $authenticated = 0;
-        for ($i = 1; $i < $chain->count(); $i++) {
-            $current = $chain[$i];
-            $previous = $chain[$i - 1];
-            $receipt = $reviewed->get($current->id);
-            if ($receipt === null) {
-                $unreviewed++;
+            ->whereIn('current_import_id', array_keys($visited))->limit(self::LIMIT + 1)
+            ->get()->keyBy('current_import_id');
+        if ($reviewed->count() > self::LIMIT) {
+            return $this->unresolved('revision_review_scope_exceeded');
+        }
+        $unreviewed = $authenticated = $connectedDocuments = 0;
+        foreach ($chains as $chain) {
+            if (! isset($visited[$chain->first()->id])) {
                 continue;
             }
-            if ($receipt->previous_import_id !== $previous->id
-                || ! $this->authenticatesRevision($receipt, $current, $previous,
-                    $byBatch->get($current->id, collect())->keyBy('id'),
-                    $byBatch->get($previous->id, collect())->keyBy('id'))) {
+            $connectedDocuments++;
+            $chain = $chain->sortBy('revision')->values();
+            if ($reviewed->has($chain[0]->id)) {
                 return $this->unresolved('invalid_revision_receipt');
             }
-            $authenticated++;
-            if ((int) $current->revision !== (int) $previous->revision + 1) {
-                $unreviewed++;
+            for ($i = 1; $i < $chain->count(); $i++) {
+                $current = $chain[$i];
+                $previous = $chain[$i - 1];
+                $receipt = $reviewed->get($current->id);
+                if ($receipt === null) {
+                    $unreviewed++;
+                    continue;
+                }
+                if ($receipt->previous_import_id !== $previous->id
+                    || ! $this->authenticatesRevision($receipt, $current, $previous,
+                        $byBatch->get($current->id, collect())->keyBy('id'),
+                        $byBatch->get($previous->id, collect())->keyBy('id'))) {
+                    return $this->unresolved('invalid_revision_receipt');
+                }
+                $authenticated++;
+                if ((int) $current->revision !== (int) $previous->revision + 1) {
+                    $unreviewed++;
+                }
             }
         }
         // Authenticate the original captured decision (not today's policy).
         // Legacy decisions lacking snapshots remain explicitly unresolved.
         $counts = [];
         $captured = $uncaptured = 0;
+        $sourceIntegrity = new TransferSnapshotSourceIntegrity($rows, $batches);
         foreach (['staged_transfer_reconciliations', 'staged_transfer_rejections'] as $table) {
             $counts[$table] = 0;
             foreach ($decisions[$table] ?? [] as $pair) {
@@ -185,7 +210,7 @@ final class StatementRevisionDependencies
                 }
                 $counts[$table]++;
                 try {
-                    $evidence = (new TransferDecisionEvidence())->forDecision($owner, $pair->id);
+                    $evidence = (new TransferDecisionEvidence())->verifyHistoricalSources($owner, $pair->id, $sourceIntegrity);
                 } catch (ValidationException) {
                     return $this->unresolved('invalid_transfer_snapshot');
                 }
@@ -201,6 +226,7 @@ final class StatementRevisionDependencies
             'reason' => $uncaptured === 0 ? null : 'uncaptured_transfer_snapshot',
             'basis' => 'historical_batch_dependency_inventory',
             'revision_imports' => $seeds->count(),
+            'connected_documents' => $connectedDocuments,
             'unreviewed_prior_revisions' => $unreviewed,
             'authenticated_revision_receipts' => $authenticated,
             'authenticated_transfer_snapshots' => $captured,
