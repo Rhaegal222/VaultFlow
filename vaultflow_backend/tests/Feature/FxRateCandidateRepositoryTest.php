@@ -214,6 +214,45 @@ final class FxRateCandidateRepositoryTest extends TestCase
         self::assertSame(['status'=>'invalidated','candidate'=>null], $select());
     }
 
+
+    public function test_comparison_adapter_refuses_equal_valued_alternate_capture(): void
+    {
+        $manifest = $this->manifest();
+        $repo = new FxRateCandidateRepository();
+        $adapter = new \App\Services\FinancialPlanning\MarketData\PublicFxComparisonAdapter($repo);
+        $first = (string) Str::uuid();
+        $second = (string) Str::uuid();
+        $repo->record($first, $manifest, $this->request(), $this->rate(value:'1.2'));
+        $repo->record($second, $manifest, $this->request(), $this->rate(value:'1.20', known:'2020-02-04T01:00:00Z'));
+        $select = fn (string $id) => $adapter->selection('synthetic-fx','v1','EUR','USD',
+            '2020-02-03','2020-02-04',new DateTimeImmutable('2020-02-05T00:00:00Z'),
+            new DateTimeImmutable('+1 minute'),1,$id);
+        self::assertSame(['status'=>'unavailable','candidate'=>null], $select($first));
+        self::assertSame($second, $select($second)['candidate']['capture_id']);
+    }
+
+    public function test_comparison_adapter_enforces_independent_knowledge_and_recorded_cutoffs(): void
+    {
+        $manifest = $this->manifest();
+        $repo = new FxRateCandidateRepository();
+        $adapter = new \App\Services\FinancialPlanning\MarketData\PublicFxComparisonAdapter($repo);
+        $id = (string) Str::uuid();
+        $repo->record($id, $manifest, $this->request(), $this->rate());
+        $known = new DateTimeImmutable('2020-02-04T00:00:00Z');
+        $recorded = $repo->read($id)->recordedAt;
+        $select = fn (DateTimeImmutable $k, DateTimeImmutable $r) => $adapter->selection(
+            'synthetic-fx','v1','EUR','USD','2020-02-03','2020-02-04',$k,$r,1,$id);
+        self::assertSame('fresh', $select($known,$recorded)['status']);
+        self::assertSame(['status'=>'missing','candidate'=>null], $select($known->modify('-1 microsecond'),$recorded));
+        self::assertSame(['status'=>'missing','candidate'=>null], $select($known,$recorded->modify('-1 microsecond')));
+        $repo->invalidate($id,'withdrawn',new DateTimeImmutable('2020-02-04T12:00:00Z'));
+        $withdrawnRecorded = new DateTimeImmutable('+1 minute');
+        self::assertSame('fresh', $select($known,$withdrawnRecorded)['status']);
+        self::assertSame('fresh', $select(new DateTimeImmutable('2020-02-05T00:00:00Z'),$recorded)['status']);
+        self::assertSame(['status'=>'invalidated','candidate'=>null],
+            $select(new DateTimeImmutable('2020-02-05T00:00:00Z'),$withdrawnRecorded));
+    }
+
     private function rejectSql(callable $operation): void
     {
         try {
