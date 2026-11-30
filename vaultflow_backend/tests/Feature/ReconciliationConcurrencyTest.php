@@ -111,6 +111,113 @@ final class ReconciliationConcurrencyTest extends TestCase
         return $outcomes;
     }
 
+    private function revisionScope(string $rowId): array
+    {
+        $row = DB::table('statement_import_rows as r')->join('statement_imports as i', 'i.id', '=', 'r.statement_import_id')
+            ->where('r.id', $rowId)->first(['i.id', 'i.financial_document_id', 'i.asset_id']);
+        return [$row->id, $row->financial_document_id, $row->asset_id];
+    }
+
+    private function nextRevision(User $owner, string $document, string $asset, int $revision): array
+    {
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        app(DocumentProcessingService::class)->process($owner, $document);
+        app(DocumentReviewService::class)->decide($owner, $document, $revision, 'confirm');
+        $receipt = app(StatementImportApplication::class)->import($owner, $document, $revision, $asset);
+        return [$receipt->id, DB::table('statement_import_rows')->where('statement_import_id', $receipt->id)->value('id')];
+    }
+
+    public function test_concurrent_revision_review_replays_once_and_rejects_competing_mapping(): void
+    {
+        $owner = User::factory()->create();
+        try {
+            $old = $this->stage($owner, '41,00', false, 'Synthetic revision replay debit');
+            [$prior, $document, $asset] = $this->revisionScope($old);
+            [$current, $new] = $this->nextRevision($owner, $document, $asset, 2);
+            $args = [$current, $prior, [$new => $old], [], 'Synthetic correspondence'];
+            $results = $this->race($owner, [['revision_review', $args], ['revision_review', $args]]);
+            $this->assertSame(['ok', 'ok'], $this->outcomes($results));
+            $this->assertSame($results[0]['id'], $results[1]['id']);
+            $this->assertNotSame($results[0]['replayed'], $results[1]['replayed']);
+            [$latest, $latestRow] = $this->nextRevision($owner, $document, $asset, 3);
+            $results = $this->race($owner, [
+                ['revision_review', [$latest, $current, [$latestRow => $new], [], 'Synthetic retained']],
+                ['revision_review', [$latest, $current, [$latestRow => null], [$new], 'Synthetic unmatched']],
+            ]);
+            $this->assertSame(['ok', 'rejected'], $this->outcomes($results));
+            $this->assertDatabaseCount('statement_revision_reviews', 2);
+            $this->assertDatabaseCount('statement_import_rows', 3);
+            $report = (new \App\Services\Reconciliation\StatementRevisionReview())->activationPrerequisites($owner, $latest);
+            $this->assertFalse($report['activation_allowed']);
+            $this->assertSame(2, $report['historical_dependencies']['authenticated_revision_receipts']);
+            $this->assertDatabaseCount('transactions', 0);
+        } finally {
+            $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+            User::query()->whereKey($owner->id)->delete();
+        }
+    }
+
+    public function test_revision_review_and_reprocess_preserve_only_historical_correspondence(): void
+    {
+        $owner = User::factory()->create();
+        try {
+            $old = $this->stage($owner, '43,00', false, 'Synthetic revision race debit');
+            [$prior, $document, $asset] = $this->revisionScope($old);
+            [$current, $new] = $this->nextRevision($owner, $document, $asset, 2);
+            $results = $this->race($owner, [
+                ['revision_review', [$current, $prior, [$new => $old], [], 'Synthetic revision review']],
+                ['revision_reprocess', [$document, $asset, 2]],
+            ]);
+            $this->assertSame('ok', $results[1]['outcome']);
+            $this->assertContains($results[0]['outcome'], ['ok', 'rejected']);
+            $review = new \App\Services\Reconciliation\StatementRevisionReview();
+            $history = $review->status($owner, $current);
+            $this->assertSame($results[0]['outcome'] === 'ok' ? 'revision_review_recorded' : 'not_recorded', $history['status']);
+            $this->assertDatabaseCount('statement_revision_reviews', $results[0]['outcome'] === 'ok' ? 1 : 0);
+            $this->assertContains('stale_or_unconfirmed_revision', $review->activationPrerequisites($owner, $current)['blockers']);
+            $this->assertContains('correspondence_not_recorded', $review->activationPrerequisites($owner, $results[1]['id'])['blockers']);
+            $this->assertDatabaseCount('statement_imports', 3);
+            $this->assertDatabaseCount('statement_import_rows', 3);
+            $this->assertSame([], (new \App\Services\Reconciliation\CanonicalStatementMovements())->forOwner($owner)['movements']);
+            $this->assertDatabaseCount('transactions', 0);
+        } finally {
+            $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+            User::query()->whereKey($owner->id)->delete();
+        }
+    }
+
+    public function test_transfer_confirmation_racing_reprocess_never_reserves_new_revision(): void
+    {
+        $owner = User::factory()->create();
+        try {
+            $out = $this->stage($owner, '47,00', false, 'Synthetic revision transfer debit');
+            $in = $this->stage($owner, '47,00', true, 'Synthetic revision transfer credit');
+            [$prior, $document, $asset] = $this->revisionScope($out);
+            $results = $this->race($owner, [
+                ['transfer', [$out, $in]],
+                ['revision_reprocess', [$document, $asset, 1]],
+            ]);
+            $this->assertSame('ok', $results[1]['outcome']);
+            $this->assertContains($results[0]['outcome'], ['ok', 'rejected']);
+            $current = $results[1]['id'];
+            $new = DB::table('statement_import_rows')->where('statement_import_id', $current)->value('id');
+            $review = new \App\Services\Reconciliation\StatementRevisionReview();
+            $review->record($owner, $current, $prior, [$new => $out], [], 'Synthetic held correspondence');
+            $report = $review->activationPrerequisites($owner, $current);
+            $confirmed = $results[0]['outcome'] === 'ok' ? 1 : 0;
+            $this->assertSame('inspected', $report['historical_dependencies']['status']);
+            $this->assertSame($confirmed, $report['historical_dependencies']['authenticated_transfer_snapshots']);
+            $this->assertDatabaseCount('staged_transfer_reconciliations', $confirmed);
+            $this->assertDatabaseCount('staged_transfer_active_legs', $confirmed * 2);
+            $this->assertDatabaseMissing('staged_transfer_active_legs', ['statement_import_row_id' => $new]);
+            $this->assertFalse($report['activation_allowed']);
+            $this->assertDatabaseCount('transactions', 0);
+        } finally {
+            $this->assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+            User::query()->whereKey($owner->id)->delete();
+        }
+    }
+
     public function test_transfer_confirmation_and_reversal_are_serialized_across_processes(): void
     {
         $owner = User::factory()->create();

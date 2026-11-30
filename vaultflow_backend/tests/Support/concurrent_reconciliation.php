@@ -21,6 +21,21 @@ try {
     \Illuminate\Support\Facades\DB::select('SELECT pg_advisory_lock_shared(?)', [$lock]);
     try {
         $result = match ($command) {
+            'revision_review' => (new \App\Services\Reconciliation\StatementRevisionReview())->record($owner, ...$args),
+            'revision_reprocess' => \Illuminate\Support\Facades\DB::transaction(function () use ($owner, $args) {
+                [$documentId, $assetId, $expected] = $args;
+                $document = \App\Models\FinancialDocument::query()->where('user_id', $owner->id)
+                    ->whereKey($documentId)->lockForUpdate()->firstOrFail();
+                if ((int) $document->revision !== $expected || $document->status !== 'validated') {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['revision' => 'Synthetic revision changed.']);
+                }
+                // Synthetic transition, followed by real P1/P2 services.
+                \Illuminate\Support\Facades\DB::table('financial_documents')->where('id', $documentId)->update(['status' => 'pending']);
+                app(\App\Services\Documents\DocumentProcessingService::class)->process($owner, $documentId);
+                app(\App\Services\Documents\DocumentReviewService::class)->decide($owner, $documentId, $expected + 1, 'confirm');
+                $receipt = app(\App\Services\Reconciliation\StatementImportApplication::class)->import($owner, $documentId, $expected + 1, $assetId);
+                return ['id' => $receipt->id];
+            }, 3),
             'transfer' => (new \App\Services\Reconciliation\StagedTransferReconciliation())->confirmExact($owner, ...$args),
             'reviewed_transfer' => (new \App\Services\Reconciliation\StagedTransferReconciliation())->confirmReviewedExact($owner, ...$args),
             'reject_transfer' => (new \App\Services\Reconciliation\StagedTransferReconciliation())->rejectCandidate($owner, ...$args),
