@@ -51,22 +51,22 @@ All listed jobs SUCCESS, one notice per latest suite; counts overlap, not additi
 | Rule | Canonical owner | Formal status retained | Legacy locator / requirement | C84 dossier |
 |---|---|---|---|---|
 | BR-01 | P3 | PARTIAL | services/finance/balanceEngine.ts | SCOPED_DOSSIER |
-| BR-02 | P3 | PARTIAL | context/FinanceContext.tsx; services/financeService.ts | INDEXED_ONLY |
-| BR-03 | P3 | ABSENT | shared/utils/index.ts | INDEXED_ONLY |
+| BR-02 | P3 | PARTIAL | context/FinanceContext.tsx; services/financeService.ts | SCOPED_DOSSIER |
+| BR-03 | P3 | ABSENT | shared/utils/index.ts | SCOPED_DOSSIER |
 | BR-04 | P2 | PARTIAL | features/transactions/application/importService.ts | SCOPED_DOSSIER |
 | BR-05 | P2 | PARTIAL | features/transactions/application/transferMatching.ts | SCOPED_DOSSIER |
-| BR-06 | P3 | PARTIAL | features/budget/domain/logic.ts | INDEXED_ONLY |
-| BR-07 | P3 | ABSENT | features/funds/domain/logic.ts | INDEXED_ONLY |
-| BR-08 | P3 | PARTIAL | features/garage/domain/logic.ts | INDEXED_ONLY |
+| BR-06 | P3 | PARTIAL | features/budget/domain/logic.ts | SCOPED_DOSSIER |
+| BR-07 | P3 | ABSENT | features/funds/domain/logic.ts | SCOPED_DOSSIER |
+| BR-08 | P3 | PARTIAL | features/garage/domain/logic.ts | SCOPED_DOSSIER |
 | BR-09 | P4 | PARTIAL | features/assets/domain/logic.ts | INDEXED_ONLY |
-| BR-10 | P3 | PARTIAL | features/debt/application/useDebt.ts | INDEXED_ONLY |
+| BR-10 | P3 | PARTIAL | features/debt/application/useDebt.ts | SCOPED_DOSSIER |
 | BR-11 | P3 | PARTIAL | features/analytics/application/useAnalytics.ts | SCOPED_DOSSIER |
 | BR-12 | P4 | PARTIAL | features/analytics/application/useProjections.ts; features/funds/domain/goalProjection.ts | INDEXED_ONLY |
 | BR-13 | P4 | PARTIAL | features/strategy/domain/logic.ts | INDEXED_ONLY |
 | BR-14 | P5 | PARTIAL | features/strategy/domain/alertLogic.ts | INDEXED_ONLY |
 | BR-15 | P5 | PARTIAL | features/tax/application/useTax.ts | SCOPED_DOSSIER |
-| BR-16 | P3 | PARTIAL | features/income/application/useIncome.ts | INDEXED_ONLY |
-| BR-17 | P3 | ABSENT | features/funds/application/useFunds.ts | INDEXED_ONLY |
+| BR-16 | P3 | PARTIAL | features/income/application/useIncome.ts | SCOPED_DOSSIER |
+| BR-17 | P3 | ABSENT | features/funds/application/useFunds.ts | SCOPED_DOSSIER |
 | BR-18 | P4 | PARTIAL | features/funds/application/useGoals.ts | INDEXED_ONLY |
 | BR-19 | P4 | PARTIAL | features/strategy/domain/strategyImport.ts | INDEXED_ONLY |
 | BR-20 | P5 | ABSENT | features/sync/application/syncService.ts | INDEXED_ONLY |
@@ -76,7 +76,7 @@ All listed jobs SUCCESS, one notice per latest suite; counts overlap, not additi
 | DOC-03 | P1 | PARTIAL | TR.isTR, TR.parse | INDEXED_ONLY |
 | DOC-04 | P1 | PARTIAL | TR.trade, TR.cat | INDEXED_ONLY |
 | DOC-05 | P1 | PARTIAL | BP.clean, BP.hash, mergeStmts, importBP, importTR | SCOPED_DOSSIER |
-| DOC-06 | P3 | PARTIAL | BP.categorize, BP.plans | INDEXED_ONLY |
+| DOC-06 | P3 | PARTIAL | BP.categorize, BP.plans | SCOPED_DOSSIER |
 | DOC-07 | P1 | PARTIAL | importBusta, renderPdfImages, validateBusta, docPeriod | INDEXED_ONLY |
 | DOC-08 | P2 | PARTIAL | reg, incObs, reliab | SCOPED_DOSSIER |
 | DOC-09 | P2 | PARTIAL | payMatch, reconRow, reconAll | SCOPED_DOSSIER |
@@ -86,13 +86,13 @@ All listed jobs SUCCESS, one notice per latest suite; counts overlap, not additi
 | LMF-04 | P2 | PARTIAL | P2 | SCOPED_DOSSIER |
 | LMF-05 | P2 | PARTIAL | P2 | SCOPED_DOSSIER |
 | LMF-06 | P2 | PARTIAL | P2 | SCOPED_DOSSIER |
-| LMF-07 | P3 | PARTIAL | P3 | INDEXED_ONLY |
+| LMF-07 | P3 | PARTIAL | P3 | SCOPED_DOSSIER |
 | LMF-08 | P3 | PARTIAL | P3 | SCOPED_DOSSIER |
-| LMF-09 | P3 | PARTIAL | P3 | INDEXED_ONLY |
-| LMF-10 | P3 | PARTIAL | P3 | INDEXED_ONLY |
-| LMF-11 | P3 | ABSENT | P3 | INDEXED_ONLY |
-| LMF-12 | P3 | PARTIAL | P3 | INDEXED_ONLY |
-| LMF-13 | P3 | PARTIAL | P3 | INDEXED_ONLY |
+| LMF-09 | P3 | PARTIAL | P3 | SCOPED_DOSSIER |
+| LMF-10 | P3 | PARTIAL | P3 | SCOPED_DOSSIER |
+| LMF-11 | P3 | ABSENT | P3 | SCOPED_DOSSIER |
+| LMF-12 | P3 | PARTIAL | P3 | SCOPED_DOSSIER |
+| LMF-13 | P3 | PARTIAL | P3 | SCOPED_DOSSIER |
 | LMF-14 | P4 | PARTIAL | P4 | SCOPED_DOSSIER |
 | LMF-15 | P4 | PARTIAL | P4 | INDEXED_ONLY |
 | LMF-16 | P4 | DIVERGENT | P4 | INDEXED_ONLY |
@@ -117,3 +117,36 @@ All listed jobs SUCCESS, one notice per latest suite; counts overlap, not additi
 | PL-03 | P5 | PARTIAL | P5 | SCOPED_DOSSIER |
 
 Baseline counts: {"PARTIAL":52,"ABSENT":8,"DIVERGENT":3,"DEFECTIVE":2}; 38 packages / 325 scenario groups, 1726 residual IDs / 349 conditional gates retained; P0.11 baseline 3/10, continuous active. No gate or rule closed, no inferred acceptance. Source register links in canonical matrix unchanged. Next C85: populate dossiers for BR-02/03/06/07/08/10/16/17, LMF-07/09/10/11/12/13 and DOC-06, exact scenario evidence and blockers first, plus #29 activation and security gates if new evidence arrives. No application edits, merge, deployment, personal access or owner policy.
+
+
+## C85 — accounting and planning acceptance dossiers (15 additional)
+
+2026-11-30 Europe/Rome. Canonical AGENTS, protocol, C84, current P0 and P3 registers, feature matrix, backlog and traceability rows checked. Open/recent repository issue and PR lists, latest applicable comments #6/#7/#8/#12/#14/#16/#22/#25–#29 reviewed; #19 active. Intake shared ff21530048205c8fd17f41cac2ded1b37243208d; pre-publication shared ac1378816798a759745c339174369de300d72c3b. Evidence is a scoped overlay, not formal promotion.
+
+### Evidence pin E7
+P3 2d23931fefec11d7c822da4d3d44709c446912f9, [Backend CI 46328322878](https://github.com/Rhaegal222/VaultFlow/actions/runs/46328322878), job 141552121230 SUCCESS: 494 passed / 4049 assertions / one notice, PostgreSQL 17.12. Existing job log inspected, no new QA execution. Push privacy 46328322883 success; PR privacy 46328329220 failure, producer reports parent mismatch; no fresh independent log diagnosis. P4 052a6b2faf55b9f05f392d05c81d4f750c6d648c push/PR privacy success 46328553412/46328559583, backend 46328553451 in progress at intake. P5 f3d4f5368e0ba8d46df73090d514981ce9131a21 push success 46328568653, PR 46328575380 failed, backend 46328568622 in progress at intake. Shared ff21530 push privacy 46328484536 success, backend 46328484481 pending at intake. No clearance of #14/#16.
+
+Paths below relative to vaultflow_backend. Full bodies reviewed: app/Services/Accounting/CalendarSchedule.php 6f613fab0e9d3304ce2ba9d87829ea754d450163, RecurrenceNormalizer.php 404b09e8e8c7d2571e706d83bfe2fe82260190ed, tests/Unit/AccountingFoundationTest.php 9a717158d99f7ea027b1c76aaf0195d26b40978b. Seven rational frequencies, separate dated schedule, anchored clamp/skip/reject, leap/year rollover, explicit signed adjustments, final half-even estimate boundary, exact aggregate cancellation, overflow and denomination rejection. No end-to-end recurring obligation/persistence or consumer audit. Other E7 tests below: selected method/assertion excerpts inspected and class PASS observed, not all method bodies. Previous E2–E4 retain their original scope.
+
+| Rule | Producer / dependent consumer | Evidence and scoped result | Outstanding acceptance |
+|---|---|---|---|
+| BR-02 | P3-C02; C09/C10 | E7 AccountingPeriodTest b7d8aead05a76863e8a75b27ddaab735e87533e0, December carry/late adjustment, missing opening and skipped month, zero, closed counteraccount and SQL rejection; AccountingPeriodVerificationTest 767af7d933d2b9dc97247f2b68ee04be847e7626, complete-month evidence, source identity, replay and foreign denial. | Restatement policy, interest posting, all concurrency/period scope, revision activation #29; #6. |
+| BR-03 | P3-C03; C05/C06/C07/C13 | E7 AccountingFoundationTest full body and two services above; concrete tested primitives exist despite historical ABSENT. | Verify consumer applicability, explicit schedule policies at integration boundaries and shared pin before formal transition; no blanket planning authority. |
+| BR-06 | P3-C05; C03/C04/C12 | E7 recurrence and FinancialActualsTest 6206109d98e1693508cdb19bdce7e802319d100c evidence prerequisites only; no versioned budget acceptance reviewed. | Plan vs actual, duplicate obligations, coverage-aware variance and subscriptions. |
+| BR-07 | P3-C06; C01/C03/C09 | E7 AccountingFoundationTest conservation/SET/reversal and denomination guards, prerequisite only. | Fund-period uniqueness, explicit accounts, real vs virtual allocation, reserve once, concurrent atomic posting/archive. |
+| BR-08 | P3-C07; C03/C05/C06 | E7 CarExpenseTest 46fae3646df4873217de30eabe013e262d5ad197 class PASS, API store, overflow rejection, other owner/legacy exclusion selected. CarExpenseService c95bfb67f8669770cfb2c7554de05bfa9b7c574c candidate. | Annual boundary, cap race, essential flag, subcent and recurrence/double-count rules. |
+| BR-10 | P3-C08; C01/C09 | E7 DebtCarryCoverageServiceTest a6e9113df0946f3df0e3fb6f62336c014c0f8f00 class PASS, distinction interest/payment coverage, reserve flag, undefined zero-interest ratio. | Not a persistent debt ledger: dated principal/payment split, prepayment, reversal/replay, interest day count. |
+| BR-16 | P3-C10; P2-C04/C09 | E7 SalaryLedgerActualsTest 64d308be0ea44b0a866672f565eb56a7317e2b50 class PASS, combined historical posting selected assertions, partial matching, receipt replay; late split named in class. | Competence vs receipt calendar, multi-employer/kind, extraordinary income, annual totals, actual zero vs unknown; #6. |
+| BR-17 | P3-C06; C01/C09 | E7 ledger delta conservation prerequisites, no scoped fund consumer reviewed. | Explicit owned source/destination, uniqueness, atomic ledger movement, no first-account fallback, historical archive. |
+| DOC-06 | P3-C04; P2-C02/C09 | E7 FinancialActualsTest scoped unknown/unclassified rejection, denomination and invalidation; E2/E3 earlier classification/refund races. | Merchant/manual/AI precedence, installment detection, trade and transfer full coverage, legacy exclusion; #6/#9. |
+| LMF-07 | P3-C04; P2-C02/C09 | E7 FinancialActualsTest selected negative saving/no-income, unclassified/missing account refusal, invalidation; E2/E3 refund concurrency and reaffirmation. | Complete categorization hierarchy, all denominations and economic buckets, no automatic reclassification; #6/#9. |
+| LMF-09 | P3-C10; P2-C04 | E7 SalaryLedgerActualsTest partial receipt and replay, combined class PASS. | Configurable due/late and observed average, multiple employers/extra payments, no forecast promoted to receipt; #6. |
+| LMF-10 | P3-C12; C05/C06/C09/C10 | E7 scoped actuals/recurrence prerequisites only. | Allocation ordering, checklist, tolerance, residual target, protected reserve once; no verified protocol implementation asserted. |
+| LMF-11 | P3-C13; C03/C04/P2-C03 | E7 exact recurrence and calendar primitives only; not a detection algorithm. | Merchant grouping, coverage-aware cessation, weekly cash, installment ambiguity and tolerance. |
+| LMF-12 | P3-C08; C01/C09 | E7 DebtCarryCoverageServiceTest estimate/risk flags only. | Outstanding receivable, repayment allocation, daily weighted interest, realized vs estimate, gross/net and tax provenance. |
+| LMF-13 | P3-C14; P1/P2-C05 | Historical traceability candidate PayslipDocumentParser/PayslipService/Payslip model; no new E7 employment assertion reviewed. | Latest verified typed hours/days, employer, cumulative vs periodic, yearly usage/absence, corrections and provenance; no diagnosis. |
+
+### C85 producer-consumer handoff #8
+E7 app/Services/Accounting/FinancialDossierReadModel.php 250c349c39975d2e801a3b4dbc66b22dbb699dd2 full body reviewed: explicit scope/window, delegates actual and savings calculations and observations, exact strings/scalar intervals, fails on unexpected objects/floats; no posting, owner-wide net worth or immutable snapshot authority. FinancialActualsTest 6206109d98e1693508cdb19bdce7e802319d100c selected assertions and both named dossier methods PASS (contract qualification and explicit/foreign scope). P5-C08 consumer authorization, persistent immutable/redacted report, format parity and no legacy fallback remain; no stable public endpoint. #29 remains blocked on authoritative revision activation; P2 preparatory c01d2d3 reported, not verified here. No new issue for already planned canonical package gaps, no closure of any open issue.
+
+Cumulative 36 scoped dossiers (including explicit gap-only dossiers), 29 indexed only, 65/65 indexed. 52 PARTIAL / 8 ABSENT / 3 DIVERGENT / 2 DEFECTIVE retained, 38 packages / 325 scenario groups, 1726 residual IDs / 349 conditional gates, baseline 3/10. No application edits, fresh test execution, merge, deployment, personal access or owner policy. Next C86: P1 source acquisition dossiers DOC-01–04/DOC-07/LMF-01–03 and their exact current parser/OCR/validation boundaries; continue #29/#8 and security gate review.
