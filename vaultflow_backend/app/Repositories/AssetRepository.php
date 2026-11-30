@@ -37,7 +37,17 @@ class AssetRepository implements AssetInterface
                 throw ValidationException::withMessages(['asset' => 'Asset identity cannot be changed.']);
             }
             if ($data !== []) {
-                $current->update($data);
+                $current->fill($data);
+                // The enrolled ledger is the sole economic authority. Hold
+                // incompatible legacy changes until a reviewed typed command
+                // exists; metadata and unchanged echoed fields are permitted.
+                if ($current->isDirty(['balance', 'type', 'crypto_config'])
+                    && $this->hasAccountingReference($current, 'ledger_accounts')) {
+                    throw ValidationException::withMessages([
+                        'asset' => 'An enrolled account requires a reviewed canonical economic command.',
+                    ]);
+                }
+                $current->save();
             }
 
             return $current->refresh();
@@ -51,6 +61,16 @@ class AssetRepository implements AssetInterface
             User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
             $current = Asset::query()->where('user_id', $ownerId)
                 ->whereKey($asset->getRawOriginal('id'))->lockForUpdate()->firstOrFail();
+            // Explicit API-level rejection before the existing restrictive
+            // foreign keys; retain every original reference. No cascade or
+            // archival policy is introduced by this preflight.
+            foreach (['ledger_accounts', 'statement_imports', 'observation_streams'] as $table) {
+                if ($this->hasAccountingReference($current, $table)) {
+                    throw ValidationException::withMessages([
+                        'asset' => 'Referenced accounting evidence prevents asset deletion.',
+                    ]);
+                }
+            }
             $protected = Transaction::query()
                 ->where(fn ($q) => $q->where('from_asset_id', $current->id)->orWhere('to_asset_id', $current->id))
                 ->where(fn ($q) => $q->where('is_internal_transfer', true)->orWhereNotNull('matched_transfer_id')
@@ -62,6 +82,13 @@ class AssetRepository implements AssetInterface
             }
             $current->delete();
         }, 3);
+    }
+
+    /** Called under the retained owner and asset locks only. */
+    private function hasAccountingReference(Asset $asset, string $table): bool
+    {
+        return DB::table($table)->where('user_id', $asset->user_id)
+            ->where('asset_id', $asset->id)->exists();
     }
 
     /**
