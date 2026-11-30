@@ -273,7 +273,11 @@ final class LedgerConcurrencyTest extends TestCase
         $this->assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
         $this->assertDatabaseCount('fund_configuration_versions', 0);
         $fund = require database_path('migrations/2026_12_01_000100_create_fund_configuration_versions.php');
-        DB::transaction(function () use ($migration, $manual, $fund): void {
+        $this->assertDatabaseCount('fund_allocation_periods', 0);
+        $this->assertDatabaseCount('fund_allocation_declarations', 0);
+        $allocation = require database_path('migrations/2026_12_01_000200_create_fund_allocation_declarations.php');
+        DB::transaction(function () use ($migration, $manual, $fund, $allocation): void {
+            $allocation->down();
             $fund->down();
             $manual->down();
             $migration->down();
@@ -281,7 +285,11 @@ final class LedgerConcurrencyTest extends TestCase
             $migration->up();
             $manual->up();
             $fund->up();
+            $allocation->up();
         });
+        $this->assertDatabaseCount('fund_allocation_periods', 0);
+        $this->assertDatabaseCount('fund_allocation_declarations', 0);
+        $this->assertSame(6, (int) DB::selectOne("SELECT COUNT(*) AS count FROM pg_trigger WHERE tgrelid IN ('fund_allocation_periods'::regclass, 'fund_allocation_declarations'::regclass) AND NOT tgisinternal AND tgenabled = 'O'")->count);
         $this->assertDatabaseCount('capture_confirmation_receipts', 0);
         $this->assertDatabaseCount('manual_ingress_receipts', 0);
         $this->assertDatabaseCount('fund_configuration_versions', 0);
