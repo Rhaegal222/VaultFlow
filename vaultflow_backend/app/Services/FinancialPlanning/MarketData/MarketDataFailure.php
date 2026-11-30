@@ -11,7 +11,7 @@ final readonly class MarketDataFailure
 {
     public function __construct(public string $reason, public ?int $retryAfterSeconds = null)
     {
-        if (! in_array($reason, ['unregistered', 'unsupported', 'missing', 'rate_limited', 'timeout',
+        if (! in_array($reason, ['unregistered', 'inactive', 'revoked', 'unsupported', 'missing', 'rate_limited', 'timeout',
             'temporarily_unavailable', 'authentication', 'invalid_response', 'outside_cutoff',
             'unknown_effective_time'], true)
             || ($retryAfterSeconds !== null && (! in_array($reason, ['rate_limited', 'temporarily_unavailable'], true)

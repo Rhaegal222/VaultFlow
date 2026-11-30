@@ -16,10 +16,10 @@ use Tests\TestCase;
 
 final class ProviderTransportStoreTest extends TestCase
 {
-    private function manifest(string $version = 'v1', int $bytes = 128): ProviderTransportManifest
+    private function manifest(string $version = 'v1', int $bytes = 128, int $limit = 2): ProviderTransportManifest
     {
         return new ProviderTransportManifest(new MarketDataProviderDefinition('synthetic-feed', $version,
-            [MarketDataCapability::fx('EUR', 'USD', 'historical')], 400, 2),
+            [MarketDataCapability::fx('EUR', 'USD', 'historical')], 400, $limit),
             ['rate' => new ProviderHttpEndpoint('market.example.test', '/v1/rates')], $bytes);
     }
 
@@ -40,6 +40,10 @@ final class ProviderTransportStoreTest extends TestCase
             $migration->up();
             DB::transaction(fn () => $migration->down());
             $migration->up();
+            $lifecycle = require database_path('migrations/2026_11_29_204300_create_market_provider_lifecycle.php');
+            $lifecycle->up();
+            DB::transaction(fn () => $lifecycle->down());
+            $lifecycle->up();
 
             $store = new PostgresProviderTransportStore();
             $first = $this->manifest();
@@ -48,6 +52,10 @@ final class ProviderTransportStoreTest extends TestCase
             $store->bind($first);
             (new PostgresProviderTransportStore())->bind($first);
             $store->bind($second);
+            self::assertSame('inactive', $store->acquire($first)?->reason);
+            $store->activate($first);
+            $store->activate($first);
+            $store->activate($second);
             try {
                 $store->bind($this->manifest(bytes: 129));
                 self::fail('Conflicting same-version manifest accepted.');
@@ -69,7 +77,41 @@ final class ProviderTransportStoreTest extends TestCase
             self::assertNull($store->acquire($first));
             self::assertSame(1, (int) DB::table('market_provider_quota')->value('attempts'));
 
+            $strict = $this->manifest('v3', limit: 1);
+            $store->bind($strict);
+            $store->activate($strict);
+            DB::statement('UPDATE market_provider_quota SET minute_window = floor(extract(epoch from clock_timestamp()) / 60)::bigint, attempts = 1');
+            self::assertSame('rate_limited', $store->acquire($second)?->reason);
+            $store->revoke($strict, 'retired');
+            $store->revoke($strict, 'retired');
+            self::assertSame('revoked', $store->acquire($strict)?->reason);
+            try {
+                $store->activate($strict);
+                self::fail('Revoked manifest reactivated.');
+            } catch (DomainException) {
+                self::assertSame(1, DB::table('market_provider_revocations')->count());
+            }
+            try {
+                $store->revoke($strict, 'security');
+                self::fail('Revocation rewritten.');
+            } catch (DomainException) {
+                self::assertSame('retired', DB::table('market_provider_revocations')->value('reason'));
+            }
+            $neverActive = $this->manifest('v4');
+            $store->bind($neverActive);
+            $store->revoke($neverActive, 'security');
+            self::assertSame('revoked', $store->acquire($neverActive)?->reason);
+            try {
+                DB::transaction(fn () => $lifecycle->down());
+                self::fail('Populated lifecycle rollback accepted.');
+            } catch (\RuntimeException $error) {
+                self::assertSame('Provider lifecycle history requires review before rollback.', $error->getMessage());
+            }
+
             foreach ([
+                fn () => DB::table('market_provider_activations')->update(['requests_per_minute' => 999]),
+                fn () => DB::table('market_provider_revocations')->delete(),
+                fn () => DB::statement('TRUNCATE market_provider_revocations'),
                 fn () => DB::table('market_provider_manifest_bindings')->update(['fingerprint' => str_repeat('a', 64)]),
                 fn () => DB::table('market_provider_manifest_bindings')->delete(),
                 fn () => DB::statement('TRUNCATE market_provider_manifest_bindings'),

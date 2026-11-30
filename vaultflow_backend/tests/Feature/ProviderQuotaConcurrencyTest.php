@@ -30,14 +30,18 @@ final class ProviderQuotaConcurrencyTest extends TestCase
             self::assertSame($schema, DB::selectOne('SELECT current_schema() AS name')->name);
             $migration = require database_path('migrations/2026_11_29_204200_create_market_provider_transport_bindings.php');
             $migration->up();
+            (require database_path('migrations/2026_11_29_204300_create_market_provider_lifecycle.php'))->up();
             // The quota is a fixed minute window. Retry an isolated provider ID if the
             // independent workers happen to cross a real database clock minute boundary.
             for ($round = 1; $round <= 3; $round++) {
                 $id = 'synthetic-race-'.$round;
                 foreach (['v1', 'v2', 'v3'] as $version) {
-                    (new PostgresProviderTransportStore())->bind(new ProviderTransportManifest(
+                    $manifest = new ProviderTransportManifest(
                         new MarketDataProviderDefinition($id, $version, [MarketDataCapability::fx('EUR', 'USD', 'historical')], 400, 2),
-                        ['rate' => new ProviderHttpEndpoint('market.example.test', '/rates')], 128));
+                        ['rate' => new ProviderHttpEndpoint('market.example.test', '/rates')], 128);
+                    $store = new PostgresProviderTransportStore();
+                    $store->bind($manifest);
+                    $store->activate($manifest);
                 }
                 [$before, $after, $results] = $this->runWorkers($schema, $id);
                 if ($before !== $after) {
