@@ -203,13 +203,13 @@ final class CaptureDraftReviewTest extends TestCase
         [$other] = $this->fixture();
         app(CaptureDraftReview::class)->review($owner, $pair['access_token'], $draft['draft_id'], 1, $draft['payload_digest'], true);
         DB::statement(<<<'SQL'
-            CREATE TEMP TABLE capture_reference_probe (
+            CREATE TABLE capture_reference_probe (
                 user_id bigint NOT NULL, draft_id uuid NOT NULL, revision integer NOT NULL,
                 kind varchar(16) NOT NULL CHECK (kind = 'reviewed'), digest char(64) NOT NULL,
                 FOREIGN KEY (user_id, draft_id) REFERENCES capture_drafts(user_id, id),
                 FOREIGN KEY (draft_id, revision, digest) REFERENCES capture_draft_revisions(draft_id, revision, payload_digest),
                 FOREIGN KEY (draft_id, revision, kind, digest) REFERENCES capture_draft_review_events(draft_id, revision, kind, payload_digest)
-            ) ON COMMIT DROP
+            )
             SQL);
         $row = ['user_id' => $owner->id, 'draft_id' => $draft['draft_id'], 'revision' => 1,
             'kind' => 'reviewed', 'digest' => $draft['payload_digest']];
