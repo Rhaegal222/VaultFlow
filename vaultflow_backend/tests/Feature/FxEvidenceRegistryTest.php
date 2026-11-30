@@ -73,4 +73,107 @@ final class FxEvidenceRegistryTest extends TestCase
         $this->expectException(ValidationException::class);
         (new FxEvidenceRegistry())->record(User::factory()->create(), (string) Str::uuid(), 'USD', 'EUR', '2050-01-01', '0.00', 0, 'Invalid synthetic rate');
     }
+
+    public function test_fx_history_binding_chronology_and_owner_erasure(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $source = (string) Str::uuid();
+        $fx = new FxEvidenceRegistry();
+        $db = \Illuminate\Support\Facades\DB::class;
+        $this->travelTo(new DateTimeImmutable('2051-01-03T10:00:00Z'));
+        $first = $fx->record($owner, $source, 'CAD', 'JPY', '2051-01-02', '1.23456789', 0, 'Synthetic first');
+        $foreign = $fx->record($other, $source, 'CAD', 'JPY', '2051-01-02', '2', 0, 'Synthetic separate owner');
+        $known = new DateTimeImmutable('2051-01-03T12:00:00Z');
+        $original = $fx->resolve($owner, 'CAD', 'JPY', $first['revision_id'], '2051-01-03', $known, 4);
+        $this->assertSame('authenticated_revision_binding', $original['evidence_integrity']);
+        $row = (array) $db::table('fx_evidence_revisions')->where('id', $first['revision_id'])->first();
+        foreach ([
+            ['version' => 3],
+            ['version' => 2, 'known_at' => '2051-01-02 10:00:00+00'],
+            ['version' => 2, 'encrypted_binding' => null],
+        ] as $changes) {
+            $this->rejectSql(fn () => $db::table('fx_evidence_revisions')->insert(array_replace($row, ['id' => (string) Str::uuid()], $changes)));
+        }
+        $this->rejectSql(fn () => $db::table('fx_evidence_streams')->where('id', $first['stream_id'])->update(['base_currency' => 'EUR']));
+        $this->rejectSql(fn () => $db::table('fx_evidence_revisions')->where('id', $first['revision_id'])->update(['rate' => '2']));
+        $this->rejectSql(fn () => $db::table('fx_evidence_streams')->where('id', $first['stream_id'])->delete());
+        $this->rejectSql(fn () => $db::table('fx_evidence_revisions')->where('id', $first['revision_id'])->delete());
+
+        $this->travelTo(new DateTimeImmutable('2051-01-04T10:00:00Z'));
+        $second = $fx->record($owner, $source, 'CAD', 'JPY', '2051-01-02', '1.5', 1, 'Synthetic revised');
+        $this->assertSame($original, $fx->resolve($owner, 'CAD', 'JPY', $first['revision_id'], '2051-01-03', $known, 4));
+        $this->assertTrue($fx->record($owner, $source, 'CAD', 'JPY', '2051-01-02', '1.500', 1, 'Synthetic revised')['replayed']);
+        // Structurally valid but copied ciphertext cannot authenticate a new identity.
+        $copied = (array) $db::table('fx_evidence_revisions')->where('id', $second['revision_id'])->first();
+        $forged = (string) Str::uuid();
+        $db::table('fx_evidence_revisions')->insert(array_replace($copied, ['id' => $forged, 'version' => 3]));
+        $later = new DateTimeImmutable('2051-01-04T12:00:00Z');
+        $this->assertNull($fx->resolve($owner, 'CAD', 'JPY', $second['revision_id'], '2051-01-04', $later, 4));
+        foreach ([
+            fn () => $fx->resolve($owner, 'CAD', 'JPY', $forged, '2051-01-04', $later, 4),
+            fn () => $fx->record($owner, $source, 'CAD', 'JPY', '2051-01-02', '1.5', 2, 'Synthetic revised'),
+        ] as $action) {
+            try {
+                $action();
+                $this->fail('Copied FX evidence accepted.');
+            } catch (ValidationException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->assertSame($original, $fx->resolve($owner, 'CAD', 'JPY', $first['revision_id'], '2051-01-03', $known, 4));
+        $owner->delete();
+        $this->assertDatabaseCount('fx_evidence_streams', 1);
+        $this->assertDatabaseCount('fx_evidence_revisions', 1);
+        $this->assertDatabaseHas('fx_evidence_revisions', ['id' => $foreign['revision_id']]);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
+
+    public function test_three_eighteen_digit_factors_are_exact_before_single_rounding(): void
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic precision asset', 'type' => 'LIQUIDITY', 'balance' => '0.00']);
+        $this->travelTo(new DateTimeImmutable('2051-03-01T10:00:00Z'));
+        $policies = new ObservationSelectionPolicyRegistry();
+        $qty = $policies->record($owner, 'quantity', 1, 0, 30, true, 0, 'Synthetic policy')['id'];
+        $quote = $policies->record($owner, 'quote', 1, 0, 30, true, 0, 'Synthetic policy')['id'];
+        $registry = new ObservationRegistry();
+        $factor = '1.000000000000000001';
+        $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null, '2051-03-01', $factor, 0, 'Synthetic quantity');
+        $registry->record($owner, $asset->id, (string) Str::uuid(), 'quote', 'manual', 'CAD', '2051-03-01', $factor, 0, 'Synthetic quote');
+        $fx = new FxEvidenceRegistry();
+        $source = (string) Str::uuid();
+        $rate = $fx->record($owner, $source, 'CAD', 'JPY', '2051-03-01', $factor, 0, 'Synthetic rate');
+        $cutoff = new DateTimeImmutable('2051-03-01T12:00:00Z');
+        $valuation = new EvidenceValuationService();
+        $result = $valuation->positionPreview($owner, $asset->id, 'CAD', 'JPY', 18, '2051-03-01', $cutoff, $qty, $quote, $rate['revision_id'], 0);
+        // Independent binomial oracle: (1 + 10^-18)^3.
+        $this->assertSame('1.000000000000000003000000000000000003000000000000000001', $result['unrounded_estimate']);
+        $this->assertSame('1.000000000000000003', $result['estimate_amount']);
+        $this->assertSame('1000000000000000003', $result['estimate_minor']);
+        $this->assertSame('authenticated_revision_binding', $result['fx']['evidence_integrity']);
+        $this->assertFalse($result['qualified']);
+        $this->assertFalse($result['posting_authority']);
+        $this->travelTo(new DateTimeImmutable('2051-03-02T10:00:00Z'));
+        $fx->record($owner, $source, 'CAD', 'JPY', '2051-03-01', null, 1, 'Synthetic withdrawal', true);
+        $this->assertSame($result, $valuation->positionPreview($owner, $asset->id, 'CAD', 'JPY', 18, '2051-03-01', $cutoff, $qty, $quote, $rate['revision_id'], 0));
+        $later = $valuation->positionPreview($owner, $asset->id, 'CAD', 'JPY', 18, '2051-03-01', new DateTimeImmutable('2051-03-02T12:00:00Z'), $qty, $quote, $rate['revision_id'], 0);
+        $this->assertNull($later['estimate_amount']);
+        $this->assertSame(['fx'], $later['missing']);
+        $this->assertSame('0.00', $asset->refresh()->balance);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
+
+    private function rejectSql(callable $write): void
+    {
+        try {
+            \Illuminate\Support\Facades\DB::transaction($write);
+        } catch (\Illuminate\Database\QueryException $e) {
+            $this->assertSame('23514', $e->errorInfo[0]);
+            return;
+        }
+        $this->fail('Invalid direct FX write accepted.');
+    }
 }
