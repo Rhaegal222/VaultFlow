@@ -20,6 +20,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
 final class StatementNonPostingSourcePinsV1Test extends TestCase
@@ -95,10 +96,15 @@ final class StatementNonPostingSourcePinsV1Test extends TestCase
         $foreign = User::factory()->create();
         foreach ([
             fn () => $reader->inspect($owner, $importId, $extractionId, str_repeat('f', 64)),
-            fn () => $reader->inspect($foreign, $importId, $extractionId, $fingerprint),
             fn () => $reader->inspect($owner, $importId, (string) Str::uuid(), $fingerprint),
         ] as $invalid) {
             $this->reject($invalid);
+        }
+        try {
+            $reader->inspect($foreign, $importId, $extractionId, $fingerprint);
+            self::fail('Foreign owner could inspect document pins.');
+        } catch (NotFoundHttpException $error) {
+            self::assertSame(404, $error->getStatusCode());
         }
         DB::table('financial_documents')->where('id', $documentId)->update(['status' => 'pending']);
         $this->reject(fn () => $reader->inspect($owner, $importId, $extractionId, $fingerprint));
