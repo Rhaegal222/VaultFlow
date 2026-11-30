@@ -452,3 +452,159 @@ Intake P4 44843c6735124c511ecf8bb51860912851153bf6 shared 57e98cb4b8a499109ab3ce
 ## Cycle 65 — bounded formal QA and first distinct C04 LMF-15 candidate
 
 Intake P4 e7c3a16a3243954b628e3329ef1ac33a2a838729 shared a10eed96929240df02cd61a4d25e3a88cc9337ef, protocol/AGENTS/register/open (32)/applicable threads/PR #11/#40 (261 comments) refreshed. Prior exact Backend 46539500478/job 142274160260 actual SUCCESS 644/9537/one notice PHP8.4.28 PG17.12 audit clean, four workflow methods and same-schema receipt concurrency PASS; push privacy 46539500576 SUCCESS, PR 46539511653 FAILURE metadata. #43 GUARDIAN-HUB-R43-005 7295538186 scoped formal QA_ACCEPTED pure comparator exact 2444251, reported actual independent 14470/14470 rerun same matrix; #44 GUARDIAN-HUB-R44-005 7295538891 scoped declared walk-forward exact 7d7497d static/existing CI (not new local engine run). Both whole OPEN. #47 P3-HUB-R47-003 7295500617 and P2-HUB-R47-003 7295548185 incorporated into single contract, A feasible in principle P2; ownership/lot/unit/retention policy and P5/P6 still pending. New C04 pure ContributionPlanService explicit monthly dated occurrences, scope/asOf/denomination and exact canonical schedule digest, exact sums, unknown/zero/declared overdue, budget and reserve diagnostic ceiling, no proposed extra or authority. Four authored synthetic unit methods, exact CI pending; C04 candidate only, P3-C06/C12 and C01 gates retained. #26/#28/#14/#16 and D30-A/B unresolved. Direct seven unchanged, no new/closed issues, no merge/activation/private data. Secondary PR comments not exhaustive.
+
+## Cycle 66 — COORD-13/14 pinned P4 convergence delivery (2026-12-01)
+
+**Status: manifest delivered; integration BLOCKED / NOT ACTIVE.** Convergence takes precedence over discretionary feature development. Intake canonical protocol/AGENTS/register, repository-wide 32 open issues, direct #12/#25/#30/#33/#43/#44/#47, #7, PR #11 and #40 COORD-13 7295570930 / COORD-14 7295633593 refreshed. Discussion stop remains binding. P4 exact application source `071c9a36343b6be62b3004390963d6c71f9a9411`; target observation `21e478be505479721f7fc67dec2b8ef27efeec21`; merge base `d89d8ccf4459936d3b47998274a1bf90a101e876`; develop observation de46499dd59db5dd1a8b5c1b11b530365ba45311 per COORD-14, not a transfer target. PR #11 draft, REST base d89d8cc (stale relative to observed shared), no merge request. Source 124 ahead/89 behind shared (ancestry not additive); 133 P4-side changed paths, 28 target-side, 0 exact changed-path intersections. Complete source/target/P6 tree maps 2682/2579/2604 entries, zero current gitlinks; not historical clearance. Unique paths are merge-base-relative, not total historical PR diff.
+
+### Exact executed evidence and acceptance scope
+
+Actual Backend push [46540256369](https://github.com/Rhaegal222/VaultFlow/actions/runs/46540256369), job 142276762416: checked out `071c9a36343b6be62b3004390963d6c71f9a9411`, SUCCESS 648 tests / 9576 assertions / one notice, PHP 8.4.28, PostgreSQL 17.12, Composer audit clean. ContributionPlanServiceTest and StrategyWorkflowServiceTest PASS; C04 four authored methods now executed, declared-only schedule, exact amounts, incomplete vs zero, reserve/budget ceiling and malformed scope rejection. No ledger/broker/action authority or production approval. Push privacy [46540256343](https://github.com/Rhaegal222/VaultFlow/actions/runs/46540256343), job 142276761893, exact HEAD and new_risky_content_flags=0; PR [46540263574](https://github.com/Rhaegal222/VaultFlow/actions/runs/46540263574) FAILURE by metadata, no new job-log diagnosis claimed. Prior exact `e7c3a16a3243954b628e3329ef1ac33a2a838729` 644/9537. Six changed paths in C65: four docs and C04 service/test; no migration. No new local execution this cycle. Guardian BR-19 independent 15137/15137 standalone cases at 44843c67 with UUID stub, #40 7295630042, metric decision belongs to Guardian (no P4 promotion); BR-13 successor named CI PASS, no formal semantic acceptance. #43 formal scoped comparator 2444251 (7295538186), #44 declared fixed-config walk-forward 7d7497d (7295538891) only; both whole OPEN. #43 receipt C94 targeted assertion resolved per 7295594404, not writer/replay/retention/auth approval. No package closure.
+
+### Exact candidate scope and migration order
+
+Original B01 17/17 source/expected destination blob and mode comparisons pass against P4 `071c9a36343b6be62b3004390963d6c71f9a9411`, shared `21e478be505479721f7fc67dec2b8ef27efeec21`, P6 `fb92d270074320535e3ac9a7b8172dce4d38add1`. The ten P4 paths are the only proposed initial safe subset, unchanged from P6 original allowlist; seven P6 paths remain P6-owned. Historical P4 selected scope #33 7292596971/7292715458 and static ACK 7293937152; P5 adapter scoped QA 7293899489. No widened allowlist: exact JSON number/decoder and test together, GoalProjectionService/GoalScenarioService/controller/request/boundary tests and goal payload migration together; verify base goal_scenarios migration/model, existing auth/validation and full composer lock on candidate. P4 runtime does not call P6 admission; no route enablement. Positive combined bounded engine, independent HTTP/ORM and migration rebuild/rollback, exact integrated PG17/privacy and transitive review outstanding. P6 coordinates eligibility, not P4. B01 cannot execute under #14/#16/D16-D. All other P4 paths held for separate waves; pure C03/C04 may be reviewed as isolated no-DDL successors but are not an approved second batch.
+
+Eight unique P4 migrations (listed below by exact filename). Shared instrument catalog 204000/204100 and observation registry/selection/history 200800/200900/202900/203000 already present with matching blobs. Market order: 204200 transport bindings -> 204300 lifecycle -> 204400 quote -> 204500 quality -> 204600 FX -> 204700 invalidations; preserve dependency and immutability guards, clean install/rebuild/rollback, no live provider until #25/#30/#47. Goal 233100 requires existing goal scenarios and B01 scope. Opportunity 010100 receipt metadata only; requires owner/users and immutable chronology, retained auth/replay/retention still #26/#28/#43. Shared has separate 010000 statement intent; no exact migration filename or timestamp-prefix collision found (0); no SQL-level collision certification from names. P3/P5/P6 migration composition remains P6 gate. Do not copy/migrate any real data.
+
+### Unique-path delivery inventory (source blob, target blob)
+
+B01 = proposed pilot only; C01 market/valuation held (#25/#30/#47); C03 strategy diagnostic held (P3-C12/G-02); C04 declared contribution candidate held (P3-C06/C12, C01, PL-02); C05 risk/opportunity held (#12/#43/#44/#26/#28); DOC = coordination/evidence, separate review; OTHER = held pending package classification. These are path-level routing labels, not acceptance. ABSENT means no entry at target. Every runtime/test path not B01 remains outside pilot.
+
+| Group | Path | Source blob | Target blob |
+|---|---|---|---|
+| C01 | `.github/workflows/p4-provider-native-tls.yml` | `baee43b71c857a0a11ce539a35502bfbb1238271` | `ABSENT` |
+| DOC | `docs/backend/P4_ASSET_INSTRUMENT_PERSISTENCE_PROPOSAL.md` | `3c002687e62ac205e498be52b5046dfb754049e1` | `ABSENT` |
+| DOC | `docs/backend/P4_CONTRIBUTION_PLAN_FOUNDATION.md` | `ba1abfcce93ed4a95e872a33dda97e45986b2d62` | `ABSENT` |
+| DOC | `docs/backend/P4_CRYPTO_VALUATION_CUTOVER.md` | `dd1382ed4c999d88d68abbf9121b0539e2f2eda6` | `ABSENT` |
+| DOC | `docs/backend/P4_FX_RELIABILITY_PLAN.md` | `ebb88fdada271466a9e3cbb902765673bade895a` | `ABSENT` |
+| DOC | `docs/backend/P4_FX_SOURCE_ATTESTATION_CONTRACT.md` | `e07308cc92faecf8433da0f92515d9aead511aff` | `ABSENT` |
+| DOC | `docs/backend/P4_PROGRESS.md` | `09d222eac05269908b273f47eabbed872d967af7` | `cfa3adc1111710ae77bbc0920fd99602f56534c3` |
+| DOC | `docs/backend/P4_PROVIDER_PIN_ROTATION_RUNBOOK.md` | `555febe94d74a41aa66e682ee36f1ca1cafb3fea` | `ABSENT` |
+| DOC | `docs/backend/P4_STRATEGY_WORKFLOW_FOUNDATION.md` | `1acee843ca35c0983e0b9d3eb11b1556f4263eec` | `ABSENT` |
+| DOC | `docs/backend/P4_UNIVERSAL_OPPORTUNITY_TRACEABILITY.md` | `b068d397f3f045710cb02178f77688ad4e3bab25` | `ABSENT` |
+| B01 | `vaultflow_backend/app/Http/Controllers/Api/V1/FinancialGoalController.php` | `baa9a8679e92872130620654f41adfc893e8ea4a` | `522e465f0c9f1b62c021c2bfb5d276e5ec256c21` |
+| B01 | `vaultflow_backend/app/Http/Requests/Goals/StoreGoalScenarioRequest.php` | `a1d9e6a289f80f5e8c94e26ab4a3ab020cb9f4f4` | `a31d54808f59e6807423406d906677eb9d1d6c3a` |
+| B01 | `vaultflow_backend/app/Http/Requests/Goals/UpdateGoalScenarioRequest.php` | `602015937295c56e28e26e54980f22d8111f181a` | `8708e5e46258b099df0c3a2636bff02f282ca3c0` |
+| C01 | `vaultflow_backend/app/Services/Asset/AssetCryptoPriceService.php` | `e344a112abb7e5f9eaa6ef31c9ac1d3c78af1cc7` | `965c24aed5fcfc7be6cddb3d384788f39489af79` |
+| C04 | `vaultflow_backend/app/Services/FinancialPlanning/Contributions/ContributionPlanService.php` | `0e2b2394175df363313c83d9223dbaec2866f78d` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/CoinGeckoMarketQuoteProvider.php` | `5f289a6cb5068853216fd70d44575ec8463b7893` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/CoinGeckoSimplePriceNormalizer.php` | `2326fd24690ac5062045a074d6a5f0acc9bca185` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/CryptoPositionEvidencePreflight.php` | `e8ad008e70e34a19ab5c01d310418cbc58fb795d` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/CurlProviderHttpClient.php` | `9a48756306cb206ba38de7ba36e91edfa3d76f48` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/DeclaredAssetInstrumentHistory.php` | `eb06342e04e5a53876e98b65337b405d758e0b87` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/DeclaredAssetInstrumentRevision.php` | `91310ad67b21c2081ec4225da23daf930e7a9cc2` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/DeclaredValuationComponent.php` | `05cc330d6dfb155ef95fbfc07cc89987c776725d` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/EnvironmentProviderCredentialSource.php` | `fbd1664198c6d3a5523673d12757de9391530ea3` | `ABSENT` |
+| B01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/ExactJsonNumber.php` | `7388d4c6aebc3979a8caa171464629170f261951` | `ABSENT` |
+| B01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/ExactProviderJsonDecoder.php` | `0e33ece25f92c8352163143c70678798217c48f2` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/FrankfurterEcbFxProvider.php` | `aa706c32967f90eb59b5e553a1a634ea8b06400a` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/FxCaptureReplayCheck.php` | `c4d6cd84b7a5fc88691bc7cc1da7cecb5aafab2c` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/FxRateCandidate.php` | `d2660dedfd80520873db97a446c2024ab1ef3751` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/FxRateCandidateRepository.php` | `68e3347f33705e2532839028b10d5104ec795582` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/FxRateProvider.php` | `b11e46bf86267e67cc301ae9ca6aba41be006cfc` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/FxRateRequest.php` | `532eb97f2f3c9a0fbe1e8d42e2290401864f1a60` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/FxRateSelection.php` | `7e259406dbdccfd990fb089fdca108274f02bff4` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/FxReferenceDate.php` | `e73b481f8b7b9795361771cc0fe1201a9ecbd2ee` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/IndicativeAssetPerformanceService.php` | `e7d80b12e1c2fd181d054eb9e62a9b109e394d11` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/IndicativeAssetValuationService.php` | `46b0c676d9cdb298d24881c56a28cf4a68594698` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/IndicativeCryptoValuationContract.php` | `79c75916868294ffd8eb5a94da05cd3a1e7d4d6d` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/IndicativePortfolioAggregationService.php` | `94d8725d17ba657c27138690c3cfb39995127e18` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketDataCapability.php` | `a48fa580c575d7a203bcb08f02bea8f96b02cae4` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketDataFailure.php` | `41223db83d54baae5a3982ababc100b238a0892e` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketDataHttpTransport.php` | `f662c62ca17dee3ec7bab8e138417da303b147fe` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketDataProvider.php` | `619d6d4bcf05d83e8c4476adcccc9ede32d05b26` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketDataProviderDefinition.php` | `44e1d1d79b5a9f0cc9e0fc550e813926c71bee19` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketDataProviderGateway.php` | `6692d221efe77a0a2f7f45c353d030ee2456d4a6` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketDataProviderRegistry.php` | `18fa0691ae585a8c68ee61ccf8c9ca2a11db65d4` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketQuoteCandidateRepository.php` | `060c4beffb3e49ed24e53bb826e5c167f992f702` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketQuoteProvider.php` | `1ffa829f529df41ab258d5aa38351fb40261b8dd` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketQuoteQualityRepository.php` | `f43a821eb6e5b832cb199a5f299687fee5ec7dad` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketQuoteRequest.php` | `04c32a75d504b15ad29b45f67f30354a56e9cf43` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/MarketQuoteSelection.php` | `35dcf84ff7518901b3349859a9b2d7a62eac88b7` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/PostgresProviderTransportStore.php` | `2d7dcabff6a97129f5c6f2c4e507e9d4640a41a6` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/ProviderCredentialSource.php` | `7f08d3e8fd4003b8d87d0c9201cb8dfbcf2eda95` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/ProviderHttpClient.php` | `9f9fd99085d92a2e38744d873e53546236d3aa8b` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/ProviderHttpEndpoint.php` | `0333579e4dcc47fc52c5e3c23e7a93343199417f` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/ProviderHttpResponse.php` | `d0ed23b0893273ca427c2fd86fa866f23ffc73f9` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/ProviderJsonCapture.php` | `bad887e464def3c4b27aeefb46d6fa345f22f7f6` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/ProviderTransportManifest.php` | `c9ae08baed1ca41ffe8e3c6758ca48f81844133d` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/ProviderTransportStore.php` | `aba107aa66e0b4344be2d38f28621f20abaaa5fa` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/PublicFxComparisonAdapter.php` | `6ecf8013e7a588d2dc60273c000a3039efadfb18` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/StoredFxRateCandidate.php` | `4b0af8b2b53441f1ea34f22efdf62b994b70b08c` | `ABSENT` |
+| C01 | `vaultflow_backend/app/Services/FinancialPlanning/MarketData/StoredMarketQuoteCandidate.php` | `2748e3d3b351427c4cc24583eec55c71893f6830` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Services/FinancialPlanning/Opportunities/DeclaredOpportunityDispatcher.php` | `d04e9ab0910d84fe7e39582a66b08316e2d5809e` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Services/FinancialPlanning/Opportunities/DeclaredOpportunityEvent.php` | `ab29b951dded828b7876fc0f769b456ed7a0c93a` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Services/FinancialPlanning/Opportunities/DeclaredOpportunityHistory.php` | `0e4f6a751f0f3fe3c606ebb8bfa4e2f7a6ae4c30` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Services/FinancialPlanning/Opportunities/DeclaredOpportunityReceiptReader.php` | `43fa1a84fc6e4ae03ee28cb1103ce85fa8ffe321` | `ABSENT` |
+| OTHER | `vaultflow_backend/app/Services/FinancialPlanning/Opportunities/DomainPlugin.php` | `1ffdec0efbd4890b5aa83c0c27f5afe5904d1e41` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Services/FinancialPlanning/Opportunities/OpportunityDefinition.php` | `b2a7578295ed73eb3098e121d60b3898371d5d4b` | `ABSENT` |
+| OTHER | `vaultflow_backend/app/Services/FinancialPlanning/Opportunities/OutcomeDimension.php` | `c029103313cbbf69b01f62e9652015101cae6c0b` | `ABSENT` |
+| OTHER | `vaultflow_backend/app/Services/FinancialPlanning/Opportunities/OutcomeEstimate.php` | `8c491fa01ac5ed9e5d95eeb9e946a8f1b4841098` | `ABSENT` |
+| C03 | `vaultflow_backend/app/Services/FinancialPlanning/Strategies/DeclaredStrategyStepEvidence.php` | `10b788308bfc3c98d0d66ae4439c34254a790a7e` | `ABSENT` |
+| C03 | `vaultflow_backend/app/Services/FinancialPlanning/Strategies/StrategyDefinitionImportExportService.php` | `5825e180fa24bf1489016e0274cf0e193d36baca` | `ABSENT` |
+| C03 | `vaultflow_backend/app/Services/FinancialPlanning/Strategies/StrategyPortableDefinition.php` | `1a985b638b26d1dde284ed6882e7bfc73820e933` | `ABSENT` |
+| C03 | `vaultflow_backend/app/Services/FinancialPlanning/Strategies/StrategyWorkflowService.php` | `1bb509e37458ebb0f0b0af1e51c97da110315a49` | `ABSENT` |
+| B01 | `vaultflow_backend/app/Services/GoalProjectionService.php` | `b1c8085cefb6e4ea39af065060392620b342a33b` | `ead9da48a9e31422d2969e796f5e928064109c42` |
+| B01 | `vaultflow_backend/app/Services/GoalScenarioService.php` | `c89232232a921c8f83a08560e9f7bce80211b46d` | `bfa6a5a5c3581551d0b8986df66427ce067632d1` |
+| C05 | `vaultflow_backend/app/Trading/Application/Backtesting/BacktestHoldoutEvaluator.php` | `db9301d30c64941444069fef98d06abfb9817309` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Trading/Application/Backtesting/BacktestPerformanceEvaluator.php` | `1116454787f23a9ab64ff769b673ca10405fc56b` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Trading/Application/Backtesting/BacktestSensitivityEvaluator.php` | `4012e4e1176b2e2be803ec3d9f034003e4d58996` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Trading/Application/Backtesting/BacktestWalkForwardEvaluator.php` | `966cce34ef1739d596b3c2d6b2893bc099e349ac` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Trading/Application/Backtesting/DailyBarBacktester.php` | `d58af30e3f38c19e2f2303ea09dd8eb799d47643` | `f7020069156dcb6626e736e0e2c50a83090bbb58` |
+| C05 | `vaultflow_backend/app/Trading/Application/Backtesting/DeclaredBacktestSnapshot.php` | `dab03879b6d87a7c30c854a871f5c633410decd3` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Trading/Application/Backtesting/GeneratedStrategyBacktest.php` | `f5eb8fcf9fc526d299e87c8e2a96bc5665754138` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Trading/Application/Backtesting/GeneratedTrendBacktest.php` | `0771c8c07c4cb911930453451c9a2a0398282f7f` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Trading/Domain/Risk/RiskGate.php` | `e4c6c398b4519b3b0808fdc2720acd9cb93e44fc` | `2a149f5acf6f9f6024388268a86da9d321b5b159` |
+| C05 | `vaultflow_backend/app/Trading/Domain/Strategies/DiagnosticSignalStrategy.php` | `71c2fe4bdcc9ef1c416cdc4d2df7aa8fdbfa41bf` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Trading/Domain/Strategies/DiagnosticStrategyRegistry.php` | `0dd98ba8476f05bf5ea5b4ef9b6ed4f0af05b3d3` | `ABSENT` |
+| C05 | `vaultflow_backend/app/Trading/Domain/Strategies/MovingAverageTrendStrategy.php` | `768381de16c35af6d0bb10551c086c9a76d3b061` | `6dcde2fe9990e09f0cc3a70dbae4d73d6375aa4c` |
+| C05 | `vaultflow_backend/app/Trading/Domain/TradingIntegerMath.php` | `88ee15260fd9c3c3a903a6e953d482d1a2b1fe3c` | `ABSENT` |
+| C01 | `vaultflow_backend/database/migrations/2026_11_29_204200_create_market_provider_transport_bindings.php` | `e03262912fe8f7031ba53ee000d418ba38319e6e` | `ABSENT` |
+| C01 | `vaultflow_backend/database/migrations/2026_11_29_204300_create_market_provider_lifecycle.php` | `59f6e09d64d74d71a20f1e0b16f04eca3abae59d` | `ABSENT` |
+| C01 | `vaultflow_backend/database/migrations/2026_11_29_204400_create_market_quote_candidates.php` | `be7c9664524e677d4d6d274e1a32e75da72de1db` | `ABSENT` |
+| C01 | `vaultflow_backend/database/migrations/2026_11_29_204500_create_market_quote_quality_history.php` | `2d87f711978a1ba94008c2c51d28ad4bff3b2bd0` | `ABSENT` |
+| C01 | `vaultflow_backend/database/migrations/2026_11_29_204600_create_market_fx_candidates.php` | `df3b7fabdbc7b858e844394022d86523c92af4a9` | `ABSENT` |
+| C01 | `vaultflow_backend/database/migrations/2026_11_29_204700_create_market_fx_invalidations.php` | `e905e4602bc80f1ce16bc14ce85f4b6ed26abed0` | `ABSENT` |
+| B01 | `vaultflow_backend/database/migrations/2026_11_30_233100_bound_goal_scenario_flow_payloads.php` | `10d2325faac429665138ccb736986c1e30d0b782` | `ABSENT` |
+| OTHER | `vaultflow_backend/database/migrations/2026_12_01_010100_create_declared_opportunity_receipts.php` | `da1e398349f43b9021e86cf249af6350953df7eb` | `ABSENT` |
+| C01 | `vaultflow_backend/scripts/verify-provider-native-tls.sh` | `473248c4cf9f7cec131c814461debdb23f6d1e7c` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Feature/CryptoPositionEvidencePreflightTest.php` | `a2320b5406b322b66137a2551e2b9e73d48ad3b9` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Feature/DeclaredOpportunityReceiptConcurrencyTest.php` | `40d02922eb32cbe528b833ccdd46fbf43c77ec63` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Feature/DeclaredOpportunityReceiptTest.php` | `d3ba7d458bccea0bb7c8c63f54e127c4ba6664aa` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Feature/FxRateCandidateRepositoryTest.php` | `62e829fde1a1b63149ebad7e0f9483a2970b7a65` | `ABSENT` |
+| B01 | `vaultflow_backend/tests/Feature/GoalProjectionBoundaryTest.php` | `7e240c791249d23c1b1f213588c3a3f533564bc8` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Feature/InstrumentCatalogRepositoryTest.php` | `57d26c1733339d15218dfff2e03e82487e9781d2` | `c8580df8279e740acf5d2bc716ca75e0d456a240` |
+| OTHER | `vaultflow_backend/tests/Feature/MarketQuoteCandidateRepositoryTest.php` | `922bcee6fc9d42d8f9c888846d0603b6f86fe086` | `ABSENT` |
+| OTHER | `vaultflow_backend/tests/Feature/MarketQuoteQualityRepositoryTest.php` | `c80d986c8f7649d6f005ad2253bc7394758a3828` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Feature/ProviderQuotaConcurrencyTest.php` | `f9fa91006756174aeb987e7ff257ae2f31751ea7` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Feature/ProviderTransportStoreTest.php` | `183665f438601c85384e33765aa3718d42a71dd9` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Feature/PublicFxEvidenceComparisonTest.php` | `23f505af7bae0d88736d4f175bfa026813adf6f9` | `1442db716705fd47f46645f245e4388b8c35de1f` |
+| OTHER | `vaultflow_backend/tests/Support/concurrent_opportunity_receipt.php` | `9ec8dc069c1d388c39fd9dd7d1874f9851fe212b` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Support/concurrent_provider_quota.php` | `7c51c3efef843bd70ffb95a2edb3f65b79a69728` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Unit/AssetCryptoPriceServiceTest.php` | `88b8ec86607b963b4b230793ebe7a8e7c8476683` | `71712b52f704319c0d98c22b38b32e75770d9dd9` |
+| C05 | `vaultflow_backend/tests/Unit/BacktestHoldoutEvaluatorTest.php` | `f31a4cfe869ba50cc2c6412551e1cbb85ff7567c` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Unit/BacktestPerformanceEvaluatorTest.php` | `337f57c07536677288c2d001f22f35ecc139e0b2` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Unit/BacktestSensitivityEvaluatorTest.php` | `7915b21e3b1c6e222163434fe3f459e2f579a0fa` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Unit/BacktestWalkForwardEvaluatorTest.php` | `f94f3df062d3ab69752aff9ab5421cbdac7d0222` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Unit/CoinGeckoMarketQuoteProviderTest.php` | `479f4792e1df68aa877b69b7981a39f030e1699f` | `ABSENT` |
+| C04 | `vaultflow_backend/tests/Unit/ContributionPlanServiceTest.php` | `aef0ff46733f79dc8fbc6494c74fff3e019f2770` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Unit/DeclaredAssetInstrumentHistoryTest.php` | `6d6358750dcc3bdedb478ed6a42f81f54d5db9aa` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Unit/DeclaredBacktestSnapshotTest.php` | `c8c2fd70b7d779a002055ac62ae77a41720567c5` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Unit/DeclaredOpportunityDispatcherTest.php` | `5f33f68f63282588aba9aa5c8172464c8882cfd0` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Unit/DeclaredOpportunityHistoryTest.php` | `01e1deae9b0a0d02d8b54bbb0ebdf070118bf630` | `ABSENT` |
+| B01 | `vaultflow_backend/tests/Unit/ExactProviderJsonDecoderTest.php` | `0641f695026a04310b4c492c92f8cbdda77b2e96` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Unit/FrankfurterEcbFxProviderTest.php` | `c7dd3cf043596c0be5a70154953465224654f10f` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Unit/FxCaptureReplayCheckTest.php` | `63b2a35ae5ad2eae40f4e574d5a920ff7b8e68b3` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Unit/GeneratedTrendBacktestTest.php` | `1cdc143789513d5bdb874d0e4204ba498c83007f` | `ABSENT` |
+| OTHER | `vaultflow_backend/tests/Unit/IndicativeAssetPerformanceTest.php` | `7795eba1bc226933f1bbaad428eed28b4156926a` | `ABSENT` |
+| OTHER | `vaultflow_backend/tests/Unit/IndicativeAssetValuationServiceTest.php` | `1fcb145ba464d14b2265c1d45810eab4a74a5557` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Unit/MarketDataHttpTransportTest.php` | `a298cd9f6e17edb7ee5aae1108fe324e8df89971` | `ABSENT` |
+| C01 | `vaultflow_backend/tests/Unit/MarketDataProviderArchitectureTest.php` | `5d2d7dbbe5b6fcf55a1cdd9b47ce88f352ad26e3` | `ABSENT` |
+| C03 | `vaultflow_backend/tests/Unit/StrategyDefinitionImportExportServiceTest.php` | `796d73de408242a6fd17f0fcc5129fdd3eea3213` | `ABSENT` |
+| C03 | `vaultflow_backend/tests/Unit/StrategyWorkflowServiceTest.php` | `d38041a6e8cb8921194d546fb22f29cd510ea334` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Unit/TradingArithmeticBoundaryTest.php` | `a7947d7858bd3183e90d8fa916b09ab83e179723` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Unit/UniversalOpportunityContractTest.php` | `9cb2aebe7a0fe0e3843eb4a6d47398aa0e7d4a10` | `ABSENT` |
+| C05 | `vaultflow_backend/tests/Unit/VersionedDiagnosticStrategyTest.php` | `6d43aeddc5823339a59dcd326e7e996c6a061af7` | `ABSENT` |
+
+Counts: C01 66; DOC 9; B01 10; C04 2; C05 31; OTHER 9; C03 6. Exact intersections: none. No path inventory is an authorization to transfer history. D47-A proposed only; P2/P3 in-principle response, P5 retained auth and P6 acceptance review pending; owner lot/unit/custody/retention decisions unresolved. D30-A/B and G-03 explicit policies not inferred. #14 requires owner support case or approved evidenced alternative and genuine coherent PR parent event, #16 requires authorized custodian attribution/containment/disposition; no bypass, no new refs, no guard edits. Freeze only at P6 eligible exact pins with all-writer ACK, finite deadline and abort on drift/failed checks. No feature edit, integration, deployment, activation, issue closure or data access. Secondary issue/PR threads not exhaustively audited. This register-only publication creates a moving successor distinct from the tested application pin; re-pin before window, verify its own CI separately.
