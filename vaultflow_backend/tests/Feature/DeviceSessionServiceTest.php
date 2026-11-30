@@ -6,6 +6,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\Auth\DeviceSessionService;
+use App\Services\Auth\ConsumedDeviceCredential;
+use Illuminate\Database\QueryException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +89,42 @@ final class DeviceSessionServiceTest extends TestCase
                 $this->assertDatabaseHas('device_sessions', ['id' => $first['session_id'], 'generation' => 1]);
             }
         }
+    }
+
+    public function test_consumption_proof_is_exact_and_never_authenticates(): void
+    {
+        $user = User::factory()->create();
+        $service = new DeviceSessionService;
+        $history = new ConsumedDeviceCredential;
+        $first = $service->issue($user, 'Synthetic device');
+        $old = $this->bearer($first['refresh_token']);
+        self::assertFalse($history->recognizes($first['refresh_token']));
+        $next = $service->rotate($user->withAccessToken($old));
+        self::assertTrue($history->recognizes($first['refresh_token']));
+        self::assertTrue($history->recognizes($first['access_token']));
+        self::assertFalse($history->recognizes($next['refresh_token']));
+        self::assertFalse($history->recognizes($old->id.'|synthetic-wrong-secret'));
+        self::assertFalse($history->recognizes('9223372036854775808|synthetic'));
+        self::assertFalse($history->recognizes(str_repeat('x', 513)));
+        self::assertFalse($history->recognizes('malformed'));
+        $row = DB::table('device_credential_consumptions')->where('token_id', $old->id)->first();
+        self::assertSame('rotated', $row->reason);
+        self::assertSame('refresh', $row->role);
+        self::assertNotSame($old->token, $row->proof_digest);
+        self::assertSame(ConsumedDeviceCredential::digest($old->token), $row->proof_digest);
+        try {
+            DB::transaction(fn () => DB::table('device_credential_consumptions')->where('token_id', $old->id)->update(['reason' => 'revoked']));
+            self::fail('Consumption history changed.');
+        } catch (QueryException $error) {
+            self::assertSame('23514', (string) $error->getCode());
+        }
+        $service->revokeCurrentFamily($user->withAccessToken($this->bearer($next['access_token'])));
+        $this->assertDatabaseCount('device_credential_consumptions', 4);
+        $this->assertDatabaseHas('device_credential_consumptions', ['session_id' => $first['session_id'], 'generation' => 2, 'role' => 'refresh', 'reason' => 'revoked']);
+        self::assertTrue($history->recognizes($next['refresh_token']));
+        self::assertNull(PersonalAccessToken::findToken($next['refresh_token']));
+        $this->travel(15)->days();
+        self::assertFalse($history->recognizes($first['refresh_token']));
     }
 
     public function test_expired_family_cannot_rotate_even_with_existing_credential(): void

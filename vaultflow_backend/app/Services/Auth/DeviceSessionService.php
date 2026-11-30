@@ -44,7 +44,7 @@ final class DeviceSessionService
     {
         return DB::transaction(function () use ($user): array {
             [$session, $now] = $this->lockCurrent($user, 'refresh');
-            $this->removeCredentials($session->id);
+            $this->removeCredentials($session->id, $now, 'rotated');
             DB::table('device_sessions')->where('id', $session->id)->increment('generation');
 
             return $this->mint($user, $session->id, $now, CarbonImmutable::parse($session->expires_at), (int) $session->generation + 1);
@@ -56,7 +56,7 @@ final class DeviceSessionService
     {
         DB::transaction(function () use ($user): void {
             [$session, $now] = $this->lockCurrent($user, 'access');
-            $this->removeCredentials($session->id);
+            $this->removeCredentials($session->id, $now, 'revoked');
             DB::table('device_sessions')->where('id', $session->id)->update(['revoked_at' => $now]);
         });
     }
@@ -110,10 +110,23 @@ final class DeviceSessionService
         return ['session_id' => $id, 'access_token' => $access->plainTextToken, 'refresh_token' => $refresh->plainTextToken];
     }
 
-    private function removeCredentials(string $id): void
+    private function removeCredentials(string $id, CarbonImmutable $now, string $reason): void
     {
-        $ids = DB::table('device_session_credentials')->where('session_id', $id)->pluck('token_id');
-        DB::table('personal_access_tokens')->whereIn('id', $ids)->delete();
+        $rows = DB::table('device_session_credentials as c')
+            ->join('personal_access_tokens as t', 't.id', '=', 'c.token_id')
+            ->where('c.session_id', $id)->orderBy('c.token_id')
+            ->select('c.token_id', 'c.generation', 'c.role', 't.token', 't.expires_at')
+            ->lockForUpdate()->get();
+        foreach ($rows as $row) {
+            DB::table('device_credential_consumptions')->insert([
+                'token_id' => $row->token_id, 'session_id' => $id,
+                'generation' => $row->generation, 'role' => $row->role,
+                'proof_digest' => ConsumedDeviceCredential::digest($row->token),
+                'consumed_at' => $now, 'original_expires_at' => $row->expires_at,
+                'reason' => $reason,
+            ]);
+        }
+        DB::table('personal_access_tokens')->whereIn('id', $rows->pluck('token_id'))->delete();
     }
 
     private function deny(): never

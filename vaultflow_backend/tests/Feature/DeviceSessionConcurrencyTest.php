@@ -38,6 +38,10 @@ final class DeviceSessionConcurrencyTest extends TestCase
             $guard->up();
             $guard->down();
             $guard->up();
+            $history = require database_path('migrations/2026_11_30_010300_create_device_credential_consumptions.php');
+            $history->up();
+            $history->down();
+            $history->up();
 
             $owner = User::create(['name' => 'Synthetic owner', 'email' => 'owner@example.test', 'password' => 'synthetic-only']);
             $other = User::create(['name' => 'Synthetic other', 'email' => 'other@example.test', 'password' => 'synthetic-only']);
@@ -61,6 +65,7 @@ final class DeviceSessionConcurrencyTest extends TestCase
 
             self::assertSame(['denied', 'rotate'], $this->race($schema, (int) $owner->id, [[$refresh->id, 'rotate'], [$refresh->id, 'rotate']]));
             self::assertSame(2, (int) DB::table('device_sessions')->where('id', $first['session_id'])->value('generation'));
+            self::assertSame(2, DB::table('device_credential_consumptions')->where('session_id', $first['session_id'])->where('generation', 1)->where('reason', 'rotated')->count());
             self::assertSame(2, DB::table('device_session_credentials')->where('session_id', $first['session_id'])->count());
             self::assertNull(PersonalAccessToken::findToken($first['access_token']));
             self::assertNull(PersonalAccessToken::findToken($first['refresh_token']));
@@ -70,6 +75,8 @@ final class DeviceSessionConcurrencyTest extends TestCase
             $revoked = DB::table('device_sessions')->where('id', $first['session_id'])->value('revoked_at');
             self::assertSame($result === ['denied', 'revoke'], $revoked !== null);
             self::assertSame($revoked === null ? 2 : 0, DB::table('device_session_credentials')->where('session_id', $first['session_id'])->count());
+            self::assertSame(4, DB::table('device_credential_consumptions')->where('session_id', $first['session_id'])->count());
+            self::assertSame(0, DB::table('device_credential_consumptions')->where('session_id', $second['session_id'])->count());
             self::assertNotNull(PersonalAccessToken::findToken($second['access_token']));
             self::assertNotNull(PersonalAccessToken::findToken($second['refresh_token']));
         } finally {
