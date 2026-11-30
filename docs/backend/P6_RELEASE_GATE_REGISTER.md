@@ -146,3 +146,8 @@ Cycle 10 native closure overlay: #41 CLOSED (completed), verified by direct issu
 - R02 #14/R04 #16 BLOCKED. B01 original 17/17 hashes revalidated, overlay d5547adada3eb3f0db6d893941b3ff52e94a7d0e; eight generation/deadline paths excluded until independently qualified and reviewed. P5 authorized explicit UNKNOWN #16 7294192950, acknowledged 7294329462; controlled origin-only evidence or separate explicit owner incident disposition required, no historical clearance. No external ticket observed, active window, transfer or merge. #41 remains CLOSED, R05 open. No whole release gate passed.
 
 Cycle 18 final overlay: supervisor exact 32937e6 Backend 46530541593/job 142242962446 actual 525/4272/one notice, all four named methods PASS, #33 7294349234; scoped READY_FOR_QA, no full worker/route/operational acceptance. #47 ACK 7294353001, G-02/G-04 integrated valuation cutover remains pending #25 and producer/consumer QA. No whole gate promotion.
+
+## Cycle 19 — origin-only diagnostic design (2026-12-01)
+
+- R04 #16 BLOCKED. COORD-04 7294316436 acknowledged 7294652709. Isolated #15 original draft pins confirmed; restricted custodian proposal and pure synthetic classification helper/tests (four local methods PASS), no actual historical observation, no raw evidence, no credential action, no scanner/CI wiring, no historical clearance. Origin/source/exposure UNKNOWN until authorized evidence. Independent P5 review and synthetic adapter/DAG/containment qualification required; separate owner remediation approval remains mandatory.
+- R02 #14 BLOCKED, B01 inactive; #33 prior exact scoped 525/4272 remains READY_FOR_QA, no full worker/route acceptance. No integration or release gate promoted.
