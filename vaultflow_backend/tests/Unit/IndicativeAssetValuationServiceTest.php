@@ -8,6 +8,7 @@ use App\Services\FinancialPlanning\MarketData\FxRateCandidate;
 use App\Services\FinancialPlanning\MarketData\FxRateRequest;
 use App\Services\FinancialPlanning\MarketData\FxRateSelection;
 use App\Services\FinancialPlanning\MarketData\IndicativeAssetValuationService;
+use App\Services\FinancialPlanning\MarketData\IndicativeCryptoValuationContract;
 use App\Services\FinancialPlanning\MarketData\InstrumentMetadata;
 use App\Services\FinancialPlanning\MarketData\InstrumentVersion;
 use App\Services\FinancialPlanning\MarketData\MarketQuoteSelection;
@@ -170,5 +171,87 @@ final class IndicativeAssetValuationServiceTest extends TestCase
             self::assertFalse($result['qualified']);
             self::assertFalse($result['posting_authority']);
         }
+    }
+
+    private function cryptoProjection(?string $quantity, ?MarketQuoteSelection $quote = null,
+        string $currency = 'EUR', array $fx = [], string $class = 'crypto'): array
+    {
+        return (new IndicativeCryptoValuationContract())->project(
+            $this->instrument(class: $class), $quantity, $quote ?? $this->quote(), $currency, 2,
+            $this->date(), $this->date(), $this->date(), 3600, ...$fx);
+    }
+
+    public function test_crypto_consumer_projection_preserves_unknown_and_declared_zero(): void
+    {
+        $missing = $this->cryptoProjection(null);
+        self::assertSame('indicative_crypto_valuation.v1', $missing['schema']);
+        self::assertSame('unknown', $missing['status']);
+        self::assertSame('missing_quantity', $missing['reason']);
+        self::assertSame('missing', $missing['quantity_status']);
+        self::assertNull($missing['quantity']);
+        self::assertNull($missing['estimate_minor']);
+        self::assertNull($missing['quote_candidate']);
+
+        $zero = $this->cryptoProjection('0');
+        self::assertSame('estimate', $zero['status']);
+        self::assertSame('declared', $zero['quantity_status']);
+        self::assertSame('0', $zero['quantity']);
+        self::assertSame('0', $zero['estimate_minor']);
+        self::assertSame('0.00', $zero['estimate_amount']);
+        foreach ([$missing, $zero] as $result) {
+            self::assertSame('owned_basis_not_bound', $result['cost_basis_status']);
+            self::assertNull($result['cost_basis_amount']);
+            self::assertNull($result['unrealized_gain_loss_amount']);
+            self::assertNull($result['unrealized_gain_loss_pct']);
+            self::assertNull($result['qualified_amount']);
+            self::assertFalse($result['qualified']);
+            self::assertFalse($result['posting_authority']);
+        }
+    }
+
+    public function test_crypto_projection_preserves_json_precision_and_distinct_candidate_times(): void
+    {
+        $result = $this->cryptoProjection('90071992547409.93', $this->quote('1'));
+        $decoded = json_decode(json_encode($result, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('9007199254740993', $decoded['estimate_minor']);
+        self::assertSame('90071992547409.93', $decoded['estimate_amount']);
+        self::assertSame('1', $decoded['quote_candidate']['unit_price']);
+        self::assertSame('EUR', $decoded['quote_candidate']['currency']);
+        self::assertSame('2020-03-02T11:00:00.000000Z', $decoded['quote_candidate']['effective_at']);
+        self::assertSame('2020-03-02T11:01:00.000000Z', $decoded['quote_candidate']['recorded_at']);
+        self::assertNull($decoded['quote_candidate']['provider_at']);
+        self::assertNull($decoded['quote_candidate']['published_at']);
+        self::assertSame('2020-03-02T12:00:00.000000Z', $decoded['recorded_cutoff']);
+        self::assertNull($decoded['fx_candidate']);
+    }
+
+    public function test_crypto_projection_withholds_ineligible_values_and_keeps_civil_fx_distinct(): void
+    {
+        foreach (['stale', 'ambiguous', 'last_good_only'] as $status) {
+            $result = $this->cryptoProjection('2', $this->quote(status: $status));
+            self::assertSame('unknown', $result['status']);
+            self::assertNull($result['estimate_minor']);
+            self::assertNull($result['quote_candidate']);
+            self::assertNull($result['fx_candidate']);
+        }
+        $missing = $this->cryptoProjection('2', currency: 'USD');
+        self::assertSame('missing_fx', $missing['reason']);
+        self::assertNull($missing['quote_candidate']);
+        $reversed = $this->cryptoProjection('2', currency: 'USD', fx: $this->fx('USD', 'EUR'));
+        self::assertSame('fx_not_eligible', $reversed['reason']);
+        self::assertNull($reversed['fx_candidate']);
+        $converted = $this->cryptoProjection('3', currency: 'USD', fx: $this->fx());
+        self::assertSame('377', $converted['estimate_minor']);
+        self::assertSame('EUR', $converted['fx_candidate']['base_currency']);
+        self::assertSame('USD', $converted['fx_candidate']['quote_currency']);
+        self::assertSame('2020-03-02', $converted['fx_candidate']['reference_on']);
+        self::assertNull($converted['fx_candidate']['effective_at']);
+        self::assertFalse($converted['qualified']);
+    }
+
+    public function test_crypto_consumer_projection_rejects_non_crypto_instruments(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->cryptoProjection('1', class: 'equity');
     }
 }
