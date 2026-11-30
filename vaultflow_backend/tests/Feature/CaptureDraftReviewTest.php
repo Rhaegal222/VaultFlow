@@ -130,6 +130,106 @@ final class CaptureDraftReviewTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_confirmation_snapshot_requires_current_review_consent_and_explicit_confirmation(): void
+    {
+        [$owner, $pair, $fields, $draft] = $this->fixture();
+        [$other, $otherPair] = $this->fixture();
+        $review = app(CaptureDraftReview::class);
+        $id = $draft['draft_id'];
+        $digest = $draft['payload_digest'];
+        $lock = fn (mixed $explicit = true) => DB::transaction(
+            fn () => $review->lockForConfirmation($owner, $pair['access_token'], $id, 1, $digest, $explicit),
+        );
+
+        $this->reject(fn () => $lock());
+        $review->review($owner, $pair['access_token'], $id, 1, $digest, true);
+        $this->reject(fn () => $lock('true'));
+        $this->reject(fn () => DB::transaction(fn () => $review->lockForConfirmation(
+            $other, $otherPair['access_token'], $id, 1, $digest, true,
+        )));
+        $this->reject(fn () => DB::transaction(fn () => $review->lockForConfirmation(
+            $owner, $pair['access_token'], $id, 1, str_repeat('b', 64), true,
+        )));
+        $snapshot = $lock();
+        self::assertSame($draft['fields'], $snapshot['fields']);
+        self::assertSame($digest, $snapshot['payload_digest']);
+        self::assertFalse($snapshot['posting_authority']);
+        self::assertFalse($snapshot['notification_authority']);
+        self::assertNotEmpty($snapshot['confirmation_session_id']);
+        self::assertGreaterThan(0, $snapshot['confirmation_session_generation']);
+        $this->assertLockOrder(fn () => $lock(), ['users', 'device_sessions', 'personal_access_tokens', 'capture_drafts']);
+
+        $review->revokeConsent($owner, $pair['access_token'], $id, 1, $digest);
+        $this->reject(fn () => $lock());
+        $next = app(CaptureDraftRegistry::class)->revise($owner, $id, 1, $fields, true);
+        $this->reject(fn () => $lock());
+        $this->reject(fn () => DB::transaction(fn () => $review->lockForConfirmation(
+            $owner, $pair['access_token'], $id, 2, $next['payload_digest'], true,
+        )));
+        $review->review($owner, $pair['access_token'], $id, 2, $next['payload_digest'], true);
+        app(DeviceSessionService::class)->revokeCurrentFamily($owner);
+        try {
+            DB::transaction(fn () => $review->lockForConfirmation(
+                $owner, $pair['access_token'], $id, 2, $next['payload_digest'], true,
+            ));
+            self::fail('Revoked session accepted.');
+        } catch (AuthenticationException) {
+            self::assertTrue(true);
+        }
+        $this->assertDatabaseCount('capture_draft_review_events', 3);
+        $this->assertDatabaseCount('ledger_postings', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_review_event_digest_must_reference_exact_revision_at_database_boundary(): void
+    {
+        [$owner, $pair, , $draft] = $this->fixture();
+        app(CaptureDraftReview::class)->review($owner, $pair['access_token'], $draft['draft_id'], 1, $draft['payload_digest'], true);
+        $event = (array) DB::table('capture_draft_review_events')->where('draft_id', $draft['draft_id'])->first();
+        $event['kind'] = 'consent_revoked';
+        $event['payload_digest'] = str_repeat('b', 64);
+        try {
+            DB::transaction(fn () => DB::table('capture_draft_review_events')->insert($event));
+            self::fail('Mismatched digest accepted.');
+        } catch (QueryException $exception) {
+            self::assertSame('23503', (string) $exception->getCode());
+        }
+        $this->assertDatabaseCount('capture_draft_review_events', 1);
+    }
+
+    public function test_capture_reference_keys_support_exact_composite_foreign_keys(): void
+    {
+        [$owner, $pair, , $draft] = $this->fixture();
+        [$other] = $this->fixture();
+        app(CaptureDraftReview::class)->review($owner, $pair['access_token'], $draft['draft_id'], 1, $draft['payload_digest'], true);
+        DB::statement(<<<'SQL'
+            CREATE TEMP TABLE capture_reference_probe (
+                user_id bigint NOT NULL, draft_id uuid NOT NULL, revision integer NOT NULL,
+                kind varchar(16) NOT NULL CHECK (kind = 'reviewed'), digest char(64) NOT NULL,
+                FOREIGN KEY (user_id, draft_id) REFERENCES capture_drafts(user_id, id),
+                FOREIGN KEY (draft_id, revision, digest) REFERENCES capture_draft_revisions(draft_id, revision, payload_digest),
+                FOREIGN KEY (draft_id, revision, kind, digest) REFERENCES capture_draft_review_events(draft_id, revision, kind, payload_digest)
+            ) ON COMMIT DROP
+            SQL);
+        $row = ['user_id' => $owner->id, 'draft_id' => $draft['draft_id'], 'revision' => 1,
+            'kind' => 'reviewed', 'digest' => $draft['payload_digest']];
+        DB::table('capture_reference_probe')->insert($row);
+        foreach ([
+            ['user_id' => $other->id],
+            ['revision' => 2],
+            ['digest' => str_repeat('c', 64)],
+        ] as $changes) {
+            try {
+                DB::transaction(fn () => DB::table('capture_reference_probe')->insert(array_replace($row, $changes)));
+                self::fail('Invalid composite relationship accepted.');
+            } catch (QueryException $exception) {
+                self::assertSame('23503', (string) $exception->getCode());
+            }
+        }
+        self::assertSame(1, DB::table('capture_reference_probe')->count());
+        DB::statement('DROP TABLE capture_reference_probe');
+    }
+
     private function assertLockOrder(callable $operation, array $expected): void
     {
         DB::flushQueryLog();

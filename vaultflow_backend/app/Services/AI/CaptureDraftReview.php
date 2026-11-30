@@ -34,6 +34,44 @@ final class CaptureDraftReview
         return $this->record($owner, $bearer, $draftId, $revision, $expectedDigest, 'consent_revoked');
     }
 
+    /**
+     * Internal P3 boundary: caller must already own the outer journal transaction.
+     * Snapshot is valid only under its current locks, never a transferable grant.
+     * Does not post, consume consent, create a receipt, or start/commit a transaction.
+     */
+    public function lockForConfirmation(User $owner, #[\SensitiveParameter] string $bearer, string $draftId,
+        int $revision, string $expectedDigest, mixed $explicitConfirmation): array
+    {
+        if (DB::transactionLevel() < 1 || $explicitConfirmation !== true
+            || ! Str::isUuid($draftId) || strtolower($draftId) !== $draftId || $revision < 1
+            || ! preg_match('/^[0-9a-f]{64}$/D', $expectedDigest)) {
+            $this->deny();
+        }
+
+        $session = $this->lockSession($owner, $bearer);
+        $draft = DB::table('capture_drafts')->where('id', $draftId)
+            ->where('user_id', $session->ownerId)->lockForUpdate()->first(['id']);
+        if ($draft === null || (int) DB::table('capture_draft_revisions')->where('draft_id', $draftId)->max('revision') !== $revision) {
+            $this->deny();
+        }
+        $snapshot = $this->drafts->read($owner, $draftId, $revision);
+        if (! $snapshot['complete_positive_shape'] || ! hash_equals($snapshot['payload_digest'], $expectedDigest)) {
+            $this->deny();
+        }
+        $events = DB::table('capture_draft_review_events')->where('draft_id', $draftId)->where('revision', $revision);
+        $review = (clone $events)->where('kind', 'reviewed')->first(['payload_digest']);
+        if ($review === null || ! hash_equals($review->payload_digest, $expectedDigest)
+            || (clone $events)->where('kind', 'consent_revoked')->exists()
+            || $this->sessions->verify($owner, $bearer, 'access') != $session) {
+            $this->deny();
+        }
+
+        return $snapshot + [
+            'confirmation_session_id' => $session->sessionId,
+            'confirmation_session_generation' => $session->generation,
+        ];
+    }
+
     private function record(User $owner, #[\SensitiveParameter] string $bearer, string $draftId,
         int $revision, string $expectedDigest, string $kind): array
     {
