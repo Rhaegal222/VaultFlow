@@ -124,6 +124,13 @@ final class IndicativeAssetValuationServiceTest extends TestCase
         $valid = new FxRateSelection('fresh', $candidate($stored->manifestFingerprint,
             $this->date('2020-03-02T11:00:00Z'), $this->date('2020-03-02T11:00:00Z')), 0, 'days');
         self::assertSame(126, $this->estimate(currency: 'USD', fx: [$request, $valid, $maxAge])['estimate_minor']);
+        // Source days are UTC civil dates, not the local date of the original request offset.
+        $offsetValid = new FxRateSelection('fresh', $candidate($stored->manifestFingerprint,
+            $this->date('2020-03-01T23:30:00-02:00'), $this->date()), 0, 'days');
+        self::assertSame(126, $this->estimate(currency: 'USD', fx: [$request, $offsetValid, $maxAge])['estimate_minor']);
+        $offsetInvalid = new FxRateSelection('fresh', $candidate($stored->manifestFingerprint,
+            $this->date('2020-03-02T00:30:00+02:00'), $this->date()), 0, 'days');
+        self::assertSame('fx_not_eligible', $this->estimate(currency: 'USD', fx: [$request, $offsetInvalid, $maxAge])['reason']);
     }
 
     public function test_instant_fx_checks_original_cutoff_and_exact_freshness_boundary(): void
@@ -146,6 +153,22 @@ final class IndicativeAssetValuationServiceTest extends TestCase
             self::assertSame('fx_not_eligible', $result['reason']);
             self::assertNull($result['estimate_minor']);
             self::assertFalse($result['qualified']);
+        }
+
+        // At the exact expiry instant the rate is fresh; one microsecond later it is not.
+        foreach ([
+            ['2020-03-02T12:00:00.500000Z', 'estimate', 126],
+            ['2020-03-02T12:00:00.500001Z', 'unknown', null],
+        ] as [$asOf, $status, $minor]) {
+            $cutoff = $this->date($asOf);
+            $asOfRequest = new FxRateRequest('EUR', 'USD', 'historical', $cutoff, $this->date());
+            $result = (new IndicativeAssetValuationService())->estimate($this->instrument(), '1',
+                $this->quote(), 'USD', 2, $cutoff, $this->date(), $this->date(), 3601,
+                $asOfRequest, $make($instant, 1, 'seconds'), 1);
+            self::assertSame($status, $result['status']);
+            self::assertSame($minor, $result['estimate_minor']);
+            self::assertFalse($result['qualified']);
+            self::assertFalse($result['posting_authority']);
         }
     }
 }
