@@ -236,6 +236,17 @@ final class ReconciledLedgerPostingTest extends TestCase
             $this->assertDatabaseCount('ledger_period_verifications', 2);
         }
 
+        if ($verified) {
+            try {
+                $service->inspectVerified($foreign, $next->id, $extraction, $scope['graph_fingerprint']);
+                self::fail('Foreign owner accepted with a valid verified scope pin.');
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $error) {
+                self::assertSame(404, $error->getStatusCode());
+                $this->assertDatabaseCount('ledger_postings', 3);
+                $this->assertDatabaseCount('ledger_period_verifications', 2);
+            }
+        }
+
         $corrected = $journal->reverseInvalidated($owner, $posting->postingId, 'correct', '2024-02-01', 'Synthetic correction');
         $after = $service->inspect($owner, $a->id, $next->id, $extraction, [$out, $in, $newRow]);
         self::assertSame($full['historical_attestations'], $after['historical_attestations']);
