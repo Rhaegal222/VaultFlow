@@ -17,9 +17,10 @@ jobs:
   qualify:
     if: github.event_name == 'push' && github.ref == 'refs/heads/features/backend-p6-integration' && github.run_attempt == 1 && github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check single existing-branch activation event
+        timeout-minutes: 1
         shell: bash
         run: |
           set -euo pipefail
@@ -38,6 +39,7 @@ jobs:
           assert e['head_commit']['id'] == after
           PY
       - name: Supported CLI toolchain
+        timeout-minutes: 5
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
         with:
           php-version: '8.4.28'
@@ -45,12 +47,36 @@ jobs:
           tools: composer:2.11.3
           coverage: none
       - name: Generate lock in disposable metadata-only scratch
+        timeout-minutes: 12
         shell: bash
         run: |
           set -euo pipefail
           umask 077
+          # Work deadline starts here, before acquisition; 600 seconds total
+          # with 120 seconds of step margin for failure handling and cleanup.
+          # Per-command kill grace is charged to the remaining work budget.
+          SECONDS=0
+          budget=600
+          within_budget() {
+            local cap="$1" remaining duration
+            shift
+            remaining=$((budget - SECONDS - 5))
+            if (( remaining <= 0 )); then
+              echo 'Q1 work budget exhausted' >&2
+              return 1
+            fi
+            duration="$cap"
+            if (( duration > remaining )); then duration="$remaining"; fi
+            timeout --kill-after=5s "$duration" "$@"
+          }
+          assert_empty_workspace() {
+            local entry
+            test -d "$GITHUB_WORKSPACE" && test ! -L "$GITHUB_WORKSPACE" || return 1
+            entry="$(within_budget 10 find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -print -quit)" || return 1
+            test -z "$entry"
+          }
           # No checkout, Git fetch, repository history or checkout token.
-          test -z "$(find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -print -quit)"
+          assert_empty_workspace
           test "$(id -u)" -ne 0
           php_bin="$(command -v php)"
           composer_bin="$(command -v composer)"
@@ -65,7 +91,7 @@ jobs:
           clean_path="$(dirname "$php_bin"):/usr/bin:/bin"
           # Fixed URL, no redirects, no inherited curlrc/proxy/auth configuration.
           acquire() {
-            env -i PATH=/usr/bin:/bin HOME="$scratch/home" LC_ALL=C \
+            within_budget 35 env -i PATH=/usr/bin:/bin HOME="$scratch/home" LC_ALL=C \
               curl -q --proto '=https' --tlsv1.2 --fail --silent \
               --connect-timeout 10 --max-time 30 --max-filesize "$3" \
               "https://raw.githubusercontent.com/Rhaegal222/VaultFlow/50860f96ddc4fd47ec9e1430e90b632ee2304f6f/vaultflow_backend/$1" \
@@ -79,19 +105,19 @@ jobs:
           # Public resolver traffic is needed; metadata provenance checks below
           # are not a network-egress firewall or binary-provenance attestation.
           composer_clean() {
-            timeout --kill-after=5s 90s env -i \
+            within_budget 90 env -i \
               PATH="$clean_path" HOME="$scratch/home" TMPDIR="$scratch/tmp" LC_ALL=C TZ=UTC \
               COMPOSER_HOME="$scratch/home" COMPOSER_CACHE_DIR="$scratch/cache" \
               COMPOSER_NO_INTERACTION=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
               GIT_TERMINAL_PROMPT=0 GIT_ALLOW_PROTOCOL=https \
               "$composer_bin" --no-plugins "$@"
           }
-          env -i PATH="$clean_path" HOME="$scratch/home" LC_ALL=C "$php_bin" \
+          within_budget 10 env -i PATH="$clean_path" HOME="$scratch/home" LC_ALL=C "$php_bin" \
             -r 'exit(PHP_VERSION === "8.4.28" && PHP_INT_SIZE === 8 && PHP_INT_MAX === 9223372036854775807 && extension_loaded("bcmath") ? 0 : 1);'
-          composer_banner="$(composer_clean --version --no-ansi 2>&1)"
+          composer_banner="$(composer_clean --version --no-ansi 2>/dev/null | head -c 1024)"
           [[ "$composer_banner" =~ ^Composer\ version\ 2\.11\.3([[:space:]]|$) ]]
           # Validate every locked origin before any dependency resolution or install.
-          python3 -I - "$scratch/base/composer.lock" <<'PY'
+          within_budget 20 python3 -I - "$scratch/base/composer.lock" <<'PY'
           import json, pathlib, re, sys
           lock = json.loads(pathlib.Path(sys.argv[1]).read_text())
           assert len(lock['packages']) == 105 and len(lock['packages-dev']) == 36
@@ -109,7 +135,7 @@ jobs:
           # Discard raw resolver/install output rather than retaining unbounded logs.
           # Failures emit fixed stage markers only.
           composer_clean validate --strict --no-check-publish >/dev/null 2>&1 || { echo 'Q1 baseline validation failed'; exit 1; }
-          python3 -I - <<'PY'
+          within_budget 20 python3 -I - <<'PY'
           import json, pathlib
           p = pathlib.Path('composer.json')
           raw = p.read_text()
@@ -125,7 +151,7 @@ jobs:
           composer_clean update --lock --no-install --no-scripts --no-interaction --no-progress >/dev/null 2>&1 || { echo 'Q1 genuine lock generation failed'; exit 1; }
           # Reject every unrelated semantic change, including complete package arrays,
           # source/dist references, package ordering and other lock metadata.
-          python3 -I - <<'PY'
+          within_budget 20 python3 -I - <<'PY'
           import json, pathlib, re
           load = lambda path: json.loads(pathlib.Path(path).read_text())
           old, new = load('../base/composer.json'), load('composer.json')
@@ -154,7 +180,7 @@ jobs:
           # A zero-context diff makes the genuine generated bytes reproducible without
           # exposing unrelated dependency metadata. Reject unexpected textual changes,
           # even if the JSON is semantically equal; never hand-edit the generated lock.
-          diff_evidence="$(python3 -I - <<'PY'
+          diff_evidence="$(within_budget 20 python3 -I - <<'PY'
           import difflib, pathlib, re
           patches = []
           allowed = re.compile(r'\s*(?:"(?:php|ext-bcmath|php-64bit)"\s*:\s*"[^"\r\n]+",?|"content-hash"\s*:\s*"[a-f0-9]{32}",?)\s*')
@@ -170,7 +196,7 @@ jobs:
           print(''.join(patches), end='')
           PY
           )"
-          summary_evidence="$(python3 -I - <<'PY'
+          summary_evidence="$(within_budget 20 python3 -I - <<'PY'
           import hashlib, json, pathlib
           root = pathlib.Path('composer.json').read_bytes()
           lock = pathlib.Path('composer.lock').read_bytes()
@@ -184,7 +210,8 @@ jobs:
           PY
           )"
           cd "$GITHUB_WORKSPACE"
-          test -z "$(find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -print -quit)"
+          assert_empty_workspace
+          test "$SECONDS" -le "$budget"
           cleanup
           trap - EXIT INT TERM
           printf '%s\n' 'Q1 PHP 8.4.28 native64 BCMath present; Composer 2.11.3'
