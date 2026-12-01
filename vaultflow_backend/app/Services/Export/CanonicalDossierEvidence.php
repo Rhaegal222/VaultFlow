@@ -57,8 +57,15 @@ final readonly class CanonicalDossierEvidence
         }
         $seen = [];
         $sampleRows = $excludedRows = [];
+        $lastSampleMonth = null;
         foreach ($sample as $row) {
             $m = self::month($row['month'] ?? null, $firstMonth, $lastMonth, $seen);
+            // P3 v1 emits latest eligible months first; do not silently sort
+            // or replace the producer's selected sample.
+            if ($lastSampleMonth !== null && $m >= $lastSampleMonth) {
+                self::invalid();
+            }
+            $lastSampleMonth = $m;
             $values = self::actual($row['actual'] ?? null);
             $accounts = self::accounts($row['accounts'] ?? null, $assetIds, self::period($m), true);
             if ($m === $month && (! $selected['qualified'] || $values !== $summary->toArray()['actual']
@@ -67,11 +74,19 @@ final readonly class CanonicalDossierEvidence
             }
             $sampleRows[] = ['month' => $m, 'actual' => $values, 'accounts' => $accounts];
         }
+        $lastExcludedMonth = null;
         foreach ($excluded as $row) {
             $m = self::month($row['month'] ?? null, $firstMonth, $lastMonth, $seen);
+            if ($lastExcludedMonth !== null && $m >= $lastExcludedMonth) {
+                self::invalid();
+            }
+            $lastExcludedMonth = $m;
             $blockers = self::strings($row['blockers'] ?? null, 1024);
+            $limited = $blockers === ['sample_limit'];
             if ($blockers === [] || ($m === $month && $blockers !== ($selected['qualified'] ? ['sample_limit'] : $selectedBlockers))
-                || ($blockers === ['sample_limit'] && count($sample) !== $maxCompleteMonths)) {
+                || (in_array('sample_limit', $blockers, true) && ! $limited)
+                || ($limited && (count($sample) !== $maxCompleteMonths
+                    || $lastSampleMonth === null || $m >= $lastSampleMonth))) {
                 self::invalid();
             }
             $excludedRows[] = ['month' => $m, 'blockers' => $blockers];

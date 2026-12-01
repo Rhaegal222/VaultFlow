@@ -88,6 +88,14 @@ final class CanonicalDossierEvidenceTest extends TestCase
         $r['savings_measurement']['measured_monthly_savings_minor'] = ['numerator' => '-50', 'denominator' => '1'];
         $r['savings_measurement']['weighted_savings_rate_percent'] = $actual['savings_rate_percent'];
         $r['selected_month_observations'][0]['legacy_evidence']['counts']['unresolved_transfer'] = 0;
+        $r['selected_month_observations'][0]['denominations'] = [
+            ['currency' => 'EUR', 'scale' => 2, 'buckets' => [
+                'accepted_documentary_cash_expense' => ['count' => 1, 'credits_minor' => '0',
+                    'debits_minor' => '250', 'net_minor' => '-250'],
+                'accepted_documentary_salary_income' => ['count' => 1, 'credits_minor' => '200',
+                    'debits_minor' => '0', 'net_minor' => '200'],
+            ]],
+        ];
 
         return $r;
     }
@@ -108,6 +116,7 @@ final class CanonicalDossierEvidenceTest extends TestCase
     public function test_qualified_selected_month_can_be_excluded_by_sample_limit_only(): void
     {
         $r = $this->qualifiedRead();
+        $r['observed_at'] = '2024-04-01T10:00:00+00:00';
         $measurement = &$r['savings_measurement'];
         $measurement['window']['last_month'] = '2024-03';
         $row = &$measurement['sample'][0];
@@ -139,6 +148,60 @@ final class CanonicalDossierEvidenceTest extends TestCase
             try {
                 $project($input, $limit);
                 self::fail('Contradictory sample exclusion accepted.');
+            } catch (InvalidArgumentException $error) {
+                self::assertSame('Unsupported canonical dossier evidence input.', $error->getMessage());
+            }
+        }
+    }
+
+    public function test_sample_and_exclusion_order_preserve_latest_qualified_months(): void
+    {
+        $r = $this->qualifiedRead();
+        $r['observed_at'] = '2024-05-01T10:00:00+00:00';
+        $measurement = &$r['savings_measurement'];
+        $measurement['window'] = ['first_month' => '2024-01', 'last_month' => '2024-04', 'max_complete_months' => 2];
+        $march = $measurement['sample'][0];
+        $march['month'] = '2024-03';
+        $range = ['start' => '2024-03-01', 'end' => '2024-03-31'];
+        $complete = ['covered' => [$range], 'missing' => [], 'status' => 'complete'];
+        $unobserved = ['covered' => [], 'missing' => [$range], 'status' => 'unobserved'];
+        $march['accounts'][0]['coverage'] = ['source' => $complete, 'resolved_evidence' => $complete,
+            'review_required' => $unobserved, 'posted' => $complete];
+        $march['accounts'][0]['attestation_id'] = '00000000-0000-4000-8000-000000000006';
+        $march['accounts'][0]['attestation_digest'] = str_repeat('b', 64);
+        array_unshift($measurement['sample'], $march);
+        $measurement['sample_count'] = 2;
+        $measurement['measured_monthly_savings_minor'] = ['numerator' => '-100', 'denominator' => '2'];
+        $measurement['weighted_savings_rate_percent'] = ['numerator' => '-10000', 'denominator' => '400'];
+        $measurement['excluded'] = [
+            ['month' => '2024-04', 'blockers' => ['source_coverage_incomplete']],
+            ['month' => '2024-01', 'blockers' => ['sample_limit']],
+        ];
+        unset($measurement);
+        $project = static fn (array $input): CanonicalDossierEvidence =>
+            CanonicalDossierEvidence::fromAuthorizedRead($input, [self::ID], '2024-02', '2024-01', '2024-04', 2, 'EUR', 2);
+        $e = $project($r)->internalEvidence();
+        self::assertSame(['2024-03', '2024-02'], array_column($e['sample'], 'month'));
+        self::assertSame(['2024-04', '2024-01'], array_column($e['excluded'], 'month'));
+        self::assertSame(['sample_limit'], $e['excluded'][1]['blockers']);
+        self::assertSame('-100', $e['summary']['sample']['measured_monthly_savings_minor']['numerator']);
+        $cases = [];
+        $wrong = $r;
+        $wrong['savings_measurement']['sample'] = array_reverse($wrong['savings_measurement']['sample']);
+        $cases[] = $wrong;
+        $wrong = $r;
+        $wrong['savings_measurement']['excluded'] = array_reverse($wrong['savings_measurement']['excluded']);
+        $cases[] = $wrong;
+        $wrong = $r;
+        $wrong['savings_measurement']['excluded'][0]['blockers'] = ['sample_limit'];
+        $cases[] = $wrong;
+        $wrong = $r;
+        $wrong['savings_measurement']['excluded'][1]['blockers'][] = 'source_coverage_incomplete';
+        $cases[] = $wrong;
+        foreach ($cases as $case) {
+            try {
+                $project($case);
+                self::fail('Inconsistent latest-qualified sample accepted.');
             } catch (InvalidArgumentException $error) {
                 self::assertSame('Unsupported canonical dossier evidence input.', $error->getMessage());
             }
