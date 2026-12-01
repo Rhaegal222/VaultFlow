@@ -26,12 +26,12 @@ final class SalaryReceiptAllocationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function payroll(User $owner, ?string $dueDate = null): array
+    private function payroll(User $owner, ?string $dueDate = null, ?int $expectedNet = 8700): array
     {
         $registry = new SalaryObligationRegistry();
         $employment = (string) Str::uuid();
         $registry->declareEmployment($owner, $employment, (string) Str::uuid());
-        $obligation = $registry->record($owner, $employment, '2022-01', 'regular', 8700, $dueDate, '2022-01-01', 0, 'Synthetic declaration');
+        $obligation = $registry->record($owner, $employment, '2022-01', 'regular', $expectedNet, $dueDate, '2022-01-01', 0, 'Synthetic declaration');
         Sanctum::actingAs($owner, ['*']);
         $text = "Busta paga\nCompetenza: 01/2022\nDatore di lavoro: Synthetic Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 113,00\nNetto a pagare: 85,00";
         $doc = $this->postJson('/api/v1/payslips', ['text' => $text])->assertStatus(202)->json('data.id');
@@ -160,6 +160,49 @@ final class SalaryReceiptAllocationTest extends TestCase
         } finally {
             $this->travelBack();
         }
+    }
+
+    public function test_unknown_and_declared_zero_expectation_keep_confirmed_payroll_and_receipts_independent(): void
+    {
+        $projection = new \App\Services\Reconciliation\CurrentSalaryReconciliation();
+        foreach ([null, 0] as $expected) {
+            $owner = User::factory()->create();
+            [$obligation, $revision, $payroll] = $this->payroll($owner, null, $expected);
+            $state = $projection->forObligation($owner, $obligation);
+            $this->assertSame($expected, $state['expected_net_minor']);
+            $this->assertSame(8500, $state['confirmed_payroll_net_minor']);
+            $this->assertSame($expected === null ? null : 8500, $state['payroll_expected_difference_minor']);
+            $this->assertSame('unmatched', $state['matching_status']);
+            $this->assertSame(0, $state['allocated_minor']);
+            $this->assertSame(8500, $state['residual_minor']);
+            $this->assertSame('unknown', $state['due_status']);
+            $this->assertSame('unknown', $state['coverage_status']);
+            $this->assertFalse($state['overdue']);
+            $movement = $this->stage($owner, '85,00', true, 'Synthetic independently reviewed full receipt');
+            (new SalaryReceiptAllocation())->allocate($owner, $obligation, $revision, $payroll,
+                (string) Str::uuid(), [$movement], 'Synthetic reviewed payment');
+            $matched = $projection->forObligation($owner, $obligation);
+            $this->assertSame($expected, $matched['expected_net_minor']);
+            $this->assertSame(8500, $matched['confirmed_payroll_net_minor']);
+            $this->assertSame($expected === null ? null : 8500, $matched['payroll_expected_difference_minor']);
+            $this->assertSame('matched', $matched['matching_status']);
+            $this->assertSame(8500, $matched['allocated_minor']);
+            $this->assertSame(0, $matched['residual_minor']);
+            $this->assertSame('unknown', $matched['due_status']);
+            $this->assertSame('unknown', $matched['coverage_status']);
+            $this->assertFalse($matched['overdue']);
+            $this->assertDatabaseHas('salary_obligation_revisions', ['id' => $revision, 'expected_net_minor' => $expected]);
+            $response = $this->getJson('/api/v1/documents/reconciliation/salary/'.$obligation)->assertOk()
+                ->assertJsonPath('data.expected_net_minor', $expected)
+                ->assertJsonPath('data.payroll_expected_difference_minor', $expected === null ? null : 8500)
+                ->assertJsonPath('data.matching_status', 'matched')
+                ->assertJsonPath('data.residual_minor', 0)
+                ->assertJsonPath('data.coverage_status', 'unknown');
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        }
+        $this->assertDatabaseCount('salary_receipt_allocations', 2);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertDatabaseCount('ledger_postings', 0);
     }
 
     public function test_transfer_and_salary_roles_are_mutually_exclusive(): void
