@@ -84,6 +84,31 @@ final class CanonicalDossierSnapshotTest extends TestCase
         $this->snapshot($r);
     }
 
+    public function test_observed_at_requires_valid_civil_timestamp_and_offset(): void
+    {
+        foreach (['2024-02-29T10:00:00Z', '2024-02-29T11:30:00+01:30',
+            '2024-02-29T05:00:00-05:00'] as $timestamp) {
+            $r = $this->read();
+            $r['observed_at'] = $timestamp;
+            self::assertSame($timestamp, $this->snapshot($r)->toArray()['observed_at']);
+        }
+        foreach (['0000-01-01T00:00:00Z', '2023-02-29T10:00:00Z',
+            '2024-02-30T10:00:00Z', '2024-02-29T24:00:00Z',
+            '2024-02-29T10:60:00Z', '2024-02-29T10:00:60Z',
+            '2024-02-29T10:00:00+25:00', '2024-02-29T10:00:00-24:00',
+            '2024-02-29T10:00:00+01:60', '2024-02-29T10:00:00',
+            '2024-02-29T10:00:00Zsuffix'] as $timestamp) {
+            $r = $this->read();
+            $r['observed_at'] = $timestamp;
+            try {
+                $this->snapshot($r);
+                self::fail('Invalid observation timestamp accepted.');
+            } catch (InvalidArgumentException $error) {
+                self::assertSame('Unsupported canonical dossier summary input.', $error->getMessage());
+            }
+        }
+    }
+
     public function test_mismatched_scope_and_malformed_authority_fail_closed(): void
     {
         $cases = [];

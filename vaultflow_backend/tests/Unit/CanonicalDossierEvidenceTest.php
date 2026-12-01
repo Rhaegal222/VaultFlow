@@ -105,6 +105,46 @@ final class CanonicalDossierEvidenceTest extends TestCase
         self::assertStringNotContainsString(str_repeat('a', 64), json_encode($snapshot->summary()->toArray(), JSON_THROW_ON_ERROR));
     }
 
+    public function test_qualified_selected_month_can_be_excluded_by_sample_limit_only(): void
+    {
+        $r = $this->qualifiedRead();
+        $measurement = &$r['savings_measurement'];
+        $measurement['window']['last_month'] = '2024-03';
+        $row = &$measurement['sample'][0];
+        $row['month'] = '2024-03';
+        $range = ['start' => '2024-03-01', 'end' => '2024-03-31'];
+        $complete = ['covered' => [$range], 'missing' => [], 'status' => 'complete'];
+        $unobserved = ['covered' => [], 'missing' => [$range], 'status' => 'unobserved'];
+        $row['accounts'][0]['coverage'] = ['source' => $complete, 'resolved_evidence' => $complete,
+            'review_required' => $unobserved, 'posted' => $complete];
+        $row['accounts'][0]['attestation_id'] = '00000000-0000-4000-8000-000000000006';
+        $row['accounts'][0]['attestation_digest'] = str_repeat('b', 64);
+        $measurement['excluded'] = [['month' => '2024-02', 'blockers' => ['sample_limit']]];
+        unset($row, $measurement);
+        $project = static fn (array $input, int $limit = 1): CanonicalDossierEvidence =>
+            CanonicalDossierEvidence::fromAuthorizedRead($input, [self::ID], '2024-02', '2024-02', '2024-03', $limit, 'EUR', 2);
+        $snapshot = $project($r);
+        $e = $snapshot->internalEvidence();
+        self::assertTrue($snapshot->summary()->toArray()['qualified']);
+        self::assertSame('-50', $snapshot->summary()->toArray()['actual']['savings_minor']);
+        self::assertSame('2024-03', $e['sample'][0]['month']);
+        self::assertSame([['month' => '2024-02', 'blockers' => ['sample_limit']]], $e['excluded']);
+        self::assertSame(str_repeat('a', 64), $e['selected_month']['accounts'][0]['attestation_digest']);
+        self::assertSame(str_repeat('b', 64), $e['sample'][0]['accounts'][0]['attestation_digest']);
+        $wrong = $r;
+        $wrong['savings_measurement']['excluded'][0]['blockers'] = ['source_coverage_incomplete'];
+        $notFull = $r;
+        $notFull['savings_measurement']['window']['max_complete_months'] = 2;
+        foreach ([[$wrong, 1], [$notFull, 2]] as [$input, $limit]) {
+            try {
+                $project($input, $limit);
+                self::fail('Contradictory sample exclusion accepted.');
+            } catch (InvalidArgumentException $error) {
+                self::assertSame('Unsupported canonical dossier evidence input.', $error->getMessage());
+            }
+        }
+    }
+
     public function test_partial_coverage_and_multiple_denominations_are_not_aggregated(): void
     {
         $r = $this->read();

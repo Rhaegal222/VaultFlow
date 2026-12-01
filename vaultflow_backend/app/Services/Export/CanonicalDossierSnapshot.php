@@ -92,7 +92,7 @@ final readonly class CanonicalDossierSnapshot
             self::invalid();
         }
         $observedAt = $read['observed_at'] ?? null;
-        if (! is_string($observedAt) || ! preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-][0-9]{2}:[0-9]{2})$/D', $observedAt)) {
+        if (! is_string($observedAt) || ! preg_match('/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$/D', $observedAt)) {
             self::invalid();
         }
         $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:sP', $observedAt);
