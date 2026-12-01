@@ -5,10 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reconciliation;
 
 use App\Data\Reconciliation\DateRange;
-use App\Models\Asset;
 use App\Models\User;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 /** Current evidence coverage, not payment absence or ledger completeness. */
 final class StatementCompletenessService
@@ -22,26 +19,9 @@ final class StatementCompletenessService
                 'source_status' => 'unknown', 'resolved_status' => 'unknown', 'posted_status' => null,
             ];
         }
-        if (! array_is_list($requiredAccountIds) || count($requiredAccountIds) > 100) {
-            $this->fail();
-        }
-        foreach ($requiredAccountIds as $id) {
-            if (! is_string($id) || ! Str::isUuid($id)) {
-                $this->fail();
-            }
-        }
+        $projection = (new CanonicalStatementMovements())->forAccounts($owner, $requiredAccountIds);
         $ids = array_map('strtolower', $requiredAccountIds);
-        if (count(array_unique($ids)) !== count($ids)) {
-            $this->fail();
-        }
         sort($ids, SORT_STRING);
-        $owned = Asset::query()->where('user_id', $owner->getKey())->whereIn('id', $ids)->pluck('id')->all();
-        sort($owned, SORT_STRING);
-        if ($owned !== $ids) {
-            $this->fail();
-        }
-
-        $projection = (new CanonicalStatementMovements())->forOwner($owner);
         $coverage = new CurrentStatementCoverage();
         $accounts = [];
         $source = $resolved = [];
@@ -75,8 +55,4 @@ final class StatementCompletenessService
         return 'partial';
     }
 
-    private function fail(): never
-    {
-        throw ValidationException::withMessages(['accounts' => 'A bounded unique set of owned account identifiers is required.']);
-    }
 }
