@@ -9,20 +9,9 @@ permissions:
 jobs:
   qualify:
     if: github.ref == 'refs/heads/features/backend-p6-integration'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Checkout pinned generic metadata only
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: 50860f96ddc4fd47ec9e1430e90b632ee2304f6f
-          fetch-depth: 1
-          submodules: false
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /vaultflow_backend/composer.json
-            /vaultflow_backend/composer.lock
       - name: Supported CLI toolchain
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
         with:
@@ -35,29 +24,65 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test "$(git rev-parse HEAD)" = 50860f96ddc4fd47ec9e1430e90b632ee2304f6f
-          test "$(git hash-object vaultflow_backend/composer.json)" = 9d4605d9e49c5bbe6073a4d3f210b835b1f67330
-          test "$(git hash-object vaultflow_backend/composer.lock)" = 3438a2ff3f2fe0fac098fd8883ff67b24ad51100
-          test -z "$(git status --porcelain)"
-          php -r 'exit(PHP_VERSION === "8.4.28" && PHP_INT_SIZE === 8 && PHP_INT_MAX === 9223372036854775807 && extension_loaded("bcmath") ? 0 : 1);'
-          composer_banner="$(composer --no-plugins --version --no-ansi 2>&1)"
-          [[ "$composer_banner" =~ ^Composer\ version\ 2\.11\.3([[:space:]]|$) ]]
+          # No checkout, Git fetch, repository history or checkout token.
+          test -z "$(find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -print -quit)"
+          test "$(id -u)" -ne 0
+          php_bin="$(command -v php)"
+          composer_bin="$(command -v composer)"
           scratch="$(mktemp -d "$RUNNER_TEMP/vf-q1.XXXXXXXX")"
           cleanup() {
             rm -rf -- "$scratch"
             test ! -e "$scratch"
           }
           trap cleanup EXIT
-          mkdir -p "$scratch/base" "$scratch/candidate" "$scratch/home" "$scratch/cache"
-          cp vaultflow_backend/composer.{json,lock} "$scratch/base/"
+          trap 'exit 1' INT TERM
+          mkdir -p "$scratch/base" "$scratch/candidate" "$scratch/home" "$scratch/cache" "$scratch/tmp"
+          clean_path="$(dirname "$php_bin"):/usr/bin:/bin"
+          # Fixed URL, no redirects, no inherited curlrc/proxy/auth configuration.
+          acquire() {
+            env -i PATH=/usr/bin:/bin HOME="$scratch/home" LC_ALL=C \
+              curl -q --proto '=https' --tlsv1.2 --fail --silent \
+              --connect-timeout 10 --max-time 30 --max-filesize "$3" \
+              "https://raw.githubusercontent.com/Rhaegal222/VaultFlow/50860f96ddc4fd47ec9e1430e90b632ee2304f6f/vaultflow_backend/$1" \
+              -o "$scratch/base/$1"
+            test "$(git hash-object --no-filters "$scratch/base/$1")" = "$2"
+          }
+          acquire composer.json 9d4605d9e49c5bbe6073a4d3f210b835b1f67330 65536
+          acquire composer.lock 3438a2ff3f2fe0fac098fd8883ff67b24ad51100 2097152
           cp "$scratch/base/"composer.{json,lock} "$scratch/candidate/"
-          export COMPOSER_HOME="$scratch/home" COMPOSER_CACHE_DIR="$scratch/cache"
-          unset COMPOSER COMPOSER_AUTH COMPOSER_VENDOR_DIR COMPOSER_IGNORE_PLATFORM_REQ COMPOSER_IGNORE_PLATFORM_REQS COMPOSER_REPOSITORIES COMPOSER_ROOT_VERSION
-          export COMPOSER_NO_INTERACTION=1
+          # Start every Composer process with a positive environment allowlist.
+          # Public resolver traffic is needed; metadata provenance checks below
+          # are not a network-egress firewall or binary-provenance attestation.
+          composer_clean() {
+            timeout --kill-after=5s 90s env -i \
+              PATH="$clean_path" HOME="$scratch/home" TMPDIR="$scratch/tmp" LC_ALL=C TZ=UTC \
+              COMPOSER_HOME="$scratch/home" COMPOSER_CACHE_DIR="$scratch/cache" \
+              COMPOSER_NO_INTERACTION=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+              GIT_TERMINAL_PROMPT=0 GIT_ALLOW_PROTOCOL=https \
+              "$composer_bin" --no-plugins "$@"
+          }
+          env -i PATH="$clean_path" HOME="$scratch/home" LC_ALL=C "$php_bin" \
+            -r 'exit(PHP_VERSION === "8.4.28" && PHP_INT_SIZE === 8 && PHP_INT_MAX === 9223372036854775807 && extension_loaded("bcmath") ? 0 : 1);'
+          composer_banner="$(composer_clean --version --no-ansi 2>&1)"
+          [[ "$composer_banner" =~ ^Composer\ version\ 2\.11\.3([[:space:]]|$) ]]
+          # Validate every locked origin before any dependency resolution or install.
+          python3 -I - "$scratch/base/composer.lock" <<'PY'
+          import json, pathlib, re, sys
+          lock = json.loads(pathlib.Path(sys.argv[1]).read_text())
+          assert len(lock['packages']) == 105 and len(lock['packages-dev']) == 36
+          for p in lock['packages'] + lock['packages-dev']:
+              source, dist = p['source'], p['dist']
+              assert source['type'] == 'git' and dist['type'] == 'zip'
+              repo = re.fullmatch(r'https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\.git', source['url'])
+              archive = re.fullmatch(r'https://api\.github\.com/repos/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/zipball/([a-f0-9]{40})', dist['url'])
+              assert repo and archive
+              assert repo[1].lower() == archive[1].lower()
+              assert source['reference'] == dist['reference'] == archive[2]
+          PY
           cd "$scratch/candidate"
           # No application code, application scripts, external auth or plugin execution.
           # Suppress raw resolver/install output; failures emit fixed stage markers only.
-          composer --no-plugins validate --strict --no-check-publish >"$scratch/validate-base.log" 2>&1 || { echo 'Q1 baseline validation failed'; exit 1; }
+          composer_clean validate --strict --no-check-publish >"$scratch/validate-base.log" 2>&1 || { echo 'Q1 baseline validation failed'; exit 1; }
           python3 -I - <<'PY'
           import json, pathlib
           p = pathlib.Path('composer.json')
@@ -71,7 +96,7 @@ jobs:
           assert raw.count(needle) == 1
           p.write_text(raw.replace(needle, needle + '        "ext-bcmath": "*",\n        "php-64bit": "*",\n', 1))
           PY
-          composer --no-plugins update --lock --no-install --no-scripts --no-interaction --no-progress >"$scratch/resolve.log" 2>&1 || { echo 'Q1 genuine lock generation failed'; exit 1; }
+          composer_clean update --lock --no-install --no-scripts --no-interaction --no-progress >"$scratch/resolve.log" 2>&1 || { echo 'Q1 genuine lock generation failed'; exit 1; }
           # Reject every unrelated semantic change, including complete package arrays,
           # source/dist references, package ordering and other lock metadata.
           python3 -I - <<'PY'
@@ -93,11 +118,11 @@ jobs:
           PY
           # Freeze verified bytes before validation/install; no later mutation may be published.
           sha256sum composer.json composer.lock >"$scratch/verified.sha256"
-          composer --no-plugins validate --strict --no-check-publish >"$scratch/validate.log" 2>&1 || { echo 'Q1 candidate validation failed'; exit 1; }
-          composer --no-plugins check-platform-reqs --lock >"$scratch/platform-lock.log" 2>&1 || { echo 'Q1 locked platform requirements failed'; exit 1; }
-          composer --no-plugins install --no-scripts --no-autoloader --no-interaction --prefer-dist --no-progress >"$scratch/install.log" 2>&1 || { echo 'Q1 isolated locked install failed'; exit 1; }
-          composer --no-plugins check-platform-reqs >"$scratch/platform-installed.log" 2>&1 || { echo 'Q1 installed platform requirements failed'; exit 1; }
-          composer --no-plugins audit --locked >"$scratch/audit.log" 2>&1 || { echo 'Q1 audit failed'; exit 1; }
+          composer_clean validate --strict --no-check-publish >"$scratch/validate.log" 2>&1 || { echo 'Q1 candidate validation failed'; exit 1; }
+          composer_clean check-platform-reqs --lock >"$scratch/platform-lock.log" 2>&1 || { echo 'Q1 locked platform requirements failed'; exit 1; }
+          composer_clean install --no-scripts --no-autoloader --no-interaction --prefer-dist --no-progress >"$scratch/install.log" 2>&1 || { echo 'Q1 isolated locked install failed'; exit 1; }
+          composer_clean check-platform-reqs >"$scratch/platform-installed.log" 2>&1 || { echo 'Q1 installed platform requirements failed'; exit 1; }
+          composer_clean audit --locked >"$scratch/audit.log" 2>&1 || { echo 'Q1 audit failed'; exit 1; }
           sha256sum --check --status "$scratch/verified.sha256"
           # Only fixed positive facts, tool versions, allowed metadata and file digests.
           # A zero-context diff makes the genuine generated bytes reproducible without
@@ -133,9 +158,9 @@ jobs:
           PY
           )"
           cd "$GITHUB_WORKSPACE"
-          test -z "$(git status --porcelain)"
+          test -z "$(find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -print -quit)"
           cleanup
-          trap - EXIT
+          trap - EXIT INT TERM
           printf '%s\n' 'Q1 PHP 8.4.28 native64 BCMath present; Composer 2.11.3'
           printf '%s\n' "$diff_evidence" "$summary_evidence"
           echo 'Q1 verified scratch teardown complete'
