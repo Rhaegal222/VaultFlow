@@ -53,3 +53,7 @@ Dedicated PostgreSQL autocommit observer with verified server statement/lock dea
 
 ### Cycle 69 — pre-READY failure and timeout candidate
 Explicit synthetic worker modes gated by testing database/schema/startup tag and authorize command, before bearer processing. Normal worker env clears fault injection. Three actual process scenarios: unsupported startup command exit 2 without output, connected pre-READY exit 23 with fixed marker, connected pre-READY server sleep with parent general process timeout, independent tagged PID inventory and DROP refusal while active, then owned process stop and both PID/tag absence. Schema retained throughout; no arbitrary database backend termination. Complete stdout prefix checked after waitUntil to handle fast terminal drain; no stderr accepted in negatives. Authored, no local execution; exact CI and independent review needed. No OS-wide containment, real host outage, failed executable launch or actual financial producer proof.
+
+
+### Cycle 70 — acceptance evidence index
+See [P5_RETAINED_MUTATION_ACCEPTANCE_MATRIX.md](P5_RETAINED_MUTATION_ACCEPTANCE_MATRIX.md) for exact executed pins, C66 failure, G01–G11 guard-only criteria, independent corroboration and residuals, D01–D07 open domain/release gates. C68 actual 598/6161, P0.11 C112 corroborates. C69 exact initial/final CI pending at intake; no promotion until verified. Documentation-only; no self-acceptance or activation.
