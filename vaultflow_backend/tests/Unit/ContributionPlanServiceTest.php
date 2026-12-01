@@ -131,6 +131,9 @@ final class ContributionPlanServiceTest extends TestCase
                 ['schedule_digest' => $expectedDigest]);
         }
         $result = $this->inspect(array_reverse($rows), array_reverse($slots));
+        self::assertSame('held', $result['status']);
+        self::assertSame(array_fill(0, 128, false), array_column($result['occurrences'], 'actual_status_verified'));
+        self::assertSame('held_market_frequency_and_authority_unproven', $result['budget']['eligibility_status']);
         self::assertSame($expectedDigest, $result['schedule_digest']);
         self::assertSame(array_column($slots, 'slot_id'), array_column($result['occurrences'], 'slot_id'));
         self::assertSame($total, $result['planned_minor']);
@@ -187,6 +190,9 @@ final class ContributionPlanServiceTest extends TestCase
             self::assertSame($remaining, $result['budget']['declared_remaining_minor']);
             self::assertSame($free, $result['budget']['declared_unreserved_minor']);
             self::assertSame($ceiling, $result['budget']['diagnostic_ceiling_minor']);
+            self::assertSame('held', $result['status']);
+            self::assertSame([false, false], array_column($result['occurrences'], 'actual_status_verified'));
+            self::assertSame('held_market_frequency_and_authority_unproven', $result['budget']['eligibility_status']);
             self::assertSame($budgetState, $result['budget']['budget_status']);
             self::assertSame($reserveState, $result['budget']['reserve_status']);
             self::assertNull($result['budget']['proposed_extra_minor']);
