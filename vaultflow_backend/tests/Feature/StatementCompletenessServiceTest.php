@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Documents\DocumentIngestionService;
 use App\Services\Documents\DocumentProcessingService;
 use App\Services\Documents\DocumentReviewService;
+use App\Services\Documents\DocumentRetentionService;
 use App\Services\Reconciliation\CurrentStatementCoverage;
 use App\Services\Reconciliation\RecordedStatementIntervals;
 use App\Services\Reconciliation\StatementCompletenessService;
@@ -20,14 +21,20 @@ use Illuminate\Support\Facades\DB;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final class StatementCompletenessServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function asset(User $owner): Asset
+    private function asset(User $owner, ?string $id = null): Asset
     {
-        return Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic coverage account', 'type' => 'LIQUIDITY']);
+        $asset = new Asset(['user_id' => $owner->id, 'name' => 'Synthetic coverage account', 'type' => 'LIQUIDITY']);
+        if ($id !== null) {
+            $asset->forceFill(['id' => $id]);
+        }
+        $asset->save();
+        return $asset;
     }
 
     private function stage(User $owner, Asset $asset, string $start, string $end, string $label): void
@@ -91,7 +98,7 @@ final class StatementCompletenessServiceTest extends TestCase
     public function test_account_identifier_case_does_not_change_current_coverage(): void
     {
         $owner = User::factory()->create();
-        $account = $this->asset($owner);
+        $account = $this->asset($owner, 'abcdef12-3456-4789-8abc-123456789abc');
         $range = new DateRange('2044-02-01', '2044-02-29');
         $this->stage($owner, $account, '01/02/2044', '29/02/2044', 'Synthetic case-invariant coverage');
         $upper = strtoupper($account->id);
@@ -113,7 +120,7 @@ final class StatementCompletenessServiceTest extends TestCase
     public function test_case_variant_of_foreign_account_remains_rejected(): void
     {
         $owner = User::factory()->create();
-        $foreign = $this->asset(User::factory()->create());
+        $foreign = $this->asset(User::factory()->create(), 'abcdef12-3456-4789-8abc-123456789abc');
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         (new CurrentStatementCoverage())->forAccount($owner, strtoupper($foreign->id),
             new DateRange('2044-02-01', '2044-02-29'));
@@ -122,7 +129,7 @@ final class StatementCompletenessServiceTest extends TestCase
     public function test_case_variants_cannot_duplicate_required_account_scope(): void
     {
         $owner = User::factory()->create();
-        $account = $this->asset($owner);
+        $account = $this->asset($owner, 'abcdef12-3456-4789-8abc-123456789abc');
         $this->expectException(ValidationException::class);
         (new StatementCompletenessService())->evaluate($owner, new DateRange('2044-02-01', '2044-02-29'),
             [$account->id, strtoupper($account->id)]);
@@ -132,7 +139,7 @@ final class StatementCompletenessServiceTest extends TestCase
     public function test_recorded_intervals_respect_cutoff_without_claiming_historical_validity(): void
     {
         $owner = User::factory()->create();
-        $account = $this->asset($owner);
+        $account = $this->asset($owner, 'abcdef12-3456-4789-8abc-123456789abc');
         $range = new DateRange('2044-02-01', '2044-02-29');
         $service = new RecordedStatementIntervals();
         try {
@@ -201,10 +208,62 @@ final class StatementCompletenessServiceTest extends TestCase
     public function test_recorded_interval_inventory_never_exposes_foreign_accounts(): void
     {
         $owner = User::factory()->create();
-        $foreign = $this->asset(User::factory()->create());
+        $foreign = $this->asset(User::factory()->create(), 'abcdef12-3456-4789-8abc-123456789abc');
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         (new RecordedStatementIntervals())->forAccount($owner, strtoupper($foreign->id),
             new DateRange('2044-02-01', '2044-02-29'), '2000-01-01T00:00:00Z');
     }
 
+
+    public function test_retained_intervals_survive_refused_deletion_without_attesting_historical_visibility(): void
+    {
+        $owner = User::factory()->create();
+        $account = $this->asset($owner);
+        $range = new DateRange('2044-02-01', '2044-02-29');
+        $inventory = new RecordedStatementIntervals();
+        $retention = app(DocumentRetentionService::class);
+        $cutoff = '2045-03-05T10:00:00Z';
+        $this->travelTo(CarbonImmutable::parse($cutoff));
+        try {
+            // Two retained imports in the same recorded second are not a commit order.
+            $this->stage($owner, $account, '01/02/2044', '20/02/2044', 'Synthetic same second A');
+            $this->stage($owner, $account, '20/02/2044', '29/02/2044', 'Synthetic same second B');
+            $imports = DB::table('statement_imports')->where('asset_id', $account->id)->orderBy('id')->get();
+            $this->assertCount(2, $imports);
+            $this->assertSame($imports[0]->known_at, $imports[1]->known_at);
+            $before = $inventory->forAccount($owner, $account->id, $range, $cutoff);
+            $this->assertSame($imports->pluck('id')->all(), $before['recorded_import_ids']);
+            $this->assertSame('complete', $before['recorded_interval_union']['status']);
+
+            // Simulate an invalidated current state, not a lifecycle command.
+            $documentId = $imports[0]->financial_document_id;
+            DB::table('financial_documents')->where('id', $documentId)
+                ->update(['status' => 'pending', 'validation_status' => 'unvalidated']);
+            try {
+                $retention->delete($owner, $documentId);
+                $this->fail('A document with historical approval was deleted.');
+            } catch (HttpExceptionInterface $error) {
+                $this->assertSame(409, $error->getStatusCode());
+            }
+            $this->assertDatabaseHas('financial_documents', ['id' => $documentId, 'status' => 'pending']);
+
+            // Unapproved documents may be removed; the inventory has no claim
+            // about records that were never imported or are no longer retained.
+            $unapproved = app(DocumentIngestionService::class)->ingest($owner,
+                UploadedFile::fake()->createWithContent('unapproved.txt', 'Synthetic unapproved evidence'));
+            $retention->delete($owner, $unapproved->id);
+            $this->assertDatabaseMissing('financial_documents', ['id' => $unapproved->id]);
+
+            $after = $inventory->forAccount($owner, $account->id, $range, $cutoff);
+            $this->assertEquals($before, $after);
+            foreach (['source_validity_as_of', 'source_coverage_as_of', 'resolved_coverage_as_of', 'posted_coverage_as_of'] as $unknown) {
+                $this->assertNull($after[$unknown]);
+            }
+            $this->assertDatabaseCount('statement_imports', 2);
+            $this->assertDatabaseCount('transactions', 0);
+            $this->assertDatabaseCount('ledger_postings', 0);
+        } finally {
+            $this->travelBack();
+        }
+    }
 }
