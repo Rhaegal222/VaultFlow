@@ -149,6 +149,7 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             }
             $this->assertUnrelatedOwnerProgress($schema, $workers);
             $this->assertRetryableSqlstateAbortsExactlyOnce();
+            $this->assertExplicitRetryRejectsObsoleteCredential();
         } finally {
             // Stop even workers that never emitted READY. Startup application
             // tags allow the independent observer to detect those sessions too.
@@ -288,10 +289,7 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
         self::assertSame(0, $peer->transactionLevel());
         self::assertFalse($peer->getPdo()->inTransaction());
         $guard = app(RetainedDeviceMutationAuthorization::class);
-        $faults = [
-            '40001' => "DO $ BEGIN RAISE EXCEPTION USING ERRCODE = '40001', MESSAGE = 'Synthetic serialization failure'; END $",
-            '40P01' => "DO $ BEGIN RAISE EXCEPTION USING ERRCODE = '40P01', MESSAGE = 'Synthetic deadlock failure'; END $",
-        ];
+        $faults = $this->retryFaults();
         foreach ($faults as $state => $sql) {
             [$owner, $pair] = $this->owner('retry-'.strtolower((string) $state));
             DB::table('p5_guard_expiry_probe')->insert(['owner_id' => $owner->id, 'phase' => 'staged']);
@@ -342,6 +340,138 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             self::assertSame(1, $marker());
             self::assertSame(0, DB::transactionLevel());
             self::assertFalse(DB::connection()->getPdo()->inTransaction());
+        }
+    }
+
+    private function retryFaults(): array
+    {
+        return [
+            '40001' => <<<'SQL'
+                DO $probe$ BEGIN RAISE EXCEPTION USING ERRCODE = '40001', MESSAGE = 'Synthetic serialization failure'; END; $probe$
+                SQL,
+            '40P01' => <<<'SQL'
+                DO $probe$ BEGIN RAISE EXCEPTION USING ERRCODE = '40P01', MESSAGE = 'Synthetic deadlock failure'; END; $probe$
+                SQL,
+        ];
+    }
+
+    private function assertExplicitRetryRejectsObsoleteCredential(): void
+    {
+        $guard = app(RetainedDeviceMutationAuthorization::class);
+        $service = app(DeviceSessionService::class);
+        $peer = DB::connection('p5_retained_probe');
+        foreach ($this->retryFaults() as $state => $sql) {
+            foreach (['revoke', 'rotate', 'expiry'] as $transition) {
+                [$owner, $pair] = $this->owner('obsolete-'.strtolower((string) $state).'-'.$transition);
+                $oldToken = PersonalAccessToken::findToken($pair['access_token']);
+                if ($transition === 'expiry') {
+                    // Establish the credential deadline before the first call.
+                    // Advance only the test clock later, not the persisted row.
+                    DB::table('personal_access_tokens')->where('id', $oldToken->id)
+                        ->update(['expires_at' => now()->addMinute()]);
+                }
+                DB::table('p5_guard_expiry_probe')->insert(['owner_id' => $owner->id, 'phase' => 'staged']);
+                $marker = fn () => $peer->table('p5_guard_expiry_probe')
+                    ->where('owner_id', $owner->id)->where('phase', 'staged')->value('marker');
+                $sequence = fn () => (int) $peer->selectOne('SELECT last_value FROM p5_guard_attempt_probe')->last_value;
+                $baseline = $sequence();
+                $calls = 0;
+                try {
+                    DB::transaction(function () use ($owner, $pair, $guard, $sql, &$calls): void {
+                        $calls++;
+                        DB::selectOne("SELECT nextval('p5_guard_attempt_probe') AS n");
+                        $first = $guard->authorize($owner, $pair['access_token']);
+                        self::assertSame('access', $first->role);
+                        self::assertSame(1, DB::table('p5_guard_expiry_probe')->where('owner_id', $owner->id)
+                            ->where('phase', 'staged')->update(['marker' => 1]));
+                        self::assertEquals($first, $guard->authorize($owner, $pair['access_token']));
+                        DB::unprepared($sql);
+                    }, 1);
+                    self::fail('Initial fault returned success.');
+                } catch (QueryException $error) {
+                    self::assertSame((string) $state, (string) $error->getCode());
+                    self::assertSame((string) $state, $error->errorInfo[0]);
+                }
+                self::assertSame(1, $calls);
+                self::assertSame($baseline + 1, $sequence());
+                self::assertSame(0, $marker());
+                self::assertSame(0, DB::transactionLevel());
+                self::assertFalse(DB::connection()->getPdo()->inTransaction());
+
+                $next = null;
+                if ($transition === 'revoke') {
+                    $service->revokeCurrentFamily($owner);
+                } elseif ($transition === 'rotate') {
+                    $next = $service->rotate($owner->withAccessToken(PersonalAccessToken::findToken($pair['refresh_token'])));
+                    $owner->withAccessToken($oldToken);
+                }
+                $family = fn () => (array) $peer->table('device_sessions')->where('id', $pair['session_id'])
+                    ->first(['generation', 'revoked_at', 'expires_at']);
+                $bindings = fn () => $peer->table('device_session_credentials')->where('session_id', $pair['session_id'])
+                    ->orderBy('token_id')->get(['token_id', 'generation', 'role'])->map(fn ($row) => (array) $row)->all();
+                $expiry = fn () => $peer->table('personal_access_tokens')->where('id', $oldToken->id)->value('expires_at');
+                $beforeFamily = $family();
+                $beforeBindings = $bindings();
+                $beforeExpiry = $expiry();
+                if ($transition === 'expiry') {
+                    $this->travel(2)->minutes();
+                }
+                try {
+                    if ($transition === 'expiry') {
+                        self::assertTrue(\Carbon\CarbonImmutable::parse($beforeExpiry)->lessThanOrEqualTo(\Carbon\CarbonImmutable::now()));
+                        self::assertTrue(\Carbon\CarbonImmutable::parse($beforeFamily['expires_at'])->greaterThan(\Carbon\CarbonImmutable::now()));
+                    }
+                    $reachedMutation = false;
+                    try {
+                        DB::transaction(function () use ($owner, $pair, $guard, &$calls, &$reachedMutation): void {
+                            $calls++;
+                            DB::selectOne("SELECT nextval('p5_guard_attempt_probe') AS n");
+                            $guard->authorize($owner, $pair['access_token']);
+                            $reachedMutation = true;
+                            DB::table('p5_guard_expiry_probe')->where('owner_id', $owner->id)
+                                ->where('phase', 'staged')->update(['marker' => 1]);
+                        }, 1);
+                        self::fail('Obsolete credential admitted to explicit retry.');
+                    } catch (AuthenticationException $error) {
+                        self::assertSame(__('auth.token_invalid'), $error->getMessage());
+                    }
+                    self::assertFalse($reachedMutation);
+                    self::assertSame(2, $calls);
+                    self::assertSame($baseline + 2, $sequence());
+                    self::assertSame(0, $marker());
+                    self::assertSame($beforeFamily, $family());
+                    self::assertSame($beforeBindings, $bindings());
+                    self::assertSame($beforeExpiry, $expiry());
+                    self::assertSame(0, DB::transactionLevel());
+                    self::assertFalse(DB::connection()->getPdo()->inTransaction());
+                } finally {
+                    if ($transition === 'expiry') {
+                        $this->travelBack();
+                    }
+                }
+
+                // A genuinely current rotated credential may start a separate
+                // new invocation; the previous failed context is never reused.
+                if ($next !== null) {
+                    $owner->withAccessToken(PersonalAccessToken::findToken($next['access_token']));
+                    DB::transaction(function () use ($owner, $next, $guard, &$calls): void {
+                        $calls++;
+                        DB::selectOne("SELECT nextval('p5_guard_attempt_probe') AS n");
+                        $current = $guard->authorize($owner, $next['access_token']);
+                        self::assertSame(2, $current->generation);
+                        self::assertSame(1, DB::table('p5_guard_expiry_probe')->where('owner_id', $owner->id)
+                            ->where('phase', 'staged')->where('marker', 0)->update(['marker' => 1]));
+                        self::assertEquals($current, $guard->authorize($owner, $next['access_token']));
+                    }, 1);
+                    self::assertSame(3, $calls);
+                    self::assertSame($baseline + 3, $sequence());
+                    self::assertSame(1, $marker());
+                    self::assertSame($beforeFamily, $family());
+                    self::assertSame($beforeBindings, $bindings());
+                    self::assertSame(0, DB::transactionLevel());
+                    self::assertFalse(DB::connection()->getPdo()->inTransaction());
+                }
+            }
         }
     }
 
