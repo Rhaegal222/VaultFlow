@@ -121,13 +121,19 @@ jobs:
           timeout 20 docker run --pull never -d --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
             --name "$http_name" --mount "type=bind,src=$scratch/public,dst=/var/www/html/public,readonly" \
             "$SERVING_IMAGE" >"$scratch/http-id"
-          response=''
+          # A body alone is not evidence: require exit zero and exact bytes
+          # from the same attempt, including no extra newline or NUL.
+          printf '%s' 'Q2_OK:fpm-fcgi' >"$scratch/http-expected"
+          http_ready=0
           for attempt in $(seq 1 20); do
-            response="$(timeout 2 docker exec "$http_name" wget -q -O - http://127.0.0.1/__coord23_probe.php 2>/dev/null || true)"
-            if [ "$response" = 'Q2_OK:fpm-fcgi' ]; then break; fi
+            if (ulimit -f 1 && timeout --kill-after=1s 2s docker exec "$http_name" wget -q -O - http://127.0.0.1/__coord23_probe.php >"$scratch/http-response" 2>/dev/null) &&
+              cmp -s "$scratch/http-expected" "$scratch/http-response"; then
+              http_ready=1
+              break
+            fi
             sleep 1
           done
-          test "$response" = 'Q2_OK:fpm-fcgi'
+          test "$http_ready" -eq 1
           timeout 15 docker rm -f "$http_name" >/dev/null
           # Worker contract is unresolved until actual reviewed image/harness
           # exists. It must attest actual job execution in the intended
