@@ -23,12 +23,14 @@ if (! $app->environment('testing') || config('database.default') !== 'pgsql'
 try {
     config(['database.connections.pgsql.search_path' => $schema]);
     DB::purge('pgsql');
-    $identity = DB::selectOne('SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid');
-    if ($identity->db !== 'vaultflow_test' || $identity->schema !== $schema
+    $identity = DB::selectOne("SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid, current_setting('application_name') AS tag");
+    if ($identity->db !== 'vaultflow_test' || $identity->schema !== $schema || $identity->tag !== $schema
         || DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
         exit(2);
     }
-    DB::selectOne("SELECT set_config('application_name', ?, false)", [$schema]);
+    // Require the startup PGAPPNAME before doing any work; never repair a wrong tag.
+    $connection = DB::connection();
+    $pdo = $connection->getPdo();
     DB::statement("SET lock_timeout = '15s'");
     DB::statement("SET statement_timeout = '20s'");
     $input = json_decode(stream_get_contents(STDIN), true, 32, JSON_THROW_ON_ERROR);
@@ -51,9 +53,15 @@ try {
     }
     app()->instance(StatementRevisionActivationValidatorV2::class, $validator);
     $locks = [];
-    DB::listen(static function (\Illuminate\Database\Events\QueryExecuted $event) use (&$locks): void {
+    $priorExists = DB::table('statement_revision_activation_intents')->where('user_id', $owner->id)
+        ->where('command_id', $input['args'][0])->exists();
+    DB::listen(static function (\Illuminate\Database\Events\QueryExecuted $event) use (&$locks, $connection, $pdo): void {
         if (str_contains(strtolower($event->sql), 'for update')
             && preg_match('/\bfrom\s+"(financial_documents|users)"/i', $event->sql, $match)) {
+            if ($event->connection !== $connection || $event->connection->getPdo() !== $pdo
+                || $event->connection->transactionLevel() !== 1 || ! $pdo->inTransaction()) {
+                throw new LogicException('Synthetic lock trace changed physical transaction boundary.');
+            }
             $locks[] = $match[1];
         }
     });
@@ -72,6 +80,12 @@ try {
     if (DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
         throw new LogicException('Worker left an open transaction.');
     }
+    $end = DB::selectOne("SELECT pg_backend_pid() AS pid, current_setting('application_name') AS tag");
+    if (DB::connection() !== $connection || $connection->getPdo() !== $pdo
+        || (int) $end->pid !== (int) $identity->pid || $end->tag !== $schema) {
+        throw new LogicException('Synthetic worker connection identity changed.');
+    }
+    $result['prior_exists'] = $priorExists;
     $result['validator_calls'] = $validator->calls;
     $result['locks'] = $locks;
     DB::disconnect('pgsql');
