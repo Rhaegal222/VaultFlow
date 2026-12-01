@@ -59,14 +59,14 @@ jobs:
           export DOCKER_CONFIG="$scratch/docker-config"
           mkdir -p "$DOCKER_CONFIG" "$scratch/candidate" "$scratch/public"
           cleanup() {
-            local ids id remaining
+            local ids id remaining failed=0
             # Only containers created with this unique synthetic test label.
             ids="$(timeout 10 docker ps -aq --filter "label=org.vaultflow.coord23=$label")" || return 1
             while IFS= read -r id; do
-              if [ -n "$id" ]; then timeout 15 docker rm -f "$id" >/dev/null || return 1; fi
+              if [ -n "$id" ]; then timeout 15 docker rm -f "$id" >/dev/null || failed=1; fi
             done <<<"$ids"
             remaining="$(timeout 10 docker ps -aq --filter "label=org.vaultflow.coord23=$label")" || return 1
-            test -z "$remaining" || return 1
+            test "$failed" -eq 0 && test -z "$remaining" || return 1
             rm -rf -- "$scratch"
             test ! -e "$scratch"
           }
@@ -101,7 +101,7 @@ jobs:
           chmod 644 "$scratch/public/__coord23_probe.php"
           # Exact metadata identity for both runtime images, not host CLI.
           for image in "$SERVING_IMAGE" "$WORKER_IMAGE"; do
-            timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
+            timeout 20 docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
               --entrypoint php "$image" -r '
                 $root="/var/www/html/composer.json"; $lock="/var/www/html/composer.lock";
                 exit(is_file($root) && is_file($lock) &&
@@ -109,13 +109,13 @@ jobs:
               ' "$Q1_ROOT_SHA256" "$Q1_LOCK_SHA256"
           done
           # CLI probe using the actual serving image PHP binary.
-          cli="$(timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
+          cli="$(timeout 20 docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
             --mount "type=bind,src=$scratch/public,dst=/coord23/public,readonly" \
             --entrypoint php "$SERVING_IMAGE" /coord23/public/__coord23_probe.php)"
           test "$cli" = 'Q2_OK:cli'
           # Actual Nginx/FPM via internal loopback HTTP; mount only synthetic
           # public directory, no port publishing, no application entrypoint.
-          timeout 20 docker run --pull never -d --network none --label "org.vaultflow.coord23=$label" \
+          timeout 20 docker run --pull never -d --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
             --name "$http_name" --mount "type=bind,src=$scratch/public,dst=/var/www/html/public,readonly" \
             "$SERVING_IMAGE" >"$scratch/http-id"
           response=''
@@ -130,12 +130,12 @@ jobs:
           # exists. It must attest actual job execution in the intended
           # queue:work process, not merely a PHP CLI probe. Its bytes and
           # container command require separate review before activation.
-          timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
+          timeout 20 docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
             --entrypoint php "$WORKER_IMAGE" -r '
               $p="/coord23/run-worker-probe";
               exit(is_file($p) && hash_file("sha256",$p)===$argv[1] ? 0 : 1);
             ' "$WORKER_HARNESS_SHA256"
-          worker="$(timeout 60 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
+          worker="$(timeout 60 docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
             --entrypoint /coord23/run-worker-probe "$WORKER_IMAGE")"
           test "$worker" = 'Q2_OK:actual_synthetic_worker'
           # Distinct real single-variable negative controls. Check actual PHP
@@ -146,14 +146,14 @@ jobs:
             else
               image="$PHP32_IMAGE"; size=4; bcmath=1
             fi
-            timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
+            timeout 20 docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
               --entrypoint php "$image" -r '
                 exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 &&
                   PHP_INT_SIZE === (int)$argv[1] &&
                   (int)extension_loaded("bcmath") === (int)$argv[2] ? 0 : 1);
               ' "$size" "$bcmath"
             # The same fixed financial runtime probe must refuse before service.
-            if timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
+            if timeout 20 docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
                 --mount "type=bind,src=$scratch/public,dst=/coord23/public,readonly" \
                 --entrypoint php "$image" /coord23/public/__coord23_probe.php \
                 >"$scratch/probe-negative.out" 2>"$scratch/probe-negative.err"; then
@@ -163,7 +163,7 @@ jobs:
             fi
             test ! -s "$scratch/probe-negative.out"
             test ! -s "$scratch/probe-negative.err"
-            if timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
+            if timeout 20 docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
                 --mount "type=bind,src=$scratch/candidate,dst=/coord23/candidate,readonly" \
                 --entrypoint composer "$image" --no-plugins --no-interaction \
                 --working-dir=/coord23/candidate check-platform-reqs --lock --format=json \
@@ -171,7 +171,7 @@ jobs:
               echo 'Q2 negative unexpectedly passed'; exit 1
             else
               rc=$?
-              test "$rc" -ne 124 && test "$rc" -ne 125 && test "$rc" -ne 126 && test "$rc" -ne 127
+              test "$rc" -eq 1 || test "$rc" -eq 2
             fi
             python3 -I - "$kind" "$scratch/negative.json" <<'PY'
           import json, sys
@@ -181,13 +181,14 @@ jobs:
           assert expected in {row['name'] for row in rows}
           failures = [row['name'] for row in rows if row['status'] != 'success']
           assert failures == [expected], 'Q2 negative not isolated to intended requirement'
-          print('Q2 isolated Composer refusal: '+expected)
           PY
           done
           test -z "$(git status --porcelain)"
           cleanup
           trap - EXIT
-          echo 'Q2 scoped synthetic controls complete; no deployment or release authority'
+          echo 'Q2 CLI, FPM and reviewed synthetic worker controls completed'
+          echo 'Q2 isolated runtime and Composer refusals: ext-bcmath, php-64bit'
+          echo 'Q2 verified labeled-container and scratch teardown; no deployment or release authority'
 # Required before review completion: actual Q1 candidate pin, public image
 # digest/provenance incl native 32-bit support (unavailable => OPEN), exact
 # worker harness bytes and genuine queue lifecycle, and security/containment
