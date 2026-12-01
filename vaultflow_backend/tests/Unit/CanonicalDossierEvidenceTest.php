@@ -251,7 +251,7 @@ final class CanonicalDossierEvidenceTest extends TestCase
         }
         $r['synthetic_padding'] = $nested;
         $cases[] = $r;
-        foreach ([str_repeat('x', 1025), chr(255), 1.5, new \\stdClass()] as $value) {
+        foreach ([str_repeat('x', 1025), chr(255), 1.5, (object) []] as $value) {
             $r = $this->read();
             $r['synthetic_padding'] = $value;
             $cases[] = $r;
