@@ -13,6 +13,14 @@ use InvalidArgumentException;
  */
 final readonly class CanonicalDossierEvidence
 {
+    private const MAX_NODES = 500000;
+
+    private const MAX_DEPTH = 16;
+
+    private const MAX_JSON_BYTES = 8 * 1024 * 1024;
+
+    private const MAX_SCALAR_BYTES = 1024;
+
     private function __construct(
         private CanonicalDossierSnapshot $summary,
         private array $evidence,
@@ -23,6 +31,10 @@ final readonly class CanonicalDossierEvidence
     public static function fromAuthorizedRead(array $read, array $assetIds, string $month,
         string $firstMonth, string $lastMonth, int $maxCompleteMonths, string $currency, int $scale): self
     {
+        // Budget the already-materialized producer payload before building any
+        // projected account/coverage arrays. Unknown fields also consume this
+        // defensive input budget; they are still omitted from the snapshot.
+        self::assertBudget($read);
         $summary = CanonicalDossierSnapshot::fromAuthorizedRead(
             $read, $assetIds, $month, $firstMonth, $lastMonth, $maxCompleteMonths, $currency, $scale
         );
@@ -111,13 +123,12 @@ final readonly class CanonicalDossierEvidence
             'excluded' => $excludedRows,
             'observations' => $observations,
         ];
-        // Rebuild every scalar/array to detach even PHP reference aliases.
-        // Bound before encoding; no arbitrary objects, floats or raw top-level input.
-        $nodes = 0;
-        $bytes = 0;
-        $copy = self::copy($evidence, 0, $nodes, $bytes);
+        // The output adds wrapper fields and a summary; budget it separately
+        // before sorting, detaching aliases or allocating the full JSON string.
+        self::assertBudget($evidence);
+        $copy = self::copy($evidence);
         $encoded = json_encode($copy, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
-        if (strlen($encoded) > 8 * 1024 * 1024) {
+        if (strlen($encoded) > self::MAX_JSON_BYTES) {
             self::invalid();
         }
 
@@ -366,39 +377,82 @@ final readonly class CanonicalDossierEvidence
         return $rows;
     }
 
-    private static function copy(mixed $value, int $depth, int &$nodes, int &$bytes): mixed
+    private static function assertBudget(array $value): void
     {
-        if (++$nodes > 500000 || $depth > 16) {
+        $nodes = 0;
+        $bytes = 0;
+        self::measure($value, 0, $nodes, $bytes);
+    }
+
+    /**
+     * Count exact compact JSON bytes without allocating an encoded aggregate,
+     * sorting maps or cloning arrays. Only bounded scalars are encoded.
+     * Repeated aliases count per occurrence; cycles hit the depth bound.
+     */
+    private static function measure(mixed $value, int $depth, int &$nodes, int &$bytes): void
+    {
+        if (++$nodes > self::MAX_NODES || $depth > self::MAX_DEPTH) {
             self::invalid();
         }
         if (is_array($value)) {
-            $result = [];
-            if (count($value) > 500000 - $nodes) {
+            $count = count($value);
+            if ($count > self::MAX_NODES - $nodes) {
                 self::invalid();
             }
-            if (! array_is_list($value)) {
-                ksort($value, SORT_STRING);
-            }
+            self::charge(2 + max(0, $count - 1), $bytes);
+            $list = array_is_list($value);
             foreach ($value as $key => $item) {
-                $bytes += strlen((string) $key);
-                if ($bytes > 8 * 1024 * 1024) {
-                    self::invalid();
+                if (! $list) {
+                    self::charge(self::scalarJsonBytes((string) $key) + 1, $bytes);
                 }
-                $result[$key] = self::copy($item, $depth + 1, $nodes, $bytes);
+                self::measure($item, $depth + 1, $nodes, $bytes);
             }
 
-            return $result;
+            return;
         }
+        self::charge(self::scalarJsonBytes($value), $bytes);
+    }
+
+    private static function scalarJsonBytes(mixed $value): int
+    {
         if (is_string($value)) {
-            $bytes += strlen($value);
-            if (strlen($value) > 1024 || $bytes > 8 * 1024 * 1024 || ! preg_match('//u', $value)) {
+            if (strlen($value) > self::MAX_SCALAR_BYTES) {
                 self::invalid();
             }
         } elseif ($value !== null && ! is_int($value) && ! is_bool($value)) {
             self::invalid();
         }
+        $encoded = json_encode($value, JSON_UNESCAPED_SLASHES);
+        if ($encoded === false) {
+            self::invalid();
+        }
 
-        return $value;
+        return strlen($encoded);
+    }
+
+    private static function charge(int $amount, int &$bytes): void
+    {
+        if ($amount > self::MAX_JSON_BYTES - $bytes) {
+            self::invalid();
+        }
+        $bytes += $amount;
+    }
+
+    /** Rebuild only a previously measured, allowlisted structure. */
+    private static function copy(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+        $result = [];
+        if (! array_is_list($value)) {
+            ksort($value, SORT_STRING);
+        }
+        foreach ($value as $key => $item) {
+            $result[$key] = self::copy($item);
+        }
+
+        return $result;
     }
 
     private static function invalid(): never

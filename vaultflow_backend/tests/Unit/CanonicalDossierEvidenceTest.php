@@ -195,6 +195,77 @@ final class CanonicalDossierEvidenceTest extends TestCase
         }
     }
 
+    public function test_aggregate_json_budget_counts_escaped_scalars_before_projection(): void
+    {
+        $r = $this->read();
+        $expected = $this->snapshot($r)->contentDigest();
+        $r['synthetic_padding'] = [];
+        $base = strlen(json_encode($r, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        // Each control byte needs six JSON bytes. Each list item adds two
+        // quotes and, except the first, a comma.
+        $chunk = str_repeat(chr(1), 1024);
+        $chunks = intdiv(8 * 1024 * 1024 - $base - 1027, 6147);
+        $r['synthetic_padding'] = array_fill(0, $chunks, $chunk);
+        $remaining = 8 * 1024 * 1024 - $base - $chunks * 6147 + 1;
+        while ($remaining > 1026) {
+            $cost = min(1026, $remaining - 3);
+            $r['synthetic_padding'][] = str_repeat('x', $cost - 3);
+            $remaining -= $cost;
+        }
+        $r['synthetic_padding'][] = str_repeat('x', $remaining - 3);
+        self::assertSame(8 * 1024 * 1024, strlen(json_encode($r, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)));
+        self::assertSame($expected, $this->snapshot($r)->contentDigest());
+        $last = array_key_last($r['synthetic_padding']);
+        $r['synthetic_padding'][$last] .= 'x';
+        self::assertSame(8 * 1024 * 1024 + 1, strlen(json_encode($r, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)));
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unsupported canonical dossier evidence input.');
+        $this->snapshot($r);
+    }
+
+    public function test_aggregate_node_depth_and_invalid_scalar_budgets_fail_closed(): void
+    {
+        $r = $this->read();
+        $expected = $this->snapshot($r)->contentDigest();
+        $r['synthetic_padding'] = [];
+        $count = static function (mixed $value) use (&$count): int {
+            if (! is_array($value)) {
+                return 1;
+            }
+            $nodes = 1;
+            foreach ($value as $item) {
+                $nodes += $count($item);
+            }
+
+            return $nodes;
+        };
+        $r['synthetic_padding'] = array_fill(0, 500000 - $count($r), null);
+        self::assertSame($expected, $this->snapshot($r)->contentDigest());
+        $r['synthetic_padding'][] = null;
+        $cases = [$r];
+        unset($r);
+        $r = $this->read();
+        $nested = null;
+        for ($i = 0; $i < 17; $i++) {
+            $nested = [$nested];
+        }
+        $r['synthetic_padding'] = $nested;
+        $cases[] = $r;
+        foreach ([str_repeat('x', 1025), chr(255), 1.5, new \\stdClass()] as $value) {
+            $r = $this->read();
+            $r['synthetic_padding'] = $value;
+            $cases[] = $r;
+        }
+        foreach ($cases as $case) {
+            try {
+                $this->snapshot($case);
+                self::fail('Oversized or unsupported evidence input accepted.');
+            } catch (InvalidArgumentException $error) {
+                self::assertSame('Unsupported canonical dossier evidence input.', $error->getMessage());
+            }
+        }
+    }
+
     public function test_missing_or_foreign_evidence_and_unbounded_values_fail_closed(): void
     {
         $cases = [];
