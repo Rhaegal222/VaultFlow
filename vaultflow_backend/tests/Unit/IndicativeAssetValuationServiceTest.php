@@ -85,6 +85,51 @@ final class IndicativeAssetValuationServiceTest extends TestCase
         self::assertFalse($result['qualified']);
     }
 
+    public function test_signed_64_bit_minor_boundary_after_single_half_even_rounding(): void
+    {
+        $service = new IndicativeAssetValuationService();
+        foreach ([
+            ['92233720368547758.065', 'EUR', 2, '92233720368547758.06', 9223372036854775806],
+            ['92233720368547758.074', 'EUR', 2, '92233720368547758.07', 9223372036854775807],
+            ['92233720368547758.075', 'EUR', 2, null, null],
+            ['73786976294838206.456', 'USD', 2, '92233720368547758.07', 9223372036854775807],
+            ['73786976294838206.460', 'USD', 2, null, null],
+            ['9.223372036854775807', 'EUR', 18, '9.223372036854775807', 9223372036854775807],
+            ['9.223372036854775808', 'EUR', 18, null, null],
+        ] as [$price, $currency, $scale, $amount, $minor]) {
+            $fx = $currency === 'USD' ? $this->fx() : [];
+            $result = $service->estimate($this->instrument(), '1', $this->quote($price),
+                $currency, $scale, $this->date(), $this->date(), $this->date(), 3600, ...$fx);
+            self::assertSame($minor === null ? 'unknown' : 'estimate', $result['status']);
+            self::assertSame($minor === null ? 'minor_amount_overflow' : null, $result['reason']);
+            self::assertSame($amount, $result['estimate_amount']);
+            self::assertSame($minor, $result['estimate_minor']);
+            self::assertSame($scale, $result['currency_scale']);
+            self::assertNull($result['qualified_amount']);
+            self::assertFalse($result['qualified']);
+            self::assertFalse($result['posting_authority']);
+
+            if ($scale === 2) {
+                $crypto = $this->cryptoProjection('1', $this->quote($price), $currency, $fx);
+                $decoded = json_decode(json_encode($crypto, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+                self::assertSame($result['status'], $decoded['status']);
+                self::assertSame($result['reason'], $decoded['reason']);
+                self::assertSame($amount, $decoded['estimate_amount']);
+                self::assertSame($minor === null ? null : (string) $minor, $decoded['estimate_minor']);
+                self::assertNull($decoded['qualified_amount']);
+                self::assertFalse($decoded['qualified']);
+                self::assertFalse($decoded['posting_authority']);
+                if ($minor === null) {
+                    self::assertNull($decoded['quote_candidate']);
+                    self::assertNull($decoded['fx_candidate']);
+                } else {
+                    self::assertSame($price, $decoded['quote_candidate']['unit_price']);
+                    self::assertSame($currency === 'USD' ? '1.25' : null, $decoded['fx_candidate']['rate'] ?? null);
+                }
+            }
+        }
+    }
+
     public function test_no_stale_ambiguous_mismatched_or_unsupported_valuation(): void
     {
         self::assertSame('quote_not_eligible',$this->estimate(quote:$this->quote(status:'last_good_only'))['reason']);
