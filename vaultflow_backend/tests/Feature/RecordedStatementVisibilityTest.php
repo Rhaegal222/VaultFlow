@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Data\Reconciliation\DateRange;
+use App\Enums\DocumentStatus;
 use App\Models\Asset;
 use App\Models\User;
 use App\Services\Documents\DocumentIngestionService;
+use App\Services\Documents\DocumentLifecycleService;
 use App\Services\Documents\DocumentProcessingService;
 use App\Services\Documents\DocumentReviewService;
 use App\Services\Reconciliation\RecordedStatementIntervals;
@@ -59,6 +61,77 @@ final class RecordedStatementVisibilityTest extends TestCase
                 DB::setDefaultConnection('pgsql');
             }
         }
+    }
+
+    /** Distinct documents permit opposite event-allocation and publication orders. */
+    private function assertEventPublicationOrder(User $owner, int $writerPid, int $observerPid): void
+    {
+        $writer = DB::connection('pgsql');
+        $observer = DB::connection(self::OBSERVER);
+        $ingestion = app(DocumentIngestionService::class);
+        $a = $ingestion->ingest($owner, UploadedFile::fake()->createWithContent('event-a.txt', 'Synthetic lifecycle publication A'));
+        $b = $ingestion->ingest($owner, UploadedFile::fake()->createWithContent('event-b.txt', 'Synthetic lifecycle publication B'));
+        $ids = [$a->id, $b->id];
+        $events = static fn ($connection) => $connection->table('document_state_events')
+            ->whereIn('financial_document_id', $ids)->orderBy('id')->get();
+        $state = static fn ($connection, string $id) => $connection->table('financial_documents')->where('id', $id)->value('status');
+        self::assertSame(0, $writer->transactionLevel());
+        self::assertSame(0, $observer->transactionLevel());
+        self::assertFalse($observer->getPdo()->inTransaction());
+        self::assertSame([], $events($observer)->all());
+        self::assertSame('received', $state($observer, $a->id));
+        self::assertSame('received', $state($observer, $b->id));
+
+        $lifecycle = app(DocumentLifecycleService::class);
+        $writer->beginTransaction();
+        $writer->statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+        $lifecycle->transition($owner, $a->id, DocumentStatus::Received, DocumentStatus::Pending);
+        self::assertSame(1, $writer->transactionLevel());
+        self::assertSame($writerPid, (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid);
+        $allocated = $events($writer);
+        self::assertCount(1, $allocated);
+        $eventA = $allocated[0];
+        self::assertSame($a->id, $eventA->financial_document_id);
+        self::assertSame('pending', $state($writer, $a->id));
+        self::assertSame('received', $state($observer, $a->id));
+        self::assertSame([], $events($observer)->all());
+
+        DB::setDefaultConnection(self::OBSERVER);
+        try {
+            self::assertSame($observerPid, (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid);
+            // Real allowed transition, independent root commit on B.
+            $lifecycle->transition($owner, $b->id, DocumentStatus::Received, DocumentStatus::Pending);
+            self::assertSame(0, $observer->transactionLevel());
+            self::assertFalse($observer->getPdo()->inTransaction());
+            $published = $events($observer);
+            self::assertCount(1, $published);
+            $eventB = $published[0];
+            self::assertSame($b->id, $eventB->financial_document_id);
+            self::assertGreaterThan((int) $eventA->id, (int) $eventB->id);
+            self::assertSame($eventA->created_at, $eventB->created_at);
+            self::assertSame('received', $state($observer, $a->id));
+            self::assertSame('pending', $state($observer, $b->id));
+        } finally {
+            DB::setDefaultConnection('pgsql');
+        }
+
+        // At this point B is published while earlier allocated A is not.
+        self::assertSame(1, $writer->transactionLevel());
+        self::assertTrue($writer->getPdo()->inTransaction());
+        $writer->commit();
+        self::assertFalse($writer->getPdo()->inTransaction());
+        $retained = $events($observer);
+        self::assertCount(2, $retained);
+        self::assertSame([$a->id, $b->id], $retained->pluck('financial_document_id')->all());
+        self::assertSame([$eventA->id, $eventB->id], $retained->pluck('id')->all());
+        foreach ($retained as $event) {
+            self::assertSame('received', $event->from_status);
+            self::assertSame('pending', $event->to_status);
+            self::assertSame($eventA->created_at, $event->created_at);
+        }
+        self::assertSame('pending', $state($observer, $a->id));
+        self::assertSame('pending', $state($observer, $b->id));
+        self::assertSame(0, $observer->table('document_extractions')->whereIn('financial_document_id', $ids)->count());
     }
 
     public function test_same_recorded_cutoff_does_not_attest_delayed_commit_or_rollback_visibility(): void
@@ -153,6 +226,10 @@ final class RecordedStatementVisibilityTest extends TestCase
             self::assertSame(1, $observer->table('statement_balance_observations')->count());
             self::assertSame(0, $observer->table('transactions')->count());
             self::assertSame(0, $observer->table('ledger_postings')->count());
+
+            // Separate HC04 diagnostic: allocation order is not commit order.
+            $this->assertEventPublicationOrder($owner, $writerPid, $observerPid);
+            self::assertEquals($committed, $this->observe($owner, $asset->id, $range, $cutoff, $observerPid));
         } finally {
             $this->travelBack();
             DB::setDefaultConnection('pgsql');
