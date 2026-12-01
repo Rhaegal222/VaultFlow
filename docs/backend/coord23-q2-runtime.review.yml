@@ -53,7 +53,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$Q1_CANDIDATE_SHA"
           test "$(sha256sum vaultflow_backend/composer.json | cut -d' ' -f1)" = "$Q1_ROOT_SHA256"
           test "$(sha256sum vaultflow_backend/composer.lock | cut -d' ' -f1)" = "$Q1_LOCK_SHA256"
-          test -z "$(git status --porcelain)"
+          # Keep Git failure distinct from an empty successful status.
+          worktree_status="$(git status --porcelain)"
+          test -z "$worktree_status"
           scratch="$(mktemp -d "$RUNNER_TEMP/vf-q2.XXXXXXXX")"
           label="vf-q2-$(basename "$scratch")"
           http_name="$label-http"
@@ -261,7 +263,9 @@ jobs:
             fi
             python3 -I "$scratch/check-platform.py" "$scratch/candidate/composer.json" "$scratch/candidate/composer.lock" "$scratch/positive.json" "$kind" "$scratch/negative.json"
           done
-          test -z "$(git status --porcelain)"
+          # Keep Git failure distinct from an empty successful status.
+          worktree_status="$(git status --porcelain)"
+          test -z "$worktree_status"
           cleanup
           trap - EXIT
           echo 'Q2 CLI, FPM and reviewed synthetic worker controls completed'
