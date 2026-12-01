@@ -171,3 +171,23 @@ Owner explicitly authorized Guardian bounded #43 comparator/#44 declared walk-fo
 ## GUARD-10.06 — distinct tested portable strategy (2026-12-01)
 
 [Evidence register](PROJECT_ISSUE_CLOSURE_REGISTER.md) at 5eed91d88aa626107f93207442031e93c004e728. P4-C03 0→2 for exact 44843c67 BR-19 canonical-only inert portable definition and import preview; direct CI 46538771643/142271649453 SUCCESS, independent standalone exact two-source matrix 15137 cases PASS with UUID generator stub. No formal semantic C03 mandate or owned persistence/execution acceptance. #29 corrective exact 0fdf0172 and C06 corrective 79a1dce3 CI green, no additional points for already credited scope. 133/292 = 45.55%, +0.68 pp unrounded versus 131/292; 45 tested, 28 scoped QA/closure, 15 formally closed, 28 zero. P4 11/20 = 55%, remaining phases unchanged. No whole closure or integrated readiness. New BR-13, C06 declarations, same-membership stale revision and P5 receipt successor not adjudicated.
+
+
+## GUARD-11.09 — distinct tested contribution and reporting foundations (2026-12-01)
+
+The [companion JSON](https://github.com/Rhaegal222/VaultFlow/blob/ad02c4a2a2bb401d4a24d9487d9597b2c1df1200/docs/backend-progress-baseline.json) now records two previously uncredited scopes, each 0→2. No formal independent QA or whole-package closure is inferred.
+
+| Unit | Direct exact evidence | Residual |
+|---|---|---|
+| P4-C04 | 071c9a36343b6be62b3004390963d6c71f9a9411; ContributionPlanService 0e2b2394175df363313c83d9223dbaec2866f78d; test aef0ff46733f79dc8fbc6494c74fff3e019f2770; Backend 46540256369/job142276762416, 648 passed/9576 assertions, all four named methods | Declared schedule/budget/reserve diagnostic only; owner/provenance, market/drawdown/staleness/frequency/duplicate extra and authority remain unproven. Source unchanged at ad841781; newer tests not credited separately. |
+| P5-C08 | 6029305d3c1c036c7fd4789f131ae959b7b03577; CanonicalDossierSnapshot 95d774c0fc90df8cb4972d3a04077cbd70d16b04; CanonicalDossierRenderInput cd28eedf75d1654a342e0c3591f0bb02c37d26c2; test 198cb780838c823a07ad258bae7122313fd20af9; Backend 46720730186/job142905111275, 614 passed/6345 assertions, both named renderer-input methods | Internal immutable summary and exact state/value redaction only. Actual authorization, producer binding, rendering/format parity, output safety, persistence and retention remain open, R06 held. Render-input source unchanged at 36f584c1; newer C79 not adjudicated. |
+
+Both runs directly verified exact checkout and PHP8.4.28/PG17.12/audit-clean, one notice each. Static source/test review and actual existing CI evidence, not independent local application execution. No new rule/denominator, double counting P3 producer or formal acceptance.
+
+| Phase | Units | Implementation evidenced | Tested scope | Scoped QA or closed | Formal closure | Maturity index |
+|---|---:|---:|---:|---:|---:|---:|
+| P4 | 5 | 5 | 5 | 3 | 0 | 65.00% |
+| P5 | 13 | 7 | 7 | 2 | 0 | 30.77% |
+| Total | 73 | 47 | 47 | 28 | 15 | 46.92% |
+
+137/292 points (+4; +1.37 percentage points before rounding), 47/73 tested, 28/73 scoped QA or closure, 15/73 formal closure, 26 without qualifying evidence located. All other phases unchanged in this audit. Evidence maturity is not product completeness or release readiness. #14/#16/B01, R06, RA/MA, HC and Q1–Q3 remain gated.
