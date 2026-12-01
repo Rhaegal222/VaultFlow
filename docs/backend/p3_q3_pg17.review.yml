@@ -23,6 +23,7 @@ jobs:
           umask 077
           stage="$(mktemp -d "$RUNNER_TEMP/p3-q3-XXXXXXXX")"
           cid=''
+          container_owned=0
           container_name="$(basename "$stage")"
           # Never resolve a mutable package set or build unreviewed Python.
           # Q3-A successor intentionally refuses until a reviewer supplies a
@@ -34,7 +35,7 @@ jobs:
           image_digest=''
           # Bound client output during capture, not merely after the command.
           bounded_docker() (
-            ulimit -f 2048
+            ulimit -f 2048 || exit 1
             timeout --kill-after=5s "$@"
           )
           inventory() {
@@ -55,6 +56,10 @@ jobs:
               image_inventory || return 1
               # Partial pull may have left no reference; never prune images.
               if ! absent_line "$image_digest" "$stage/digests"; then
+                bounded_docker 15s docker image inspect --format '{{.Id}}' "$image" >"$stage/remove-id" || return 1
+                image_id="$(cat "$stage/remove-id")" || return 1
+                [[ "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
+                absent_line "$image_id" "$stage/before-image-ids" || return 1
                 bounded_docker 30s docker image rm "$image" >"$stage/image-rm.log" 2>&1 || return 1
               fi
               image_inventory || return 1
@@ -70,16 +75,18 @@ jobs:
             trap - EXIT INT TERM
             local remaining failed=0
             # Attempt every cleanup even if another step fails.
-            if remaining="$(inventory)"; then
-              if [[ -n "$remaining" ]]; then
-                bounded_docker 30s docker rm -f -v "$container_name" >"$stage/container-rm.log" 2>&1 || failed=1
+            if [[ "$container_owned" = 1 ]]; then
+              if remaining="$(inventory)"; then
+                if [[ -n "$remaining" ]]; then
+                  bounded_docker 30s docker rm -f -v "$container_name" >"$stage/container-rm.log" 2>&1 || failed=1
+                fi
+              else
+                failed=1
+                # Exact unique owned name; best effort even after inventory failure.
+                bounded_docker 30s docker rm -f -v "$container_name" >"$stage/container-rm.log" 2>&1 || true
               fi
-            else
-              failed=1
-              # Exact unique owned name; best effort even after inventory failure.
-              bounded_docker 30s docker rm -f -v "$container_name" >"$stage/container-rm.log" 2>&1 || true
+              if ! remaining="$(inventory)" || [[ -n "$remaining" ]]; then failed=1; fi
             fi
-            if ! remaining="$(inventory)" || [[ -n "$remaining" ]]; then failed=1; fi
             remove_image || failed=1
             if [[ -d "$stage/input" ]]; then chmod u+w "$stage/input" || failed=1; fi
             rm -rf -- "$stage" || failed=1
@@ -124,6 +131,9 @@ jobs:
           # A reused preexisting ID is not a uniquely owned qualification image.
           absent_line "$image_id" "$stage/before-image-ids"
           # Execute by immutable locally acquired image ID, not by a mutable tag.
+          remaining="$(inventory)"
+          test -z "$remaining"
+          container_owned=1
           cid="$(bounded_docker 30s docker create --name "$container_name" --init --network none --read-only \
             --cap-drop ALL --security-opt no-new-privileges:true \
             --pids-limit 96 --memory 1g --memory-swap 1g --cpus 2 \
@@ -183,6 +193,7 @@ jobs:
           remaining="$(inventory)"
           test -z "$remaining"
           cid=''
+          container_owned=0
           remove_image
           # Allowlisted sanitized result only, after verified container removal.
           summary="$(python3 -I - "$stage/report.json" <<'PY'
