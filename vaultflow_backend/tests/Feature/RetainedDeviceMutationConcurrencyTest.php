@@ -136,6 +136,13 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
                 $this->assertBlockedByParent($pid);
             });
             $this->finish($worker, 'auth-denied');
+
+            // A separate synthetic table models only the waiting and rollback
+            // boundaries, not an actual financial account or journal receipt.
+            DB::statement('CREATE TABLE p5_guard_expiry_probe (owner_id bigint NOT NULL, phase text NOT NULL, marker integer NOT NULL DEFAULT 0, PRIMARY KEY (owner_id, phase))');
+            foreach (['control', 'account', 'final'] as $phase) {
+                $this->assertNaturalExpiryAtPeerGate($schema, $phase, $workers);
+            }
         } finally {
             foreach ($workers as $worker) {
                 $worker->stop(1);
@@ -146,6 +153,60 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             DB::purge('p5_retained_test');
             DB::connection('pgsql')->statement('DROP SCHEMA "'.$schema.'" CASCADE');
         }
+    }
+
+    private function assertNaturalExpiryAtPeerGate(string $schema, string $phase, array &$workers): void
+    {
+        [$owner, $pair] = $this->owner('natural-'.$phase);
+        $tokenId = PersonalAccessToken::findToken($pair['access_token'])->id;
+        foreach (['account', 'staged', 'final'] as $row) {
+            DB::table('p5_guard_expiry_probe')->insert(['owner_id' => $owner->id, 'phase' => $row]);
+        }
+
+        // Set the synthetic deadline ONCE before the worker starts. It must
+        // pass the first real guard while valid, then expire naturally, without
+        // modifying the expiry field, freezing time or revoking the credential.
+        if ($phase !== 'control') {
+            DB::update("UPDATE personal_access_tokens SET expires_at = clock_timestamp() + interval '8 seconds' WHERE id = ?", [$tokenId]);
+        }
+        $storedExpiry = DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at');
+        $gate = $phase === 'final' ? 'final' : 'account';
+        DB::transaction(function () use ($schema, $phase, &$workers, $owner, $pair, $tokenId, $storedExpiry, $gate, &$worker): void {
+            self::assertNotNull(DB::table('p5_guard_expiry_probe')->where('owner_id', $owner->id)
+                ->where('phase', $gate)->lockForUpdate()->first());
+            [$worker, $pid] = $this->start($schema, $owner, $pair, 'natural-expiry', $workers);
+            $this->assertBlockedByParent($pid);
+            // The worker can only reach the peer row after successful initial
+            // authorization; the final-gate case also staged a write.
+            self::assertSame(1, substr_count($worker->getOutput(), "AUTHORIZED\n"));
+            self::assertSame($phase === 'final' ? 1 : 0, substr_count($worker->getOutput(), "STAGED\n"));
+            self::assertSame(0, DB::table('p5_guard_expiry_probe')->where('owner_id', $owner->id)
+                ->where('phase', 'staged')->value('marker'));
+            self::assertFalse((bool) DB::selectOne(
+                'SELECT clock_timestamp() >= expires_at AS expired FROM personal_access_tokens WHERE id = ?', [$tokenId])->expired);
+            if ($phase !== 'control') {
+                $deadline = hrtime(true) + 10_000_000_000;
+                do {
+                    $expired = (bool) DB::selectOne("SELECT clock_timestamp() >= expires_at + interval '500 milliseconds' AS expired FROM personal_access_tokens WHERE id = ?", [$tokenId])->expired;
+                    if ($expired) {
+                        break;
+                    }
+                    usleep(20_000);
+                } while (hrtime(true) < $deadline);
+                self::assertTrue($expired, 'Predeclared synthetic deadline must actually elapse.');
+                $this->assertBlockedByParent($pid);
+                self::assertSame($storedExpiry, DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at'));
+            }
+        }, 1);
+
+        $this->finish($worker, $phase === 'control' ? 'authorized' : 'auth-denied');
+        self::assertSame(1, substr_count($worker->getOutput(), "AUTHORIZED\n"));
+        self::assertSame($phase === 'account' ? 0 : 1, substr_count($worker->getOutput(), "STAGED\n"));
+        self::assertSame($phase === 'control' ? 1 : 0, DB::table('p5_guard_expiry_probe')
+            ->where('owner_id', $owner->id)->where('phase', 'staged')->value('marker'));
+        self::assertSame($storedExpiry, DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at'));
+        self::assertNull(DB::table('device_sessions')->where('id', $pair['session_id'])->value('revoked_at'));
+        self::assertSame(2, DB::table('device_session_credentials')->where('session_id', $pair['session_id'])->count());
     }
 
     private function assertRowHeld(string $table, int|string $id, int|string $otherId): void

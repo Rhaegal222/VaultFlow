@@ -23,7 +23,7 @@ if (! $app->environment('testing') || config('database.default') !== 'pgsql'
     || config('database.connections.pgsql.database') !== 'vaultflow_test'
     || config('database.connections.pgsql.url')
     || ! preg_match('/^p5_alert_race_[a-f0-9]{16}$/D', $schema)
-    || ! in_array($command, ['opt-out', 'device-opt-out', 'revoke', 'rotate', 'recover', 'open', 'attach', 'authorize'], true)) {
+    || ! in_array($command, ['opt-out', 'device-opt-out', 'revoke', 'rotate', 'recover', 'open', 'attach', 'authorize', 'natural-expiry'], true)) {
     exit(2);
 }
 try {
@@ -44,6 +44,38 @@ try {
     $owner->withAccessToken($token);
     fwrite(STDOUT, "READY=".$scope->pid."\n");
     fflush(STDOUT);
+
+    if ($command === 'natural-expiry') {
+        // Test-only peer-row probe. Both checks use the actual P5 guard, not
+        // a mock, and denial escapes the callback so staged writes roll back.
+        try {
+            $outcome = DB::transaction(function () use ($owner, $bearer): string {
+                $guard = app(RetainedDeviceMutationAuthorization::class);
+                $initial = $guard->authorize($owner, $bearer);
+                fwrite(STDOUT, "AUTHORIZED\n");
+                fflush(STDOUT);
+                $rows = DB::table('p5_guard_expiry_probe')->where('owner_id', $owner->id);
+                if ((clone $rows)->where('phase', 'account')->lockForUpdate()->first() === null
+                    || $guard->authorize($owner, $bearer) != $initial) {
+                    throw new RuntimeException('Unexpected synthetic guard context.');
+                }
+                if ((clone $rows)->where('phase', 'staged')->update(['marker' => 1]) !== 1) {
+                    throw new RuntimeException('Missing synthetic marker.');
+                }
+                fwrite(STDOUT, "STAGED\n");
+                fflush(STDOUT);
+                if ((clone $rows)->where('phase', 'final')->lockForUpdate()->first() === null
+                    || $guard->authorize($owner, $bearer) != $initial) {
+                    throw new RuntimeException('Unexpected synthetic final context.');
+                }
+                return 'authorized';
+            }, 1);
+        } catch (AuthenticationException) {
+            $outcome = 'auth-denied';
+        }
+        fwrite(STDOUT, "RESULT=".$outcome."\n");
+        exit(0);
+    }
 
     $outcome = DB::transaction(function () use ($owner, $bearer, $command, $input): string {
         if ($command === 'authorize') {
