@@ -338,12 +338,12 @@
     {
       "id": "P4-C04",
       "name": "Contributions",
-      "level": 0,
-      "evidence": "No current qualifying C04 increment established",
+      "level": 2,
+      "evidence": "Exact 071c9a36343b6be62b3004390963d6c71f9a9411 ContributionPlanService 0e2b2394175df363313c83d9223dbaec2866f78d and test aef0ff46733f79dc8fbc6494c74fff3e019f2770; direct actual Backend 46540256369/job142276762416 648/9576 PASS, all four named methods. Bounded declared schedule, separate unknown/recorded/confirmed, exact minor values, budget/reserve diagnostics only; no authenticated evidence, drawdown/stale quote/frequency, extra execution/authority or integrated acceptance. Source unchanged at ad841781; newer test blob 0f7e552b not adjudicated.",
       "source": "P4",
       "audit": {
-        "category": "not_located",
-        "evidence": "No dedicated ContributionPlanService/OpportunisticContributionPolicy located; budget/reserve/drawdown and status obligations remain.",
+        "category": "promoted",
+        "evidence": "Exact 071c9a36343b6be62b3004390963d6c71f9a9411 ContributionPlanService 0e2b2394175df363313c83d9223dbaec2866f78d and test aef0ff46733f79dc8fbc6494c74fff3e019f2770; direct actual Backend 46540256369/job142276762416 648/9576 PASS, all four named methods. Bounded declared schedule, separate unknown/recorded/confirmed, exact minor values, budget/reserve diagnostics only; no authenticated evidence, drawdown/stale quote/frequency, extra execution/authority or integrated acceptance. Source unchanged at ad841781; newer test blob 0f7e552b not adjudicated.",
         "date": "2026-12-01"
       }
     },
@@ -421,12 +421,12 @@
     {
       "id": "P5-C08",
       "name": "Reporting",
-      "level": 0,
-      "evidence": "#8 producer P3 accepted, not P5 snapshot/rendering evidence",
+      "level": 2,
+      "evidence": "Exact 6029305d3c1c036c7fd4789f131ae959b7b03577 CanonicalDossierSnapshot 95d774c0fc90df8cb4972d3a04077cbd70d16b04, CanonicalDossierRenderInput cd28eedf75d1654a342e0c3591f0bb02c37d26c2, CanonicalDossierSnapshotTest 198cb780838c823a07ad258bae7122313fd20af9; direct actual Backend 46720730186/job142905111275 614/6345 PASS, both named renderer-input methods. Immutable internal scalar summary, redaction allowlist, exact ratios and state preservation; no actual authorized producer binding, export/format parity, CSV injection, persistence, retention or R06 acceptance. RenderInput source unchanged at 36f584c1; newer C79 not adjudicated.",
       "source": "P5",
       "audit": {
-        "category": "adjacent_only",
-        "evidence": "ExportDossierService e2cf66bf body excerpt retains float asset sum and LegacyCashFlowPreview; existing legacy test not canonical immutable report snapshot. #8 remains.",
+        "category": "promoted",
+        "evidence": "Exact 6029305d3c1c036c7fd4789f131ae959b7b03577 CanonicalDossierSnapshot 95d774c0fc90df8cb4972d3a04077cbd70d16b04, CanonicalDossierRenderInput cd28eedf75d1654a342e0c3591f0bb02c37d26c2, CanonicalDossierSnapshotTest 198cb780838c823a07ad258bae7122313fd20af9; direct actual Backend 46720730186/job142905111275 614/6345 PASS, both named renderer-input methods. Immutable internal scalar summary, redaction allowlist, exact ratios and state preservation; no actual authorized producer binding, export/format parity, CSV injection, persistence, retention or R06 acceptance. RenderInput source unchanged at 36f584c1; newer C79 not adjudicated.",
         "date": "2026-12-01"
       }
     },
@@ -717,11 +717,11 @@
     "open_prs": 5
   },
   "latest_audit": {
-    "id": "GUARD-10.06",
-    "previous_blob": "961c7fc8b16c75f36536264b4f40a680685fd075",
-    "prior_points": 131,
-    "current_points": 133,
+    "id": "GUARD-11.09",
+    "previous_blob": "4fcb45af869673973a18509cf43e8f65c744a690",
+    "prior_points": 133,
+    "current_points": 137,
     "denominator": 292,
-    "scope": "Distinct BR-19 tested inert portable strategy. #29 and C06 regressions recovered; no additional level for already scored packages."
+    "scope": "Distinct scoped executed P4-C04 and P5-C08 increments. Direct CI and static source/test review, no independent application rerun or formal QA. Integration and release unchanged."
   }
 }
