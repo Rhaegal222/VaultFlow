@@ -98,6 +98,10 @@ jobs:
           umask 077
           scratch="$1"
           label="$2"
+          # Host regular-file cap; no raw child output in runner logs.
+          # This is not a Docker-daemon storage/pipe/host quota.
+          exec >/dev/null 2>&1
+          ulimit -f 2048
           test "$(git rev-parse HEAD)" = "$Q1_CANDIDATE_SHA"
           test "$(sha256sum vaultflow_backend/composer.json | cut -d' ' -f1)" = "$Q1_ROOT_SHA256"
           test "$(sha256sum vaultflow_backend/composer.lock | cut -d' ' -f1)" = "$Q1_LOCK_SHA256"
@@ -110,10 +114,59 @@ jobs:
           cp vaultflow_backend/composer.{json,lock} "$scratch/candidate/"
           chmod 755 "$scratch/candidate"
           chmod 644 "$scratch/candidate/"composer.{json,lock}
-          # Only approved public, digest-pinned images; no registry credentials.
-          for image in "$SERVING_IMAGE" "$WORKER_IMAGE" "$NO_BCMATH_IMAGE" "$PHP32_IMAGE"; do
-            timeout --foreground --kill-after=5s 180s docker pull "$image" >"$scratch/pull.log" 2>&1 || { echo 'Q2 image pull failed'; exit 1; }
-          done
+          cat >"$scratch/check-scratch.py" <<'Q2_RESOURCE_PY'
+          import os, stat, sys
+          
+          # Bounded checkpoint, not a filesystem quota. No paths in diagnostics.
+          try:
+              root = sys.argv[1]
+              base = os.lstat(root)
+              if not stat.S_ISDIR(base.st_mode):
+                  raise ValueError()
+              count = total = 0
+              pending = [(root, 0)]
+              while pending:
+                  directory, depth = pending.pop()
+                  with os.scandir(directory) as entries:
+                      for entry in entries:
+                          count += 1
+                          if count > 32:
+                              raise ValueError()
+                          item = entry.stat(follow_symlinks=False)
+                          if item.st_dev != base.st_dev:
+                              raise ValueError()
+                          if stat.S_ISDIR(item.st_mode):
+                              if depth >= 3:
+                                  raise ValueError()
+                              pending.append((entry.path, depth + 1))
+                          elif stat.S_ISREG(item.st_mode) and item.st_nlink == 1:
+                              if item.st_size > 2097152:
+                                  raise ValueError()
+                              total += item.st_size
+                              if total > 16777216:
+                                  raise ValueError()
+                          else:
+                              raise ValueError()
+          except (OSError, ValueError, IndexError):
+              sys.exit(1)
+          Q2_RESOURCE_PY
+          scratch_check() {
+            python3 -I "$scratch/check-scratch.py" "$scratch"
+          }
+          scratch_check
+          # No image pull, tag, build, remove or prune: provisioning owns images.
+          # Require all four approved digest references to resolve locally.
+          verify_images() {
+            local image
+            for image in "$SERVING_IMAGE" "$WORKER_IMAGE" "$NO_BCMATH_IMAGE" "$PHP32_IMAGE"; do
+              timeout --foreground --kill-after=2s 10s docker image inspect --format '{{.Id}}' "$image" >"$scratch/image-id" 2>/dev/null || return 1
+              grep -Exq 'sha256:[a-f0-9]{64}' "$scratch/image-id" || return 1
+              test "$(wc -c <"$scratch/image-id")" -eq 72 || return 1
+              cat "$scratch/image-id" || return 1
+            done
+          }
+          verify_images >"$scratch/image-before"
+          scratch_check
           # Actual serving image must be built from reviewed candidate and contain
           # exact approved metadata, no private input, .env, data or credentials.
           # The reviewed worker image must include a separately reviewed harness
@@ -145,10 +198,12 @@ jobs:
               ' "$Q1_ROOT_SHA256" "$Q1_LOCK_SHA256"
           done
           # CLI probe using the actual serving image PHP binary.
-          cli="$(timeout --foreground --kill-after=5s 20s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+          timeout --foreground --kill-after=5s 20s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
             --mount "type=bind,src=$scratch/public,dst=/coord23/public,readonly" \
-            --entrypoint php "$SERVING_IMAGE" /coord23/public/__coord23_probe.php)"
-          test "$cli" = 'Q2_OK:cli'
+            --entrypoint php "$SERVING_IMAGE" /coord23/public/__coord23_probe.php >"$scratch/cli-out"
+          printf '%s' 'Q2_OK:cli' >"$scratch/cli-expected"
+          cmp -s "$scratch/cli-out" "$scratch/cli-expected"
+          scratch_check
           # Actual Nginx/FPM via internal loopback HTTP; mount only synthetic
           # public directory, no port publishing, no application entrypoint.
           timeout --foreground --kill-after=5s 20s docker run --pull never -d --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
@@ -167,6 +222,7 @@ jobs:
             sleep 1
           done
           test "$http_ready" -eq 1
+          scratch_check
           timeout --foreground --kill-after=5s 15s docker rm -f "$http_name" >/dev/null
           # Worker contract is unresolved until actual reviewed image/harness
           # exists. It must attest actual job execution in the intended
@@ -177,9 +233,11 @@ jobs:
               $p="/coord23/run-worker-probe";
               exit(is_file($p) && hash_file("sha256",$p)===$argv[1] ? 0 : 1);
             ' "$WORKER_HARNESS_SHA256"
-          worker="$(timeout --foreground --kill-after=5s 60s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
-            --entrypoint /coord23/run-worker-probe "$WORKER_IMAGE")"
-          test "$worker" = 'Q2_OK:actual_synthetic_worker'
+          timeout --foreground --kill-after=5s 60s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+            --entrypoint /coord23/run-worker-probe "$WORKER_IMAGE" >"$scratch/worker-out"
+          printf '%s' 'Q2_OK:actual_synthetic_worker' >"$scratch/worker-expected"
+          cmp -s "$scratch/worker-out" "$scratch/worker-expected"
+          scratch_check
           # Parser contract from Composer 2.11.3 CheckPlatformReqsCommand
           # e2521007576fe81567496c94d4c77fb13a3e4530 and PlatformRepository
           # 830a55e4b8a0072a73970ed3d6cffb09cbb49a69. Source inspection only.
@@ -302,6 +360,10 @@ jobs:
             fi
             python3 -I "$scratch/check-platform.py" "$scratch/candidate/composer.json" "$scratch/candidate/composer.lock" "$scratch/positive.json" "$kind" "$scratch/negative.json"
           done
+          scratch_check
+          verify_images >"$scratch/image-after"
+          cmp -s "$scratch/image-before" "$scratch/image-after"
+          scratch_check
           # Keep Git failure distinct from an empty successful status.
           worktree_status="$(git status --porcelain --untracked-files=all)"
           test -z "$worktree_status"
@@ -311,5 +373,10 @@ jobs:
 # actual Q1 candidate pin, public image
 # digest/provenance incl native 32-bit support (unavailable => OPEN), exact
 # worker harness bytes and genuine queue lifecycle, and security/containment
-# review. No automatic success if a control is unavailable.
+# review. Images must be provisioned and disposed by a separately reviewed
+# disposable environment owner; Q2 never pulls or removes images. Before any
+# activation, require exclusive daemon/runner lifecycle, external aggregate
+# filesystem/daemon/log quota and cancellation/teardown attestation. The local
+# scratch checkpoint and file limit alone do not satisfy these conditions.
+# No automatic success if a control is unavailable.
 # No active workflow, no secret, no private registry or source write.
