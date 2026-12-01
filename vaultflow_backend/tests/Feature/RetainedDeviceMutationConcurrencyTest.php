@@ -148,6 +148,7 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
                 $this->assertNaturalExpiryAtPeerGate($schema, $phase, $workers);
             }
             $this->assertUnrelatedOwnerProgress($schema, $workers);
+            $this->assertRetryableSqlstateAbortsExactlyOnce();
         } finally {
             // Stop even workers that never emitted READY. Startup application
             // tags allow the independent observer to detect those sessions too.
@@ -275,6 +276,73 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
         }
         self::assertSame(0, DB::transactionLevel());
         self::assertFalse(DB::connection()->getPdo()->inTransaction());
+    }
+
+    private function assertRetryableSqlstateAbortsExactlyOnce(): void
+    {
+        // Real server-side SQLSTATE injection, not a naturally occurring
+        // serialization anomaly/deadlock or a mocked Laravel exception.
+        // nextval survives rollback, so a hidden callback replay is observable.
+        DB::statement('CREATE SEQUENCE p5_guard_attempt_probe START WITH 1');
+        $peer = DB::connection('p5_retained_probe');
+        self::assertSame(0, $peer->transactionLevel());
+        self::assertFalse($peer->getPdo()->inTransaction());
+        $guard = app(RetainedDeviceMutationAuthorization::class);
+        $faults = [
+            '40001' => "DO $ BEGIN RAISE EXCEPTION USING ERRCODE = '40001', MESSAGE = 'Synthetic serialization failure'; END $",
+            '40P01' => "DO $ BEGIN RAISE EXCEPTION USING ERRCODE = '40P01', MESSAGE = 'Synthetic deadlock failure'; END $",
+        ];
+        foreach ($faults as $state => $sql) {
+            [$owner, $pair] = $this->owner('retry-'.strtolower((string) $state));
+            DB::table('p5_guard_expiry_probe')->insert(['owner_id' => $owner->id, 'phase' => 'staged']);
+            $marker = fn () => $peer->table('p5_guard_expiry_probe')
+                ->where('owner_id', $owner->id)->where('phase', 'staged')->value('marker');
+            $sequence = fn () => (int) $peer->selectOne('SELECT last_value FROM p5_guard_attempt_probe')->last_value;
+            $baseline = (int) DB::selectOne("SELECT nextval('p5_guard_attempt_probe') AS n")->n;
+            $attempts = 0;
+            $returned = false;
+            self::assertSame(0, DB::transactionLevel());
+            try {
+                DB::transaction(function () use ($owner, $pair, $guard, $sql, &$attempts): void {
+                    $attempts++;
+                    DB::selectOne("SELECT nextval('p5_guard_attempt_probe') AS n");
+                    $initial = $guard->authorize($owner, $pair['access_token']);
+                    self::assertSame('access', $initial->role);
+                    self::assertSame(1, DB::table('p5_guard_expiry_probe')->where('owner_id', $owner->id)
+                        ->where('phase', 'staged')->update(['marker' => 1]));
+                    self::assertEquals($initial, $guard->authorize($owner, $pair['access_token']));
+                    DB::unprepared($sql);
+                }, 1);
+                $returned = true;
+            } catch (QueryException $error) {
+                self::assertSame((string) $state, (string) $error->getCode());
+                self::assertSame((string) $state, $error->errorInfo[0]);
+            }
+            self::assertFalse($returned, 'Retryable SQLSTATE must not return success.');
+            self::assertSame(1, $attempts);
+            self::assertSame($baseline + 1, $sequence());
+            self::assertSame(0, $marker());
+            self::assertSame(0, DB::transactionLevel());
+            self::assertFalse(DB::connection()->getPdo()->inTransaction());
+
+            // Explicit new invocation only: authorize again inside a new
+            // transaction, never reuse the previous request context.
+            $result = DB::transaction(function () use ($owner, $pair, $guard, &$attempts): string {
+                $attempts++;
+                DB::selectOne("SELECT nextval('p5_guard_attempt_probe') AS n");
+                $initial = $guard->authorize($owner, $pair['access_token']);
+                self::assertSame(1, DB::table('p5_guard_expiry_probe')->where('owner_id', $owner->id)
+                    ->where('phase', 'staged')->where('marker', 0)->update(['marker' => 1]));
+                self::assertEquals($initial, $guard->authorize($owner, $pair['access_token']));
+                return 'synthetic-committed';
+            }, 1);
+            self::assertSame('synthetic-committed', $result);
+            self::assertSame(2, $attempts);
+            self::assertSame($baseline + 2, $sequence());
+            self::assertSame(1, $marker());
+            self::assertSame(0, DB::transactionLevel());
+            self::assertFalse(DB::connection()->getPdo()->inTransaction());
+        }
     }
 
     private function assertBoundaryWitness(Process $worker, int $expected): void
