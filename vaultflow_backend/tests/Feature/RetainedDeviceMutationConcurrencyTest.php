@@ -27,14 +27,27 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
         self::assertEmpty(config('database.connections.pgsql.url'));
         self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
         $schema = 'p5_alert_race_'.bin2hex(random_bytes(8));
-        DB::connection('pgsql')->statement('CREATE SCHEMA "'.$schema.'"');
         $workers = [];
         $previousSession = config('session');
+        config(['database.connections.p5_retained_observer' => config('database.connections.pgsql')]);
+        $created = false;
         try {
+            $observer = DB::connection('p5_retained_observer');
+            $observer->statement("SET statement_timeout = '2s'");
+            $observer->statement("SET lock_timeout = '1s'");
+            self::assertSame('2s', $observer->selectOne('SHOW statement_timeout')->statement_timeout);
+            self::assertSame('1s', $observer->selectOne('SHOW lock_timeout')->lock_timeout);
+            self::assertSame('vaultflow_test', $observer->selectOne('SELECT current_database() AS name')->name);
+            $observer->statement('CREATE SCHEMA "'.$schema.'"');
+            $created = true;
             $configuration = array_replace(config('database.connections.pgsql'), ['search_path' => $schema]);
             config(['database.connections.p5_retained_test' => $configuration,
                 'database.connections.p5_retained_probe' => $configuration]);
             DB::setDefaultConnection('p5_retained_test');
+            foreach (['p5_retained_test', 'p5_retained_probe'] as $name) {
+                DB::connection($name)->statement("SET statement_timeout = '20s'");
+                DB::connection($name)->statement("SET lock_timeout = '12s'");
+            }
             self::assertSame($schema, DB::selectOne('SELECT current_schema() AS name')->name);
             self::assertSame($schema, DB::connection('p5_retained_probe')->selectOne('SELECT current_schema() AS name')->name);
             self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid,
@@ -150,26 +163,51 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             $this->assertUnrelatedOwnerProgress($schema, $workers);
             $this->assertRetryableSqlstateAbortsExactlyOnce();
             $this->assertExplicitRetryRejectsObsoleteCredential();
+            $this->assertSchemaRetainedOnUnsafeCleanup($schema);
         } finally {
             // Stop even workers that never emitted READY. Startup application
             // tags allow the independent observer to detect those sessions too.
             // Never terminate arbitrary database processes or drop a schema
             // while a tagged worker connection still exists.
             try {
+                $stopped = true;
                 foreach ($workers as $worker) {
-                    $worker->stop(1);
+                    try {
+                        $worker->stop(1);
+                    } catch (\Throwable) {
+                        $stopped = false;
+                    }
                 }
                 foreach ($workers as $worker) {
-                    self::assertFalse($worker->isRunning(), 'Synthetic worker did not stop.');
+                    $stopped = ! $worker->isRunning() && $stopped;
                 }
-                $this->assertWorkerConnectionsGone($schema);
+                self::assertTrue($stopped, 'Not all synthetic workers stopped.');
+                $verified = false;
+                if ($created) {
+                    foreach ($workers as $worker) {
+                        if (preg_match('/^READY=([0-9]+)$/m', $worker->getOutput(), $ready) === 1) {
+                            $this->assertWorkerConnectionsGone($schema, (int) $ready[1]);
+                        }
+                    }
+                    $this->assertWorkerConnectionsGone($schema);
+                    $verified = true;
+                }
             } finally {
                 config(['session' => $previousSession]);
                 DB::setDefaultConnection('pgsql');
                 DB::purge('p5_retained_probe');
                 DB::purge('p5_retained_test');
+                if (! ($verified ?? false)) {
+                    DB::purge('p5_retained_observer');
+                }
             }
-            DB::connection('pgsql')->statement('DROP SCHEMA "'.$schema.'" CASCADE');
+            if ($created) {
+                try {
+                    $this->dropSyntheticSchema($schema);
+                } finally {
+                    DB::purge('p5_retained_observer');
+                }
+            }
         }
     }
 
@@ -604,19 +642,20 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             DB::selectOne('SELECT current_schema() AS name')->name, (int) $ready[1][0]);
     }
 
-    private function assertWorkerConnectionsGone(string $schema, ?int $pid = null): void
+    private function assertWorkerConnectionsGone(string $schema, ?int $pid = null, int $waitMs = 5000): void
     {
-        // Use the ordinary autocommit connection rather than the parent
-        // transaction: PostgreSQL activity snapshots must be fresh per poll.
-        $observer = DB::connection('pgsql');
+        // Dedicated bounded autocommit observer; known PIDs are checked even
+        // if their application name changes. PID reuse is conservatively held.
+        $observer = DB::connection('p5_retained_observer');
         self::assertSame(0, $observer->transactionLevel());
         self::assertFalse($observer->getPdo()->inTransaction());
-        $deadline = hrtime(true) + 5_000_000_000;
+        $deadline = hrtime(true) + $waitMs * 1_000_000;
         do {
-            $query = $observer->table('pg_catalog.pg_stat_activity')
-                ->where('datname', 'vaultflow_test')->where('application_name', $schema);
+            $query = $observer->table('pg_catalog.pg_stat_activity')->where('datname', 'vaultflow_test');
             if ($pid !== null) {
                 $query->where('pid', $pid);
+            } else {
+                $query->where('application_name', $schema);
             }
             if (! $query->exists()) {
                 self::assertTrue(true);
@@ -624,6 +663,73 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             }
             usleep(20_000);
         } while (hrtime(true) < $deadline);
-        self::fail('Synthetic worker PostgreSQL connection did not disappear.');
+        throw new LogicException('Synthetic worker PostgreSQL connection did not disappear.');
+    }
+
+    private function dropSyntheticSchema(string $schema, int $waitMs = 5000): void
+    {
+        if (! preg_match('/^p5_alert_race_[a-f0-9]{16}$/D', $schema)) {
+            throw new LogicException('Invalid synthetic schema.');
+        }
+        $this->assertWorkerConnectionsGone($schema, null, $waitMs);
+        $observer = DB::connection('p5_retained_observer');
+        self::assertSame('vaultflow_test', $observer->selectOne('SELECT current_database() AS name')->name);
+        // No retry on timeout, and all DDL is rolled back on failure.
+        $observer->transaction(function () use ($observer, $schema): void {
+            $observer->statement("SET LOCAL lock_timeout = '1s'");
+            $observer->statement("SET LOCAL statement_timeout = '2s'");
+            $observer->statement('DROP SCHEMA "'.$schema.'" CASCADE');
+        }, 1);
+    }
+
+    private function assertSchemaRetainedOnUnsafeCleanup(string $schema): void
+    {
+        $peer = DB::connection('p5_retained_probe');
+        $observer = DB::connection('p5_retained_observer');
+        $schemaExists = fn () => $observer->table('pg_catalog.pg_namespace')->where('nspname', $schema)->exists();
+        $originalName = $peer->selectOne("SELECT current_setting('application_name') AS name")->name;
+        $pid = (int) $peer->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        self::assertNotSame((int) $observer->selectOne('SELECT pg_backend_pid() AS pid')->pid, $pid);
+        try {
+            $peer->selectOne("SELECT set_config('application_name', ?, false)", [$schema]);
+            try {
+                $this->dropSyntheticSchema($schema, 200);
+                self::fail('Schema dropped while a tagged synthetic peer remained.');
+            } catch (LogicException $error) {
+                self::assertSame('Synthetic worker PostgreSQL connection did not disappear.', $error->getMessage());
+            }
+            self::assertTrue($schemaExists());
+        } finally {
+            $peer->selectOne("SELECT set_config('application_name', ?, false)", [$originalName]);
+        }
+
+        // A known PID must remain detectable independently of its tag.
+        try {
+            $this->assertWorkerConnectionsGone($schema, $pid, 200);
+            self::fail('Live known peer PID was missed.');
+        } catch (LogicException $error) {
+            self::assertSame('Synthetic worker PostgreSQL connection did not disappear.', $error->getMessage());
+        }
+
+        // An untagged connection can still hold a relation lock. The server
+        // must bound DROP and rollback any partial DDL, not kill the peer.
+        $peer->beginTransaction();
+        try {
+            $peer->statement('LOCK TABLE p5_guard_expiry_probe IN ACCESS SHARE MODE');
+            try {
+                $this->dropSyntheticSchema($schema, 200);
+                self::fail('Locked schema unexpectedly dropped.');
+            } catch (QueryException $error) {
+                self::assertSame('55P03', (string) $error->getCode());
+            }
+            self::assertTrue($schemaExists());
+            self::assertSame(0, $observer->transactionLevel());
+            self::assertFalse($observer->getPdo()->inTransaction());
+            self::assertTrue($peer->getPdo()->inTransaction());
+        } finally {
+            $peer->rollBack();
+        }
+        self::assertTrue($schemaExists());
+        self::assertTrue($peer->table('p5_guard_expiry_probe')->exists());
     }
 }
