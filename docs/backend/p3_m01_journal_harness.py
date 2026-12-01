@@ -206,6 +206,11 @@ def run(args):
             attempted_start = True
             command("pg_ctl", ["-D", str(data), "-l", str(root / "server.log"), "-w", "-t", "30", "start"])
             confirmed_start = True
+            # Verify the private server identity before creating any database.
+            identity = command("psql", [*conn, "-X", "-qAt", "-v", "ON_ERROR_STOP=1",
+                "-d", "postgres"], "SELECT json_build_array(current_setting('server_version_num'), current_setting('data_directory'), current_setting('listen_addresses'));").strip()
+            require(json.loads(identity) == [version_num, str(data), ""],
+                    "Unexpected server identity before database creation")
             for db in (DB_OLD, DB_NEW):
                 command("createdb", [*conn, db])
             def sql(db, body, success=True, state=None):
