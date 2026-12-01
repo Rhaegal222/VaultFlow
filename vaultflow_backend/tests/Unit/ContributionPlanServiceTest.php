@@ -114,4 +114,86 @@ final class ContributionPlanServiceTest extends TestCase
             }
         }
     }
+
+    public function test_maximum_schedule_exact_totals_and_partial_observations_are_distinct(): void
+    {
+        $slots = [];
+        for ($i = 0; $i < 128; $i++) {
+            $slots[] = ['slot_id' => sprintf('slot_%03d', $i), 'due_on' => '2044-02-20',
+                'planned_minor' => '9999999999999999'];
+        }
+        // Literal independent decimal oracle: 128 * (10^16 - 1).
+        $total = '1279999999999999872';
+        $expectedDigest = hash('sha256', json_encode([$this->scope(), $slots], JSON_THROW_ON_ERROR));
+        $rows = [];
+        foreach ($slots as $slot) {
+            $rows[] = $this->row($slot['slot_id'], '9999999999999999', '9999999999999999',
+                ['schedule_digest' => $expectedDigest]);
+        }
+        $result = $this->inspect(array_reverse($rows), array_reverse($slots));
+        self::assertSame($expectedDigest, $result['schedule_digest']);
+        self::assertSame(array_column($slots, 'slot_id'), array_column($result['occurrences'], 'slot_id'));
+        self::assertSame($total, $result['planned_minor']);
+        self::assertSame($total, $result['declared_recorded_minor']);
+        self::assertSame($total, $result['declared_confirmed_minor']);
+        self::assertSame(128, $result['recorded_observation_count']);
+        self::assertSame(128, $result['confirmed_observation_count']);
+        self::assertNull($result['next_due_candidate']);
+        self::assertNull($result['actual_total_minor']);
+        self::assertFalse($result['qualified']);
+        self::assertFalse($result['action_authority']);
+
+        $rows[127]['recorded_minor'] = null;
+        $partial = $this->inspect($rows, $slots);
+        self::assertNull($partial['declared_recorded_minor']);
+        self::assertSame(127, $partial['recorded_observation_count']);
+        self::assertSame($total, $partial['declared_confirmed_minor']);
+        self::assertSame(128, $partial['confirmed_observation_count']);
+        self::assertNull($partial['actual_total_minor']);
+
+        $rows[127]['recorded_minor'] = '0';
+        $rows[127]['confirmed_minor'] = null;
+        $partial = $this->inspect($rows, $slots);
+        self::assertSame('1269999999999999873', $partial['declared_recorded_minor']);
+        self::assertSame(128, $partial['recorded_observation_count']);
+        self::assertNull($partial['declared_confirmed_minor']);
+        self::assertSame(127, $partial['confirmed_observation_count']);
+        self::assertSame('unknown', $partial['occurrences'][127]['confirmation_status']);
+        self::assertSame('2044-02-20', $partial['next_due_candidate']);
+
+        $slots[] = ['slot_id' => 'overflow', 'due_on' => '2044-02-20', 'planned_minor' => '1'];
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid contribution plan scope.');
+        $this->inspect(slots: $slots);
+    }
+
+    public function test_budget_literal_extremes_preserve_deficits_and_never_grant_authority(): void
+    {
+        $max = '9999999999999999';
+        $cases = [
+            // cap, commitments, liquid, reserve, other, remaining, free, ceiling, budget state, reserve state
+            [null, '0', $max, '0', '0', null, $max, null, 'unknown', 'declared_covered'],
+            ['0', $max, '0', $max, $max, '-9999999999999999', '-19999999999999998', '0', 'exceeded', 'breached'],
+            [$max, '0', $max, '0', '0', $max, $max, $max, 'declared_remaining', 'declared_covered'],
+            [$max, $max, $max, $max, '0', '0', '0', '0', 'exhausted', 'declared_covered'],
+            [$max, '0', $max, null, '0', $max, null, null, 'declared_remaining', 'unknown'],
+            [$max, null, '0', '1', '0', null, '-1', null, 'unknown', 'breached'],
+        ];
+        foreach ($cases as [$cap, $committed, $liquid, $reserve, $other, $remaining, $free, $ceiling, $budgetState, $reserveState]) {
+            $result = $this->inspect(budget: $this->budget([
+                'cap_minor' => $cap, 'committed_extra_minor' => $committed, 'liquid_minor' => $liquid,
+                'protected_reserve_minor' => $reserve, 'other_reserved_minor' => $other,
+            ]));
+            self::assertSame($remaining, $result['budget']['declared_remaining_minor']);
+            self::assertSame($free, $result['budget']['declared_unreserved_minor']);
+            self::assertSame($ceiling, $result['budget']['diagnostic_ceiling_minor']);
+            self::assertSame($budgetState, $result['budget']['budget_status']);
+            self::assertSame($reserveState, $result['budget']['reserve_status']);
+            self::assertNull($result['budget']['proposed_extra_minor']);
+            self::assertFalse($result['provenance_verified']);
+            self::assertFalse($result['owned_resources_verified']);
+            self::assertFalse($result['qualified']);
+            self::assertFalse($result['action_authority']);
+        }
+    }
 }
