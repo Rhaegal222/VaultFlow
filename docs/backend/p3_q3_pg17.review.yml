@@ -23,20 +23,27 @@ jobs:
           umask 077
           stage="$(mktemp -d "$RUNNER_TEMP/p3-q3.XXXXXXXX")"
           cid=''
+          container_name="$(basename "$stage")"
           image='vaultflow-q3-local:reviewed-pg17'
           base='docker.io/library/postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9'
           cleanup() {
             local rc=$?
             trap - EXIT
-            if [[ -n "$cid" ]]; then
-              if ! timeout --kill-after=5s 30s docker rm -f -v "$cid" >/dev/null 2>&1; then
+            local remaining
+            # Query by the exact unique name even if create returned no ID.
+            if ! remaining="$(timeout --kill-after=5s 15s docker ps -aq --no-trunc --filter "name=^/$container_name$")"; then
+              echo 'Q3: container inventory unavailable'
+              exit 1
+            fi
+            if [[ -n "$remaining" ]]; then
+              if ! timeout --kill-after=5s 30s docker rm -f -v "$container_name" >/dev/null 2>&1; then
                 echo 'Q3: container cleanup failed'
                 exit 1
               fi
-              if docker inspect "$cid" >/dev/null 2>&1; then
-                echo 'Q3: container still exists'
-                exit 1
-              fi
+            fi
+            if ! remaining="$(timeout --kill-after=5s 15s docker ps -aq --no-trunc --filter "name=^/$container_name$")" || [[ -n "$remaining" ]]; then
+              echo 'Q3: container absence not verified'
+              exit 1
             fi
             rm -rf -- "$stage"
             exit "$rc"
@@ -68,7 +75,7 @@ jobs:
           image_id="$(docker image inspect --format '{{.Id}}' "$image")"
           test -n "$image_id"
           # Execute by immutable locally built image ID, not by a mutable tag.
-          cid="$(docker create --init --network none --read-only \
+          cid="$(timeout --kill-after=5s 30s docker create --name "$container_name" --init --network none --read-only \
             --cap-drop ALL --security-opt no-new-privileges:true \
             --pids-limit 96 --memory 1g --memory-swap 1g --cpus 2 \
             --shm-size 128m --user postgres \
@@ -78,7 +85,7 @@ jobs:
             --entrypoint /usr/bin/python3 "$image_id" -I -B /q3/lifecycle.py)"
           test -n "$cid"
           docker inspect "$cid" >"$stage/container.json"
-          python3 - "$stage/container.json" "$stage/input" "$image_id" <<'PY'
+          python3 -I - "$stage/container.json" "$stage/input" "$image_id" <<'PY'
           import json, sys
           from pathlib import Path
           c = json.load(open(sys.argv[1]))[0]
@@ -119,10 +126,11 @@ jobs:
           test "$(docker inspect --format '{{.State.OOMKilled}}' "$cid")" = false
           test ! -s "$stage/run.stderr"
           timeout --kill-after=5s 30s docker rm -f -v "$cid" >/dev/null
-          if docker inspect "$cid" >/dev/null 2>&1; then exit 1; fi
+          remaining="$(timeout --kill-after=5s 15s docker ps -aq --no-trunc --filter "name=^/$container_name$")"
+          test -z "$remaining"
           cid=''
           # Allowlisted sanitized result only, after verified container removal.
-          python3 - "$stage/report.json" <<'PY'
+          python3 -I - "$stage/report.json" <<'PY'
           import json, sys
           from pathlib import Path
           p = Path(sys.argv[1])
