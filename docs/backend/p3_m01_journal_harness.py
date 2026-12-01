@@ -64,6 +64,37 @@ INSERT INTO ledger_postings(id,user_id,operation_key,payload_digest,kind,currenc
 VALUES('20000000-0000-4000-8000-000000000001',71,'synthetic-opening',repeat('a',64),'opening','EUR',2,
  '10000000-0000-4000-8000-000000000001',37,'2020-01-01','2020-01-01','2020-01-01 00:00:00+00','manual_declared',1);
 """
+
+SALARY_EVIDENCE = """
+INSERT INTO financial_documents VALUES('30000000-0000-4000-8000-000000000001',71,1,'validated','validated');
+INSERT INTO document_extractions VALUES('40000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',1);
+INSERT INTO document_reviews VALUES('40000000-0000-4000-8000-000000000001','confirm');
+INSERT INTO statement_imports VALUES('50000000-0000-4000-8000-000000000001',71,
+ '10000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000001',
+ '40000000-0000-4000-8000-000000000001','EUR',2);
+INSERT INTO statement_import_rows VALUES('60000000-0000-4000-8000-000000000001',
+ '50000000-0000-4000-8000-000000000001',19,'2020-01-02');
+INSERT INTO salary_receipt_decisions VALUES('70000000-0000-4000-8000-000000000001',71);
+INSERT INTO salary_receipt_allocations VALUES('70000000-0000-4000-8000-000000000001',
+ '60000000-0000-4000-8000-000000000001',19);
+INSERT INTO salary_receipt_active VALUES('60000000-0000-4000-8000-000000000001',
+ '70000000-0000-4000-8000-000000000001');
+INSERT INTO p2_active_movement_reservations VALUES('60000000-0000-4000-8000-000000000001','salary');
+"""
+SALARY_POSTING = """
+INSERT INTO ledger_postings(id,user_id,operation_key,payload_digest,kind,currency,currency_scale,asset_id,
+ delta_minor,booked_on,effective_on,recorded_at,provenance,contract_version,
+ canonical_movement_id,source_kind,salary_decision_id)
+VALUES('20000000-0000-4000-8000-000000000002',71,'synthetic-salary',repeat('b',64),'deposit','EUR',2,
+ '10000000-0000-4000-8000-000000000001',19,'2020-01-02','2020-01-02','2020-01-02 00:00:00+00',
+ 'p2_standalone',1,'60000000-0000-4000-8000-000000000001','salary_receipt','70000000-0000-4000-8000-000000000001');
+"""
+SALARY_SOURCE = """
+INSERT INTO ledger_posting_sources VALUES('60000000-0000-4000-8000-000000000001',71,
+ '20000000-0000-4000-8000-000000000002','60000000-0000-4000-8000-000000000001',
+ '40000000-0000-4000-8000-000000000001');
+"""
+
 # Catalog intentionally limited to public objects of this disposable fixture.
 # Include semantic constraints, identity, trigger flags, function attributes, grants,
 # views and indexes. This does not inventory production extensions or dependencies.
@@ -141,11 +172,14 @@ def run(args):
         sock = root / "socket"
         sock.mkdir(mode=0o700)
         data = root / "data"
-        def command(name, argv, sql=None, success=True):
+        def command(name, argv, sql=None, success=True, state=None):
             result = subprocess.run([str(bindir / name), *argv], input=sql, text=True,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                     env=env, timeout=90, check=False)
             require((result.returncode == 0) == success, name + " unexpected exit status")
+            if state is not None:
+                require(re.search(r"ERROR:\s+" + state + r":", result.stderr) is not None,
+                        name + " did not report required SQLSTATE " + state)
             return result.stdout
         for binary in ("initdb", "pg_ctl", "psql", "createdb"):
             require(re.search(r"\b17(?:\.|\b)", command(binary, ["--version"])) is not None,
@@ -162,9 +196,9 @@ def run(args):
             started = True
             for db in (DB_OLD, DB_NEW):
                 command("createdb", [*conn, db])
-            def sql(db, body, success=True):
-                return command("psql", [*conn, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-d", db],
-                               body, success).strip()
+            def sql(db, body, success=True, state=None):
+                return command("psql", [*conn, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose", "-d", db],
+                               body, success, state).strip()
             def catalog(db):
                 return json.loads(sql(db, CATALOG))
             def history(db):
@@ -185,7 +219,7 @@ def run(args):
             # Deliberately partial fixture, not a production schema.
             sql(DB_OLD, "ALTER TABLE ledger_postings ADD COLUMN salary_decision_id text;")
             partial = catalog(DB_OLD)
-            sql(DB_OLD, transition, success=False)
+            sql(DB_OLD, transition, success=False, state="P0001")
             require(catalog(DB_OLD) == partial and history(DB_OLD) == before,
                     "Partial-schema denial changed state")
             sql(DB_OLD, "ALTER TABLE ledger_postings DROP COLUMN salary_decision_id;")
@@ -199,9 +233,27 @@ def run(args):
                 pre = catalog(db)
                 sql(db, transition)
                 require(catalog(db) == pre and history(db) == before, "Target no-op changed state")
-                sql(db, "UPDATE ledger_postings SET delta_minor=38;", success=False)
+                sql(db, "UPDATE ledger_postings SET delta_minor=38;", success=False, state="23514")
                 require(history(db) == before, "Immutable history mutation")
-            print("PASS scoped journal transition/history/no-op/partial denial; NOT full Laravel/C73.")
+                sql(db, SALARY_EVIDENCE)
+                # Wrong decision must reach the journal guard and fail closed.
+                wrong = SALARY_POSTING.replace("'70000000-0000-4000-8000-000000000001'",
+                                              "'70000000-0000-4000-8000-000000000002'")
+                sql(db, wrong, success=False, state="23514")
+                require(history(db) == before, "Wrong-decision failure mutated history")
+                # Deferred constraint fails at COMMIT, not merely on insert.
+                sql(db, "BEGIN;\n" + SALARY_POSTING + "\nCOMMIT;",
+                    success=False, state="23514")
+                require(history(db) == before, "Missing-source transaction did not roll back")
+                sql(db, "BEGIN;\n" + SALARY_POSTING + SALARY_SOURCE + "\nCOMMIT;")
+                require(sql(db, "SELECT sum(delta_minor) FROM ledger_entries WHERE user_id=71;") == "56",
+                        "Literal salary balance oracle mismatch")
+                require(sql(db, "SELECT count(*) FROM ledger_postings WHERE salary_decision_id IS NOT NULL;") == "1",
+                        "Salary decision identity missing")
+                require(sql(db, "SELECT count(*) FROM ledger_posting_sources;") == "1",
+                        "Canonical source identity missing")
+            require(history(DB_OLD) == history(DB_NEW), "Salary behavior diverged")
+            print("PASS scoped journal transition/history/no-op/partial denial/salary; NOT full Laravel/C73.")
         finally:
             if started:
                 command("pg_ctl", ["-D", str(data), "-m", "fast", "-w", "stop"])
