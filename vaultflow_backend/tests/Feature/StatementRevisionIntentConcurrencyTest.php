@@ -1,0 +1,272 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Asset;
+use App\Models\FinancialDocument;
+use App\Models\User;
+use App\Services\Documents\DocumentIngestionService;
+use App\Services\Documents\DocumentProcessingService;
+use App\Services\Documents\DocumentReviewService;
+use App\Services\Reconciliation\StatementImportApplication;
+use App\Services\Reconciliation\StatementRevisionActivationIntentV2;
+use App\Services\Reconciliation\StatementRevisionActivationProofV2;
+use App\Services\Reconciliation\StatementRevisionActivationValidatorV2;
+use App\Services\Reconciliation\StatementRevisionReview;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
+use Tests\TestCase;
+
+/** Internal producer only: synthetic validator, no P5 authorization or P3 ledger authority. */
+final class StatementRevisionIntentConcurrencyTest extends TestCase
+{
+    private function fixture(): array
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic intent account', 'type' => 'LIQUIDITY']);
+        $text = "BancoPosta\nEstratto conto\nPeriodo: 01/05/2047 - 31/05/2047\nValuta: EUR\nSaldo iniziale: 7,83\nSaldo finale: 6,12\nTotale entrate: 0,00\nTotale uscite: 1,71\n09/05/2047|09/05/2047|Synthetic debit|1,71|";
+        $doc = app(DocumentIngestionService::class)->ingest($owner, UploadedFile::fake()->createWithContent('synthetic-intent.txt', $text));
+        $imports = app(StatementImportApplication::class);
+        $processing = app(DocumentProcessingService::class);
+        $reviewer = app(DocumentReviewService::class);
+        $processing->process($owner, $doc->id);
+        $reviewer->decide($owner, $doc->id, 1, 'confirm');
+        $old = $imports->import($owner, $doc->id, 1, $asset->id);
+        DB::table('financial_documents')->where('id', $doc->id)->update(['status' => 'pending']);
+        $processing->process($owner, $doc->id);
+        $reviewer->decide($owner, $doc->id, 2, 'confirm');
+        $new = $imports->import($owner, $doc->id, 2, $asset->id);
+        $oldRow = DB::table('statement_import_rows')->where('statement_import_id', $old->id)->value('id');
+        $newRow = DB::table('statement_import_rows')->where('statement_import_id', $new->id)->value('id');
+        $review = app(StatementRevisionReview::class);
+        $review->record($owner, $new->id, $old->id, [$newRow => null], [$oldRow], 'Synthetic unresolved difference');
+        $scope = $review->consumptionScope($owner, $new->id);
+        self::assertNotNull($scope);
+        $state = str_repeat('c', 64);
+        $proof = StatementRevisionActivationProofV2::digest((int) $owner->id, $asset->id, $new->id,
+            $scope['current_extraction_id'], 2, $scope['review_id'], $scope['graph_fingerprint'], $scope['scope_digest'], $state, []);
+        $args = [(string) Str::uuid(), $new->id, $scope['current_extraction_id'], $scope['review_id'], 2,
+            $scope['graph_fingerprint'], $state, $proof, [
+                ['row_id' => $newRow, 'code' => 'new_event', 'reason' => 'Synthetic event', 'proof' => null],
+                ['row_id' => $oldRow, 'code' => 'retired_unconsumed', 'reason' => 'Synthetic retirement', 'proof' => null],
+            ]];
+        return [$owner, $doc->id, $scope, $args];
+    }
+
+    private function start(string $schema, User $owner, array $scope, array $args, array &$workers): array
+    {
+        $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_revision_intent_v2.php'), $schema],
+            base_path(), [
+                'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
+                'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
+                'DB_PORT' => (string) config('database.connections.pgsql.port'),
+                'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
+                'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
+                'PGAPPNAME' => $schema, 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
+            ]);
+        $worker->setInput(json_encode(['owner_id' => $owner->id, 'scope' => $scope, 'args' => $args], JSON_THROW_ON_ERROR));
+        $worker->setTimeout(25);
+        $workers[] = $worker;
+        $worker->start();
+        $deadline = hrtime(true) + 5_000_000_000;
+        do {
+            if (preg_match('/^READY PID=(\d+)\r?$/m', $worker->getOutput(), $match) === 1) {
+                $pid = (int) $match[1];
+                self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, $pid);
+                return [$worker, $pid];
+            }
+            $worker->checkTimeout();
+            usleep(20000);
+        } while ($worker->isRunning() && hrtime(true) < $deadline);
+        self::fail('Synthetic intent worker readiness not established.');
+    }
+
+    private function assertDocumentWait(int $pid): void
+    {
+        $parent = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
+        $deadline = hrtime(true) + 5_000_000_000;
+        do {
+            DB::select('SELECT pg_stat_clear_snapshot()');
+            $row = DB::selectOne('SELECT query, CAST(? AS integer) = ANY(pg_blocking_pids(pid)) AS blocked FROM pg_stat_activity WHERE pid = ?', [$parent, $pid]);
+            if ($row !== null && in_array($row->blocked, [true, 't', 1], true)) {
+                self::assertStringContainsString('from "financial_documents"', strtolower($row->query));
+                self::assertStringContainsString('for update', strtolower($row->query));
+                return;
+            }
+            usleep(20000);
+        } while (hrtime(true) < $deadline);
+        self::fail('No actual document-row blocking after the negative command probe.');
+    }
+
+    private function finish(Process $worker): array
+    {
+        $worker->wait();
+        self::assertTrue($worker->isSuccessful(), 'Synthetic intent worker failed.');
+        self::assertSame(1, preg_match('/^RESULT=(\{[^\r\n]+\})\r?$/m', $worker->getOutput(), $match));
+        return json_decode($match[1], true, 32, JSON_THROW_ON_ERROR);
+    }
+
+    private function assertHeld(array $receipt): void
+    {
+        self::assertSame('intent_recorded', $receipt['status']);
+        foreach (['identity_promoted', 'activation_authority', 'posting_authority'] as $flag) {
+            self::assertFalse($receipt[$flag]);
+        }
+    }
+
+    private function snapshot(User $owner): array
+    {
+        return DB::table('statement_revision_activation_intents')->where('user_id', $owner->id)
+            ->orderBy('id')->get()->map(static fn ($row) => (array) $row)->all();
+    }
+
+    public function test_negative_probe_concurrent_intent_commit_rollback_and_stale_scope(): void
+    {
+        self::assertSame('testing', app()->environment());
+        self::assertSame('pgsql', config('database.default'));
+        self::assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        self::assertEmpty(config('database.connections.pgsql.url'));
+        self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        self::assertSame('public', config('database.connections.pgsql.search_path'));
+        self::assertSame(0, DB::transactionLevel());
+        $schema = 'p2_intent_race_'.bin2hex(random_bytes(12));
+        $workers = [];
+        DB::statement('CREATE SCHEMA "'.$schema.'"');
+        try {
+            config(['database.connections.pgsql.search_path' => $schema]);
+            DB::purge('pgsql');
+            self::assertSame($schema, DB::selectOne('SELECT current_schema() AS name')->name);
+            self::assertSame([], DB::select('SELECT tablename FROM pg_tables WHERE schemaname = ?', [$schema]));
+            $this->artisan('migrate', ['--force' => true])->assertExitCode(0);
+            self::assertSame($schema, DB::selectOne('SELECT current_schema() AS name')->name);
+            DB::statement("SET lock_timeout = '15s'");
+            DB::statement("SET statement_timeout = '20s'");
+
+            foreach (['commit', 'rollback', 'conflict', 'stale'] as $scenario) {
+                [$owner, $doc, $scope, $args] = $this->fixture();
+                self::assertFalse(app()->bound(StatementRevisionActivationValidatorV2::class));
+                $validator = new class($scope) implements StatementRevisionActivationValidatorV2 {
+                    public int $calls = 0;
+                    public function __construct(private array $scope) {}
+                    public function validateLocked(User $owner, array $verifiedScope, array $request): array
+                    {
+                        ++$this->calls;
+                        if (DB::transactionLevel() < 1 || $verifiedScope !== $this->scope
+                            || $request['accounting_state_digest_v1'] !== str_repeat('c', 64)) {
+                            throw new \LogicException('Synthetic validator scope mismatch.');
+                        }
+                        return [];
+                    }
+                };
+                app()->instance(StatementRevisionActivationValidatorV2::class, $validator);
+                try {
+                    DB::beginTransaction();
+                    FinancialDocument::query()->whereKey($doc)->lockForUpdate()->firstOrFail();
+                    self::assertSame([], $this->snapshot($owner));
+                    [$worker, $pid] = $this->start($schema, $owner, $scope, $args, $workers);
+                    $this->assertDocumentWait($pid);
+                    // The worker has taken the negative probe, then blocked on documents.
+                    $parentArgs = $args;
+                    if ($scenario === 'conflict') {
+                        $parentArgs[8][0]['reason'] = 'Different synthetic command';
+                    }
+                    $first = app(StatementRevisionActivationIntentV2::class)->record($owner, ...$parentArgs);
+                    $this->assertHeld($first);
+                    self::assertFalse($first['replayed']);
+                    $stored = $this->snapshot($owner);
+                    self::assertCount(1, $stored);
+                    if ($scenario === 'stale') {
+                        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+                        $processed = app(DocumentProcessingService::class)->process($owner, $doc);
+                        self::assertSame(3, (int) $processed->revision);
+                        app(DocumentReviewService::class)->decide($owner, $doc, 3, 'confirm');
+                    }
+                    if ($scenario === 'rollback') {
+                        DB::rollBack();
+                    } else {
+                        DB::commit();
+                    }
+                    $result = $this->finish($worker);
+                    self::assertSame(['financial_documents', 'users'], $result['locks']);
+                    $after = $this->snapshot($owner);
+                    self::assertCount(1, $after);
+                    self::assertSame(1, $validator->calls);
+                    if ($scenario === 'rollback') {
+                        self::assertSame('ok', $result['outcome']);
+                        self::assertSame(1, $result['validator_calls']);
+                        self::assertFalse($result['receipt']['replayed']);
+                        self::assertNotSame($first['id'], $result['receipt']['id']);
+                        self::assertSame($result['receipt']['id'], $after[0]['id']);
+                        $this->assertHeld($result['receipt']);
+                    } else {
+                        self::assertSame(0, $result['validator_calls']);
+                        self::assertSame($stored, $after);
+                        if ($scenario === 'commit') {
+                            self::assertSame('ok', $result['outcome']);
+                            self::assertSame(array_replace($first, ['replayed' => true]), $result['receipt']);
+                        } else {
+                            self::assertSame('denied', $result['outcome']);
+                            self::assertArrayNotHasKey('receipt', $result);
+                        }
+                    }
+                    if ($scenario === 'stale') {
+                        // Explicit later historical retry must not need the now-stale document.
+                        self::assertNull(app(StatementRevisionReview::class)->consumptionScope($owner, $args[1]));
+                        DB::beginTransaction();
+                        FinancialDocument::query()->whereKey($doc)->lockForUpdate()->firstOrFail();
+                        [$replayWorker] = $this->start($schema, $owner, $scope, $args, $workers);
+                        $replay = $this->finish($replayWorker);
+                        self::assertSame('ok', $replay['outcome']);
+                        self::assertSame(['users'], $replay['locks']);
+                        self::assertSame(0, $replay['validator_calls']);
+                        self::assertSame(array_replace($first, ['replayed' => true]), $replay['receipt']);
+                        DB::rollBack();
+                        self::assertSame($stored, $this->snapshot($owner));
+                    }
+                    self::assertSame(0, DB::transactionLevel());
+                    self::assertFalse(DB::connection()->getPdo()->inTransaction());
+                    $this->assertDatabaseCount('ledger_postings', 0);
+                    $this->assertDatabaseCount('ledger_posting_sources', 0);
+                    $this->assertDatabaseCount('transactions', 0);
+                } finally {
+                    if (DB::transactionLevel() > 0) {
+                        DB::rollBack();
+                    }
+                    app()->forgetInstance(StatementRevisionActivationValidatorV2::class);
+                }
+            }
+        } finally {
+            // Fail closed on uncertain worker or backend teardown; retain the synthetic schema.
+            foreach ($workers as $worker) {
+                $worker->stop(1);
+                self::assertFalse($worker->isRunning());
+                self::assertNotNull($worker->getExitCode());
+            }
+            $deadline = hrtime(true) + 5_000_000_000;
+            do {
+                $active = (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE application_name = ?', [$schema])->n;
+                if ($active === 0) {
+                    break;
+                }
+                usleep(20000);
+            } while (hrtime(true) < $deadline);
+            self::assertSame(0, $active, 'Synthetic worker backend still present; schema retained.');
+            DB::purge('pgsql');
+            config(['database.connections.pgsql.search_path' => 'public']);
+            self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+            self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
+            DB::statement("SET lock_timeout = '5s'");
+            DB::statement("SET statement_timeout = '10s'");
+            try {
+                DB::statement('DROP SCHEMA "'.$schema.'" CASCADE');
+            } finally {
+                DB::statement('RESET lock_timeout');
+                DB::statement('RESET statement_timeout');
+            }
+        }
+    }
+}
