@@ -17,7 +17,7 @@ FRESH = ('12282c490c64bc231df2eedc1ebdb62e809f1e9b', JOURNAL, '2937fcfd1a9ddf940
 SQL = ('d58bd842b14f7a4624e298124816c89f7df1cd44', 'docs/backend/p3_m01_forward_candidate.sql', '24534261a8b58938a4e6df9f20319e023e089612')
 HARNESS = ('8f393907547f9af6b1c744c18b927cf8ee977506', 'docs/backend/p3_m01_journal_harness.py', '6e51e9cbf7893c803c946ce4a2db9f2c17d9ba3e')
 GUARD_PATCH = ('253c93b99ffbb241fd5ea6a79e43932f6755bd0b', 'docs/backend/p3_capture_confirmation_retained_guard.review.patch', 'd5ab7ab4e378203544a410b1195560746d877723')
-TEST_PATCH = ('c80617732d111eadfdfb4c63193b178842e3b3d3', 'docs/backend/p3_capture_physical_transactions.review.patch', '6d49cada343f2a3a2cd3fea721aacdaadad9f7dc')
+TEST_PATCH = ('1883e00f83342a67875a6862b584a6e195c4da8e', 'docs/backend/p3_capture_physical_transactions.review.patch', 'c28869a76be1f198127d6dbbe1922e73f6c49dd3')
 SOURCES = {
     'vaultflow_backend/app/Services/Accounting/LedgerJournal.php': '80e75c7b0d23c7cf140b7b862496270774a34d48',
     'vaultflow_backend/tests/Feature/CaptureConfirmationTest.php': '215243acafc9b37a49a6127feb358ec7dffcc0dd',
