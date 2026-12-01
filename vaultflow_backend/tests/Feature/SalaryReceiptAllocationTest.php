@@ -26,12 +26,12 @@ final class SalaryReceiptAllocationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function payroll(User $owner): array
+    private function payroll(User $owner, ?string $dueDate = null): array
     {
         $registry = new SalaryObligationRegistry();
         $employment = (string) Str::uuid();
         $registry->declareEmployment($owner, $employment, (string) Str::uuid());
-        $obligation = $registry->record($owner, $employment, '2022-01', 'regular', 8700, null, '2022-01-01', 0, 'Synthetic declaration');
+        $obligation = $registry->record($owner, $employment, '2022-01', 'regular', 8700, $dueDate, '2022-01-01', 0, 'Synthetic declaration');
         Sanctum::actingAs($owner, ['*']);
         $text = "Busta paga\nCompetenza: 01/2022\nDatore di lavoro: Synthetic Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 113,00\nNetto a pagare: 85,00";
         $doc = $this->postJson('/api/v1/payslips', ['text' => $text])->assertStatus(202)->json('data.id');
@@ -105,6 +105,61 @@ final class SalaryReceiptAllocationTest extends TestCase
         $this->assertDatabaseCount('salary_receipt_allocations', 2);
         $this->assertDatabaseCount('salary_receipt_reversals', 1);
         $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_due_day_and_reviewed_receipts_do_not_establish_payment_absence_or_coverage(): void
+    {
+        $owner = User::factory()->create();
+        $projection = new \App\Services\Reconciliation\CurrentSalaryReconciliation();
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2022-06-11T12:00:00Z'));
+        try {
+            [$obligation, $revision, $payroll] = $this->payroll($owner, '2022-06-12');
+            $first = $this->stage($owner, '31,00', true, 'Synthetic due boundary A');
+            $second = $this->stage($owner, '54,00', true, 'Synthetic due boundary B');
+            // A confirmed payslip and available unallocated bank movements
+            // are not evidence of payment absence or a complete account scope.
+            foreach (['2022-06-11' => 'not_due', '2022-06-12' => 'not_due', '2022-06-13' => 'past_due'] as $day => $dueStatus) {
+                $this->travelTo(\Carbon\CarbonImmutable::parse($day.'T12:00:00Z'));
+                $state = $projection->forObligation($owner, $obligation);
+                $this->assertSame('2022-06-12', $state['due_date']);
+                $this->assertSame($dueStatus, $state['due_status']);
+                $this->assertSame('unmatched', $state['matching_status']);
+                $this->assertSame(0, $state['allocated_minor']);
+                $this->assertSame(8500, $state['residual_minor']);
+                $this->assertSame('unknown', $state['coverage_status']);
+                $this->assertFalse($state['overdue']);
+            }
+            $service = new SalaryReceiptAllocation();
+            $receipt = $service->allocate($owner, $obligation, $revision, $payroll, (string) Str::uuid(), [$first], 'Synthetic first reviewed receipt');
+            $partial = $projection->forObligation($owner, $obligation);
+            $this->assertSame('partial', $partial['matching_status']);
+            $this->assertSame(3100, $partial['allocated_minor']);
+            $this->assertSame(5400, $partial['residual_minor']);
+            $this->assertSame('past_due', $partial['due_status']);
+            $this->assertSame('unknown', $partial['coverage_status']);
+            $this->assertFalse($partial['overdue']);
+            $service->allocate($owner, $obligation, $revision, $payroll, (string) Str::uuid(), [$second], 'Synthetic second reviewed receipt');
+            $matched = $projection->forObligation($owner, $obligation);
+            $this->assertSame('matched', $matched['matching_status']);
+            $this->assertSame(8500, $matched['allocated_minor']);
+            $this->assertSame(0, $matched['residual_minor']);
+            $this->assertSame('past_due', $matched['due_status']);
+            $this->assertSame('unknown', $matched['coverage_status']);
+            $this->assertFalse($matched['overdue']);
+            $service->reverse($owner, $receipt['id'], 'Synthetic due boundary reversal');
+            $reversed = $projection->forObligation($owner, $obligation);
+            $this->assertSame('partial', $reversed['matching_status']);
+            $this->assertSame(3100, $reversed['residual_minor']);
+            $this->assertSame('past_due', $reversed['due_status']);
+            $this->assertSame('unknown', $reversed['coverage_status']);
+            $this->assertFalse($reversed['overdue']);
+            $this->assertDatabaseCount('salary_receipt_allocations', 2);
+            $this->assertDatabaseCount('salary_receipt_active', 1);
+            $this->assertDatabaseCount('transactions', 0);
+            $this->assertDatabaseCount('ledger_postings', 0);
+        } finally {
+            $this->travelBack();
+        }
     }
 
     public function test_transfer_and_salary_roles_are_mutually_exclusive(): void
