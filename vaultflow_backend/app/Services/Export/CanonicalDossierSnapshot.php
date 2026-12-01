@@ -94,6 +94,21 @@ final readonly class CanonicalDossierSnapshot
         if (! is_string($observedAt) || ! preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-][0-9]{2}:[0-9]{2})$/D', $observedAt)) {
             self::invalid();
         }
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:sP', $observedAt);
+        $errors = \DateTimeImmutable::getLastErrors();
+        if ($parsed === false || ($errors !== false && ($errors['warning_count'] || $errors['error_count']))
+            || $parsed->format('Y-m-d\TH:i:sP') !== ($observedAt === str_replace('Z', '+00:00', $observedAt)
+                ? $observedAt : str_replace('Z', '+00:00', $observedAt))) {
+            self::invalid();
+        }
+        if ($actual['actual'] !== null) {
+            $income = self::minor($actual['actual']['income_minor'] ?? null);
+            $rate = self::nullableRatio($actual['actual'], 'savings_rate_percent');
+            $positive = $income !== '0' && ! str_starts_with($income, '-');
+            if ($positive !== ($rate !== null) || ($rate !== null && $rate['denominator'] !== $income)) {
+                self::invalid();
+            }
+        }
         // Deliberate summary-only allowlist: no names, emails, asset IDs,
         // raw rows, account labels, receipt IDs, digests or blocker strings.
         $values = $actual['actual'];

@@ -68,6 +68,22 @@ final class CanonicalDossierSnapshotTest extends TestCase
         self::assertSame('-29', $summary['sample']['declared_estimate_monthly_minor']);
     }
 
+    public function test_nonzero_and_zero_income_rates_are_preserved_without_recalculation(): void
+    {
+        $r = $this->read();
+        $r['selected_month']['actual'] = ['income_minor' => '200', 'net_expense_minor' => '250',
+            'savings_minor' => '-50', 'savings_rate_percent' => ['numerator' => '-5000', 'denominator' => '200']];
+        self::assertSame($r['selected_month']['actual'], $this->snapshot($r)->toArray()['actual']);
+        $r['selected_month']['actual'] = ['income_minor' => '0', 'net_expense_minor' => '250',
+            'savings_minor' => '-250', 'savings_rate_percent' => null];
+        $r['savings_measurement']['weighted_savings_rate_percent'] = null;
+        self::assertSame($r['selected_month']['actual'], $this->snapshot($r)->toArray()['actual']);
+        self::assertNull($this->snapshot($r)->toArray()['sample']['weighted_savings_rate_percent']);
+        $r['selected_month']['actual']['savings_rate_percent'] = ['numerator' => '0', 'denominator' => '1'];
+        $this->expectException(InvalidArgumentException::class);
+        $this->snapshot($r);
+    }
+
     public function test_mismatched_scope_and_malformed_authority_fail_closed(): void
     {
         $cases = [];
