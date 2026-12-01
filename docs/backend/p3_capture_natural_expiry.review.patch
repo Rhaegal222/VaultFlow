@@ -1,0 +1,177 @@
+diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php b/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
+--- a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
++++ b/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
+@@ -216,4 +216,146 @@
+             }
+         });
+     }
++
++    public function test_retained_capture_natural_expiry_on_real_account_and_receipt_wait(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            foreach (['control', 'fresh_account', 'replay_account', 'fresh_final'] as $phase) {
++                [$owner, $bearer, $asset, $draft, $fields] = $this->fixture();
++                $command = new CaptureConfirmationCommand($draft['draft_id'], 1, $draft['payload_digest'], true);
++                $journal = app(LedgerJournal::class);
++                $prior = $phase === 'replay_account' ? $journal->confirmCapture($owner, $bearer, $command) : null;
++                $before = $this->captureHistory($owner);
++                $token = PersonalAccessToken::findToken($bearer);
++                self::assertNotNull($token);
++                $tokenId = $token->id;
++                $gate = random_int(1000000000, 2000000000);
++                $worker = null;
++                $held = false;
++                $final = $phase === 'fresh_final';
++                try {
++                    if ($final) {
++                        // Test-schema-only AFTER INSERT barrier; both actual journal
++                        // rows are staged before this lock and before final auth.
++                        DB::unprepared('CREATE FUNCTION p3_capture_final_test_gate() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_advisory_xact_lock_shared('.$gate.'); RETURN NEW; END; $$');
++                        DB::statement('CREATE TRIGGER p3_capture_final_test_gate AFTER INSERT ON capture_confirmation_receipts FOR EACH ROW EXECUTE FUNCTION p3_capture_final_test_gate()');
++                    }
++                    if ($phase !== 'control') {
++                        DB::update("UPDATE personal_access_tokens SET expires_at = clock_timestamp() + interval '12 seconds' WHERE id = ?", [$tokenId]);
++                    }
++                    $expiry = DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at');
++                    $parentPid = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
++                    if ($final) {
++                        DB::select('SELECT pg_advisory_lock(?)', [$gate]);
++                        $held = true;
++                    } else {
++                        DB::beginTransaction();
++                        $held = true;
++                        self::assertNotNull(Asset::query()->whereKey($asset->id)->lockForUpdate()->first());
++                    }
++                    $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_capture_confirmation.php'), $schema],
++                        base_path(), [
++                            'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
++                            'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
++                            'DB_PORT' => (string) config('database.connections.pgsql.port'),
++                            'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
++                            'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
++                            'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
++                        ]);
++                    $worker->setInput(json_encode(['owner_id' => $owner->id, 'bearer' => $bearer,
++                        'draft_id' => $draft['draft_id'], 'digest' => $draft['payload_digest'], 'fields' => $fields,
++                        'gate' => null, 'action' => 'confirm_direct'], JSON_THROW_ON_ERROR));
++                    $worker->setTimeout(40);
++                    $worker->start();
++                    self::assertTrue($worker->waitUntil(static fn ($type, $output) => str_contains($output, 'READY PID=')));
++                    self::assertSame(1, preg_match('/READY PID=(\d+)/', $worker->getOutput(), $match));
++                    $pid = (int) $match[1];
++                    self::assertNotSame($parentPid, $pid);
++                    $this->assertCapturePeerWait($parentPid, $pid, $worker, $final);
++                    self::assertFalse((bool) DB::selectOne(
++                        'SELECT clock_timestamp() >= expires_at AS expired FROM personal_access_tokens WHERE id = ?', [$tokenId])->expired);
++                    self::assertSame($before, $this->captureHistory($owner));
++                    if ($phase !== 'control') {
++                        $deadline = hrtime(true) + 15_000_000_000;
++                        do {
++                            $expired = (bool) DB::selectOne("SELECT clock_timestamp() >= expires_at + interval '500 milliseconds' AS expired FROM personal_access_tokens WHERE id = ?", [$tokenId])->expired;
++                            if ($expired) {
++                                break;
++                            }
++                            usleep(20_000);
++                        } while (hrtime(true) < $deadline);
++                        self::assertTrue($expired, 'Deadline must elapse while actual producer waits.');
++                        $this->assertCapturePeerWait($parentPid, $pid, $worker, $final);
++                        self::assertSame($expiry, DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at'));
++                    }
++                    if ($final) {
++                        DB::select('SELECT pg_advisory_unlock(?)', [$gate]);
++                    } else {
++                        DB::commit();
++                    }
++                    $held = false;
++                    $worker->wait();
++                    self::assertTrue($worker->isSuccessful());
++                    self::assertSame(1, preg_match('/RESULT=(\{[^\r\n]+\})/', $worker->getOutput(), $match));
++                    $result = json_decode($match[1], true, 16, JSON_THROW_ON_ERROR);
++                    if ($phase === 'control') {
++                        self::assertSame('ok', $result['outcome']);
++                        self::assertFalse($result['replayed']);
++                        $this->assertJournal($owner, $asset, $draft, $result['posting_id']);
++                        $replay = $journal->confirmCapture($owner, $bearer, $command);
++                        self::assertTrue($replay->replayed);
++                        self::assertSame($result['posting_id'], $replay->postingId);
++                    } else {
++                        self::assertSame(['outcome' => 'auth-denied'], $result);
++                        self::assertSame($before, $this->captureHistory($owner));
++                        $this->assertJournal($owner, $asset, $draft, $prior?->postingId);
++                    }
++                    self::assertSame($expiry, DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at'));
++                    self::assertSame(0, DB::transactionLevel());
++                } finally {
++                    if ($held) {
++                        if ($final) {
++                            DB::select('SELECT pg_advisory_unlock(?)', [$gate]);
++                        } else {
++                            DB::rollBack();
++                        }
++                    }
++                    $worker?->stop(1);
++                    if ($final) {
++                        DB::statement('DROP TRIGGER IF EXISTS p3_capture_final_test_gate ON capture_confirmation_receipts');
++                        DB::statement('DROP FUNCTION IF EXISTS p3_capture_final_test_gate()');
++                    }
++                }
++            }
++        });
++    }
++
++    private function captureHistory(User $owner): array
++    {
++        return [
++            DB::table('ledger_postings')->where('user_id', $owner->id)->orderBy('id')->get()->toArray(),
++            DB::table('capture_confirmation_receipts')->where('user_id', $owner->id)->orderBy('draft_id')->get()->toArray(),
++        ];
++    }
++
++    private function assertCapturePeerWait(int $parent, int $pid, Process $worker, bool $final): void
++    {
++        $deadline = hrtime(true) + 5_000_000_000;
++        do {
++            $row = DB::selectOne('SELECT query, CAST(? AS integer) = ANY(pg_blocking_pids(pid)) AS blocked FROM pg_stat_activity WHERE pid = ?', [$parent, $pid]);
++            if ($row !== null && (bool) $row->blocked) {
++                $query = strtolower($row->query);
++                self::assertStringContainsString($final ? 'insert into "capture_confirmation_receipts"' : 'from "assets"', $query);
++                if (! $final) {
++                    self::assertStringContainsString('for update', $query);
++                }
++                return;
++            }
++            if (! $worker->isRunning()) {
++                break;
++            }
++            usleep(20_000);
++        } while (hrtime(true) < $deadline);
++        self::fail('Actual capture producer did not wait at the required domain boundary.');
++    }
+ }
+diff --git a/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php b/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
+--- a/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
++++ b/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
+@@ -48,6 +48,23 @@
+     fwrite(STDOUT, 'READY PID='.$identity->pid."\n");
+     fflush(STDOUT);
+     try {
++        if ($action === 'confirm_direct') {
++            if ($gate !== null || DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
++                throw new LogicException('Direct capture requires an independent transaction.');
++            }
++            try {
++                $receipt = app(LedgerJournal::class)->confirmCapture($owner, $bearer,
++                    new CaptureConfirmationCommand($draftId, 1, $digest, true));
++                $result = ['outcome' => 'ok', 'posting_id' => $receipt->postingId, 'replayed' => $receipt->replayed];
++            } catch (AuthenticationException) {
++                $result = ['outcome' => 'auth-denied'];
++            }
++            if (DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
++                throw new LogicException('Direct capture left an open transaction.');
++            }
++            fwrite(STDOUT, 'RESULT='.json_encode($result, JSON_THROW_ON_ERROR)."\n");
++            exit(0);
++        }
+         $result = DB::transaction(function () use ($owner, $bearer, $draftId, $digest, $gate, $action, $input): array {
+             $result = match ($action) {
+                 'confirm' => (static function () use ($owner, $bearer, $draftId, $digest): array {
