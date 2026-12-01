@@ -690,7 +690,10 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
         self::assertFalse($worker->isRunning());
         self::assertSame("PRE_READY\n", $worker->getOutput());
         self::assertSame('', $worker->getErrorOutput());
-        $this->assertWorkerConnectionsGone($schema, $pid);
+        // PostgreSQL may not notice client socket closure until the running
+        // statement ends. Allow the full bounded sleep/statement window
+        // rather than assuming process exit instantly cancels server work.
+        $this->assertWorkerConnectionsGone($schema, $pid, 22000);
         $this->assertWorkerConnectionsGone($schema);
         self::assertTrue($schemaExists());
         self::assertTrue(DB::table('p5_guard_expiry_probe')->exists());
