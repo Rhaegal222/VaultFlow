@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Services\Export\CanonicalDossierRenderInput;
 use App\Services\Export\CanonicalDossierSnapshot;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
@@ -107,6 +108,73 @@ final class CanonicalDossierSnapshotTest extends TestCase
                 self::assertSame('Unsupported canonical dossier summary input.', $error->getMessage());
             }
         }
+    }
+
+    public function test_renderer_input_preserves_exact_values_and_has_fixed_summary_only_keys(): void
+    {
+        $r = $this->read();
+        $snapshot = $this->snapshot($r);
+        $input = CanonicalDossierRenderInput::fromSnapshot($snapshot);
+        $data = $input->toArray();
+        self::assertSame([
+            'contract', 'contract_version', 'observed_at', 'scope', 'selected_month',
+            'qualified', 'sample_window', 'metrics', 'posting_authority',
+        ], array_keys($data));
+        self::assertSame([
+            'income', 'net_expense', 'savings', 'savings_rate', 'measured_monthly_savings',
+            'weighted_savings_rate', 'declared_estimate', 'net_worth',
+        ], array_keys($data['metrics']));
+        self::assertSame(['minor', 'known', '9007199254740993'], array_values($data['metrics']['income']));
+        self::assertSame(['minor', 'known', '0'], array_values($data['metrics']['savings']));
+        self::assertSame(['percent_ratio', 'known', ['numerator' => '0', 'denominator' => '9007199254740993']],
+            array_values($data['metrics']['savings_rate']));
+        self::assertSame(['minor_ratio', 'known', ['numerator' => '0', 'denominator' => '1']],
+            array_values($data['metrics']['measured_monthly_savings']));
+        self::assertSame(['minor', 'owner_declared_not_measured', '-29'], array_values($data['metrics']['declared_estimate']));
+        self::assertSame(['minor', 'unsupported', null], array_values($data['metrics']['net_worth']));
+        self::assertSame(['account_count' => 1, 'owner_wide' => false, 'currency' => 'EUR', 'scale' => 2], $data['scope']);
+        self::assertSame(['first_month' => '2038-03', 'last_month' => '2038-04', 'max_complete_months' => 2, 'count' => 1],
+            $data['sample_window']);
+        self::assertFalse($data['posting_authority']);
+        $encoded = json_encode($data, JSON_THROW_ON_ERROR);
+        foreach ([self::ACCOUNT, 'synthetic@example.test', 'synthetic-hidden', 'attestation_digest', 'required_asset_ids'] as $hidden) {
+            self::assertStringNotContainsString($hidden, $encoded);
+        }
+        $data['metrics']['income']['value'] = '7';
+        $r['selected_month']['actual']['income_minor'] = '8';
+        self::assertSame('9007199254740993', $input->toArray()['metrics']['income']['value']);
+    }
+
+    public function test_renderer_input_distinguishes_unknown_undefined_and_signed_exact_values(): void
+    {
+        $r = $this->read(false);
+        $unknown = CanonicalDossierRenderInput::fromSnapshot($this->snapshot($r))->toArray();
+        self::assertSame(['minor', 'unknown', null], array_values($unknown['metrics']['income']));
+        self::assertSame(['percent_ratio', 'unknown', null], array_values($unknown['metrics']['savings_rate']));
+        self::assertSame(['minor_ratio', 'unknown', null], array_values($unknown['metrics']['measured_monthly_savings']));
+        self::assertSame(['percent_ratio', 'unknown', null], array_values($unknown['metrics']['weighted_savings_rate']));
+        self::assertSame(['minor', 'owner_declared_not_measured', '-29'], array_values($unknown['metrics']['declared_estimate']));
+        $r = $this->read();
+        $r['selected_month']['actual'] = ['income_minor' => '0', 'net_expense_minor' => '9223372036854775808',
+            'savings_minor' => '-9223372036854775808', 'savings_rate_percent' => null];
+        $r['savings_measurement']['measured_monthly_savings_minor'] = ['numerator' => '-9223372036854775808', 'denominator' => '1'];
+        $r['savings_measurement']['weighted_savings_rate_percent'] = null;
+        $r['savings_measurement']['declared_estimate_monthly_minor'] = null;
+        $r['savings_measurement']['estimate_basis'] = null;
+        $known = CanonicalDossierRenderInput::fromSnapshot($this->snapshot($r))->toArray();
+        self::assertSame(['minor', 'known', '0'], array_values($known['metrics']['income']));
+        self::assertSame(['minor', 'known', '-9223372036854775808'], array_values($known['metrics']['savings']));
+        self::assertSame(['percent_ratio', 'undefined', null], array_values($known['metrics']['savings_rate']));
+        self::assertSame(['percent_ratio', 'undefined', null], array_values($known['metrics']['weighted_savings_rate']));
+        self::assertSame(['minor', 'not_declared', null], array_values($known['metrics']['declared_estimate']));
+        $r = $this->read();
+        $r['selected_month']['actual'] = ['income_minor' => '200', 'net_expense_minor' => '250',
+            'savings_minor' => '-50', 'savings_rate_percent' => ['numerator' => '-5000', 'denominator' => '200']];
+        $r['savings_measurement']['measured_monthly_savings_minor'] = ['numerator' => '-50', 'denominator' => '1'];
+        $r['savings_measurement']['weighted_savings_rate_percent'] = $r['selected_month']['actual']['savings_rate_percent'];
+        $negative = CanonicalDossierRenderInput::fromSnapshot($this->snapshot($r))->toArray();
+        self::assertSame(['percent_ratio', 'known', ['numerator' => '-5000', 'denominator' => '200']],
+            array_values($negative['metrics']['savings_rate']));
     }
 
     public function test_mismatched_scope_and_malformed_authority_fail_closed(): void
