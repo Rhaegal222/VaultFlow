@@ -3,15 +3,40 @@
 # Before promotion: independent review of exact bytes and separate execution disposition.
 name: COORD23 Q1 synthetic Composer qualification
 on:
-  workflow_dispatch:
+  push:
+    branches: [features/backend-p6-integration]
+    paths: ['.github/workflows/coord23-q1-platform.yml']
+# This branch/path trigger would launch at promotion. Publication is execution,
+# not preparation; require independent exact-byte review and owner disposition.
+concurrency:
+  group: coord23-q1-p6
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   qualify:
-    if: github.ref == 'refs/heads/features/backend-p6-integration'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/features/backend-p6-integration' && github.run_attempt == 1 && github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Check single existing-branch activation event
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - "$GITHUB_EVENT_PATH" <<'PY'
+          import json, os, re, sys
+          e = json.load(open(sys.argv[1]))
+          assert os.environ['GITHUB_EVENT_NAME'] == 'push'
+          assert os.environ['GITHUB_RUN_ATTEMPT'] == '1'
+          assert e['ref'] == 'refs/heads/features/backend-p6-integration'
+          assert all(e[k] is False for k in ('created', 'deleted', 'forced'))
+          before, after = e['before'], e['after']
+          assert re.fullmatch('[a-f0-9]{40}', before) and before != '0'*40
+          assert re.fullmatch('[a-f0-9]{40}', after) and after != before
+          assert after == os.environ['GITHUB_SHA']
+          assert len(e['commits']) == 1 and e['commits'][0]['id'] == after
+          assert e['head_commit']['id'] == after
+          PY
       - name: Supported CLI toolchain
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
         with:
@@ -31,7 +56,7 @@ jobs:
           composer_bin="$(command -v composer)"
           scratch="$(mktemp -d "$RUNNER_TEMP/vf-q1.XXXXXXXX")"
           cleanup() {
-            rm -rf -- "$scratch"
+            timeout --kill-after=5s 20s rm -rf -- "$scratch" || return 1
             test ! -e "$scratch"
           }
           trap cleanup EXIT
@@ -81,8 +106,9 @@ jobs:
           PY
           cd "$scratch/candidate"
           # No application code, application scripts, external auth or plugin execution.
-          # Suppress raw resolver/install output; failures emit fixed stage markers only.
-          composer_clean validate --strict --no-check-publish >"$scratch/validate-base.log" 2>&1 || { echo 'Q1 baseline validation failed'; exit 1; }
+          # Discard raw resolver/install output rather than retaining unbounded logs.
+          # Failures emit fixed stage markers only.
+          composer_clean validate --strict --no-check-publish >/dev/null 2>&1 || { echo 'Q1 baseline validation failed'; exit 1; }
           python3 -I - <<'PY'
           import json, pathlib
           p = pathlib.Path('composer.json')
@@ -96,7 +122,7 @@ jobs:
           assert raw.count(needle) == 1
           p.write_text(raw.replace(needle, needle + '        "ext-bcmath": "*",\n        "php-64bit": "*",\n', 1))
           PY
-          composer_clean update --lock --no-install --no-scripts --no-interaction --no-progress >"$scratch/resolve.log" 2>&1 || { echo 'Q1 genuine lock generation failed'; exit 1; }
+          composer_clean update --lock --no-install --no-scripts --no-interaction --no-progress >/dev/null 2>&1 || { echo 'Q1 genuine lock generation failed'; exit 1; }
           # Reject every unrelated semantic change, including complete package arrays,
           # source/dist references, package ordering and other lock metadata.
           python3 -I - <<'PY'
@@ -118,11 +144,11 @@ jobs:
           PY
           # Freeze verified bytes before validation/install; no later mutation may be published.
           sha256sum composer.json composer.lock >"$scratch/verified.sha256"
-          composer_clean validate --strict --no-check-publish >"$scratch/validate.log" 2>&1 || { echo 'Q1 candidate validation failed'; exit 1; }
-          composer_clean check-platform-reqs --lock >"$scratch/platform-lock.log" 2>&1 || { echo 'Q1 locked platform requirements failed'; exit 1; }
-          composer_clean install --no-scripts --no-autoloader --no-interaction --prefer-dist --no-progress >"$scratch/install.log" 2>&1 || { echo 'Q1 isolated locked install failed'; exit 1; }
-          composer_clean check-platform-reqs >"$scratch/platform-installed.log" 2>&1 || { echo 'Q1 installed platform requirements failed'; exit 1; }
-          composer_clean audit --locked >"$scratch/audit.log" 2>&1 || { echo 'Q1 audit failed'; exit 1; }
+          composer_clean validate --strict --no-check-publish >/dev/null 2>&1 || { echo 'Q1 candidate validation failed'; exit 1; }
+          composer_clean check-platform-reqs --lock >/dev/null 2>&1 || { echo 'Q1 locked platform requirements failed'; exit 1; }
+          composer_clean install --no-scripts --no-autoloader --no-interaction --prefer-dist --no-progress >/dev/null 2>&1 || { echo 'Q1 isolated locked install failed'; exit 1; }
+          composer_clean check-platform-reqs >/dev/null 2>&1 || { echo 'Q1 installed platform requirements failed'; exit 1; }
+          composer_clean audit --locked >/dev/null 2>&1 || { echo 'Q1 audit failed'; exit 1; }
           sha256sum --check --status "$scratch/verified.sha256"
           # Only fixed positive facts, tool versions, allowed metadata and file digests.
           # A zero-context diff makes the genuine generated bytes reproducible without
@@ -166,3 +192,10 @@ jobs:
           echo 'Q1 verified scratch teardown complete'
 # No artifact upload, source write, application bootstrap, secret, release or workflow chaining.
 # Q1 intentionally does not claim FPM/worker/negative runtime or full application CI.
+
+# Activation protocol: authorized maintainer must verify the exact reviewed inert
+# blob, current parent, single addition to the active path, no unrelated changes,
+# and owner execution disposition before any push. No repeat/re-add or rerun is
+# authorized by this draft. Branch/path filters and concurrency are not an
+# exactly-once mechanism or a substitute for review. Cancel/runner loss remains
+# an external containment prerequisite. Do not edit required checks/default ref.
