@@ -1,7 +1,7 @@
 diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php b/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php
 --- a/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php
 +++ b/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php
-@@ -17,173 +17,320 @@
+@@ -17,173 +17,359 @@
  use App\Services\Auth\DeviceSessionService;
  use Illuminate\Auth\AuthenticationException;
  use Illuminate\Database\QueryException;
@@ -449,6 +449,19 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php b/vault
 +            $receipt = (array) DB::table('capture_confirmation_receipts')->where('draft_id', $command->draftId)->first();
 +            $posting = (array) DB::table('ledger_postings')->where('id', $receipt['posting_id'])->first();
 +            self::assertSame($receipt['journal_digest'], $posting['payload_digest']);
++            // Separate PostgreSQL connection sees the result only after the actual commit.
++            config(['database.connections.p3_capture_observer' => config('database.connections.pgsql')]);
++            try {
++                $observer = DB::connection('p3_capture_observer');
++                self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid,
++                    (int) $observer->selectOne('SELECT pg_backend_pid() AS pid')->pid);
++                self::assertSame($schema, $observer->selectOne('SELECT current_schema() AS name')->name);
++                self::assertSame($receipt, (array) $observer->table('capture_confirmation_receipts')->where('draft_id', $command->draftId)->first());
++                self::assertSame($posting, (array) $observer->table('ledger_postings')->where('id', $receipt['posting_id'])->first());
++            } finally {
++                DB::purge('p3_capture_observer');
++                config(['database.connections.p3_capture_observer' => null]);
++            }
 +            app(DeviceSessionService::class)->revokeCurrentFamily($owner);
 +            try {
 +                $journal->confirmCapture($owner, $bearer, $command);
@@ -481,6 +494,32 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php b/vault
 +                self::fail('Ambient transaction was accepted.');
 +            } catch (\LogicException $error) {
 +                self::assertSame('Capture confirmation requires its own outer PostgreSQL transaction.', $error->getMessage());
++            }
++            // The retained P5 guard rejects unsupported isolation and a model
++            // connection that is not the physical owning default connection.
++            DB::statement('SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL REPEATABLE READ');
++            try {
++                try {
++                    app(LedgerJournal::class)->confirmCapture($owner, $bearer, $command);
++                    self::fail('Unsupported isolation was accepted.');
++                } catch (\LogicException $error) {
++                    self::assertSame('Mutation authorization requires the owning outer PostgreSQL transaction.', $error->getMessage());
++                }
++            } finally {
++                DB::statement('SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL READ COMMITTED');
++            }
++            config(['database.connections.p3_capture_observer' => config('database.connections.pgsql')]);
++            try {
++                try {
++                    app(LedgerJournal::class)->confirmCapture(
++                        (clone $owner)->setConnection('p3_capture_observer'), $bearer, $command);
++                    self::fail('Different physical model connection was accepted.');
++                } catch (\LogicException $error) {
++                    self::assertSame('Mutation authorization requires the owning outer PostgreSQL transaction.', $error->getMessage());
++                }
++            } finally {
++                DB::purge('p3_capture_observer');
++                config(['database.connections.p3_capture_observer' => null]);
 +            }
 +            self::assertSame(0, DB::transactionLevel());
 +            self::assertFalse(DB::connection()->getPdo()->inTransaction());
