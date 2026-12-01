@@ -1,0 +1,1010 @@
+diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php b/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php
+--- a/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php
++++ b/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php
+@@ -17,173 +17,320 @@
+ use App\Services\Auth\DeviceSessionService;
+ use Illuminate\Auth\AuthenticationException;
+ use Illuminate\Database\QueryException;
+-use Illuminate\Foundation\Testing\RefreshDatabase;
+-use Illuminate\Support\Facades\DB;
+-use Illuminate\Validation\ValidationException;
+-use InvalidArgumentException;
+-use Laravel\Sanctum\PersonalAccessToken;
+-use Tests\TestCase;
+-
+-final class CaptureConfirmationTest extends TestCase
+-{
+-    use RefreshDatabase;
+-
+-    private function fixture(): array
+-    {
+-        $owner = User::factory()->create();
+-        $pair = app(DeviceSessionService::class)->issue($owner, 'Synthetic confirmation device');
+-        $owner->withAccessToken(PersonalAccessToken::findToken($pair['access_token']));
+-        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic capture account', 'type' => 'LIQUIDITY']);
+-        app(LedgerJournal::class)->post($owner, new ManualLedgerCommand('open', LedgerOperation::Opening,
+-            $asset->id, new MinorAmount(71, 'EUR', 2), '2025-02-01'));
+-
+-        return [$owner, $pair['access_token'], $asset];
+-    }
+-
+-    private function draft(User $owner, #[\SensitiveParameter] string $bearer, Asset $asset, string $kind = 'deposit', bool $review = true): array
+-    {
+-        $fields = CaptureDraftFields::fromFields([
+-            'kind' => $kind, 'asset_id' => $asset->id, 'amount_minor' => '23',
+-            'currency' => 'EUR', 'scale' => 2, 'booked_on' => '2025-02-02',
+-        ]);
+-        $draft = app(CaptureDraftRegistry::class)->create($owner, $fields, true);
+-        if ($review) {
+-            app(CaptureDraftReview::class)->review($owner, $bearer, $draft['draft_id'], 1, $draft['payload_digest'], true);
+-        }
+-
+-        return [$fields, $draft, new CaptureConfirmationCommand($draft['draft_id'], 1, $draft['payload_digest'], true)];
+-    }
+-
+-    private function deny(\Closure $attempt): void
+-    {
+-        try {
+-            $attempt();
+-            self::fail('Invalid capture confirmation accepted.');
+-        } catch (ValidationException|AuthenticationException $error) {
+-            self::assertTrue(true);
+-        }
+-    }
+-
+-    public function test_reviewed_deposit_and_withdrawal_post_once_with_exact_receipt_and_digest(): void
+-    {
+-        [$owner, $bearer, $asset] = $this->fixture();
+-        $journal = app(LedgerJournal::class);
+-        foreach (['deposit', 'withdrawal'] as $kind) {
+-            [$fields, $draft, $command] = $this->draft($owner, $bearer, $asset, $kind);
+-            $first = $journal->confirmCapture($owner, $bearer, $command);
+-            $again = $journal->confirmCapture($owner, $bearer, $command);
+-            self::assertFalse($first->replayed);
+-            self::assertTrue($again->replayed);
+-            self::assertSame($first->postingId, $again->postingId);
+-            self::assertSame($draft['draft_id'], $first->draftId);
+-            self::assertSame(1, $first->revision);
+-            $key = 'capture.v1:'.hash('sha256', json_encode(
+-                [1, 'capture_posting_operation', (int) $owner->id, $draft['draft_id']], JSON_THROW_ON_ERROR));
+-            $candidateDigest = hash('sha256', json_encode([1, 'capture_posting_candidate', (int) $owner->id,
+-                $draft['draft_id'], 1, $fields->fields()], JSON_THROW_ON_ERROR));
+-            $manualDigest = hash('sha256', json_encode([1, $kind, $asset->id, null, '23', 'EUR', 2,
+-                '2025-02-02', null], JSON_THROW_ON_ERROR));
+-            $journalDigest = hash('sha256', json_encode([1, 'capture_confirmation_journal', (int) $owner->id,
+-                $draft['draft_id'], 1, $draft['payload_digest'], $candidateDigest, $manualDigest], JSON_THROW_ON_ERROR));
+-            $this->assertDatabaseHas('capture_confirmation_receipts', [
+-                'user_id' => $owner->id, 'draft_id' => $draft['draft_id'], 'posting_id' => $first->postingId,
+-                'draft_digest' => $draft['payload_digest'], 'candidate_digest' => $candidateDigest,
+-                'journal_digest' => $journalDigest, 'operation_key' => $key,
+-            ]);
+-            $this->assertDatabaseHas('ledger_postings', [
+-                'id' => $first->postingId, 'user_id' => $owner->id, 'asset_id' => $asset->id,
+-                'operation_key' => $key, 'payload_digest' => $journalDigest, 'kind' => $kind,
+-                'delta_minor' => $kind === 'deposit' ? 23 : -23, 'provenance' => 'manual_declared',
+-            ]);
+-            self::assertSame($kind === 'deposit' ? 94 : 71, $journal->balance($owner, $asset->id)->minor);
+-            // Exercise the actual deferred constraint in RefreshDatabase's outer transaction.
+-            DB::statement('SET CONSTRAINTS ledger_capture_receipt_required IMMEDIATE');
+-            DB::statement('SET CONSTRAINTS ledger_capture_receipt_required DEFERRED');
+-        }
+-        $this->assertDatabaseCount('capture_confirmation_receipts', 2);
+-        $this->assertDatabaseCount('ledger_postings', 3);
+-        $this->assertDatabaseCount('ledger_posting_sources', 0);
+-        $this->assertDatabaseCount('transactions', 0);
+-    }
+-
+-    public function test_confirmation_and_replay_require_current_review_consent_and_exact_revision(): void
+-    {
+-        [$owner, $bearer, $asset] = $this->fixture();
+-        [$fields, $draft, $command] = $this->draft($owner, $bearer, $asset, review: false);
+-        $journal = app(LedgerJournal::class);
+-        $review = app(CaptureDraftReview::class);
+-        $this->deny(fn () => $journal->confirmCapture($owner, $bearer, $command));
+-        $review->review($owner, $bearer, $command->draftId, 1, $draft['payload_digest'], true);
+-        $this->deny(fn () => $journal->confirmCapture($owner, $bearer,
+-            new CaptureConfirmationCommand($command->draftId, 1, str_repeat('a', 64), true)));
+-        $first = $journal->confirmCapture($owner, $bearer, $command);
+-        $review->revokeConsent($owner, $bearer, $command->draftId, 1, $draft['payload_digest']);
+-        $this->deny(fn () => $journal->confirmCapture($owner, $bearer, $command));
+-        $next = app(CaptureDraftRegistry::class)->revise($owner, $command->draftId, 1, $fields, true);
+-        $review->review($owner, $bearer, $command->draftId, 2, $next['payload_digest'], true);
+-        $this->deny(fn () => $journal->confirmCapture($owner, $bearer, $command));
+-        $this->deny(fn () => $journal->confirmCapture($owner, $bearer,
+-            new CaptureConfirmationCommand($command->draftId, 2, $next['payload_digest'], true)));
+-        $this->assertDatabaseCount('capture_confirmation_receipts', 1);
+-        $this->assertDatabaseHas('capture_confirmation_receipts', ['draft_id' => $command->draftId, 'revision' => 1, 'posting_id' => $first->postingId]);
+-        $this->assertDatabaseCount('ledger_postings', 2);
+-        self::assertSame(94, $journal->balance($owner, $asset->id)->minor);
+-    }
+-
+-    public function test_foreign_draft_account_and_non_boolean_confirmation_are_denied(): void
+-    {
+-        [$owner, $bearer, $asset] = $this->fixture();
+-        [$other, $otherBearer, $foreign] = $this->fixture();
+-        [, $draft, $command] = $this->draft($owner, $bearer, $asset);
+-        [, , $foreignAccount] = $this->draft($owner, $bearer, $foreign);
+-        $journal = app(LedgerJournal::class);
+-        $this->deny(fn () => $journal->confirmCapture($other, $otherBearer, $command));
+-        $this->deny(fn () => $journal->confirmCapture($owner, $bearer, $foreignAccount));
+-        foreach ([false, 'true', 1, null] as $invalid) {
+-            try {
+-                new CaptureConfirmationCommand($draft['draft_id'], 1, $draft['payload_digest'], $invalid);
+-                self::fail('Non-boolean confirmation accepted.');
+-            } catch (InvalidArgumentException $error) {
+-                self::assertTrue(true);
+-            }
+-        }
+-        $this->assertDatabaseCount('capture_confirmation_receipts', 0);
+-        $this->assertDatabaseCount('ledger_postings', 2);
+-    }
+-
+-    public function test_receipt_insert_failure_rolls_back_posting_and_allows_fresh_retry(): void
+-    {
+-        [$owner, $bearer, $asset] = $this->fixture();
+-        [, , $command] = $this->draft($owner, $bearer, $asset);
+-        $journal = app(LedgerJournal::class);
+-        // Synthetic isolated transactional fault injection, no production guard disabled.
+-        $this->assertSame('testing', app()->environment());
+-        $this->assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+-        DB::unprepared(<<<'SQL'
+-            CREATE FUNCTION synthetic_reject_capture_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
+-            BEGIN
+-                RAISE EXCEPTION 'Synthetic receipt failure' USING ERRCODE = '23514';
+-            END;
+-            $$;
+-            CREATE TRIGGER synthetic_capture_receipt_failure BEFORE INSERT ON capture_confirmation_receipts
+-                FOR EACH ROW EXECUTE FUNCTION synthetic_reject_capture_receipt();
+-            SQL);
+-        try {
+-            $journal->confirmCapture($owner, $bearer, $command);
+-            self::fail('Posting committed without receipt.');
+-        } catch (QueryException $error) {
+-            self::assertSame('23514', (string) $error->getCode());
+-            self::assertStringContainsString('Synthetic receipt failure', $error->getMessage());
+-        } finally {
+-            DB::unprepared('DROP TRIGGER synthetic_capture_receipt_failure ON capture_confirmation_receipts; DROP FUNCTION synthetic_reject_capture_receipt();');
+-        }
+-        $this->assertDatabaseCount('capture_confirmation_receipts', 0);
+-        $this->assertDatabaseCount('ledger_postings', 1);
+-        self::assertSame(71, $journal->balance($owner, $asset->id)->minor);
+-        $receipt = $journal->confirmCapture($owner, $bearer, $command);
+-        self::assertFalse($receipt->replayed);
+-        $this->assertDatabaseCount('capture_confirmation_receipts', 1);
+-        $this->assertDatabaseCount('ledger_postings', 2);
+-        self::assertSame(94, $journal->balance($owner, $asset->id)->minor);
++use Illuminate\Support\Facades\DB;
++use Illuminate\Validation\ValidationException;
++use InvalidArgumentException;
++use Laravel\Sanctum\PersonalAccessToken;
++use Tests\TestCase;
++
++final class CaptureConfirmationTest extends TestCase
++{
++    private function inSyntheticSchema(\Closure $scenario): void
++    {
++        self::assertSame('testing', app()->environment());
++        self::assertSame('pgsql', config('database.default'));
++        self::assertSame('vaultflow_test', config('database.connections.pgsql.database'));
++        self::assertEmpty(config('database.connections.pgsql.url'));
++        self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
++        self::assertSame(0, DB::transactionLevel());
++        $original = config('database.connections.pgsql.search_path');
++        self::assertSame('public', $original);
++        $schema = 'p3_capture_race_'.bin2hex(random_bytes(12));
++        self::assertMatchesRegularExpression('/^p3_capture_race_[0-9a-f]{24}$/D', $schema);
++
++        // A newly created schema only; no IF NOT EXISTS/adoption and no
++        // migrate:fresh, rollback, trigger bypass or truncation of public data.
++        DB::statement('CREATE SCHEMA "'.$schema.'"');
++        try {
++            config(['database.connections.pgsql.search_path' => $schema]);
++            DB::purge('pgsql');
++            self::assertSame($schema, DB::selectOne('SELECT current_schema() AS name')->name);
++            self::assertSame([], DB::select('SELECT tablename FROM pg_tables WHERE schemaname = ?', [$schema]));
++            $this->artisan('migrate', ['--force' => true])->assertExitCode(0);
++            self::assertSame($schema, DB::selectOne('SELECT current_schema() AS name')->name);
++            self::assertSame(0, DB::transactionLevel());
++            $scenario($schema);
++        } finally {
++            // The immutable history exists only inside this test's newly
++            // created schema. Workers have already terminated. Never touch
++            // public, an existing schema or a production database.
++            DB::purge('pgsql');
++            config(['database.connections.pgsql.search_path' => $original]);
++            self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
++            self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
++            DB::statement('DROP SCHEMA "'.$schema.'" CASCADE');
++        }
++    }
++
++    private function fixture(): array
++    {
++        $owner = User::factory()->create();
++        $pair = app(DeviceSessionService::class)->issue($owner, 'Synthetic confirmation device');
++        $owner->withAccessToken(PersonalAccessToken::findToken($pair['access_token']));
++        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic capture account', 'type' => 'LIQUIDITY']);
++        app(LedgerJournal::class)->post($owner, new ManualLedgerCommand('open', LedgerOperation::Opening,
++            $asset->id, new MinorAmount(71, 'EUR', 2), '2025-02-01'));
++
++        return [$owner, $pair['access_token'], $asset];
++    }
++
++    private function draft(User $owner, #[\SensitiveParameter] string $bearer, Asset $asset, string $kind = 'deposit', bool $review = true): array
++    {
++        $fields = CaptureDraftFields::fromFields([
++            'kind' => $kind, 'asset_id' => $asset->id, 'amount_minor' => '23',
++            'currency' => 'EUR', 'scale' => 2, 'booked_on' => '2025-02-02',
++        ]);
++        $draft = app(CaptureDraftRegistry::class)->create($owner, $fields, true);
++        if ($review) {
++            app(CaptureDraftReview::class)->review($owner, $bearer, $draft['draft_id'], 1, $draft['payload_digest'], true);
++        }
++
++        return [$fields, $draft, new CaptureConfirmationCommand($draft['draft_id'], 1, $draft['payload_digest'], true)];
++    }
++
++    private function deny(\Closure $attempt): void
++    {
++        try {
++            $attempt();
++            self::fail('Invalid capture confirmation accepted.');
++        } catch (ValidationException|AuthenticationException $error) {
++            self::assertTrue(true);
++        }
++    }
++
++    public function test_reviewed_deposit_and_withdrawal_post_once_with_exact_receipt_and_digest(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            [$owner, $bearer, $asset] = $this->fixture();
++            $journal = app(LedgerJournal::class);
++            foreach (['deposit', 'withdrawal'] as $kind) {
++                [$fields, $draft, $command] = $this->draft($owner, $bearer, $asset, $kind);
++                $first = $journal->confirmCapture($owner, $bearer, $command);
++                $again = $journal->confirmCapture($owner, $bearer, $command);
++                self::assertFalse($first->replayed);
++                self::assertTrue($again->replayed);
++                self::assertSame($first->postingId, $again->postingId);
++                self::assertSame($draft['draft_id'], $first->draftId);
++                self::assertSame(1, $first->revision);
++                $key = 'capture.v1:'.hash('sha256', json_encode(
++                    [1, 'capture_posting_operation', (int) $owner->id, $draft['draft_id']], JSON_THROW_ON_ERROR));
++                $candidateDigest = hash('sha256', json_encode([1, 'capture_posting_candidate', (int) $owner->id,
++                    $draft['draft_id'], 1, $fields->fields()], JSON_THROW_ON_ERROR));
++                $manualDigest = hash('sha256', json_encode([1, $kind, $asset->id, null, '23', 'EUR', 2,
++                    '2025-02-02', null], JSON_THROW_ON_ERROR));
++                $journalDigest = hash('sha256', json_encode([1, 'capture_confirmation_journal', (int) $owner->id,
++                    $draft['draft_id'], 1, $draft['payload_digest'], $candidateDigest, $manualDigest], JSON_THROW_ON_ERROR));
++                $this->assertDatabaseHas('capture_confirmation_receipts', [
++                    'user_id' => $owner->id, 'draft_id' => $draft['draft_id'], 'posting_id' => $first->postingId,
++                    'draft_digest' => $draft['payload_digest'], 'candidate_digest' => $candidateDigest,
++                    'journal_digest' => $journalDigest, 'operation_key' => $key,
++                ]);
++                $this->assertDatabaseHas('ledger_postings', [
++                    'id' => $first->postingId, 'user_id' => $owner->id, 'asset_id' => $asset->id,
++                    'operation_key' => $key, 'payload_digest' => $journalDigest, 'kind' => $kind,
++                    'delta_minor' => $kind === 'deposit' ? 23 : -23, 'provenance' => 'manual_declared',
++                ]);
++                self::assertSame($kind === 'deposit' ? 94 : 71, $journal->balance($owner, $asset->id)->minor);
++                // A successful return now follows a real commit, including deferred constraints.
++                self::assertSame(0, DB::transactionLevel());
++                self::assertFalse(DB::connection()->getPdo()->inTransaction());
++            }
++            $this->assertDatabaseCount('capture_confirmation_receipts', 2);
++            $this->assertDatabaseCount('ledger_postings', 3);
++            $this->assertDatabaseCount('ledger_posting_sources', 0);
++            $this->assertDatabaseCount('transactions', 0);
++        });
++    }
++
++    public function test_confirmation_and_replay_require_current_review_consent_and_exact_revision(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            [$owner, $bearer, $asset] = $this->fixture();
++            [$fields, $draft, $command] = $this->draft($owner, $bearer, $asset, review: false);
++            $journal = app(LedgerJournal::class);
++            $review = app(CaptureDraftReview::class);
++            $this->deny(fn () => $journal->confirmCapture($owner, $bearer, $command));
++            $review->review($owner, $bearer, $command->draftId, 1, $draft['payload_digest'], true);
++            $this->deny(fn () => $journal->confirmCapture($owner, $bearer,
++                new CaptureConfirmationCommand($command->draftId, 1, str_repeat('a', 64), true)));
++            $first = $journal->confirmCapture($owner, $bearer, $command);
++            $review->revokeConsent($owner, $bearer, $command->draftId, 1, $draft['payload_digest']);
++            $this->deny(fn () => $journal->confirmCapture($owner, $bearer, $command));
++            $next = app(CaptureDraftRegistry::class)->revise($owner, $command->draftId, 1, $fields, true);
++            $review->review($owner, $bearer, $command->draftId, 2, $next['payload_digest'], true);
++            $this->deny(fn () => $journal->confirmCapture($owner, $bearer, $command));
++            $this->deny(fn () => $journal->confirmCapture($owner, $bearer,
++                new CaptureConfirmationCommand($command->draftId, 2, $next['payload_digest'], true)));
++            $this->assertDatabaseCount('capture_confirmation_receipts', 1);
++            $this->assertDatabaseHas('capture_confirmation_receipts', ['draft_id' => $command->draftId, 'revision' => 1, 'posting_id' => $first->postingId]);
++            $this->assertDatabaseCount('ledger_postings', 2);
++            self::assertSame(94, $journal->balance($owner, $asset->id)->minor);
++        });
++    }
++
++    public function test_foreign_draft_account_and_non_boolean_confirmation_are_denied(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            [$owner, $bearer, $asset] = $this->fixture();
++            [$other, $otherBearer, $foreign] = $this->fixture();
++            [, $draft, $command] = $this->draft($owner, $bearer, $asset);
++            [, , $foreignAccount] = $this->draft($owner, $bearer, $foreign);
++            $journal = app(LedgerJournal::class);
++            $this->deny(fn () => $journal->confirmCapture($other, $otherBearer, $command));
++            $this->deny(fn () => $journal->confirmCapture($owner, $bearer, $foreignAccount));
++            foreach ([false, 'true', 1, null] as $invalid) {
++                try {
++                    new CaptureConfirmationCommand($draft['draft_id'], 1, $draft['payload_digest'], $invalid);
++                    self::fail('Non-boolean confirmation accepted.');
++                } catch (InvalidArgumentException $error) {
++                    self::assertTrue(true);
++                }
++            }
++            $this->assertDatabaseCount('capture_confirmation_receipts', 0);
++            $this->assertDatabaseCount('ledger_postings', 2);
++        });
++    }
++
++    public function test_receipt_insert_failure_rolls_back_posting_and_allows_fresh_retry(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            [$owner, $bearer, $asset] = $this->fixture();
++            [, , $command] = $this->draft($owner, $bearer, $asset);
++            $journal = app(LedgerJournal::class);
++            // Synthetic isolated transactional fault injection, no production guard disabled.
++            $this->assertSame('testing', app()->environment());
++            $this->assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
++            DB::unprepared(<<<'SQL'
++                CREATE FUNCTION synthetic_reject_capture_receipt() RETURNS trigger LANGUAGE plpgsql AS $$
++                BEGIN
++                    RAISE EXCEPTION 'Synthetic receipt failure' USING ERRCODE = '23514';
++                END;
++                $$;
++                CREATE TRIGGER synthetic_capture_receipt_failure BEFORE INSERT ON capture_confirmation_receipts
++                    FOR EACH ROW EXECUTE FUNCTION synthetic_reject_capture_receipt();
++                SQL);
++            try {
++                $journal->confirmCapture($owner, $bearer, $command);
++                self::fail('Posting committed without receipt.');
++            } catch (QueryException $error) {
++                self::assertSame('23514', (string) $error->getCode());
++                self::assertStringContainsString('Synthetic receipt failure', $error->getMessage());
++            } finally {
++                DB::unprepared('DROP TRIGGER synthetic_capture_receipt_failure ON capture_confirmation_receipts; DROP FUNCTION synthetic_reject_capture_receipt();');
++            }
++            $this->assertDatabaseCount('capture_confirmation_receipts', 0);
++            $this->assertDatabaseCount('ledger_postings', 1);
++            self::assertSame(71, $journal->balance($owner, $asset->id)->minor);
++            $receipt = $journal->confirmCapture($owner, $bearer, $command);
++            self::assertFalse($receipt->replayed);
++            $this->assertDatabaseCount('capture_confirmation_receipts', 1);
++            $this->assertDatabaseCount('ledger_postings', 2);
++            self::assertSame(94, $journal->balance($owner, $asset->id)->minor);
++        });
++    }
++
++    public function test_deferred_commit_failure_rolls_back_both_rows_without_retry(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            [$owner, $bearer, $asset] = $this->fixture();
++            [, , $command] = $this->draft($owner, $bearer, $asset);
++            $journal = app(LedgerJournal::class);
++            // Nontransactional sequence counts actual deferred trigger invocations
++            // even if the outer commit rolls back; never install in public.
++            DB::unprepared(<<<'SQL'
++                CREATE SEQUENCE synthetic_capture_commit_attempts START 1;
++                CREATE FUNCTION synthetic_capture_commit_failure() RETURNS trigger LANGUAGE plpgsql AS $$
++                BEGIN
++                    PERFORM nextval('synthetic_capture_commit_attempts');
++                    RAISE EXCEPTION 'Synthetic deferred capture commit failure' USING ERRCODE = '23514';
++                END;
++                $$;
++                CREATE CONSTRAINT TRIGGER synthetic_capture_commit_failure
++                    AFTER INSERT ON capture_confirmation_receipts
++                    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
++                    EXECUTE FUNCTION synthetic_capture_commit_failure();
++                SQL);
++            try {
++                try {
++                    $journal->confirmCapture($owner, $bearer, $command);
++                    self::fail('Deferred commit rejection returned a successful receipt.');
++                } catch (\PDOException $error) {
++                    self::assertSame('23514', (string) $error->getCode());
++                    self::assertStringContainsString('Synthetic deferred capture commit failure', $error->getMessage());
++                }
++                $counter = DB::selectOne('SELECT last_value, is_called FROM synthetic_capture_commit_attempts');
++                self::assertTrue((bool) $counter->is_called);
++                self::assertSame(1, (int) $counter->last_value);
++                self::assertSame(0, DB::transactionLevel());
++                self::assertFalse(DB::connection()->getPdo()->inTransaction());
++                $this->assertDatabaseCount('capture_confirmation_receipts', 0);
++                $this->assertDatabaseCount('ledger_postings', 1);
++                $this->assertDatabaseCount('ledger_posting_sources', 0);
++                $this->assertDatabaseCount('transactions', 0);
++                self::assertSame(71, $journal->balance($owner, $asset->id)->minor);
++            } finally {
++                DB::unprepared('DROP TRIGGER synthetic_capture_commit_failure ON capture_confirmation_receipts; DROP FUNCTION synthetic_capture_commit_failure(); DROP SEQUENCE synthetic_capture_commit_attempts;');
++            }
++            $retry = $journal->confirmCapture($owner, $bearer, $command);
++            self::assertFalse($retry->replayed);
++            $this->assertDatabaseCount('capture_confirmation_receipts', 1);
++            $this->assertDatabaseCount('ledger_postings', 2);
++            self::assertSame(94, $journal->balance($owner, $asset->id)->minor);
++        });
++    }
++
++    public function test_discarded_committed_response_requires_current_authorization_for_replay(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            [$owner, $bearer, $asset] = $this->fixture();
++            [, , $command] = $this->draft($owner, $bearer, $asset);
++            $journal = app(LedgerJournal::class);
++            // Discard the actual successful response after commit, not a simulated
++            // journal row. This is service-level response loss, not HTTP loss.
++            $journal->confirmCapture($owner, $bearer, $command);
++            self::assertSame(0, DB::transactionLevel());
++            self::assertFalse(DB::connection()->getPdo()->inTransaction());
++            $receipt = (array) DB::table('capture_confirmation_receipts')->where('draft_id', $command->draftId)->first();
++            $posting = (array) DB::table('ledger_postings')->where('id', $receipt['posting_id'])->first();
++            self::assertSame($receipt['journal_digest'], $posting['payload_digest']);
++            app(DeviceSessionService::class)->revokeCurrentFamily($owner);
++            try {
++                $journal->confirmCapture($owner, $bearer, $command);
++                self::fail('Revoked bearer disclosed a committed receipt.');
++            } catch (AuthenticationException) {
++                self::assertTrue(true);
++            }
++            self::assertSame($receipt, (array) DB::table('capture_confirmation_receipts')->where('draft_id', $command->draftId)->first());
++            $new = app(DeviceSessionService::class)->issue($owner, 'Synthetic recovery device');
++            $owner->withAccessToken(PersonalAccessToken::findToken($new['access_token']));
++            $replay = $journal->confirmCapture($owner, $new['access_token'], $command);
++            self::assertTrue($replay->replayed);
++            self::assertSame($receipt['posting_id'], $replay->postingId);
++            self::assertSame($receipt, (array) DB::table('capture_confirmation_receipts')->where('draft_id', $command->draftId)->first());
++            self::assertSame($posting, (array) DB::table('ledger_postings')->where('id', $receipt['posting_id'])->first());
++            $this->assertDatabaseCount('capture_confirmation_receipts', 1);
++            $this->assertDatabaseCount('ledger_postings', 2);
++            $this->assertDatabaseCount('transactions', 0);
++            self::assertSame(94, $journal->balance($owner, $asset->id)->minor);
++        });
++    }
++
++    public function test_ambient_transaction_is_rejected_without_writes(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            [$owner, $bearer, $asset] = $this->fixture();
++            [, , $command] = $this->draft($owner, $bearer, $asset);
++            try {
++                DB::transaction(fn () => app(LedgerJournal::class)->confirmCapture($owner, $bearer, $command), 1);
++                self::fail('Ambient transaction was accepted.');
++            } catch (\LogicException $error) {
++                self::assertSame('Capture confirmation requires its own outer PostgreSQL transaction.', $error->getMessage());
++            }
++            self::assertSame(0, DB::transactionLevel());
++            self::assertFalse(DB::connection()->getPdo()->inTransaction());
++            $this->assertDatabaseCount('capture_confirmation_receipts', 0);
++            $this->assertDatabaseCount('ledger_postings', 1);
++            self::assertSame(71, app(LedgerJournal::class)->balance($owner, $asset->id)->minor);
++        });
+     }
+ }
+diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php b/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
+--- a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
++++ b/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
+@@ -81,139 +81,299 @@
+     private function orderedRace(string $schema, User $owner, #[\SensitiveParameter] string $bearer,
+         array $draft, array $fields, string $first, string $second): array
+     {
+-        $gate = random_int(1000000000, 2000000000);
+-        $workers = [];
+-        $held = false;
+-        try {
+-            DB::select('SELECT pg_advisory_lock(?)', [$gate]);
+-            $held = true;
+-            foreach ([$first, $second] as $index => $action) {
+-                $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_capture_confirmation.php'), $schema],
+-                    base_path(), [
+-                        'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
+-                        'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
+-                        'DB_PORT' => (string) config('database.connections.pgsql.port'),
+-                        'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
+-                        'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
+-                        'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
+-                    ]);
+-                $worker->setInput(json_encode(['owner_id' => $owner->id, 'bearer' => $bearer,
+-                    'draft_id' => $draft['draft_id'], 'digest' => $draft['payload_digest'], 'fields' => $fields,
+-                    'gate' => $index === 0 ? $gate : null, 'action' => $action], JSON_THROW_ON_ERROR));
+-                $worker->setTimeout(30);
+-                $workers[] = $worker;
+-                $worker->start();
+-                self::assertTrue($worker->waitUntil(static fn ($type, $output) =>
+-                    str_contains($output, $index === 0 ? 'LOCKED' : 'READY PID=')),
+-                    'Independent capture worker did not reach its barrier.');
+-            }
+-
+-            $pids = [];
+-            foreach ($workers as $worker) {
+-                self::assertSame(1, preg_match('/READY PID=(\d+)/', $worker->getOutput(), $match));
+-                $pids[] = (int) $match[1];
+-            }
+-            self::assertNotSame($pids[0], $pids[1]);
+-            $deadline = microtime(true) + 8;
+-            do {
+-                $blocked = (bool) DB::selectOne(
+-                    'SELECT CAST(? AS integer) = ANY(pg_blocking_pids(CAST(? AS integer))) AS blocked',
+-                    [$pids[0], $pids[1]])->blocked;
+-                if ($blocked || ! $workers[1]->isRunning()) {
+-                    break;
+-                }
+-                usleep(20000);
+-            } while (microtime(true) < $deadline);
+-            self::assertTrue($blocked, 'Second process must actually wait on the first transaction.');
+-            DB::select('SELECT pg_advisory_unlock(?)', [$gate]);
+-            $held = false;
+-
+-            $results = [];
+-            foreach ($workers as $worker) {
+-                $worker->wait();
+-                self::assertTrue($worker->isSuccessful(), 'Independent capture worker failed.');
+-                self::assertSame(1, preg_match('/RESULT=(\{[^\r\n]+\})/', $worker->getOutput(), $match));
+-                $results[] = json_decode($match[1], true, 16, JSON_THROW_ON_ERROR);
+-            }
+-            return $results;
+-        } finally {
+-            if ($held) {
+-                DB::select('SELECT pg_advisory_unlock(?)', [$gate]);
+-            }
+-            foreach ($workers as $worker) {
+-                $worker->stop(1);
+-            }
+-        }
+-    }
+-
+-    private function assertJournal(User $owner, Asset $asset, array $draft, ?string $postingId): void
+-    {
+-        $expected = $postingId === null ? 0 : 1;
+-        self::assertSame($expected, DB::table('capture_confirmation_receipts')->where('user_id', $owner->id)->count());
+-        self::assertSame(1 + $expected, DB::table('ledger_postings')->where('user_id', $owner->id)->count());
+-        self::assertSame($expected === 1 ? 200 : 163, app(LedgerJournal::class)->balance($owner, $asset->id)->minor);
+-        if ($postingId !== null) {
+-            $this->assertDatabaseHas('capture_confirmation_receipts', ['user_id' => $owner->id,
+-                'draft_id' => $draft['draft_id'], 'revision' => 1, 'posting_id' => $postingId]);
+-            $this->assertDatabaseHas('ledger_postings', ['id' => $postingId, 'user_id' => $owner->id,
+-                'asset_id' => $asset->id, 'delta_minor' => 37, 'provenance' => 'manual_declared']);
+-        }
+-        $this->assertDatabaseCount('ledger_posting_sources', 0);
+-        $this->assertDatabaseCount('transactions', 0);
+-    }
+-
+-    private function assertOldConfirmationDenied(User $owner, #[\SensitiveParameter] string $bearer, array $draft): void
+-    {
+-        try {
+-            app(LedgerJournal::class)->confirmCapture($owner, $bearer,
+-                new CaptureConfirmationCommand($draft['draft_id'], 1, $draft['payload_digest'], true));
+-            self::fail('Obsolete or revoked capture confirmation accepted.');
+-        } catch (ValidationException|AuthenticationException) {
+-            self::assertTrue(true);
+-        }
+-    }
+-
+-    public function test_two_confirmations_wait_and_commit_one_posting_and_receipt(): void
+-    {
+-        $this->inSyntheticSchema(function (string $schema): void {
+-            [$owner, $bearer, $asset, $draft, $fields] = $this->fixture();
+-            $results = $this->orderedRace($schema, $owner, $bearer, $draft, $fields, 'confirm', 'confirm');
+-            self::assertSame(['ok', 'ok'], array_column($results, 'outcome'));
+-            self::assertSame([false, true], array_column($results, 'replayed'));
+-            self::assertSame($results[0]['posting_id'], $results[1]['posting_id']);
+-            $this->assertJournal($owner, $asset, $draft, $results[0]['posting_id']);
+-        });
+-    }
+-
+-    public function test_confirmation_and_consent_revocation_both_commit_orders(): void
+-    {
+-        $this->inSyntheticSchema(function (string $schema): void {
+-            foreach ([true, false] as $confirmFirst) {
+-                [$owner, $bearer, $asset, $draft, $fields] = $this->fixture();
+-                $results = $this->orderedRace($schema, $owner, $bearer, $draft, $fields,
+-                    $confirmFirst ? 'confirm' : 'revoke', $confirmFirst ? 'revoke' : 'confirm');
+-                self::assertSame(['ok', $confirmFirst ? 'ok' : 'rejected'], array_column($results, 'outcome'));
+-                $this->assertDatabaseHas('capture_draft_review_events', ['draft_id' => $draft['draft_id'],
+-                    'revision' => 1, 'kind' => 'consent_revoked', 'payload_digest' => $draft['payload_digest']]);
+-                $this->assertOldConfirmationDenied($owner, $bearer, $draft);
+-                $this->assertJournal($owner, $asset, $draft, $confirmFirst ? $results[0]['posting_id'] : null);
+-            }
+-        });
+-    }
+-
+-    public function test_confirmation_and_revision_both_commit_orders(): void
+-    {
+-        $this->inSyntheticSchema(function (string $schema): void {
+-            foreach ([true, false] as $confirmFirst) {
+-                [$owner, $bearer, $asset, $draft, $fields] = $this->fixture();
+-                $fields['amount_minor'] = '41';
+-                $results = $this->orderedRace($schema, $owner, $bearer, $draft, $fields,
+-                    $confirmFirst ? 'confirm' : 'revise', $confirmFirst ? 'revise' : 'confirm');
+-                self::assertSame(['ok', $confirmFirst ? 'ok' : 'rejected'], array_column($results, 'outcome'));
+-                self::assertSame(2, (int) DB::table('capture_draft_revisions')->where('draft_id', $draft['draft_id'])->max('revision'));
+-                $this->assertOldConfirmationDenied($owner, $bearer, $draft);
+-                $this->assertJournal($owner, $asset, $draft, $confirmFirst ? $results[0]['posting_id'] : null);
+-            }
+-        });
++        $workers = [];
++        $pids = [];
++        $held = false;
++        try {
++            $parentPid = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
++            DB::beginTransaction();
++            $held = true;
++            if ($first === 'confirm') {
++                self::assertNotNull(Asset::query()->whereKey($fields['asset_id'])->lockForUpdate()->first());
++            } else {
++                self::assertNotNull(DB::table('capture_drafts')->where('id', $draft['draft_id'])->lockForUpdate()->first());
++            }
++            foreach ([$first, $second] as $index => $action) {
++                $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_capture_confirmation.php'), $schema],
++                    base_path(), [
++                        'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
++                        'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
++                        'DB_PORT' => (string) config('database.connections.pgsql.port'),
++                        'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
++                        'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
++                        'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
++                    ]);
++                $worker->setInput(json_encode(['owner_id' => $owner->id, 'bearer' => $bearer,
++                    'draft_id' => $draft['draft_id'], 'digest' => $draft['payload_digest'], 'fields' => $fields,
++                    'gate' => null, 'action' => $action], JSON_THROW_ON_ERROR));
++                $worker->setTimeout(30);
++                $workers[] = $worker;
++                $worker->start();
++                self::assertTrue($worker->waitUntil(static fn ($type, $output) =>
++                    str_contains($output, 'READY PID=')),
++                    'Independent capture worker did not reach its barrier.');
++                self::assertSame(1, preg_match('/READY PID=(\d+)/', $worker->getOutput(), $match));
++                $pid = (int) $match[1];
++                self::assertNotSame($parentPid, $pid);
++                $pids[] = $pid;
++                $this->assertOrderedPeerWait($index === 0 ? $parentPid : $pids[0], $pid, $worker,
++                    $index === 0 ? ($first === 'confirm' ? 'assets' : 'capture_drafts') : 'users');
++            }
++            self::assertNotSame($pids[0], $pids[1]);
++            // Re-observe both edges before the only parent lock is released.
++            $this->assertOrderedPeerWait($parentPid, $pids[0], $workers[0], $first === 'confirm' ? 'assets' : 'capture_drafts');
++            $this->assertOrderedPeerWait($pids[0], $pids[1], $workers[1], 'users');
++            DB::commit();
++            $held = false;
++
++            $results = [];
++            foreach ($workers as $worker) {
++                $worker->wait();
++                self::assertTrue($worker->isSuccessful(), 'Independent capture worker failed.');
++                self::assertSame(1, preg_match('/RESULT=(\{[^\r\n]+\})/', $worker->getOutput(), $match));
++                $results[] = json_decode($match[1], true, 16, JSON_THROW_ON_ERROR);
++            }
++            return $results;
++        } finally {
++            if ($held) {
++                DB::rollBack();
++            }
++            foreach ($workers as $worker) {
++                $worker->stop(1);
++            }
++        }
++    }
++
++    private function assertOrderedPeerWait(int $blocker, int $pid, Process $worker, string $table): void
++    {
++        $deadline = hrtime(true) + 5_000_000_000;
++        do {
++            DB::select('SELECT pg_stat_clear_snapshot()');
++            $row = DB::selectOne('SELECT query, CAST(? AS integer) = ANY(pg_blocking_pids(pid)) AS blocked FROM pg_stat_activity WHERE pid = ?', [$blocker, $pid]);
++            if ($row !== null && (bool) $row->blocked) {
++                self::assertStringContainsString('from "'.$table.'"', strtolower($row->query));
++                self::assertStringContainsString('for update', strtolower($row->query));
++                return;
++            }
++            if (! $worker->isRunning()) {
++                break;
++            }
++            usleep(20_000);
++        } while (hrtime(true) < $deadline);
++        self::fail('Ordered producer did not wait on the expected row/blocker.');
++    }
++
++    private function assertJournal(User $owner, Asset $asset, array $draft, ?string $postingId): void
++    {
++        $expected = $postingId === null ? 0 : 1;
++        self::assertSame($expected, DB::table('capture_confirmation_receipts')->where('user_id', $owner->id)->count());
++        self::assertSame(1 + $expected, DB::table('ledger_postings')->where('user_id', $owner->id)->count());
++        self::assertSame($expected === 1 ? 200 : 163, app(LedgerJournal::class)->balance($owner, $asset->id)->minor);
++        if ($postingId !== null) {
++            $this->assertDatabaseHas('capture_confirmation_receipts', ['user_id' => $owner->id,
++                'draft_id' => $draft['draft_id'], 'revision' => 1, 'posting_id' => $postingId]);
++            $this->assertDatabaseHas('ledger_postings', ['id' => $postingId, 'user_id' => $owner->id,
++                'asset_id' => $asset->id, 'delta_minor' => 37, 'provenance' => 'manual_declared']);
++        }
++        $this->assertDatabaseCount('ledger_posting_sources', 0);
++        $this->assertDatabaseCount('transactions', 0);
++    }
++
++    private function assertOldConfirmationDenied(User $owner, #[\SensitiveParameter] string $bearer, array $draft): void
++    {
++        try {
++            app(LedgerJournal::class)->confirmCapture($owner, $bearer,
++                new CaptureConfirmationCommand($draft['draft_id'], 1, $draft['payload_digest'], true));
++            self::fail('Obsolete or revoked capture confirmation accepted.');
++        } catch (ValidationException|AuthenticationException) {
++            self::assertTrue(true);
++        }
++    }
++
++    public function test_two_confirmations_wait_and_commit_one_posting_and_receipt(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            [$owner, $bearer, $asset, $draft, $fields] = $this->fixture();
++            $results = $this->orderedRace($schema, $owner, $bearer, $draft, $fields, 'confirm', 'confirm');
++            self::assertSame(['ok', 'ok'], array_column($results, 'outcome'));
++            self::assertSame([false, true], array_column($results, 'replayed'));
++            self::assertSame($results[0]['posting_id'], $results[1]['posting_id']);
++            $this->assertJournal($owner, $asset, $draft, $results[0]['posting_id']);
++        });
++    }
++
++    public function test_confirmation_and_consent_revocation_both_commit_orders(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            foreach ([true, false] as $confirmFirst) {
++                [$owner, $bearer, $asset, $draft, $fields] = $this->fixture();
++                $results = $this->orderedRace($schema, $owner, $bearer, $draft, $fields,
++                    $confirmFirst ? 'confirm' : 'revoke', $confirmFirst ? 'revoke' : 'confirm');
++                self::assertSame(['ok', $confirmFirst ? 'ok' : 'rejected'], array_column($results, 'outcome'));
++                $this->assertDatabaseHas('capture_draft_review_events', ['draft_id' => $draft['draft_id'],
++                    'revision' => 1, 'kind' => 'consent_revoked', 'payload_digest' => $draft['payload_digest']]);
++                $this->assertOldConfirmationDenied($owner, $bearer, $draft);
++                $this->assertJournal($owner, $asset, $draft, $confirmFirst ? $results[0]['posting_id'] : null);
++            }
++        });
++    }
++
++    public function test_confirmation_and_revision_both_commit_orders(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            foreach ([true, false] as $confirmFirst) {
++                [$owner, $bearer, $asset, $draft, $fields] = $this->fixture();
++                $fields['amount_minor'] = '41';
++                $results = $this->orderedRace($schema, $owner, $bearer, $draft, $fields,
++                    $confirmFirst ? 'confirm' : 'revise', $confirmFirst ? 'revise' : 'confirm');
++                self::assertSame(['ok', $confirmFirst ? 'ok' : 'rejected'], array_column($results, 'outcome'));
++                self::assertSame(2, (int) DB::table('capture_draft_revisions')->where('draft_id', $draft['draft_id'])->max('revision'));
++                $this->assertOldConfirmationDenied($owner, $bearer, $draft);
++                $this->assertJournal($owner, $asset, $draft, $confirmFirst ? $results[0]['posting_id'] : null);
++            }
++        });
++    }
++
++    public function test_retained_capture_natural_expiry_on_real_account_and_receipt_wait(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            foreach (['control', 'fresh_account', 'replay_account', 'fresh_final'] as $phase) {
++                [$owner, $bearer, $asset, $draft, $fields] = $this->fixture();
++                $command = new CaptureConfirmationCommand($draft['draft_id'], 1, $draft['payload_digest'], true);
++                $journal = app(LedgerJournal::class);
++                $prior = $phase === 'replay_account' ? $journal->confirmCapture($owner, $bearer, $command) : null;
++                $before = $this->captureHistory($owner);
++                $token = PersonalAccessToken::findToken($bearer);
++                self::assertNotNull($token);
++                $tokenId = $token->id;
++                $gate = random_int(1000000000, 2000000000);
++                $worker = null;
++                $held = false;
++                $final = $phase === 'fresh_final';
++                try {
++                    if ($final) {
++                        // Test-schema-only AFTER INSERT barrier; both actual journal
++                        // rows are staged before this lock and before final auth.
++                        DB::unprepared('CREATE FUNCTION p3_capture_final_test_gate() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_advisory_xact_lock_shared('.$gate.'); RETURN NEW; END; $$');
++                        DB::statement('CREATE TRIGGER p3_capture_final_test_gate AFTER INSERT ON capture_confirmation_receipts FOR EACH ROW EXECUTE FUNCTION p3_capture_final_test_gate()');
++                    }
++                    if ($phase !== 'control') {
++                        DB::update("UPDATE personal_access_tokens SET expires_at = clock_timestamp() + interval '12 seconds' WHERE id = ?", [$tokenId]);
++                    }
++                    $expiry = DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at');
++                    $parentPid = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
++                    if ($final) {
++                        DB::select('SELECT pg_advisory_lock(?)', [$gate]);
++                        $held = true;
++                    } else {
++                        DB::beginTransaction();
++                        $held = true;
++                        self::assertNotNull(Asset::query()->whereKey($asset->id)->lockForUpdate()->first());
++                    }
++                    $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_capture_confirmation.php'), $schema],
++                        base_path(), [
++                            'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
++                            'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
++                            'DB_PORT' => (string) config('database.connections.pgsql.port'),
++                            'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
++                            'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
++                            'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
++                        ]);
++                    $worker->setInput(json_encode(['owner_id' => $owner->id, 'bearer' => $bearer,
++                        'draft_id' => $draft['draft_id'], 'digest' => $draft['payload_digest'], 'fields' => $fields,
++                        'gate' => null, 'action' => 'confirm_direct'], JSON_THROW_ON_ERROR));
++                    $worker->setTimeout(40);
++                    $worker->start();
++                    self::assertTrue($worker->waitUntil(static fn ($type, $output) => str_contains($output, 'READY PID=')));
++                    self::assertSame(1, preg_match('/READY PID=(\d+)/', $worker->getOutput(), $match));
++                    $pid = (int) $match[1];
++                    self::assertNotSame($parentPid, $pid);
++                    $this->assertCapturePeerWait($parentPid, $pid, $worker, $final);
++                    self::assertFalse((bool) DB::selectOne(
++                        'SELECT clock_timestamp() >= expires_at AS expired FROM personal_access_tokens WHERE id = ?', [$tokenId])->expired);
++                    self::assertSame($before, $this->captureHistory($owner));
++                    if ($phase !== 'control') {
++                        $deadline = hrtime(true) + 15_000_000_000;
++                        do {
++                            $expired = (bool) DB::selectOne("SELECT clock_timestamp() >= expires_at + interval '500 milliseconds' AS expired FROM personal_access_tokens WHERE id = ?", [$tokenId])->expired;
++                            if ($expired) {
++                                break;
++                            }
++                            usleep(20_000);
++                        } while (hrtime(true) < $deadline);
++                        self::assertTrue($expired, 'Deadline must elapse while actual producer waits.');
++                        $this->assertCapturePeerWait($parentPid, $pid, $worker, $final);
++                        self::assertSame($expiry, DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at'));
++                    }
++                    if ($final) {
++                        DB::select('SELECT pg_advisory_unlock(?)', [$gate]);
++                    } else {
++                        DB::commit();
++                    }
++                    $held = false;
++                    $worker->wait();
++                    self::assertTrue($worker->isSuccessful());
++                    self::assertSame(1, preg_match('/RESULT=(\{[^\r\n]+\})/', $worker->getOutput(), $match));
++                    $result = json_decode($match[1], true, 16, JSON_THROW_ON_ERROR);
++                    if ($phase === 'control') {
++                        self::assertSame('ok', $result['outcome']);
++                        self::assertFalse($result['replayed']);
++                        $this->assertJournal($owner, $asset, $draft, $result['posting_id']);
++                        $replay = $journal->confirmCapture($owner, $bearer, $command);
++                        self::assertTrue($replay->replayed);
++                        self::assertSame($result['posting_id'], $replay->postingId);
++                    } else {
++                        self::assertSame(['outcome' => 'auth-denied'], $result);
++                        self::assertSame($before, $this->captureHistory($owner));
++                        $this->assertJournal($owner, $asset, $draft, $prior?->postingId);
++                    }
++                    self::assertSame($expiry, DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at'));
++                    self::assertSame(0, DB::transactionLevel());
++                } finally {
++                    if ($held) {
++                        if ($final) {
++                            DB::select('SELECT pg_advisory_unlock(?)', [$gate]);
++                        } else {
++                            DB::rollBack();
++                        }
++                    }
++                    $worker?->stop(1);
++                    if ($final) {
++                        DB::statement('DROP TRIGGER IF EXISTS p3_capture_final_test_gate ON capture_confirmation_receipts');
++                        DB::statement('DROP FUNCTION IF EXISTS p3_capture_final_test_gate()');
++                    }
++                }
++            }
++        });
++    }
++
++    private function captureHistory(User $owner): array
++    {
++        return [
++            DB::table('ledger_postings')->where('user_id', $owner->id)->orderBy('id')->get()->map(static fn ($row) => (array) $row)->all(),
++            DB::table('capture_confirmation_receipts')->where('user_id', $owner->id)->orderBy('draft_id')->get()->map(static fn ($row) => (array) $row)->all(),
++        ];
++    }
++
++    private function assertCapturePeerWait(int $parent, int $pid, Process $worker, bool $final): void
++    {
++        $deadline = hrtime(true) + 5_000_000_000;
++        do {
++            DB::select('SELECT pg_stat_clear_snapshot()');
++            $row = DB::selectOne('SELECT query, CAST(? AS integer) = ANY(pg_blocking_pids(pid)) AS blocked FROM pg_stat_activity WHERE pid = ?', [$parent, $pid]);
++            if ($row !== null && (bool) $row->blocked) {
++                $query = strtolower($row->query);
++                self::assertStringContainsString($final ? 'insert into "capture_confirmation_receipts"' : 'from "assets"', $query);
++                if (! $final) {
++                    self::assertStringContainsString('for update', $query);
++                }
++                return;
++            }
++            if (! $worker->isRunning()) {
++                break;
++            }
++            usleep(20_000);
++        } while (hrtime(true) < $deadline);
++        self::fail('Actual capture producer did not wait at the required domain boundary.');
+     }
+ }
+diff --git a/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php b/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
+--- a/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
++++ b/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
+@@ -48,35 +48,48 @@
+     fwrite(STDOUT, 'READY PID='.$identity->pid."\n");
+     fflush(STDOUT);
+     try {
+-        $result = DB::transaction(function () use ($owner, $bearer, $draftId, $digest, $gate, $action, $input): array {
+-            $result = match ($action) {
+-                'confirm' => (static function () use ($owner, $bearer, $draftId, $digest): array {
+-                    $receipt = app(LedgerJournal::class)->confirmCapture($owner, $bearer,
+-                        new CaptureConfirmationCommand($draftId, 1, $digest, true));
+-                    return ['outcome' => 'ok', 'posting_id' => $receipt->postingId, 'replayed' => $receipt->replayed];
+-                })(),
+-                'revoke' => (static function () use ($owner, $bearer, $draftId, $digest): array {
+-                    app(CaptureDraftReview::class)->revokeConsent($owner, $bearer, $draftId, 1, $digest);
+-                    return ['outcome' => 'ok'];
+-                })(),
+-                'revise' => (static function () use ($owner, $draftId, $input): array {
+-                    $revision = app(CaptureDraftRegistry::class)->revise($owner, $draftId, 1,
+-                        CaptureDraftFields::fromFields($input['fields']), true);
+-                    return ['outcome' => 'ok', 'revision' => $revision['draft_revision']];
+-                })(),
+-                default => throw new LogicException('Unsupported synthetic capture action.'),
+-            };
+-            if ($gate !== null) {
+-                // All application mutations have completed but remain
+-                // uncommitted. Parent observes a genuine waiting peer.
+-                fwrite(STDOUT, "LOCKED\n");
+-                fflush(STDOUT);
+-                DB::select('SELECT pg_advisory_xact_lock_shared(?)', [$gate]);
+-            }
+-            return $result;
+-        });
+-    } catch (ValidationException|AuthenticationException) {
+-        $result = ['outcome' => 'rejected'];
++        if ($action === 'confirm_direct') {
++            if ($gate !== null || DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
++                throw new LogicException('Direct capture requires an independent transaction.');
++            }
++            try {
++                $receipt = app(LedgerJournal::class)->confirmCapture($owner, $bearer,
++                    new CaptureConfirmationCommand($draftId, 1, $digest, true));
++                $result = ['outcome' => 'ok', 'posting_id' => $receipt->postingId, 'replayed' => $receipt->replayed];
++            } catch (AuthenticationException) {
++                $result = ['outcome' => 'auth-denied'];
++            }
++            if (DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
++                throw new LogicException('Direct capture left an open transaction.');
++            }
++            fwrite(STDOUT, 'RESULT='.json_encode($result, JSON_THROW_ON_ERROR)."\n");
++            exit(0);
++        }
++        if ($gate !== null || DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
++            throw new LogicException('Ordered capture worker requires independent transactions.');
++        }
++        $result = match ($action) {
++            'confirm' => (static function () use ($owner, $bearer, $draftId, $digest): array {
++                $receipt = app(LedgerJournal::class)->confirmCapture($owner, $bearer,
++                    new CaptureConfirmationCommand($draftId, 1, $digest, true));
++                return ['outcome' => 'ok', 'posting_id' => $receipt->postingId, 'replayed' => $receipt->replayed];
++            })(),
++            'revoke' => (static function () use ($owner, $bearer, $draftId, $digest): array {
++                app(CaptureDraftReview::class)->revokeConsent($owner, $bearer, $draftId, 1, $digest);
++                return ['outcome' => 'ok'];
++            })(),
++            'revise' => (static function () use ($owner, $draftId, $input): array {
++                $revision = app(CaptureDraftRegistry::class)->revise($owner, $draftId, 1,
++                    CaptureDraftFields::fromFields($input['fields']), true);
++                return ['outcome' => 'ok', 'revision' => $revision['draft_revision']];
++            })(),
++            default => throw new LogicException('Unsupported synthetic capture action.'),
++        };
++    } catch (ValidationException|AuthenticationException) {
++        $result = ['outcome' => 'rejected'];
++    }
++    if (DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
++        throw new LogicException('Ordered capture worker left an open transaction.');
+     }
+     fwrite(STDOUT, 'RESULT='.json_encode($result, JSON_THROW_ON_ERROR)."\n");
+ } catch (Throwable) {
