@@ -74,7 +74,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
         $worker->start();
         $deadline = hrtime(true) + 5_000_000_000;
         do {
-            if (preg_match('/^READY PID=(\d+)\r?$/m', $worker->getOutput(), $match) === 1) {
+            if (preg_match('/^READY PID=(\d+)\r?\n/m', $worker->getOutput(), $match) === 1) {
                 $pid = (int) $match[1];
                 self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, $pid);
                 return [$worker, $pid];
@@ -106,7 +106,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
     {
         $worker->wait();
         self::assertTrue($worker->isSuccessful(), 'Synthetic intent worker failed.');
-        self::assertSame(1, preg_match('/^RESULT=(\{[^\r\n]+\})\r?$/m', $worker->getOutput(), $match));
+        self::assertSame(1, preg_match('/^RESULT=(\{[^\r\n]+\})\r?\n/m', $worker->getOutput(), $match));
         return json_decode($match[1], true, 32, JSON_THROW_ON_ERROR);
     }
 
@@ -210,6 +210,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                             self::assertSame(array_replace($first, ['replayed' => true]), $result['receipt']);
                         } else {
                             self::assertSame('denied', $result['outcome']);
+                            self::assertSame([$scenario === 'stale' ? 'revision' : 'revision_intent'], $result['fields']);
                             self::assertArrayNotHasKey('receipt', $result);
                         }
                     }
@@ -241,22 +242,32 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
             }
         } finally {
             // Fail closed on uncertain worker or backend teardown; retain the synthetic schema.
-            foreach ($workers as $worker) {
-                $worker->stop(1);
-                self::assertFalse($worker->isRunning());
-                self::assertNotNull($worker->getExitCode());
-            }
-            $deadline = hrtime(true) + 5_000_000_000;
-            do {
-                $active = (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE application_name = ?', [$schema])->n;
-                if ($active === 0) {
-                    break;
+            try {
+                $pids = [];
+                foreach ($workers as $worker) {
+                    $worker->stop(1);
+                    self::assertFalse($worker->isRunning());
+                    self::assertTrue($worker->isSuccessful(), 'Uncertain worker exit; synthetic schema retained.');
+                    self::assertSame(1, preg_match('/^READY PID=(\d+)\r?\n/m', $worker->getOutput(), $match));
+                    $pids[] = (int) $match[1];
                 }
-                usleep(20000);
-            } while (hrtime(true) < $deadline);
-            self::assertSame(0, $active, 'Synthetic worker backend still present; schema retained.');
-            DB::purge('pgsql');
-            config(['database.connections.pgsql.search_path' => 'public']);
+                $deadline = hrtime(true) + 5_000_000_000;
+                do {
+                    $active = (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE application_name = ?', [$schema])->n;
+                    foreach ($pids as $pid) {
+                        $active += (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE pid = ?', [$pid])->n;
+                    }
+                    if ($active === 0) {
+                        break;
+                    }
+                    usleep(20000);
+                } while (hrtime(true) < $deadline);
+                self::assertSame(0, $active, 'Synthetic worker backend still present; schema retained.');
+            } finally {
+                // Restore the test runner even when cleanup cannot be certified.
+                DB::purge('pgsql');
+                config(['database.connections.pgsql.search_path' => 'public']);
+            }
             self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
             self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
             DB::statement("SET lock_timeout = '5s'");
