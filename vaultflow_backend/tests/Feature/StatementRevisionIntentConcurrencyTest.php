@@ -325,16 +325,40 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
 
     public function test_deferred_intent_commit_failure_preserves_history_and_allows_explicit_retry(): void
     {
-        $this->inSyntheticSchema(function (string $schema, array &$workers): void {
+        $this->assertDeferredIntentFailure('23514', 'Synthetic intent deferred commit failure', 1);
+    }
+
+    public function test_current_internal_intent_retryable_commit_errors_are_bounded_and_atomic(): void
+    {
+        // Characterize the existing unbound diagnostic producer, NOT the future
+        // retained-authorized entry point, which must use a single attempt.
+        $this->assertDeferredIntentFailure('40001', 'Synthetic intent serialization failure', 3);
+        $this->assertDeferredIntentFailure('40P01', 'deadlock detected: synthetic intent commit failure', 3);
+    }
+
+    private function assertDeferredIntentFailure(string $sqlstate, string $message, int $attempts): void
+    {
+        self::assertContains([$sqlstate, $message, $attempts], [
+            ['23514', 'Synthetic intent deferred commit failure', 1],
+            ['40001', 'Synthetic intent serialization failure', 3],
+            ['40P01', 'deadlock detected: synthetic intent commit failure', 3],
+        ]);
+        $this->inSyntheticSchema(function (string $schema, array &$workers) use ($sqlstate, $message, $attempts): void {
             [$owner, , $scope, $args] = $this->fixture();
             self::assertFalse(app()->bound(StatementRevisionActivationValidatorV2::class));
-            $validator = new class($scope) implements StatementRevisionActivationValidatorV2 {
+            $connection = DB::connection();
+            $pdo = $connection->getPdo();
+            $pid = (int) $connection->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+            $validator = new class($scope, $connection, $pdo, $pid) implements StatementRevisionActivationValidatorV2 {
                 public int $calls = 0;
-                public function __construct(private array $scope) {}
+                public function __construct(private array $scope, private \Illuminate\Database\Connection $connection,
+                    private \PDO $pdo, private int $pid) {}
                 public function validateLocked(User $owner, array $verifiedScope, array $request): array
                 {
                     ++$this->calls;
-                    if (DB::transactionLevel() !== 1 || ! DB::connection()->getPdo()->inTransaction()
+                    if (DB::connection() !== $this->connection || DB::connection()->getPdo() !== $this->pdo
+                        || DB::transactionLevel() !== 1 || ! $this->pdo->inTransaction()
+                        || (int) $this->connection->selectOne('SELECT pg_backend_pid() AS pid')->pid !== $this->pid
                         || $verifiedScope !== $this->scope || $request['version'] !== 2
                         || $request['accounting_state_digest_v1'] !== str_repeat('c', 64)) {
                         throw new \LogicException('Synthetic commit-test validator scope mismatch.');
@@ -358,19 +382,22 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
 
                 // Synthetic-only deferred commit fault; the sequence is nontransactional,
                 // so its invocation count remains observable after a failed commit.
-                DB::unprepared(<<<'SQL'
+                $faultSql = <<<'SQL'
                     CREATE SEQUENCE p2_ra06_commit_attempts START 1;
                     CREATE FUNCTION p2_ra06_reject_commit() RETURNS trigger LANGUAGE plpgsql AS $$
                     BEGIN
                         PERFORM nextval('p2_ra06_commit_attempts');
-                        RAISE EXCEPTION 'Synthetic intent deferred commit failure' USING ERRCODE = '23514';
+                        RAISE EXCEPTION USING ERRCODE = '__STATE__', MESSAGE = '__MESSAGE__',
+                            CONSTRAINT = 'p2_ra06_reject_commit';
                     END;
                     $$;
                     CREATE CONSTRAINT TRIGGER p2_ra06_reject_commit
                         AFTER INSERT ON statement_revision_activation_intents
                         DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
                         EXECUTE FUNCTION p2_ra06_reject_commit();
-                    SQL);
+                    SQL;
+                // Only the three fixed synthetic vectors above may reach this literal SQL.
+                DB::unprepared(strtr($faultSql, ['__STATE__' => $sqlstate, '__MESSAGE__' => $message]));
                 $receipt = null;
                 try {
                     // Call the actual internal producer from level zero, not an ambient
@@ -378,17 +405,21 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                     $receipt = $service->record($owner, ...$args);
                     self::fail('Deferred commit rejection returned an intent receipt.');
                 } catch (\PDOException $error) {
-                    self::assertSame('23514', (string) $error->getCode());
-                    self::assertStringContainsString('Synthetic intent deferred commit failure', $error->getMessage());
+                    self::assertSame($sqlstate, (string) $error->getCode());
+                    self::assertSame($sqlstate, $error->errorInfo[0] ?? null);
+                    self::assertStringContainsString($message, $error->getMessage());
                 }
                 self::assertNull($receipt);
                 self::assertSame(0, DB::transactionLevel());
                 self::assertFalse(DB::connection()->getPdo()->inTransaction());
-                self::assertSame(2, $validator->calls);
+                self::assertSame($connection, DB::connection());
+                self::assertSame($pdo, DB::connection()->getPdo());
+                self::assertSame($pid, (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid);
+                self::assertSame(1 + $attempts, $validator->calls);
                 $counter = DB::connection('p2_intent_observer')->selectOne(
                     'SELECT last_value, is_called FROM p2_ra06_commit_attempts');
                 self::assertTrue((bool) $counter->is_called);
-                self::assertSame(1, (int) $counter->last_value);
+                self::assertSame($attempts, (int) $counter->last_value);
                 self::assertSame($before, $this->snapshot($owner));
                 self::assertSame($before, $this->snapshot($owner, 'p2_intent_observer'));
                 $this->assertDatabaseCount('ledger_postings', 0);
@@ -402,13 +433,13 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                 self::assertFalse($retry['replayed']);
                 self::assertNotSame($first['id'], $retry['id']);
                 $this->assertHeld($retry);
-                self::assertSame(3, $validator->calls);
+                self::assertSame(2 + $attempts, $validator->calls);
                 $after = $this->snapshot($owner);
                 self::assertCount(2, $after);
                 self::assertSame($after, $this->snapshot($owner, 'p2_intent_observer'));
                 self::assertSame($before, array_values(array_filter($after, static fn (array $row) => $row['id'] === $first['id'])));
                 self::assertSame(array_replace($retry, ['replayed' => true]), $service->record($owner, ...$args));
-                self::assertSame(3, $validator->calls);
+                self::assertSame(2 + $attempts, $validator->calls);
                 self::assertSame($after, $this->snapshot($owner));
                 self::assertSame($after, $this->snapshot($owner, 'p2_intent_observer'));
                 self::assertSame(0, DB::transactionLevel());
