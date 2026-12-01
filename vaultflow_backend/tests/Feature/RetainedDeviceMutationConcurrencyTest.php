@@ -56,6 +56,10 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             [$other, $otherPair] = $this->owner('other');
             [$owner, $pair] = $this->owner('boundary');
             $this->rejectBoundary(fn () => $guard->authorize($owner, $pair['access_token']));
+            $this->rejectBoundary(fn () => DB::transaction(
+                fn () => DB::transaction(fn () => $guard->authorize($owner, $pair['access_token']), 1), 1));
+            self::assertSame(0, DB::transactionLevel());
+            self::assertFalse(DB::connection()->getPdo()->inTransaction());
             $this->rejectBoundary(fn () => DB::transaction(function () use ($guard, $owner, $pair): void {
                 DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
                 $guard->authorize($owner, $pair['access_token']);
@@ -143,6 +147,7 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             foreach (['control', 'account', 'final'] as $phase) {
                 $this->assertNaturalExpiryAtPeerGate($schema, $phase, $workers);
             }
+            $this->assertUnrelatedOwnerProgress($schema, $workers);
         } finally {
             foreach ($workers as $worker) {
                 $worker->stop(1);
@@ -207,6 +212,49 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
         self::assertSame($storedExpiry, DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at'));
         self::assertNull(DB::table('device_sessions')->where('id', $pair['session_id'])->value('revoked_at'));
         self::assertSame(2, DB::table('device_session_credentials')->where('session_id', $pair['session_id'])->count());
+    }
+
+    private function assertUnrelatedOwnerProgress(string $schema, array &$workers): void
+    {
+        [$blockedOwner, $blockedPair] = $this->owner('independent-blocked');
+        [$freeOwner, $freePair] = $this->owner('independent-free');
+        foreach ([$blockedOwner, $freeOwner] as $owner) {
+            foreach (['account', 'staged', 'final'] as $row) {
+                DB::table('p5_guard_expiry_probe')->insert(['owner_id' => $owner->id, 'phase' => $row]);
+            }
+        }
+        // Both workers have valid credentials throughout. The parent holds
+        // only the first owner's synthetic account row, never the owner lock.
+        // The second worker must complete and commit BEFORE the parent releases.
+        $peer = DB::connection('p5_retained_probe');
+        DB::transaction(function () use ($schema, &$workers, $blockedOwner, $blockedPair, $freeOwner, $freePair, $peer, &$blockedWorker): void {
+            self::assertNotNull(DB::table('p5_guard_expiry_probe')->where('owner_id', $blockedOwner->id)
+                ->where('phase', 'account')->lockForUpdate()->first());
+            [$blockedWorker, $blockedPid] = $this->start($schema, $blockedOwner, $blockedPair, 'natural-expiry', $workers);
+            $this->assertBlockedByParent($blockedPid);
+            self::assertSame(1, substr_count($blockedWorker->getOutput(), "AUTHORIZED\n"));
+            self::assertSame(0, substr_count($blockedWorker->getOutput(), "STAGED\n"));
+            [$freeWorker, $freePid] = $this->start($schema, $freeOwner, $freePair, 'natural-expiry', $workers);
+            self::assertNotSame($blockedPid, $freePid);
+            self::assertNotSame((int) $peer->selectOne('SELECT pg_backend_pid() AS pid')->pid, $freePid);
+            $this->finish($freeWorker, 'authorized');
+            self::assertSame(1, substr_count($freeWorker->getOutput(), "STAGED\n"));
+            // An independent autocommit connection observes the committed free
+            // owner's marker while the blocked worker remains actually waiting.
+            self::assertSame(1, $peer->table('p5_guard_expiry_probe')->where('owner_id', $freeOwner->id)
+                ->where('phase', 'staged')->value('marker'));
+            self::assertSame(0, $peer->table('p5_guard_expiry_probe')->where('owner_id', $blockedOwner->id)
+                ->where('phase', 'staged')->value('marker'));
+            $this->assertBlockedByParent($blockedPid);
+            self::assertTrue($blockedWorker->isRunning());
+        }, 1);
+        $this->finish($blockedWorker, 'authorized');
+        foreach ([$blockedOwner, $freeOwner] as $owner) {
+            self::assertSame(1, $peer->table('p5_guard_expiry_probe')->where('owner_id', $owner->id)
+                ->where('phase', 'staged')->value('marker'));
+        }
+        self::assertSame(0, DB::transactionLevel());
+        self::assertFalse(DB::connection()->getPdo()->inTransaction());
     }
 
     private function assertRowHeld(string $table, int|string $id, int|string $otherId): void
