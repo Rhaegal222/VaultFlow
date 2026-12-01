@@ -48,10 +48,29 @@ try {
     if ($command === 'natural-expiry') {
         // Test-only peer-row probe. Both checks use the actual P5 guard, not
         // a mock, and denial escapes the callback so staged writes roll back.
+        $connection = DB::connection();
+        $pdo = $connection->getPdo();
         try {
-            $outcome = DB::transaction(function () use ($owner, $bearer): string {
+            $outcome = DB::transaction(function () use ($owner, $bearer, $connection, $pdo, $scope): string {
                 $guard = app(RetainedDeviceMutationAuthorization::class);
+                // Synthetic-only identity witness; assigning an XID is intentional
+                // here. Never expose a database identity in a production response.
+                $identity = $connection->selectOne('SELECT pg_backend_pid() AS pid, pg_current_xact_id()::text AS xid');
+                $assertBoundary = static function () use ($connection, $pdo, $scope, $identity): void {
+                    $current = $connection->selectOne('SELECT pg_backend_pid() AS pid, pg_current_xact_id()::text AS xid');
+                    if (DB::connection() !== $connection || $connection->getPdo() !== $pdo
+                        || $connection->transactionLevel() !== 1 || ! $pdo->inTransaction()
+                        || (int) $current->pid !== (int) $scope->pid
+                        || (int) $identity->pid !== (int) $scope->pid
+                        || $current->xid !== $identity->xid) {
+                        throw new RuntimeException('Unexpected synthetic transaction boundary.');
+                    }
+                    fwrite(STDOUT, "BOUNDARY_OK\n");
+                    fflush(STDOUT);
+                };
+                $assertBoundary();
                 $initial = $guard->authorize($owner, $bearer);
+                $assertBoundary();
                 fwrite(STDOUT, "AUTHORIZED\n");
                 fflush(STDOUT);
                 $rows = DB::table('p5_guard_expiry_probe')->where('owner_id', $owner->id);
@@ -59,6 +78,7 @@ try {
                     || $guard->authorize($owner, $bearer) != $initial) {
                     throw new RuntimeException('Unexpected synthetic guard context.');
                 }
+                $assertBoundary();
                 if ((clone $rows)->where('phase', 'staged')->update(['marker' => 1]) !== 1) {
                     throw new RuntimeException('Missing synthetic marker.');
                 }
@@ -68,11 +88,18 @@ try {
                     || $guard->authorize($owner, $bearer) != $initial) {
                     throw new RuntimeException('Unexpected synthetic final context.');
                 }
+                $assertBoundary();
                 return 'authorized';
             }, 1);
         } catch (AuthenticationException) {
             $outcome = 'auth-denied';
         }
+        if (DB::connection() !== $connection || $connection->getPdo() !== $pdo
+            || $connection->transactionLevel() !== 0 || $pdo->inTransaction()
+            || (int) $connection->selectOne('SELECT pg_backend_pid() AS pid')->pid !== (int) $scope->pid) {
+            throw new RuntimeException('Unexpected synthetic outer cleanup.');
+        }
+        fwrite(STDOUT, "OUTER_CLEAN\n");
         fwrite(STDOUT, "RESULT=".$outcome."\n");
         exit(0);
     }

@@ -185,6 +185,8 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             // authorization; the final-gate case also staged a write.
             self::assertSame(1, substr_count($worker->getOutput(), "AUTHORIZED\n"));
             self::assertSame($phase === 'final' ? 1 : 0, substr_count($worker->getOutput(), "STAGED\n"));
+            self::assertSame($phase === 'final' ? 3 : 2, substr_count($worker->getOutput(), "BOUNDARY_OK\n"));
+            self::assertSame(0, substr_count($worker->getOutput(), "OUTER_CLEAN\n"));
             self::assertSame(0, DB::table('p5_guard_expiry_probe')->where('owner_id', $owner->id)
                 ->where('phase', 'staged')->value('marker'));
             self::assertFalse((bool) DB::selectOne(
@@ -205,6 +207,11 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
         }, 1);
 
         $this->finish($worker, $phase === 'control' ? 'authorized' : 'auth-denied');
+        $this->assertBoundaryWitness($worker, match ($phase) {
+            'control' => 4,
+            'account' => 2,
+            'final' => 3,
+        });
         self::assertSame(1, substr_count($worker->getOutput(), "AUTHORIZED\n"));
         self::assertSame($phase === 'account' ? 0 : 1, substr_count($worker->getOutput(), "STAGED\n"));
         self::assertSame($phase === 'control' ? 1 : 0, DB::table('p5_guard_expiry_probe')
@@ -238,6 +245,7 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             self::assertNotSame($blockedPid, $freePid);
             self::assertNotSame((int) $peer->selectOne('SELECT pg_backend_pid() AS pid')->pid, $freePid);
             $this->finish($freeWorker, 'authorized');
+            $this->assertBoundaryWitness($freeWorker, 4);
             self::assertSame(1, substr_count($freeWorker->getOutput(), "STAGED\n"));
             // An independent autocommit connection observes the committed free
             // owner's marker while the blocked worker remains actually waiting.
@@ -249,12 +257,23 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             self::assertTrue($blockedWorker->isRunning());
         }, 1);
         $this->finish($blockedWorker, 'authorized');
+        $this->assertBoundaryWitness($blockedWorker, 4);
         foreach ([$blockedOwner, $freeOwner] as $owner) {
             self::assertSame(1, $peer->table('p5_guard_expiry_probe')->where('owner_id', $owner->id)
                 ->where('phase', 'staged')->value('marker'));
         }
         self::assertSame(0, DB::transactionLevel());
         self::assertFalse(DB::connection()->getPdo()->inTransaction());
+    }
+
+    private function assertBoundaryWitness(Process $worker, int $expected): void
+    {
+        $output = $worker->getOutput();
+        self::assertSame($expected, substr_count($output, "BOUNDARY_OK\n"));
+        self::assertSame(1, substr_count($output, "OUTER_CLEAN\n"));
+        self::assertTrue(str_ends_with($output, "OUTER_CLEAN\nRESULT=authorized\n")
+            || str_ends_with($output, "OUTER_CLEAN\nRESULT=auth-denied\n"));
+        self::assertSame('', $worker->getErrorOutput());
     }
 
     private function assertRowHeld(string $table, int|string $id, int|string $otherId): void
