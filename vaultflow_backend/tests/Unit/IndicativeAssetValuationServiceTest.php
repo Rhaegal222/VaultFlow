@@ -178,6 +178,55 @@ final class IndicativeAssetValuationServiceTest extends TestCase
         self::assertFalse($result['posting_authority']);
     }
 
+    public function test_spot_consumer_keeps_effective_knowledge_and_recorded_cutoffs_independent(): void
+    {
+        $effective = $this->date('2020-03-02T11:00:00.500000Z');
+        $acquired = $this->date('2020-03-02T11:00:00.600000Z');
+        $known = $this->date('2020-03-02T11:00:00.700000Z');
+        $recorded = $this->date('2020-03-02T11:00:00.800000Z');
+        $quote = new PointInTimeQuote('synthetic-unit', 1, 'synthetic-feed', 'v1', 'EUR', '1.005',
+            $effective, null, null, $acquired, $known, 'spot');
+        $service = new IndicativeAssetValuationService();
+        $crypto = new IndicativeCryptoValuationContract();
+        foreach ([
+            ['2020-03-02T12:00:00.500000Z', '2020-03-02T11:00:00.700000Z', '2020-03-02T11:00:00.800000Z', $recorded, true],
+            ['2020-03-02T13:00:00.500000+01:00', '2020-03-02T12:00:00.700000+01:00', '2020-03-02T12:00:00.800000+01:00', $recorded, true],
+            ['2020-03-02T12:00:00.500001Z', '2020-03-02T11:00:00.700000Z', '2020-03-02T11:00:00.800000Z', $recorded, false],
+            ['2020-03-02T11:00:00.499999Z', '2020-03-02T11:00:00.700000Z', '2020-03-02T11:00:00.800000Z', $recorded, false],
+            ['2020-03-02T12:00:00.500000Z', '2020-03-02T11:00:00.699999Z', '2020-03-02T11:00:00.800000Z', $recorded, false],
+            ['2020-03-02T12:00:00.500000Z', '2020-03-02T11:00:00.700000Z', '2020-03-02T11:00:00.799999Z', $recorded, false],
+            ['2020-03-02T12:00:00.500000Z', '2020-03-02T11:00:00.700000Z', '2020-03-02T11:00:00.800000Z', $this->date('2020-03-02T11:00:00.699999Z'), false],
+        ] as [$asOf, $knowledge, $recordedCutoff, $storedAt, $eligible]) {
+            $selection = new MarketQuoteSelection('fresh', new StoredMarketQuoteCandidate(
+                'synthetic-quote', str_repeat('a', 64), $storedAt, $quote), 'fresh', null, false);
+            $cutoffs = [$this->date($asOf), $this->date($knowledge), $this->date($recordedCutoff), 3600];
+            $result = $service->estimate($this->instrument(), '1', $selection, 'EUR', 2, ...$cutoffs);
+            self::assertSame($eligible ? 'estimate' : 'unknown', $result['status']);
+            self::assertSame($eligible ? null : 'quote_not_eligible', $result['reason']);
+            self::assertSame($eligible ? 100 : null, $result['estimate_minor']);
+            self::assertSame($eligible ? '1.00' : null, $result['estimate_amount']);
+            self::assertNull($result['qualified_amount']);
+            self::assertFalse($result['qualified']);
+            self::assertFalse($result['posting_authority']);
+
+            $projected = $crypto->project($this->instrument(class: 'crypto'), '1', $selection, 'EUR', 2, ...$cutoffs);
+            self::assertSame($result['status'], $projected['status']);
+            self::assertSame($result['reason'], $projected['reason']);
+            self::assertSame($eligible ? '100' : null, $projected['estimate_minor']);
+            self::assertNull($projected['qualified_amount']);
+            self::assertFalse($projected['qualified']);
+            self::assertFalse($projected['posting_authority']);
+            if ($eligible) {
+                self::assertSame('2020-03-02T11:00:00.500000Z', $projected['quote_candidate']['effective_at']);
+                self::assertSame('2020-03-02T11:00:00.600000Z', $projected['quote_candidate']['acquired_at']);
+                self::assertSame('2020-03-02T11:00:00.700000Z', $projected['quote_candidate']['known_at']);
+                self::assertSame('2020-03-02T11:00:00.800000Z', $projected['quote_candidate']['recorded_at']);
+            } else {
+                self::assertNull($projected['quote_candidate']);
+            }
+        }
+    }
+
     public function test_inconsistent_fx_capture_scope_and_age_are_not_estimates(): void
     {
         [$request, $selection, $maxAge] = $this->fx();
