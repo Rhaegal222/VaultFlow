@@ -532,7 +532,7 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php b/vault
 diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php b/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
 --- a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
 +++ b/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
-@@ -58,162 +58,477 @@
+@@ -58,162 +58,475 @@
              config(['database.connections.pgsql.search_path' => $original]);
              self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
              self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
@@ -755,15 +755,7 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +                $worker->setTimeout(30);
 +                $workers[] = $worker;
 +                $worker->start();
-+                $ready = '';
-+                self::assertTrue($worker->waitUntil(static function ($type, $output) use (&$ready): bool {
-+                    if ($type === Process::OUT) {
-+                        $ready .= $output;
-+                    }
-+                    return preg_match('/READY PID=\d+\n/', $ready) === 1;
-+                }), 'Independent capture worker did not reach its barrier.');
-+                self::assertSame(1, preg_match('/READY PID=(\d+)\n/', $ready, $match));
-+                $pid = (int) $match[1];
++                $pid = $this->awaitCaptureReady($worker);
 +                self::assertNotSame($parentPid, $pid);
 +                $pids[] = $pid;
 +                $this->assertOrderedPeerWait($index === 0 ? $parentPid : $pids[0], $pid, $worker,
@@ -777,11 +769,8 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +            $held = false;
 +
 +            $results = [];
-+            foreach ($workers as $worker) {
-+                $worker->wait();
-+                self::assertTrue($worker->isSuccessful(), 'Independent capture worker failed.');
-+                self::assertSame(1, preg_match('/RESULT=(\{[^\r\n]+\})/', $worker->getOutput(), $match));
-+                $results[] = json_decode($match[1], true, 16, JSON_THROW_ON_ERROR);
++            foreach ($workers as $index => $worker) {
++                $results[] = $this->readCaptureResult($worker, $pids[$index]);
 +            }
 +            return $results;
 +        } finally {
@@ -940,15 +929,7 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +                        'gate' => null, 'action' => 'confirm_direct'], JSON_THROW_ON_ERROR));
 +                    $worker->setTimeout(40);
 +                    $worker->start();
-+                    $ready = '';
-+                    self::assertTrue($worker->waitUntil(static function ($type, $output) use (&$ready): bool {
-+                        if ($type === Process::OUT) {
-+                            $ready .= $output;
-+                        }
-+                        return preg_match('/READY PID=\d+\n/', $ready) === 1;
-+                    }));
-+                    self::assertSame(1, preg_match('/READY PID=(\d+)\n/', $ready, $match));
-+                    $pid = (int) $match[1];
++                    $pid = $this->awaitCaptureReady($worker);
 +                    self::assertNotSame($parentPid, $pid);
 +                    $this->assertCapturePeerWait($parentPid, $pid, $worker, $final);
 +                    self::assertFalse((bool) DB::selectOne(
@@ -973,10 +954,7 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +                        DB::commit();
 +                    }
 +                    $held = false;
-+                    $worker->wait();
-+                    self::assertTrue($worker->isSuccessful());
-+                    self::assertSame(1, preg_match('/RESULT=(\{[^\r\n]+\})/', $worker->getOutput(), $match));
-+                    $result = json_decode($match[1], true, 16, JSON_THROW_ON_ERROR);
++                    $result = $this->readCaptureResult($worker, $pid);
 +                    if ($phase === 'control') {
 +                        self::assertSame('ok', $result['outcome']);
 +                        self::assertFalse($result['replayed']);
@@ -1119,25 +1097,45 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +        $workers[] = [$worker, null];
 +        $index = array_key_last($workers);
 +        $worker->start();
-+        $ready = '';
-+        self::assertTrue($worker->waitUntil(static function ($type, $output) use (&$ready): bool {
-+            if ($type === Process::OUT) {
-+                $ready .= $output;
-+            }
-+            return preg_match('/READY PID=\d+\n/', $ready) === 1;
-+        }));
-+        self::assertSame(1, preg_match('/READY PID=(\d+)\n/', $ready, $match));
-+        $pid = (int) $match[1];
++        $pid = $this->awaitCaptureReady($worker);
 +        $workers[$index][1] = $pid;
 +        return [$worker, $pid];
 +    }
 +
-+    private function finishCaptureProbe(Process $worker, int $pid, bool $replayed): array
++    private function awaitCaptureReady(Process $worker): int
++    {
++        $deadline = hrtime(true) + 5_000_000_000;
++        do {
++            // Refresh first: isRunning() can drain the terminal output of a
++            // fast successful replay. Never reject before reading that output.
++            $running = $worker->isRunning();
++            if (preg_match('/\AREADY PID=([1-9]\d*)\r?\n/', $worker->getOutput(), $match) === 1) {
++                return (int) $match[1];
++            }
++            if (! $running || hrtime(true) >= $deadline) {
++                break;
++            }
++            $worker->checkTimeout();
++            usleep(20_000);
++        } while (true);
++        self::fail('Synthetic capture worker readiness not established.');
++    }
++
++    private function readCaptureResult(Process $worker, int $pid): array
 +    {
 +        $worker->wait();
-+        self::assertTrue($worker->isSuccessful());
-+        self::assertSame(1, preg_match('/RESULT=(\{[^\r\n]+\})/', $worker->getOutput(), $match));
-+        $result = json_decode($match[1], true, 16, JSON_THROW_ON_ERROR);
++        self::assertTrue($worker->isSuccessful(), 'Independent capture worker failed.');
++        self::assertSame('', $worker->getErrorOutput());
++        self::assertSame(1, preg_match('/\AREADY PID=([1-9]\d*)\r?\nRESULT=(\{[^\r\n]+\})\r?\n\z/', $worker->getOutput(), $match));
++        self::assertSame($pid, (int) $match[1]);
++        $result = json_decode($match[2], true, 16, JSON_THROW_ON_ERROR);
++        self::assertIsArray($result);
++        return $result;
++    }
++
++    private function finishCaptureProbe(Process $worker, int $pid, bool $replayed): array
++    {
++        $result = $this->readCaptureResult($worker, $pid);
 +        self::assertSame('ok', $result['outcome']);
 +        self::assertSame($replayed, $result['replayed']);
 +        self::assertSame($pid, $result['probe']['pid']);
