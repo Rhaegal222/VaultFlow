@@ -87,6 +87,60 @@ final class StatementCompletenessServiceTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
     }
 
+    public function test_required_scope_excludes_unrelated_account_records_before_projection_limit(): void
+    {
+        $owner = User::factory()->create();
+        $required = $this->asset($owner);
+        $excluded = $this->asset($owner);
+        $empty = $this->asset($owner);
+        $range = new DateRange('2044-02-01', '2044-02-29');
+        $service = new StatementCompletenessService();
+        $this->stage($owner, $required, '01/02/2044', '29/02/2044', 'Synthetic required scope');
+        $this->stage($owner, $excluded, '01/02/2044', '29/02/2044', 'Synthetic excluded scope');
+        $expected = $service->evaluate($owner, $range, [$required->id, $empty->id]);
+        $this->assertSame('partial', $expected['source_status']);
+        $this->assertSame('partial', $expected['resolved_status']);
+        $batch = DB::table('statement_imports')->where('asset_id', $excluded->id)->first();
+        $row = DB::table('statement_import_rows')->where('statement_import_id', $batch->id)->first();
+
+        // Synthetic structural stress fixture, not a parsed statement or a
+        // claim of balance authenticity. Exactly 10000 rows on excluded account.
+        DB::insert(<<<'SQL'
+INSERT INTO statement_import_rows
+    (id, statement_import_id, source_page, source_row, booking_date, amount_minor, encrypted_evidence)
+SELECT ('b4000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+    ?::uuid, 2, n, '2044-02-20'::date, -1, ?
+FROM generate_series(1, 9999) AS series(n)
+SQL, [$batch->id, $row->encrypted_evidence]);
+        DB::table('statement_imports')->where('id', $batch->id)->update(['row_count' => 10000]);
+        $this->assertDatabaseCount('statement_import_rows', 10001);
+
+        $this->assertEquals($expected, $service->evaluate($owner, $range, [$empty->id, $required->id]));
+        $single = $service->evaluate($owner, $range, [$required->id]);
+        $this->assertSame('complete', $single['source_status']);
+        $this->assertSame('complete', $single['resolved_status']);
+        $this->assertSame([$required->id], array_keys($single['accounts']));
+        $this->assertNull($single['posted_status']);
+
+        // Selected-account limit remains global across the declared scope.
+        // Exactly 10000 accepted; 10001 rejected, not truncated or split.
+        $large = $service->evaluate($owner, $range, [$excluded->id]);
+        $this->assertSame('complete', $large['resolved_status']);
+        foreach ([
+            fn () => $service->evaluate($owner, $range, [$required->id, $excluded->id]),
+            fn () => (new \App\Services\Reconciliation\CanonicalStatementMovements())->forOwner($owner),
+        ] as $overflow) {
+            try {
+                $overflow();
+                $this->fail('Expected bounded projection rejection.');
+            } catch (ValidationException $error) {
+                $this->assertSame(['statements'], array_keys($error->errors()));
+            }
+        }
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertDatabaseCount('ledger_postings', 0);
+    }
+
     public function test_foreign_account_is_rejected(): void
     {
         $owner = User::factory()->create();
