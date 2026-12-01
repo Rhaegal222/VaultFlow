@@ -1,0 +1,117 @@
+# COORD23 Q1 — REVIEW ONLY. This file is intentionally outside .github/workflows.
+# Preparation authorized 2026-12-01; activation/execution NOT authorized.
+# Before promotion: independent review of exact bytes and separate execution disposition.
+name: COORD23 Q1 synthetic Composer qualification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/features/backend-p6-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout pinned generic metadata only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 50860f96ddc4fd47ec9e1430e90b632ee2304f6f
+          fetch-depth: 1
+          submodules: false
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /vaultflow_backend/composer.json
+            /vaultflow_backend/composer.lock
+      - name: Supported CLI toolchain
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4'
+          extensions: bcmath, mbstring, dom, curl, zip, pdo_pgsql
+          tools: composer:v2
+          coverage: none
+      - name: Generate lock in disposable metadata-only scratch
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = 50860f96ddc4fd47ec9e1430e90b632ee2304f6f
+          test "$(git hash-object vaultflow_backend/composer.json)" = 9d4605d9e49c5bbe6073a4d3f210b835b1f67330
+          test "$(git hash-object vaultflow_backend/composer.lock)" = 3438a2ff3f2fe0fac098fd8883ff67b24ad51100
+          test -z "$(git status --porcelain)"
+          php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 && PHP_INT_SIZE === 8 && PHP_INT_MAX === 9223372036854775807 && extension_loaded("bcmath") ? 0 : 1);'
+          scratch="$(mktemp -d "$RUNNER_TEMP/vf-q1.XXXXXXXX")"
+          cleanup() {
+            rm -rf -- "$scratch"
+            test ! -e "$scratch"
+          }
+          trap cleanup EXIT
+          mkdir -p "$scratch/base" "$scratch/candidate" "$scratch/home" "$scratch/cache"
+          cp vaultflow_backend/composer.{json,lock} "$scratch/base/"
+          cp "$scratch/base/"composer.{json,lock} "$scratch/candidate/"
+          export COMPOSER_HOME="$scratch/home" COMPOSER_CACHE_DIR="$scratch/cache"
+          unset COMPOSER COMPOSER_AUTH COMPOSER_VENDOR_DIR COMPOSER_IGNORE_PLATFORM_REQ COMPOSER_IGNORE_PLATFORM_REQS
+          export COMPOSER_NO_INTERACTION=1
+          cd "$scratch/candidate"
+          # No application code, application scripts, external auth or plugin execution.
+          # Suppress raw resolver/install output; failures emit fixed stage markers only.
+          composer --no-plugins validate --strict --no-check-publish >"$scratch/validate-base.log" 2>&1 || { echo 'Q1 baseline validation failed'; exit 1; }
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path('composer.json')
+          raw = p.read_text()
+          root = json.loads(raw)
+          assert 'platform' not in root.get('config', {})
+          assert 'repositories' not in root
+          assert root['require']['php'] == '>=8.4.27 <8.5'
+          assert not {'ext-bcmath', 'php-64bit'} & root['require'].keys()
+          needle = '        "php": ">=8.4.27 <8.5",\n'
+          assert raw.count(needle) == 1
+          p.write_text(raw.replace(needle, needle + '        "ext-bcmath": "*",\n        "php-64bit": "*",\n', 1))
+          PY
+          composer --no-plugins update --lock --no-install --no-scripts --no-interaction --no-progress >"$scratch/resolve.log" 2>&1 || { echo 'Q1 genuine lock generation failed'; exit 1; }
+          # Reject every unrelated semantic change, including complete package arrays,
+          # source/dist references, package ordering and other lock metadata.
+          python3 - <<'PY'
+          import json, pathlib, re
+          load = lambda path: json.loads(pathlib.Path(path).read_text())
+          old, new = load('../base/composer.json'), load('composer.json')
+          assert new['require'].pop('ext-bcmath') == '*'
+          assert new['require'].pop('php-64bit') == '*'
+          assert new == old
+          old, new = load('../base/composer.lock'), load('composer.lock')
+          assert len(old['packages']) == 105 and len(old['packages-dev']) == 36
+          assert new['packages'] == old['packages'] and new['packages-dev'] == old['packages-dev']
+          assert new['platform'].pop('ext-bcmath') == '*'
+          assert new['platform'].pop('php-64bit') == '*'
+          assert re.fullmatch('[a-f0-9]{32}', new['content-hash'])
+          assert new['content-hash'] != old['content-hash']
+          new['content-hash'] = old['content-hash']
+          assert new == old
+          PY
+          composer --no-plugins validate --strict --no-check-publish >"$scratch/validate.log" 2>&1 || { echo 'Q1 candidate validation failed'; exit 1; }
+          composer --no-plugins check-platform-reqs --lock >"$scratch/platform-lock.log" 2>&1 || { echo 'Q1 locked platform requirements failed'; exit 1; }
+          composer --no-plugins install --no-scripts --no-autoloader --no-interaction --prefer-dist --no-progress >"$scratch/install.log" 2>&1 || { echo 'Q1 isolated locked install failed'; exit 1; }
+          composer --no-plugins check-platform-reqs >"$scratch/platform-installed.log" 2>&1 || { echo 'Q1 installed platform requirements failed'; exit 1; }
+          composer --no-plugins audit --locked >"$scratch/audit.log" 2>&1 || { echo 'Q1 audit failed'; exit 1; }
+          # Only fixed positive facts, tool versions, allowed metadata and file digests.
+          php -r 'echo "PHP ", PHP_VERSION, " native int bytes=", PHP_INT_SIZE, " BCMath=present\n";'
+          composer --no-plugins --version --no-ansi
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          root = pathlib.Path('composer.json').read_bytes()
+          lock = pathlib.Path('composer.lock').read_bytes()
+          data = json.loads(lock)
+          print(json.dumps({'scope':'Q1_CLI_ONLY', 'require_added':{'ext-bcmath':'*','php-64bit':'*'},
+              'lock_platform_added':{'ext-bcmath':data['platform']['ext-bcmath'],'php-64bit':data['platform']['php-64bit']},
+              'content_hash':data['content-hash'], 'root_sha256':hashlib.sha256(root).hexdigest(),
+              'lock_sha256':hashlib.sha256(lock).hexdigest(), 'packages':105, 'packages_dev':36,
+              'package_arrays_unchanged':True, 'strict_validate':True, 'locked_install':True,
+              'platform_checks':True, 'audit':True, 'runtime_acceptance':False, 'release_authorized':False}, sort_keys=True))
+          PY
+          cd "$GITHUB_WORKSPACE"
+          test -z "$(git status --porcelain)"
+          cleanup
+          trap - EXIT
+# No artifact upload, source write, application bootstrap, secret, release or workflow chaining.
+# Q1 intentionally does not claim FPM/worker/negative runtime or full application CI.
