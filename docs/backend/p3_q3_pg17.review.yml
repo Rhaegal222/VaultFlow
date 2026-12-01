@@ -29,16 +29,51 @@ jobs:
           import json, os, re, sys
           from pathlib import Path
 
-          def unique(pairs):
-              result = {}
-              for key, value in pairs:
-                  if key in result:
-                      raise ValueError('duplicate event key')
-                  result[key] = value
-              return result
+          def strict_json(data, limit):
+              import math
+              if not 0 < len(data) <= limit:
+                  raise ValueError('JSON size')
+              source = data.decode('utf-8', errors='strict')
+              depth = 0
+              quoted = escaped = False
+              for char in source:
+                  if quoted:
+                      if escaped:
+                          escaped = False
+                      elif char == '\\':
+                          escaped = True
+                      elif char == '"':
+                          quoted = False
+                  elif char == '"':
+                      quoted = True
+                  elif char in '[{':
+                      depth += 1
+                      if depth > 64:
+                          raise ValueError('JSON nesting')
+                  elif char in ']}':
+                      depth -= 1
+                      if depth < 0:
+                          raise ValueError('JSON nesting')
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError('duplicate JSON key')
+                      result[key] = value
+                  return result
+              def reject_constant(value):
+                  raise ValueError('invalid JSON constant')
+              def finite_float(value):
+                  parsed = float(value)
+                  if not math.isfinite(parsed):
+                      raise ValueError('nonfinite JSON number')
+                  return parsed
+              return json.loads(source, object_pairs_hook=unique,
+                                parse_constant=reject_constant, parse_float=finite_float)
 
-          def reject_constant(value):
-              raise ValueError('invalid JSON constant')
+          def read_bounded(path, limit):
+              with Path(path).open('rb') as stream:
+                  return stream.read(limit + 1)
 
           def check():
               approved_parent = 'REVIEW_REQUIRED_APPROVED_PARENT'
@@ -49,10 +84,7 @@ jobs:
               assert os.environ['GITHUB_EVENT_NAME'] == 'push'
               assert os.environ['GITHUB_RUN_ATTEMPT'] == '1'
               assert os.environ['GITHUB_REF'] == branch
-              with Path(sys.argv[1]).open('rb') as stream:
-                  raw = stream.read(1048577)
-              assert 0 < len(raw) <= 1048576
-              event = json.loads(raw, object_pairs_hook=unique, parse_constant=reject_constant)
+              event = strict_json(read_bounded(sys.argv[1], 1048576), 1048576)
               assert type(event) is dict and event['ref'] == branch
               assert all(event[key] is False for key in ('created', 'deleted', 'forced'))
               before, after = event['before'], event['after']
@@ -176,17 +208,56 @@ jobs:
           python3 -I - "$stage/provenance.json" "$provenance_sha" "$image" <<'PY'
           import hashlib, json, re, sys
           from pathlib import Path
-          p = Path(sys.argv[1])
-          assert 0 < p.stat().st_size <= 65536
-          data = p.read_bytes()
+          def strict_json(data, limit):
+              import math
+              if not 0 < len(data) <= limit:
+                  raise ValueError('JSON size')
+              source = data.decode('utf-8', errors='strict')
+              depth = 0
+              quoted = escaped = False
+              for char in source:
+                  if quoted:
+                      if escaped:
+                          escaped = False
+                      elif char == '\\':
+                          escaped = True
+                      elif char == '"':
+                          quoted = False
+                  elif char == '"':
+                      quoted = True
+                  elif char in '[{':
+                      depth += 1
+                      if depth > 64:
+                          raise ValueError('JSON nesting')
+                  elif char in ']}':
+                      depth -= 1
+                      if depth < 0:
+                          raise ValueError('JSON nesting')
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError('duplicate JSON key')
+                      result[key] = value
+                  return result
+              def reject_constant(value):
+                  raise ValueError('invalid JSON constant')
+              def finite_float(value):
+                  parsed = float(value)
+                  if not math.isfinite(parsed):
+                      raise ValueError('nonfinite JSON number')
+                  return parsed
+              return json.loads(source, object_pairs_hook=unique,
+                                parse_constant=reject_constant, parse_float=finite_float)
+
+          def read_bounded(path, limit):
+              with Path(path).open('rb') as stream:
+                  return stream.read(limit + 1)
+
+          data = read_bounded(sys.argv[1], 65536)
           assert hashlib.sha256(data).hexdigest() == sys.argv[2]
-          def unique(pairs):
-              result = {}
-              for k, v in pairs:
-                  assert k not in result, "duplicate manifest key"
-                  result[k] = v
-              return result
-          m = json.loads(data, object_pairs_hook=unique)
+          m = strict_json(data, 65536)
+          assert type(m) is dict
           assert set(m) == {"schema", "image", "platform", "config_digest", "base_digest",
                             "pg_version", "python_version", "dependency_manifest_sha256",
                             "provenance_evidence_sha256"}
@@ -221,13 +292,64 @@ jobs:
           # A reused preexisting ID is not a uniquely owned qualification image.
           absent_line "$image_id" "$stage/before-image-ids"
           bounded_docker 15s docker image inspect "$image" >"$stage/image.json"
-          python3 -I - "$stage/image.json" "$stage/provenance.json" "$image_id" <<'PY'
-          import json, sys
+          python3 -I - "$stage/image.json" "$stage/provenance.json" "$image_id" "$provenance_sha" <<'PY'
+          import hashlib, json, sys
           from pathlib import Path
-          items = json.loads(Path(sys.argv[1]).read_text())
-          m = json.loads(Path(sys.argv[2]).read_text())
-          assert len(items) == 1
+          def strict_json(data, limit):
+              import math
+              if not 0 < len(data) <= limit:
+                  raise ValueError('JSON size')
+              source = data.decode('utf-8', errors='strict')
+              depth = 0
+              quoted = escaped = False
+              for char in source:
+                  if quoted:
+                      if escaped:
+                          escaped = False
+                      elif char == '\\':
+                          escaped = True
+                      elif char == '"':
+                          quoted = False
+                  elif char == '"':
+                      quoted = True
+                  elif char in '[{':
+                      depth += 1
+                      if depth > 64:
+                          raise ValueError('JSON nesting')
+                  elif char in ']}':
+                      depth -= 1
+                      if depth < 0:
+                          raise ValueError('JSON nesting')
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError('duplicate JSON key')
+                      result[key] = value
+                  return result
+              def reject_constant(value):
+                  raise ValueError('invalid JSON constant')
+              def finite_float(value):
+                  parsed = float(value)
+                  if not math.isfinite(parsed):
+                      raise ValueError('nonfinite JSON number')
+                  return parsed
+              return json.loads(source, object_pairs_hook=unique,
+                                parse_constant=reject_constant, parse_float=finite_float)
+
+          def read_bounded(path, limit):
+              with Path(path).open('rb') as stream:
+                  return stream.read(limit + 1)
+
+          items = strict_json(read_bounded(sys.argv[1], 1048576), 1048576)
+          data = read_bounded(sys.argv[2], 65536)
+          assert hashlib.sha256(data).hexdigest() == sys.argv[4]
+          m = strict_json(data, 65536)
+          assert type(m) is dict
+          assert type(items) is list and len(items) == 1
           i = items[0]
+          assert type(i) is dict
+          assert type(i['RepoDigests']) is list and all(type(ref) is str for ref in i['RepoDigests'])
           assert i['Id'] == sys.argv[3] == m['config_digest']
           assert i['Os'] == 'linux' and i['Architecture'] == 'amd64'
           assert m['image'].split('@', 1)[1] in [ref.split('@', 1)[1] for ref in i['RepoDigests'] if '@' in ref]
@@ -250,8 +372,59 @@ jobs:
           python3 -I - "$stage/container.json" "$stage/input" "$image_id" <<'PY'
           import json, sys
           from pathlib import Path
-          c = json.load(open(sys.argv[1]))[0]
+          def strict_json(data, limit):
+              import math
+              if not 0 < len(data) <= limit:
+                  raise ValueError('JSON size')
+              source = data.decode('utf-8', errors='strict')
+              depth = 0
+              quoted = escaped = False
+              for char in source:
+                  if quoted:
+                      if escaped:
+                          escaped = False
+                      elif char == '\\':
+                          escaped = True
+                      elif char == '"':
+                          quoted = False
+                  elif char == '"':
+                      quoted = True
+                  elif char in '[{':
+                      depth += 1
+                      if depth > 64:
+                          raise ValueError('JSON nesting')
+                  elif char in ']}':
+                      depth -= 1
+                      if depth < 0:
+                          raise ValueError('JSON nesting')
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError('duplicate JSON key')
+                      result[key] = value
+                  return result
+              def reject_constant(value):
+                  raise ValueError('invalid JSON constant')
+              def finite_float(value):
+                  parsed = float(value)
+                  if not math.isfinite(parsed):
+                      raise ValueError('nonfinite JSON number')
+                  return parsed
+              return json.loads(source, object_pairs_hook=unique,
+                                parse_constant=reject_constant, parse_float=finite_float)
+
+          def read_bounded(path, limit):
+              with Path(path).open('rb') as stream:
+                  return stream.read(limit + 1)
+
+          items = strict_json(read_bounded(sys.argv[1], 1048576), 1048576)
+          assert type(items) is list and len(items) == 1
+          c = items[0]
+          assert type(c) is dict
           h = c["HostConfig"]
+          assert type(h) is dict and type(c["Config"]) is dict and type(c["Mounts"]) is list
+          assert all(type(m) is dict for m in c["Mounts"])
           assert c["Image"] == sys.argv[3]
           assert c["Config"]["User"] == "postgres"
           assert c["Config"]["Entrypoint"] == ["/usr/bin/python3"]
@@ -298,17 +471,65 @@ jobs:
           container_owned=0
           remove_image
           # Allowlisted sanitized result only, after verified container removal.
-          summary="$(python3 -I - "$stage/report.json" "$stage/provenance.json" <<'PY'
-          import json, sys
+          summary="$(python3 -I - "$stage/report.json" "$stage/provenance.json" "$provenance_sha" <<'PY'
+          import hashlib, json, sys
           from pathlib import Path
-          p = Path(sys.argv[1])
-          assert p.stat().st_size <= 4096
-          r = json.loads(p.read_text())
+          def strict_json(data, limit):
+              import math
+              if not 0 < len(data) <= limit:
+                  raise ValueError('JSON size')
+              source = data.decode('utf-8', errors='strict')
+              depth = 0
+              quoted = escaped = False
+              for char in source:
+                  if quoted:
+                      if escaped:
+                          escaped = False
+                      elif char == '\\':
+                          escaped = True
+                      elif char == '"':
+                          quoted = False
+                  elif char == '"':
+                      quoted = True
+                  elif char in '[{':
+                      depth += 1
+                      if depth > 64:
+                          raise ValueError('JSON nesting')
+                  elif char in ']}':
+                      depth -= 1
+                      if depth < 0:
+                          raise ValueError('JSON nesting')
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError('duplicate JSON key')
+                      result[key] = value
+                  return result
+              def reject_constant(value):
+                  raise ValueError('invalid JSON constant')
+              def finite_float(value):
+                  parsed = float(value)
+                  if not math.isfinite(parsed):
+                      raise ValueError('nonfinite JSON number')
+                  return parsed
+              return json.loads(source, object_pairs_hook=unique,
+                                parse_constant=reject_constant, parse_float=finite_float)
+
+          def read_bounded(path, limit):
+              with Path(path).open('rb') as stream:
+                  return stream.read(limit + 1)
+
+          r = strict_json(read_bounded(sys.argv[1], 4096), 4096)
+          assert type(r) is dict and type(r.get("controls")) is dict
           expected = {"runtime_isolation_observed", "invalid_config_start_denied",
                       "private_cluster_positive", "actual_peer_deadline",
                       "actual_smart_stop_timeout", "fast_stop_recovery",
                       "verified_cluster_teardown"}
-          m = json.loads(Path(sys.argv[2]).read_text())
+          data = read_bounded(sys.argv[2], 65536)
+          assert hashlib.sha256(data).hexdigest() == sys.argv[3]
+          m = strict_json(data, 65536)
+          assert type(m) is dict and type(m.get("python_version")) is str
           assert set(r) == {"scope", "m01_executed", "full_h1_accepted", "passed", "controls", "pg_version", "python_version"}
           assert r["python_version"] == m["python_version"]
           assert r["scope"] == "Q3_A_LIFECYCLE_ONLY"
