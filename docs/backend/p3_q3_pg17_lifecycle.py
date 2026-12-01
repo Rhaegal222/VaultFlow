@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -93,7 +94,15 @@ def main():
     failure = None
     try:
         require(os.geteuid() != 0, 'root_refused')
+        require({name for _, name in socket.if_nameindex()} == {'lo'}, 'unexpected_network_interface')
+        require(os.statvfs('/').f_flag & os.ST_RDONLY, 'writable_root')
+        require(os.statvfs('/q3').f_flag & os.ST_RDONLY, 'writable_input')
+        proc_status = dict(line.split(':', 1) for line in Path('/proc/self/status').read_text().splitlines() if ':' in line)
+        require(int(proc_status['CapEff'].strip(), 16) == 0 and proc_status['NoNewPrivs'].strip() == '1',
+                'unexpected_process_privilege')
+        report['controls']['runtime_isolation_observed'] = True
         report['pg_version'] = version()
+        require(report['pg_version'] == '17.12', 'unreviewed_pg_minor')
         root = Path(tempfile.mkdtemp(prefix='q3-', dir='/tmp'))
         require(root.stat().st_mode & 0o777 == 0o700, 'private_root_mode')
         # A real invalid configuration must prevent startup.
@@ -175,7 +184,7 @@ def main():
                 report['controls']['verified_cluster_teardown'] = True
             except Exception:
                 failure = 'ClusterCleanupFailure'
-    required = {'invalid_config_start_denied', 'private_cluster_positive', 'actual_peer_deadline',
+    required = {'runtime_isolation_observed', 'invalid_config_start_denied', 'private_cluster_positive', 'actual_peer_deadline',
                 'actual_smart_stop_timeout', 'fast_stop_recovery', 'verified_cluster_teardown'}
     report['passed'] = failure is None and set(report['controls']) == required
     if failure:
