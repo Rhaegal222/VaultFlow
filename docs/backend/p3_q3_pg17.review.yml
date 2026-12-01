@@ -21,7 +21,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           umask 077
-          stage="$(mktemp -d "$RUNNER_TEMP/p3-q3.XXXXXXXX")"
+          stage="$(mktemp -d "$RUNNER_TEMP/p3-q3-XXXXXXXX")"
           cid=''
           container_name="$(basename "$stage")"
           image='vaultflow-q3-local:reviewed-pg17'
@@ -45,7 +45,9 @@ jobs:
               echo 'Q3: container absence not verified'
               exit 1
             fi
+            if [[ -d "$stage/input" ]]; then chmod u+w "$stage/input"; fi
             rm -rf -- "$stage"
+            test ! -e "$stage"
             exit "$rc"
           }
           trap cleanup EXIT
@@ -130,7 +132,7 @@ jobs:
           test -z "$remaining"
           cid=''
           # Allowlisted sanitized result only, after verified container removal.
-          python3 -I - "$stage/report.json" <<'PY'
+          summary="$(python3 -I - "$stage/report.json" <<'PY'
           import json, sys
           from pathlib import Path
           p = Path(sys.argv[1])
@@ -149,3 +151,9 @@ jobs:
                             "controls_passed": len(expected), "container_removed": True,
                             "m01_executed": False, "full_h1_accepted": False}, sort_keys=True))
           PY
+          )"
+          chmod u+w "$stage/input"
+          rm -rf -- "$stage"
+          test ! -e "$stage"
+          trap - EXIT
+          printf '%s\n' "$summary"
