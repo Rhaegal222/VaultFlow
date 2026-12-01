@@ -21,13 +21,14 @@ jobs:
       WORKER_HARNESS_SHA256: REVIEW_REQUIRED
       NO_BCMATH_IMAGE: REVIEW_REQUIRED
       PHP32_IMAGE: REVIEW_REQUIRED
+      Q2_COMPOSER_PHAR_SHA256: REVIEW_REQUIRED
     steps:
       - name: Refuse unresolved reviewed identities
         shell: bash
         run: |
           set -euo pipefail
           [[ "$Q1_CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
-          for value in "$Q1_ROOT_SHA256" "$Q1_LOCK_SHA256" "$WORKER_HARNESS_SHA256"; do
+          for value in "$Q1_ROOT_SHA256" "$Q1_LOCK_SHA256" "$WORKER_HARNESS_SHA256" "$Q2_COMPOSER_PHAR_SHA256"; do
             [[ "$value" =~ ^[a-f0-9]{64}$ ]]
           done
           for image in "$SERVING_IMAGE" "$WORKER_IMAGE" "$NO_BCMATH_IMAGE" "$PHP32_IMAGE"; do
@@ -138,6 +139,96 @@ jobs:
           worker="$(timeout 60 docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
             --entrypoint /coord23/run-worker-probe "$WORKER_IMAGE")"
           test "$worker" = 'Q2_OK:actual_synthetic_worker'
+          # Parser contract from Composer 2.11.3 CheckPlatformReqsCommand
+          # e2521007576fe81567496c94d4c77fb13a3e4530 and PlatformRepository
+          # 830a55e4b8a0072a73970ed3d6cffb09cbb49a69. Source inspection only.
+          # Actual reviewed PHAR bytes and genuine complete positive output
+          # must precede every negative. No guessed fixture as runtime oracle.
+          cat >"$scratch/check-platform.py" <<'PY'
+          import json, pathlib, re, sys
+
+          def unique(pairs):
+              result = {}
+              for key, value in pairs:
+                  assert key not in result
+                  result[key] = value
+              return result
+
+          def load(path):
+              p = pathlib.Path(path)
+              assert 0 < p.stat().st_size <= 2097152
+              return json.loads(p.read_bytes(), object_pairs_hook=unique)
+
+          root, lock = load(sys.argv[1]), load(sys.argv[2])
+          platform = re.compile(r'(?:php(?:-64bit|-ipv6|-zts|-debug)?|hhvm|(?:ext|lib)-[a-z0-9](?:[_.-]?[a-z0-9]+)*|composer(?:-(?:plugin|runtime)-api)?)', re.I)
+          required = {k.lower() for p in [root, *lock['packages'], *lock['packages-dev']]
+                      for k in p.get('require', {}) if platform.fullmatch(k)}
+          required.update(k.lower() for k in root.get('require-dev', {}) if platform.fullmatch(k))
+          assert len(lock['packages']) == 105 and len(lock['packages-dev']) == 36
+          targets = {'ext-bcmath', 'php-64bit'}
+          assert targets <= required
+          assert all(root['require'][k] == lock['platform'][k] == '*' for k in targets)
+          assert not any(targets & set(p.get(key, {})) for p in lock['packages'] + lock['packages-dev']
+                         for key in ('provide', 'replace'))
+
+          def rows(path):
+              data = load(path)
+              assert isinstance(data, list) and len(data) == len(required)
+              by_name = {}
+              for row in data:
+                  assert isinstance(row, dict)
+                  assert set(row) == {'name', 'version', 'status', 'failed_requirement', 'provider'}
+                  name = row['name']
+                  assert isinstance(name, str) and name in required and name not in by_name
+                  assert isinstance(row['version'], str) and row['version']
+                  assert isinstance(row['status'], str) and row['status'] in {'success', 'failed', 'missing'}
+                  assert row['provider'] is None or (isinstance(row['provider'], str) and row['provider'])
+                  if row['status'] == 'success':
+                      assert row['failed_requirement'] is None and row['version'] != 'n/a'
+                  else:
+                      failure = row['failed_requirement']
+                      assert isinstance(failure, dict)
+                      assert set(failure) == {'source', 'type', 'target', 'constraint'}
+                      assert all(isinstance(v, str) and v for v in failure.values())
+                      assert failure['target'] == name
+                  by_name[name] = row
+              assert set(by_name) == required
+              return by_name
+
+          positive = rows(sys.argv[3])
+          assert all(row['status'] == 'success' for row in positive.values())
+          assert all(positive[k]['provider'] is None for k in targets)
+          if len(sys.argv) == 6:
+              expected = sys.argv[4]
+              assert expected in targets
+              negative = rows(sys.argv[5])
+              assert negative[expected]['status'] == 'missing'
+              assert negative[expected]['version'] == 'n/a' and negative[expected]['provider'] is None
+              assert negative[expected]['failed_requirement'] == {
+                  'source': root['name'], 'type': 'requires', 'target': expected, 'constraint': '*'}
+              assert all(negative[k]['status'] == 'success' and negative[k]['provider'] == positive[k]['provider']
+                         for k in required - {expected})
+          else:
+              assert len(sys.argv) == 4
+          PY
+          # Same PHP process loads the hash-verified PHAR in each image; no
+          # PATH-based Composer wrapper. Image/toolchain provenance still open.
+          platform_check() (
+            ulimit -f 2048
+            timeout --kill-after=5s 30s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+              --mount "type=bind,src=$scratch/candidate,dst=/coord23/candidate,readonly" \
+              --entrypoint php "$1" -r '
+                $phar="/coord23/composer.phar";
+                if (PHP_VERSION !== "8.4.28" || PHP_INT_SIZE !== (int)$argv[2]
+                    || (int)extension_loaded("bcmath") !== (int)$argv[3]
+                    || !is_file($phar) || hash_file("sha256",$phar)!==$argv[1]) {exit(90);}
+                $argv=[$phar,"--no-plugins","--no-interaction","--working-dir=/coord23/candidate","check-platform-reqs","--lock","--format=json"];
+                $_SERVER["argv"]=$argv; $_SERVER["argc"]=count($argv); $argc=count($argv);
+                require $phar;
+              ' "$Q2_COMPOSER_PHAR_SHA256" "$2" "$3"
+          )
+          platform_check "$SERVING_IMAGE" 8 1 >"$scratch/positive.json" 2>"$scratch/positive.err"
+          python3 -I "$scratch/check-platform.py" "$scratch/candidate/composer.json" "$scratch/candidate/composer.lock" "$scratch/positive.json"
           # Distinct real single-variable negative controls. Check actual PHP
           # values first; then actual Composer platform result, no simulation.
           for kind in ext-bcmath php-64bit; do
@@ -163,25 +254,12 @@ jobs:
             fi
             test ! -s "$scratch/probe-negative.out"
             test ! -s "$scratch/probe-negative.err"
-            if timeout 20 docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
-                --mount "type=bind,src=$scratch/candidate,dst=/coord23/candidate,readonly" \
-                --entrypoint composer "$image" --no-plugins --no-interaction \
-                --working-dir=/coord23/candidate check-platform-reqs --lock --format=json \
-                >"$scratch/negative.json" 2>"$scratch/negative.err"; then
+            if platform_check "$image" "$size" "$bcmath" >"$scratch/negative.json" 2>"$scratch/negative.err"; then
               echo 'Q2 negative unexpectedly passed'; exit 1
             else
-              rc=$?
-              test "$rc" -eq 1 || test "$rc" -eq 2
+              test "$?" -eq 2
             fi
-            python3 -I - "$kind" "$scratch/negative.json" <<'PY'
-          import json, sys
-          expected = sys.argv[1]
-          rows = json.load(open(sys.argv[2]))
-          assert isinstance(rows, list) and rows
-          assert expected in {row['name'] for row in rows}
-          failures = [row['name'] for row in rows if row['status'] != 'success']
-          assert failures == [expected], 'Q2 negative not isolated to intended requirement'
-          PY
+            python3 -I "$scratch/check-platform.py" "$scratch/candidate/composer.json" "$scratch/candidate/composer.lock" "$scratch/positive.json" "$kind" "$scratch/negative.json"
           done
           test -z "$(git status --porcelain)"
           cleanup
@@ -189,7 +267,9 @@ jobs:
           echo 'Q2 CLI, FPM and reviewed synthetic worker controls completed'
           echo 'Q2 isolated runtime and Composer refusals: ext-bcmath, php-64bit'
           echo 'Q2 verified labeled-container and scratch teardown; no deployment or release authority'
-# Required before review completion: actual Q1 candidate pin, public image
+# Required before review completion: genuine same PHAR bytes at /coord23/composer.phar
+# in each control image, real positive baseline and exact Composer process checks;
+# actual Q1 candidate pin, public image
 # digest/provenance incl native 32-bit support (unavailable => OPEN), exact
 # worker harness bytes and genuine queue lifecycle, and security/containment
 # review. No automatic success if a control is unavailable.
