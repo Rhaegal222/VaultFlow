@@ -67,6 +67,7 @@ final class IndicativeAssetValuationService
             || $quote->instrumentId !== $instrument->instrumentId || $quote->instrumentVersion !== $instrument->version
             || $quote->currency !== $instrument->currency || $quote->effectiveAt === null
             || $quote->effectiveAt < $instrument->effectiveAt || $quote->knownAt < $instrument->knownAt
+            || ! preg_match('/^[a-f0-9]{64}$/D', $storedQuote->manifestFingerprint)
             || $storedQuote->recordedAt < $quote->knownAt || $storedQuote->recordedAt > $recordedCutoff
             || $quote->availabilityAt($effectiveCutoff, $knowledgeCutoff, $quoteMaxAgeSeconds) !== 'fresh') {
             return $unknown('quote_not_eligible');

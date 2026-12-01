@@ -98,6 +98,41 @@ final class IndicativeAssetValuationServiceTest extends TestCase
         self::assertSame('minor_amount_overflow',$this->estimate('999999999999999999999999999999')['reason']);
     }
 
+    public function test_malformed_spot_manifest_fingerprint_never_yields_an_indicative_estimate(): void
+    {
+        $valid = $this->quote();
+        $stored = $valid->candidate;
+        foreach (['', str_repeat('a', 63), str_repeat('a', 65), str_repeat('A', 64),
+            str_repeat('g', 64), str_repeat('a', 64)."\n"] as $fingerprint) {
+            $bad = new MarketQuoteSelection('fresh', new StoredMarketQuoteCandidate(
+                $stored->captureId, $fingerprint, $stored->recordedAt, $stored->quote), 'fresh', null, false);
+            $result = $this->estimate(quote: $bad);
+            self::assertSame('unknown', $result['status']);
+            self::assertSame('quote_not_eligible', $result['reason']);
+            self::assertNull($result['estimate_minor']);
+            self::assertNull($result['estimate_amount']);
+            self::assertNull($result['qualified_amount']);
+            self::assertFalse($result['qualified']);
+            self::assertFalse($result['posting_authority']);
+
+            $crypto = $this->cryptoProjection('1', $bad);
+            self::assertSame('unknown', $crypto['status']);
+            self::assertSame('quote_not_eligible', $crypto['reason']);
+            self::assertNull($crypto['estimate_minor']);
+            self::assertNull($crypto['quote_candidate']);
+            self::assertNull($crypto['fx_candidate']);
+            self::assertFalse($crypto['qualified']);
+            self::assertFalse($crypto['posting_authority']);
+        }
+
+        // A syntactically valid declared digest permits a diagnostic only, never qualification.
+        $result = $this->estimate(quote: $valid);
+        self::assertSame('estimate', $result['status']);
+        self::assertSame(100, $result['estimate_minor']);
+        self::assertFalse($result['qualified']);
+        self::assertFalse($result['posting_authority']);
+    }
+
     public function test_inconsistent_fx_capture_scope_and_age_are_not_estimates(): void
     {
         [$request, $selection, $maxAge] = $this->fx();
