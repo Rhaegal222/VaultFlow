@@ -37,6 +37,14 @@ jobs:
           assert after == os.environ['GITHUB_SHA']
           assert len(e['commits']) == 1 and e['commits'][0]['id'] == after
           assert e['head_commit']['id'] == after
+          approved_parent = 'REVIEW_REQUIRED_APPROVED_PARENT'
+          assert re.fullmatch('[a-f0-9]{40}', approved_parent)
+          assert approved_parent != '0'*40 and before == approved_parent
+          active_path = '.github/workflows/coord23-q1-platform.yml'
+          for commit in (e['commits'][0], e['head_commit']):
+              assert commit['added'] == [active_path]
+              assert commit['modified'] == []
+              assert commit['removed'] == []
           PY
       - name: Supported CLI toolchain
         timeout-minutes: 5
@@ -220,7 +228,11 @@ jobs:
 # No artifact upload, source write, application bootstrap, secret, release or workflow chaining.
 # Q1 intentionally does not claim FPM/worker/negative runtime or full application CI.
 
-# Activation protocol: authorized maintainer must verify the exact reviewed inert
+# Activation protocol: the parent placeholder intentionally refuses all runs.
+# Once the existing branch parent is final, prepare exact active bytes with that
+# parent literal outside the branch (review by hash, no intervening branch write).
+# Review and owner execution disposition must cover those exact bytes and parent.
+# Authorized maintainer must verify the exact reviewed inert
 # blob, current parent, single addition to the active path, no unrelated changes,
 # and owner execution disposition before any push. No repeat/re-add or rerun is
 # authorized by this draft. Branch/path filters and concurrency are not an
