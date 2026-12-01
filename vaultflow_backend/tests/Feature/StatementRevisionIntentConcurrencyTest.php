@@ -106,7 +106,8 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
     {
         $worker->wait();
         self::assertTrue($worker->isSuccessful(), 'Synthetic intent worker failed.');
-        self::assertSame(1, preg_match('/^RESULT=(\{[^\r\n]+\})\r?\n/m', $worker->getOutput(), $match));
+        self::assertSame('', $worker->getErrorOutput());
+        self::assertSame(1, preg_match('/\AREADY PID=\d+\r?\nRESULT=(\{[^\r\n]+\})\r?\n\z/', $worker->getOutput(), $match));
         return json_decode($match[1], true, 32, JSON_THROW_ON_ERROR);
     }
 
@@ -118,9 +119,9 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
         }
     }
 
-    private function snapshot(User $owner): array
+    private function snapshot(User $owner, ?string $connection = null): array
     {
-        return DB::table('statement_revision_activation_intents')->where('user_id', $owner->id)
+        return DB::connection($connection)->table('statement_revision_activation_intents')->where('user_id', $owner->id)
             ->orderBy('id')->get()->map(static fn ($row) => (array) $row)->all();
     }
 
@@ -145,6 +146,15 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
             self::assertSame($schema, DB::selectOne('SELECT current_schema() AS name')->name);
             DB::statement("SET lock_timeout = '15s'");
             DB::statement("SET statement_timeout = '20s'");
+            config(['database.connections.p2_intent_observer' => config('database.connections.pgsql')]);
+            $observer = DB::connection('p2_intent_observer');
+            $observer->statement("SET lock_timeout = '5s'");
+            $observer->statement("SET statement_timeout = '10s'");
+            self::assertSame($schema, $observer->selectOne('SELECT current_schema() AS name')->name);
+            self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid,
+                (int) $observer->selectOne('SELECT pg_backend_pid() AS pid')->pid);
+            self::assertSame(0, $observer->transactionLevel());
+            self::assertFalse($observer->getPdo()->inTransaction());
 
             foreach (['commit', 'rollback', 'conflict', 'stale'] as $scenario) {
                 [$owner, $doc, $scope, $args] = $this->fixture();
@@ -167,6 +177,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                     DB::beginTransaction();
                     FinancialDocument::query()->whereKey($doc)->lockForUpdate()->firstOrFail();
                     self::assertSame([], $this->snapshot($owner));
+                    self::assertSame([], $this->snapshot($owner, 'p2_intent_observer'));
                     [$worker, $pid] = $this->start($schema, $owner, $scope, $args, $workers);
                     $this->assertDocumentWait($pid);
                     // The worker has taken the negative probe, then blocked on documents.
@@ -179,6 +190,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                     self::assertFalse($first['replayed']);
                     $stored = $this->snapshot($owner);
                     self::assertCount(1, $stored);
+                    self::assertSame([], $this->snapshot($owner, 'p2_intent_observer'));
                     if ($scenario === 'stale') {
                         DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
                         $processed = app(DocumentProcessingService::class)->process($owner, $doc);
@@ -191,9 +203,11 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                         DB::commit();
                     }
                     $result = $this->finish($worker);
+                    self::assertFalse($result['prior_exists']);
                     self::assertSame(['financial_documents', 'users'], $result['locks']);
                     $after = $this->snapshot($owner);
                     self::assertCount(1, $after);
+                    self::assertSame($after, $this->snapshot($owner, 'p2_intent_observer'));
                     self::assertSame(1, $validator->calls);
                     if ($scenario === 'rollback') {
                         self::assertSame('ok', $result['outcome']);
@@ -222,11 +236,13 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                         [$replayWorker] = $this->start($schema, $owner, $scope, $args, $workers);
                         $replay = $this->finish($replayWorker);
                         self::assertSame('ok', $replay['outcome']);
+                        self::assertTrue($replay['prior_exists']);
                         self::assertSame(['users'], $replay['locks']);
                         self::assertSame(0, $replay['validator_calls']);
                         self::assertSame(array_replace($first, ['replayed' => true]), $replay['receipt']);
                         DB::rollBack();
                         self::assertSame($stored, $this->snapshot($owner));
+                        self::assertSame($stored, $this->snapshot($owner, 'p2_intent_observer'));
                     }
                     self::assertSame(0, DB::transactionLevel());
                     self::assertFalse(DB::connection()->getPdo()->inTransaction());
@@ -244,8 +260,17 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
             // Fail closed on uncertain worker or backend teardown; retain the synthetic schema.
             try {
                 $pids = [];
+                $stopFailures = 0;
+                // Always attempt every stop, even if an earlier worker fails.
                 foreach ($workers as $worker) {
-                    $worker->stop(1);
+                    try {
+                        $worker->stop(1);
+                    } catch (\Throwable) {
+                        ++$stopFailures;
+                    }
+                }
+                self::assertSame(0, $stopFailures, 'Worker stop failed; synthetic schema retained.');
+                foreach ($workers as $worker) {
                     self::assertFalse($worker->isRunning());
                     self::assertTrue($worker->isSuccessful(), 'Uncertain worker exit; synthetic schema retained.');
                     self::assertSame(1, preg_match('/^READY PID=(\d+)\r?\n/m', $worker->getOutput(), $match));
@@ -265,6 +290,8 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                 self::assertSame(0, $active, 'Synthetic worker backend still present; schema retained.');
             } finally {
                 // Restore the test runner even when cleanup cannot be certified.
+                DB::purge('p2_intent_observer');
+                config(['database.connections.p2_intent_observer' => null]);
                 DB::purge('pgsql');
                 config(['database.connections.pgsql.search_path' => 'public']);
             }
