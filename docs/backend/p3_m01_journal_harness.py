@@ -280,7 +280,7 @@ def run(args):
                     "20000000-0000-4000-8000-000000000002","60000000-0000-4000-8000-000000000001",
                     "40000000-0000-4000-8000-000000000001"]], "Exact canonical source mismatch")
             require(history(DB_OLD) == history(DB_NEW), "Salary behavior diverged")
-            print("PASS scoped journal transition/history/no-op/partial denial/salary; NOT full Laravel/C73.")
+            # Success is emitted only after verified server shutdown and directory removal.
         finally:
             if attempted_start:
                 # A failed/timeout start may still have spawned a postmaster.
@@ -304,6 +304,9 @@ def run(args):
             shutil.rmtree(root)
         else:
             print("M01 private directory retained:", root)
+
+    require(verified_stop and not root.exists(), "M01 teardown not verified")
+    print("PASS scoped journal transition/history/no-op/partial denial/salary and verified teardown; NOT full Laravel/C73.")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
