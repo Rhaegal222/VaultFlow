@@ -9,13 +9,68 @@ on:
       - features/backend-p3-accounting
     paths:
       - .github/workflows/p3-q3-pg17.yml
+concurrency:
+  group: p3-q3-pg17-qualification
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   qualify:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/features/backend-p3-accounting' && github.run_attempt == 1 && github.event.created == false && github.event.deleted == false && github.event.forced == false
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
+      - name: Verify reviewed single-addition activation event
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -I - "$GITHUB_EVENT_PATH" <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+
+          def unique(pairs):
+              result = {}
+              for key, value in pairs:
+                  if key in result:
+                      raise ValueError('duplicate event key')
+                  result[key] = value
+              return result
+
+          def reject_constant(value):
+              raise ValueError('invalid JSON constant')
+
+          def check():
+              approved_parent = 'REVIEW_REQUIRED_APPROVED_PARENT'
+              active_path = '.github/workflows/p3-q3-pg17.yml'
+              branch = 'refs/heads/features/backend-p3-accounting'
+              assert re.fullmatch('[a-f0-9]{40}', approved_parent)
+              assert approved_parent != '0'*40
+              assert os.environ['GITHUB_EVENT_NAME'] == 'push'
+              assert os.environ['GITHUB_RUN_ATTEMPT'] == '1'
+              assert os.environ['GITHUB_REF'] == branch
+              with Path(sys.argv[1]).open('rb') as stream:
+                  raw = stream.read(1048577)
+              assert 0 < len(raw) <= 1048576
+              event = json.loads(raw, object_pairs_hook=unique, parse_constant=reject_constant)
+              assert type(event) is dict and event['ref'] == branch
+              assert all(event[key] is False for key in ('created', 'deleted', 'forced'))
+              before, after = event['before'], event['after']
+              assert before == approved_parent
+              assert re.fullmatch('[a-f0-9]{40}', after) and after not in (before, '0'*40)
+              assert after == os.environ['GITHUB_SHA']
+              commits = event['commits']
+              assert type(commits) is list and len(commits) == 1
+              for commit in (commits[0], event['head_commit']):
+                  assert type(commit) is dict and commit['id'] == after
+                  assert commit['added'] == [active_path]
+                  assert commit['modified'] == [] and commit['removed'] == []
+
+          try:
+              check()
+          except (AssertionError, KeyError, TypeError, ValueError, OSError, RecursionError):
+              sys.exit('Q3: activation event denied')
+          PY
       - name: Acquire exact public synthetic probe and qualify isolated runtime
         shell: bash
         run: |
