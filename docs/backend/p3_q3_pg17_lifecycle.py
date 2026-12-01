@@ -11,6 +11,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -110,6 +111,9 @@ def main():
         require(int(proc_status['CapEff'].strip(), 16) == 0 and proc_status['NoNewPrivs'].strip() == '1',
                 'unexpected_process_privilege')
         report['controls']['runtime_isolation_observed'] = True
+        require(sys.implementation.name == 'cpython', 'unexpected_python_implementation')
+        require(sys.version_info.releaselevel == 'final', 'nonfinal_python_version')
+        report['python_version'] = '.'.join(map(str, sys.version_info[:3]))
         report['pg_version'] = version()
         require(report['pg_version'] == '17.12', 'unreviewed_pg_minor')
         root = Path(tempfile.mkdtemp(prefix='q3-', dir='/tmp'))
