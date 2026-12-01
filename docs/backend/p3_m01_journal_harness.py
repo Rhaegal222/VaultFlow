@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import shutil
 
 OLD = "36597795e7ee1cf5d96ffa759e3194c0493ff07d"
 FRESH = "2937fcfd1a9ddf940ea2cb60f10f3eb687c59f22"
@@ -167,8 +168,13 @@ def run(args):
     transition = pinned(args.candidate, CANDIDATE)
     bindir = args.pg_bin.resolve(strict=True)
     env = {"PATH": str(bindir) + ":/usr/bin:/bin", "LC_ALL": "C", "TZ": "UTC"}
-    with tempfile.TemporaryDirectory(prefix="vf-m01-", dir="/tmp") as work:
-        root = Path(work)
+    # No automatic temporary-directory destructor: uncertain server state must
+    # retain its private data/socket directory for qualified operator review.
+    root = Path(tempfile.mkdtemp(prefix="vf-m01-", dir="/tmp"))
+    attempted_start = False
+    confirmed_start = False
+    verified_stop = False
+    try:
         sock = root / "socket"
         sock.mkdir(mode=0o700)
         data = root / "data"
@@ -181,19 +187,25 @@ def run(args):
                 require(re.search(r"ERROR:\s+" + state + r":", result.stderr) is not None,
                         name + " did not report required SQLSTATE " + state)
             return result.stdout
-        for binary in ("initdb", "pg_ctl", "psql", "createdb"):
-            require(re.search(r"\b17(?:\.|\b)", command(binary, ["--version"])) is not None,
-                    "PostgreSQL 17 tools required")
+        versions = set()
+        for binary in ("initdb", "pg_ctl", "psql", "createdb", "postgres"):
+            banner = command(binary, ["--version"]).strip()
+            match = re.fullmatch(re.escape(binary) + r" \(PostgreSQL\) (17\.[0-9]+)(?: \([^\r\n]+\))?", banner)
+            require(match is not None, "Qualified PostgreSQL 17 tool banner required")
+            versions.add(match.group(1))
+        require(len(versions) == 1, "Mixed PostgreSQL tool versions")
+        version = versions.pop()
+        version_num = str(170000 + int(version.split(".")[1]))
         command("initdb", ["-D", str(data), "-U", "m01_runner", "-A", "trust", "--no-locale", "-E", "UTF8"])
         # No TCP; private socket in mode-0700 parent. No inherited PG* environment.
         with (data / "postgresql.conf").open("a") as conf:
             conf.write("\nlisten_addresses = ''\nunix_socket_directories = '" + str(sock) +
                        "'\nunix_socket_permissions = 0700\nport = 55473\n")
         conn = ["-h", str(sock), "-p", "55473", "-U", "m01_runner"]
-        started = False
         try:
-            command("pg_ctl", ["-D", str(data), "-l", str(root / "server.log"), "-w", "start"])
-            started = True
+            attempted_start = True
+            command("pg_ctl", ["-D", str(data), "-l", str(root / "server.log"), "-w", "-t", "30", "start"])
+            confirmed_start = True
             for db in (DB_OLD, DB_NEW):
                 command("createdb", [*conn, db])
             def sql(db, body, success=True, state=None):
@@ -203,8 +215,10 @@ def run(args):
                 return json.loads(sql(db, CATALOG))
             def history(db):
                 return json.loads(sql(db, HISTORY))
-            require(sql(DB_OLD, "SELECT current_setting('server_version_num')::integer / 10000;") == "17",
-                    "Unexpected server version")
+            require(sql(DB_OLD, "SELECT current_setting('server_version_num');") == version_num,
+                    "Server and tool version mismatch")
+            require(sql(DB_OLD, "SELECT current_setting('data_directory');") == str(data),
+                    "Unexpected cluster identity")
             for db, ddl in ((DB_OLD, old), (DB_NEW, fresh)):
                 sql(db, "BEGIN;\n" + FIXTURE + ddl + "\nCOMMIT;")
             old_catalog = catalog(DB_OLD)
@@ -248,15 +262,43 @@ def run(args):
                 sql(db, "BEGIN;\n" + SALARY_POSTING + SALARY_SOURCE + "\nCOMMIT;")
                 require(sql(db, "SELECT sum(delta_minor) FROM ledger_entries WHERE user_id=71;") == "56",
                         "Literal salary balance oracle mismatch")
-                require(sql(db, "SELECT count(*) FROM ledger_postings WHERE salary_decision_id IS NOT NULL;") == "1",
-                        "Salary decision identity missing")
-                require(sql(db, "SELECT count(*) FROM ledger_posting_sources;") == "1",
-                        "Canonical source identity missing")
+                salary = json.loads(sql(db, """SELECT coalesce(jsonb_agg(jsonb_build_array(
+                  id,user_id,canonical_movement_id,salary_decision_id,source_kind,delta_minor)
+                  ORDER BY id),'[]'::jsonb) FROM ledger_postings WHERE salary_decision_id IS NOT NULL;"""))
+                require(salary == [["20000000-0000-4000-8000-000000000002",71,
+                    "60000000-0000-4000-8000-000000000001","70000000-0000-4000-8000-000000000001",
+                    "salary_receipt",19]], "Exact salary posting/decision mismatch")
+                sources = json.loads(sql(db, """SELECT coalesce(jsonb_agg(jsonb_build_array(
+                  source_row_id,user_id,posting_id,canonical_row_id,extraction_id)
+                  ORDER BY source_row_id),'[]'::jsonb) FROM ledger_posting_sources;"""))
+                require(sources == [["60000000-0000-4000-8000-000000000001",71,
+                    "20000000-0000-4000-8000-000000000002","60000000-0000-4000-8000-000000000001",
+                    "40000000-0000-4000-8000-000000000001"]], "Exact canonical source mismatch")
             require(history(DB_OLD) == history(DB_NEW), "Salary behavior diverged")
             print("PASS scoped journal transition/history/no-op/partial denial/salary; NOT full Laravel/C73.")
         finally:
-            if started:
-                command("pg_ctl", ["-D", str(data), "-m", "fast", "-w", "stop"])
+            if attempted_start:
+                # A failed/timeout start may still have spawned a postmaster.
+                # Stop only via the private owned cluster path; never kill a
+                # guessed PID. On uncertain start or cleanup, keep the directory.
+                try:
+                    status = subprocess.run([str(bindir / "pg_ctl"), "-D", str(data), "status"],
+                        env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15, check=False)
+                    if status.returncode == 0:
+                        command("pg_ctl", ["-D", str(data), "-m", "fast", "-w", "-t", "30", "stop"])
+                    status = subprocess.run([str(bindir / "pg_ctl"), "-D", str(data), "status"],
+                        env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15, check=False)
+                    verified_stop = (confirmed_start and status.returncode == 3
+                        and not (data / "postmaster.pid").exists())
+                    require(verified_stop, "Cluster shutdown not verified; private directory retained")
+                except BaseException:
+                    print("M01 cleanup requires qualified review; retained private directory:", root)
+                    raise
+    finally:
+        if not attempted_start or verified_stop:
+            shutil.rmtree(root)
+        else:
+            print("M01 private directory retained:", root)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
