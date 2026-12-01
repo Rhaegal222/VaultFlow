@@ -11,10 +11,13 @@ use App\Services\Documents\DocumentIngestionService;
 use App\Services\Documents\DocumentProcessingService;
 use App\Services\Documents\DocumentReviewService;
 use App\Services\Reconciliation\CurrentStatementCoverage;
+use App\Services\Reconciliation\RecordedStatementIntervals;
 use App\Services\Reconciliation\StatementCompletenessService;
 use App\Services\Reconciliation\StatementImportApplication;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -123,6 +126,85 @@ final class StatementCompletenessServiceTest extends TestCase
         $this->expectException(ValidationException::class);
         (new StatementCompletenessService())->evaluate($owner, new DateRange('2044-02-01', '2044-02-29'),
             [$account->id, strtoupper($account->id)]);
+    }
+
+
+    public function test_recorded_intervals_respect_cutoff_without_claiming_historical_validity(): void
+    {
+        $owner = User::factory()->create();
+        $account = $this->asset($owner);
+        $range = new DateRange('2044-02-01', '2044-02-29');
+        $service = new RecordedStatementIntervals();
+        try {
+            $this->travelTo(CarbonImmutable::parse('2045-03-04T10:00:00Z'));
+            $this->stage($owner, $account, '01/02/2044', '20/02/2044', 'Synthetic first recorded interval');
+            $first = DB::table('statement_imports')->where('asset_id', $account->id)->first();
+            $this->travelTo(CarbonImmutable::parse('2045-03-05T10:00:00Z'));
+            $this->stage($owner, $account, '20/02/2044', '29/02/2044', 'Synthetic late recorded interval');
+            $late = DB::table('statement_imports')->where('asset_id', $account->id)->where('id', '!=', $first->id)->first();
+
+            $before = $service->forAccount($owner, $account->id, $range, '2045-03-04T09:59:59Z');
+            $this->assertSame([], $before['recorded_import_ids']);
+            $this->assertSame('unobserved', $before['recorded_interval_union']['status']);
+            $at = $service->forAccount($owner, strtoupper($account->id), $range, '2045-03-04T10:00:00Z');
+            $this->assertSame([$first->id], $at['recorded_import_ids']);
+            $this->assertEquals([new DateRange('2044-02-01', '2044-02-20')], $at['recorded_interval_union']['covered']);
+            $this->assertEquals([new DateRange('2044-02-21', '2044-02-29')], $at['recorded_interval_union']['missing']);
+            $this->assertSame('partial', $at['recorded_interval_union']['status']);
+            $this->assertEquals($at, $service->forAccount($owner, $account->id, $range, '2045-03-04T11:00:00+01:00'));
+            $both = $service->forAccount($owner, $account->id, $range, '2045-03-05T10:00:00Z');
+            $ids = [$first->id, $late->id];
+            sort($ids, SORT_STRING);
+            $this->assertSame($ids, $both['recorded_import_ids']);
+            $this->assertSame('complete', $both['recorded_interval_union']['status']);
+
+            // Current source invalidation must not retroactively erase retained
+            // recorded receipts or be treated as evidence of past eligibility.
+            DB::table('financial_documents')->where('id', $first->financial_document_id)
+                ->update(['status' => 'pending', 'validation_status' => 'unvalidated']);
+            $this->assertEquals($at, $service->forAccount($owner, $account->id, $range, '2045-03-04T10:00:00Z'));
+            foreach ([$before, $at, $both] as $result) {
+                $this->assertSame('retained_import_recorded_time_inventory', $result['basis']);
+                foreach (['source_validity_as_of', 'source_coverage_as_of', 'resolved_coverage_as_of', 'posted_coverage_as_of'] as $unknown) {
+                    $this->assertNull($result[$unknown]);
+                }
+            }
+            $this->assertDatabaseCount('statement_imports', 2);
+            $this->assertDatabaseCount('transactions', 0);
+            $this->assertDatabaseCount('ledger_postings', 0);
+        } finally {
+            $this->travelBack();
+        }
+    }
+
+    public function test_recorded_interval_cutoff_rejects_invalid_or_future_instants(): void
+    {
+        $owner = User::factory()->create();
+        $account = $this->asset($owner);
+        $range = new DateRange('2044-02-01', '2044-02-29');
+        $this->travelTo(CarbonImmutable::parse('2045-03-05T10:00:00Z'));
+        try {
+            foreach (['2045-03-05', '2045-03-05T09:00:00', '2045-02-29T10:00:00Z',
+                '2045-03-05T09:00:00+14:01', '2045-03-05T10:00:01Z', '2045-03-05T09:00:00.1Z'] as $invalid) {
+                try {
+                    (new RecordedStatementIntervals())->forAccount($owner, $account->id, $range, $invalid);
+                    $this->fail('Invalid recorded-time cutoff accepted.');
+                } catch (ValidationException $error) {
+                    $this->assertSame(['as_of'], array_keys($error->errors()));
+                }
+            }
+        } finally {
+            $this->travelBack();
+        }
+    }
+
+    public function test_recorded_interval_inventory_never_exposes_foreign_accounts(): void
+    {
+        $owner = User::factory()->create();
+        $foreign = $this->asset(User::factory()->create());
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        (new RecordedStatementIntervals())->forAccount($owner, strtoupper($foreign->id),
+            new DateRange('2044-02-01', '2044-02-29'), '2000-01-01T00:00:00Z');
     }
 
 }
