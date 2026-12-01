@@ -74,15 +74,23 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
         $worker->start();
         $deadline = hrtime(true) + 5_000_000_000;
         do {
+            // isRunning() updates process state and drains output on exit.
+            // A fast historical replay may already have completed: inspect the
+            // accumulated output AFTER that update, including the terminal read.
+            $running = $worker->isRunning();
             if (preg_match('/^READY PID=(\d+)\r?\n/m', $worker->getOutput(), $match) === 1) {
                 $pid = (int) $match[1];
                 self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, $pid);
                 return [$worker, $pid];
             }
+            if (! $running || hrtime(true) >= $deadline) {
+                break;
+            }
             $worker->checkTimeout();
             usleep(20000);
-        } while ($worker->isRunning() && hrtime(true) < $deadline);
-        self::fail('Synthetic intent worker readiness not established.');
+        } while (true);
+        self::fail('Synthetic intent worker readiness not established; exit code: '
+            .($worker->getExitCode() ?? 'running').'.');
     }
 
     private function assertDocumentWait(int $pid): void
