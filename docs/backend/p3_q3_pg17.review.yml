@@ -30,6 +30,7 @@ jobs:
           # public immutable derived image and its verified provenance manifest.
           image='REVIEW_REQUIRED_IMMUTABLE_IMAGE'
           provenance_sha='REVIEW_REQUIRED_PROVENANCE_SHA256'
+          provenance_commit='REVIEW_REQUIRED_PROVENANCE_COMMIT'
           image_owned=0
           image_id=''
           image_digest=''
@@ -106,12 +107,46 @@ jobs:
           # reviewed provenance are required, not authorization inferred from text.
           [[ "$image" =~ ^docker\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]
           [[ "$provenance_sha" =~ ^[0-9a-f]{64}$ ]]
-          # No repository checkout, Git history, credentials, submodules or secrets.
-          curl --proto '=https' --tlsv1.2 --fail --silent --show-error \
-            --max-time 30 --max-filesize 1000000 \
-            'https://raw.githubusercontent.com/Rhaegal222/VaultFlow/4795a221c54f7987bb6a903897d008037d1b9c26/docs/backend/p3_q3_pg17_lifecycle.py' \
-            -o "$stage/input/lifecycle.py"
-          test "$(git hash-object --no-filters "$stage/input/lifecycle.py")" = 392093b5f5908c6ba0872bf00ac6c1ad9eb2a2f8
+          [[ "$provenance_commit" =~ ^[0-9a-f]{40}$ ]]
+          # No checkout, Git history, credentials, proxy, curlrc or redirects.
+          # The manifest is a review artifact, not proof of upstream lineage.
+          public_fetch() (
+            ulimit -f 2048 || exit 1
+            env -i PATH=/usr/bin:/bin LC_ALL=C HOME="$stage" \
+              /usr/bin/curl --disable --proto '=https' --tlsv1.2 --fail \
+              --silent --show-error --noproxy '*' --max-time 30 --max-filesize 1000000 \
+              "$1" -o "$2"
+          )
+          public_fetch "https://raw.githubusercontent.com/Rhaegal222/VaultFlow/$provenance_commit/docs/backend/p3_q3_image_provenance.json" "$stage/provenance.json"
+          python3 -I - "$stage/provenance.json" "$provenance_sha" "$image" <<'PY'
+          import hashlib, json, re, sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          assert 0 < p.stat().st_size <= 65536
+          data = p.read_bytes()
+          assert hashlib.sha256(data).hexdigest() == sys.argv[2]
+          def unique(pairs):
+              result = {}
+              for k, v in pairs:
+                  assert k not in result, "duplicate manifest key"
+                  result[k] = v
+              return result
+          m = json.loads(data, object_pairs_hook=unique)
+          assert set(m) == {"schema", "image", "platform", "config_digest", "base_digest",
+                            "pg_version", "python_version", "dependency_manifest_sha256",
+                            "provenance_evidence_sha256"}
+          assert m["schema"] == "vaultflow-q3-image-provenance-v1"
+          assert m["image"] == sys.argv[3]
+          assert m["platform"] == "linux/amd64"
+          assert m["base_digest"] == "sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+          assert m["pg_version"] == "17.12"
+          assert re.fullmatch(r"3\.[0-9]+\.[0-9]+", m["python_version"])
+          assert re.fullmatch(r"sha256:[0-9a-f]{64}", m["config_digest"])
+          for key in ("dependency_manifest_sha256", "provenance_evidence_sha256"):
+              assert re.fullmatch(r"[0-9a-f]{64}", m[key])
+          PY
+          public_fetch 'https://raw.githubusercontent.com/Rhaegal222/VaultFlow/f52c03c46fea8f02088a7adcc1c035f9a7e9e8b7/docs/backend/p3_q3_pg17_lifecycle.py' "$stage/input/lifecycle.py"
+          test "$(git hash-object --no-filters "$stage/input/lifecycle.py")" = ae4b59f222264d4875f798bbbbe2a948afc36b94
           chmod 0444 "$stage/input/lifecycle.py"
           chmod 0555 "$stage/input"
 
@@ -124,12 +159,24 @@ jobs:
           cp "$stage/image-ids" "$stage/before-image-ids"
           # Mark ownership before pull, so partial acquisition is considered.
           image_owned=1
-          bounded_docker 120s docker pull "$image" >"$stage/pull.log" 2>&1
+          bounded_docker 120s docker pull --platform linux/amd64 "$image" >"$stage/pull.log" 2>&1
           bounded_docker 15s docker image inspect --format '{{.Id}}' "$image" >"$stage/image-id"
           image_id="$(cat "$stage/image-id")"
           [[ "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]
           # A reused preexisting ID is not a uniquely owned qualification image.
           absent_line "$image_id" "$stage/before-image-ids"
+          bounded_docker 15s docker image inspect "$image" >"$stage/image.json"
+          python3 -I - "$stage/image.json" "$stage/provenance.json" "$image_id" <<'PY'
+          import json, sys
+          from pathlib import Path
+          items = json.loads(Path(sys.argv[1]).read_text())
+          m = json.loads(Path(sys.argv[2]).read_text())
+          assert len(items) == 1
+          i = items[0]
+          assert i['Id'] == sys.argv[3] == m['config_digest']
+          assert i['Os'] == 'linux' and i['Architecture'] == 'amd64'
+          assert m['image'].split('@', 1)[1] in [ref.split('@', 1)[1] for ref in i['RepoDigests'] if '@' in ref]
+          PY
           # Execute by immutable locally acquired image ID, not by a mutable tag.
           remaining="$(inventory)"
           test -z "$remaining"
@@ -196,7 +243,7 @@ jobs:
           container_owned=0
           remove_image
           # Allowlisted sanitized result only, after verified container removal.
-          summary="$(python3 -I - "$stage/report.json" <<'PY'
+          summary="$(python3 -I - "$stage/report.json" "$stage/provenance.json" <<'PY'
           import json, sys
           from pathlib import Path
           p = Path(sys.argv[1])
@@ -206,12 +253,15 @@ jobs:
                       "private_cluster_positive", "actual_peer_deadline",
                       "actual_smart_stop_timeout", "fast_stop_recovery",
                       "verified_cluster_teardown"}
-          assert set(r) == {"scope", "m01_executed", "full_h1_accepted", "passed", "controls", "pg_version"}
+          m = json.loads(Path(sys.argv[2]).read_text())
+          assert set(r) == {"scope", "m01_executed", "full_h1_accepted", "passed", "controls", "pg_version", "python_version"}
+          assert r["python_version"] == m["python_version"]
           assert r["scope"] == "Q3_A_LIFECYCLE_ONLY"
           assert r["pg_version"] == "17.12" and r["passed"] is True
           assert r["m01_executed"] is False and r["full_h1_accepted"] is False
           assert set(r["controls"]) == expected and all(v is True for v in r["controls"].values())
           print(json.dumps({"scope": "Q3_A_LIFECYCLE_ONLY", "pg_version": "17.12",
+                            "python_version": r["python_version"],
                             "controls_passed": len(expected), "container_removed": True,
                             "m01_executed": False, "full_h1_accepted": False}, sort_keys=True))
           PY
