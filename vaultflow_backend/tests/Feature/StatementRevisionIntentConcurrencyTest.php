@@ -133,7 +133,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
             ->orderBy('id')->get()->map(static fn ($row) => (array) $row)->all();
     }
 
-    public function test_negative_probe_concurrent_intent_commit_rollback_and_stale_scope(): void
+    private function inSyntheticSchema(\Closure $scenario): void
     {
         self::assertSame('testing', app()->environment());
         self::assertSame('pgsql', config('database.default'));
@@ -164,6 +164,62 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
             self::assertSame(0, $observer->transactionLevel());
             self::assertFalse($observer->getPdo()->inTransaction());
 
+            $scenario($schema, $workers);
+        } finally {
+            // Fail closed on uncertain worker or backend teardown; retain the synthetic schema.
+            try {
+                $pids = [];
+                $stopFailures = 0;
+                // Always attempt every stop, even if an earlier worker fails.
+                foreach ($workers as $worker) {
+                    try {
+                        $worker->stop(1);
+                    } catch (\Throwable) {
+                        ++$stopFailures;
+                    }
+                }
+                self::assertSame(0, $stopFailures, 'Worker stop failed; synthetic schema retained.');
+                foreach ($workers as $worker) {
+                    self::assertFalse($worker->isRunning());
+                    self::assertTrue($worker->isSuccessful(), 'Uncertain worker exit; synthetic schema retained.');
+                    self::assertSame(1, preg_match('/^READY PID=(\d+)\r?\n/m', $worker->getOutput(), $match));
+                    $pids[] = (int) $match[1];
+                }
+                $deadline = hrtime(true) + 5_000_000_000;
+                do {
+                    $active = (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE application_name = ?', [$schema])->n;
+                    foreach ($pids as $pid) {
+                        $active += (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE pid = ?', [$pid])->n;
+                    }
+                    if ($active === 0) {
+                        break;
+                    }
+                    usleep(20000);
+                } while (hrtime(true) < $deadline);
+                self::assertSame(0, $active, 'Synthetic worker backend still present; schema retained.');
+            } finally {
+                // Restore the test runner even when cleanup cannot be certified.
+                DB::purge('p2_intent_observer');
+                config(['database.connections.p2_intent_observer' => null]);
+                DB::purge('pgsql');
+                config(['database.connections.pgsql.search_path' => 'public']);
+            }
+            self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+            self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
+            DB::statement("SET lock_timeout = '5s'");
+            DB::statement("SET statement_timeout = '10s'");
+            try {
+                DB::statement('DROP SCHEMA "'.$schema.'" CASCADE');
+            } finally {
+                DB::statement('RESET lock_timeout');
+                DB::statement('RESET statement_timeout');
+            }
+        }
+    }
+
+    public function test_negative_probe_concurrent_intent_commit_rollback_and_stale_scope(): void
+    {
+        $this->inSyntheticSchema(function (string $schema, array &$workers): void {
             foreach (['commit', 'rollback', 'conflict', 'stale'] as $scenario) {
                 [$owner, $doc, $scope, $args] = $this->fixture();
                 self::assertFalse(app()->bound(StatementRevisionActivationValidatorV2::class));
@@ -264,55 +320,109 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                     app()->forgetInstance(StatementRevisionActivationValidatorV2::class);
                 }
             }
-        } finally {
-            // Fail closed on uncertain worker or backend teardown; retain the synthetic schema.
-            try {
-                $pids = [];
-                $stopFailures = 0;
-                // Always attempt every stop, even if an earlier worker fails.
-                foreach ($workers as $worker) {
-                    try {
-                        $worker->stop(1);
-                    } catch (\Throwable) {
-                        ++$stopFailures;
-                    }
-                }
-                self::assertSame(0, $stopFailures, 'Worker stop failed; synthetic schema retained.');
-                foreach ($workers as $worker) {
-                    self::assertFalse($worker->isRunning());
-                    self::assertTrue($worker->isSuccessful(), 'Uncertain worker exit; synthetic schema retained.');
-                    self::assertSame(1, preg_match('/^READY PID=(\d+)\r?\n/m', $worker->getOutput(), $match));
-                    $pids[] = (int) $match[1];
-                }
-                $deadline = hrtime(true) + 5_000_000_000;
-                do {
-                    $active = (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE application_name = ?', [$schema])->n;
-                    foreach ($pids as $pid) {
-                        $active += (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE pid = ?', [$pid])->n;
-                    }
-                    if ($active === 0) {
-                        break;
-                    }
-                    usleep(20000);
-                } while (hrtime(true) < $deadline);
-                self::assertSame(0, $active, 'Synthetic worker backend still present; schema retained.');
-            } finally {
-                // Restore the test runner even when cleanup cannot be certified.
-                DB::purge('p2_intent_observer');
-                config(['database.connections.p2_intent_observer' => null]);
-                DB::purge('pgsql');
-                config(['database.connections.pgsql.search_path' => 'public']);
-            }
-            self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
-            self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
-            DB::statement("SET lock_timeout = '5s'");
-            DB::statement("SET statement_timeout = '10s'");
-            try {
-                DB::statement('DROP SCHEMA "'.$schema.'" CASCADE');
-            } finally {
-                DB::statement('RESET lock_timeout');
-                DB::statement('RESET statement_timeout');
-            }
-        }
+        });
     }
+
+    public function test_deferred_intent_commit_failure_preserves_history_and_allows_explicit_retry(): void
+    {
+        $this->inSyntheticSchema(function (string $schema, array &$workers): void {
+            [$owner, , $scope, $args] = $this->fixture();
+            self::assertFalse(app()->bound(StatementRevisionActivationValidatorV2::class));
+            $validator = new class($scope) implements StatementRevisionActivationValidatorV2 {
+                public int $calls = 0;
+                public function __construct(private array $scope) {}
+                public function validateLocked(User $owner, array $verifiedScope, array $request): array
+                {
+                    ++$this->calls;
+                    if (DB::transactionLevel() !== 1 || ! DB::connection()->getPdo()->inTransaction()
+                        || $verifiedScope !== $this->scope || $request['version'] !== 2
+                        || $request['accounting_state_digest_v1'] !== str_repeat('c', 64)) {
+                        throw new \LogicException('Synthetic commit-test validator scope mismatch.');
+                    }
+                    return [];
+                }
+            };
+            app()->instance(StatementRevisionActivationValidatorV2::class, $validator);
+            $service = app(StatementRevisionActivationIntentV2::class);
+            try {
+                // Commit an unrelated historical command on the same reviewed scope first.
+                $first = $service->record($owner, ...$args);
+                $this->assertHeld($first);
+                self::assertFalse($first['replayed']);
+                $before = $this->snapshot($owner);
+                self::assertCount(1, $before);
+                self::assertSame($before, $this->snapshot($owner, 'p2_intent_observer'));
+                $args[0] = (string) Str::uuid();
+                self::assertSame($schema, DB::selectOne('SELECT current_schema() AS name')->name);
+                self::assertSame(0, DB::transactionLevel());
+
+                // Synthetic-only deferred commit fault; the sequence is nontransactional,
+                // so its invocation count remains observable after a failed commit.
+                DB::unprepared(<<<'SQL'
+                    CREATE SEQUENCE p2_ra06_commit_attempts START 1;
+                    CREATE FUNCTION p2_ra06_reject_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN
+                        PERFORM nextval('p2_ra06_commit_attempts');
+                        RAISE EXCEPTION 'Synthetic intent deferred commit failure' USING ERRCODE = '23514';
+                    END;
+                    $$;
+                    CREATE CONSTRAINT TRIGGER p2_ra06_reject_commit
+                        AFTER INSERT ON statement_revision_activation_intents
+                        DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                        EXECUTE FUNCTION p2_ra06_reject_commit();
+                    SQL);
+                $receipt = null;
+                try {
+                    // Call the actual internal producer from level zero, not an ambient
+                    // transaction; never force SET CONSTRAINTS or fake a commit failure.
+                    $receipt = $service->record($owner, ...$args);
+                    self::fail('Deferred commit rejection returned an intent receipt.');
+                } catch (\PDOException $error) {
+                    self::assertSame('23514', (string) $error->getCode());
+                    self::assertStringContainsString('Synthetic intent deferred commit failure', $error->getMessage());
+                }
+                self::assertNull($receipt);
+                self::assertSame(0, DB::transactionLevel());
+                self::assertFalse(DB::connection()->getPdo()->inTransaction());
+                self::assertSame(2, $validator->calls);
+                $counter = DB::connection('p2_intent_observer')->selectOne(
+                    'SELECT last_value, is_called FROM p2_ra06_commit_attempts');
+                self::assertTrue((bool) $counter->is_called);
+                self::assertSame(1, (int) $counter->last_value);
+                self::assertSame($before, $this->snapshot($owner));
+                self::assertSame($before, $this->snapshot($owner, 'p2_intent_observer'));
+                $this->assertDatabaseCount('ledger_postings', 0);
+                $this->assertDatabaseCount('ledger_posting_sources', 0);
+                $this->assertDatabaseCount('transactions', 0);
+
+                // Remove only the test-owned fault after verified rollback, never an
+                // application guard. A later explicit fresh attempt is not auto-retry.
+                DB::unprepared('DROP TRIGGER p2_ra06_reject_commit ON statement_revision_activation_intents; DROP FUNCTION p2_ra06_reject_commit(); DROP SEQUENCE p2_ra06_commit_attempts;');
+                $retry = $service->record($owner, ...$args);
+                self::assertFalse($retry['replayed']);
+                self::assertNotSame($first['id'], $retry['id']);
+                $this->assertHeld($retry);
+                self::assertSame(3, $validator->calls);
+                $after = $this->snapshot($owner);
+                self::assertCount(2, $after);
+                self::assertSame($after, $this->snapshot($owner, 'p2_intent_observer'));
+                self::assertSame($before, array_values(array_filter($after, static fn (array $row) => $row['id'] === $first['id'])));
+                self::assertSame(array_replace($retry, ['replayed' => true]), $service->record($owner, ...$args));
+                self::assertSame(3, $validator->calls);
+                self::assertSame($after, $this->snapshot($owner));
+                self::assertSame($after, $this->snapshot($owner, 'p2_intent_observer'));
+                self::assertSame(0, DB::transactionLevel());
+                self::assertFalse(DB::connection()->getPdo()->inTransaction());
+                $this->assertDatabaseCount('ledger_postings', 0);
+                $this->assertDatabaseCount('ledger_posting_sources', 0);
+                $this->assertDatabaseCount('transactions', 0);
+            } finally {
+                if (DB::transactionLevel() > 0) {
+                    DB::rollBack();
+                }
+                app()->forgetInstance(StatementRevisionActivationValidatorV2::class);
+            }
+        });
+    }
+
 }
