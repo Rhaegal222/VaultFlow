@@ -456,4 +456,113 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
         });
     }
 
+    public function test_strict_scope_retryable_commit_errors_do_not_restart_the_callback(): void
+    {
+        // Structural root boundary only. The test marker is not an intent,
+        // financial posting, credential, or permission to write in production.
+        foreach ([
+            ['40001', 'Synthetic strict scope serialization failure'],
+            ['40P01', 'deadlock detected: synthetic strict scope commit failure'],
+        ] as [$state, $message]) {
+            $this->inSyntheticSchema(function (string $schema, array &$workers) use ($state, $message): void {
+                [$owner, , $scope, $args] = $this->fixture();
+                self::assertFalse(app()->bound(StatementRevisionActivationValidatorV2::class));
+                $connection = DB::connection();
+                $pdo = $connection->getPdo();
+                $pid = (int) $connection->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+                $observer = DB::connection('p2_intent_observer');
+                $before = $this->snapshot($owner, 'p2_intent_observer');
+                self::assertSame([], $before);
+                $connection->unprepared(<<<'SQL'
+                    CREATE TABLE p2_ra06_scope_marker (id integer PRIMARY KEY);
+                    INSERT INTO p2_ra06_scope_marker VALUES (1);
+                    CREATE SEQUENCE p2_ra06_scope_attempts START 1;
+                    SQL);
+                $fault = <<<'SQL'
+                    CREATE FUNCTION p2_ra06_scope_fault() RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN
+                        PERFORM nextval('p2_ra06_scope_attempts');
+                        RAISE EXCEPTION USING ERRCODE = '__STATE__', MESSAGE = '__MESSAGE__',
+                            CONSTRAINT = 'p2_ra06_scope_fault';
+                    END;
+                    $$;
+                    CREATE CONSTRAINT TRIGGER p2_ra06_scope_fault
+                        AFTER INSERT ON p2_ra06_scope_marker
+                        DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+                        EXECUTE FUNCTION p2_ra06_scope_fault();
+                    SQL;
+                // The two fixed synthetic literals above are the only inputs.
+                $connection->unprepared(strtr($fault, ['__STATE__' => $state, '__MESSAGE__' => $message]));
+                $readMarkers = static fn () => $observer->table('p2_ra06_scope_marker')->orderBy('id')->pluck('id')->all();
+                self::assertSame([1], $readMarkers());
+                $calls = 0;
+                $callback = function (array $verified) use ($scope, $connection, $pdo, $pid, $schema, $readMarkers, &$calls): array {
+                    ++$calls;
+                    self::assertSame($scope, $verified);
+                    self::assertFalse($verified['activation_authority']);
+                    self::assertNull($verified['posting_consumption']);
+                    self::assertSame($connection, DB::connection());
+                    self::assertSame($pdo, $connection->getPdo());
+                    self::assertSame(1, $connection->transactionLevel());
+                    self::assertTrue($pdo->inTransaction());
+                    $identity = $connection->selectOne("SELECT pg_backend_pid() AS pid, current_schema() AS name, current_setting('transaction_isolation') AS isolation");
+                    self::assertSame($pid, (int) $identity->pid);
+                    self::assertSame($schema, $identity->name);
+                    self::assertSame('read committed', $identity->isolation);
+                    $connection->table('p2_ra06_scope_marker')->insert(['id' => 2]);
+                    self::assertSame([1, 2], $connection->table('p2_ra06_scope_marker')->orderBy('id')->pluck('id')->all());
+                    self::assertSame([1], $readMarkers(), 'Uncommitted marker escaped the root transaction.');
+                    return $verified;
+                };
+                $review = app(StatementRevisionReview::class);
+                $invoke = fn () => $review->withVerifiedConsumptionScope(
+                    $owner, $args[1], $args[2], $args[5], $callback, requireRoot: true);
+                $result = null;
+                try {
+                    self::assertSame(0, $connection->transactionLevel());
+                    self::assertFalse($pdo->inTransaction());
+                    try {
+                        $result = $invoke();
+                        self::fail('Strict root returned a result despite a deferred failure.');
+                    } catch (\PDOException $error) {
+                        self::assertSame($state, (string) $error->getCode());
+                        self::assertSame($state, $error->errorInfo[0] ?? null);
+                        self::assertStringContainsString($message, $error->getMessage());
+                    }
+                    self::assertNull($result);
+                    self::assertSame(1, $calls);
+                    self::assertSame(0, $connection->transactionLevel());
+                    self::assertFalse($pdo->inTransaction());
+                    self::assertSame($pdo, $connection->getPdo());
+                    self::assertSame($pid, (int) $connection->selectOne('SELECT pg_backend_pid() AS pid')->pid);
+                    $counter = $observer->selectOne('SELECT last_value, is_called FROM p2_ra06_scope_attempts');
+                    self::assertTrue((bool) $counter->is_called);
+                    self::assertSame(1, (int) $counter->last_value);
+                    self::assertSame([1], $readMarkers());
+                    self::assertSame($before, $this->snapshot($owner, 'p2_intent_observer'));
+
+                    // A distinct explicit invocation is allowed after removing the
+                    // synthetic fault; no hidden retry or financial mutation.
+                    $connection->unprepared('DROP TRIGGER p2_ra06_scope_fault ON p2_ra06_scope_marker; DROP FUNCTION p2_ra06_scope_fault();');
+                    self::assertSame($scope, $invoke());
+                    self::assertSame(2, $calls);
+                    self::assertSame([1, 2], $readMarkers());
+                    self::assertSame(1, (int) $observer->selectOne('SELECT last_value FROM p2_ra06_scope_attempts')->last_value);
+                    self::assertSame(0, $connection->transactionLevel());
+                    self::assertFalse($pdo->inTransaction());
+                    self::assertSame($before, $this->snapshot($owner));
+                    self::assertSame($before, $this->snapshot($owner, 'p2_intent_observer'));
+                    $this->assertDatabaseCount('statement_revision_activation_intents', 0);
+                    $this->assertDatabaseCount('ledger_postings', 0);
+                    $this->assertDatabaseCount('ledger_posting_sources', 0);
+                    $this->assertDatabaseCount('transactions', 0);
+                } finally {
+                    if ($connection->transactionLevel() > 0) {
+                        $connection->rollBack();
+                    }
+                }
+            });
+        }
+    }
+
 }
