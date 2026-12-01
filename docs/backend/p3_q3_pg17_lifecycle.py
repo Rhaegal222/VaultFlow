@@ -47,8 +47,10 @@ def version():
     return versions.pop()
 
 
-def new_cluster(root, name):
+def new_cluster(root, name, clusters):
     data = root / name
+    # Register before initdb: partial initialization is still owned scratch.
+    clusters.append(data)
     sock = root / (name + '_sock')
     sock.mkdir(mode=0o700)
     ok('initdb', '-D', data, '-U', 'q3_runner', '-A', 'trust', '--no-locale', '-E', 'UTF8')
@@ -80,6 +82,13 @@ def stop(data, mode='fast', seconds=15):
 
 
 def cleanup(data):
+    # A partial initdb may have created no PG_VERSION. Never assume a
+    # directory with a pidfile is harmless, even if initialization failed.
+    if not data.exists():
+        return
+    if not (data / 'PG_VERSION').is_file():
+        require(not (data / 'postmaster.pid').exists(), 'partial_cluster_pidfile')
+        return
     if status(data) == 0:
         require(stop(data).returncode == 0, 'cleanup_stop_failed')
     require(stopped(data), 'cleanup_state_uncertain')
@@ -106,8 +115,7 @@ def main():
         root = Path(tempfile.mkdtemp(prefix='q3-', dir='/tmp'))
         require(root.stat().st_mode & 0o777 == 0o700, 'private_root_mode')
         # A real invalid configuration must prevent startup.
-        bad, _ = new_cluster(root, 'bad')
-        clusters.append(bad)
+        bad, _ = new_cluster(root, 'bad', clusters)
         with (bad / 'postgresql.conf').open('a') as f:
             f.write('\nq3_nonexistent_parameter = 1\n')
         badlog = root / 'bad.log'
@@ -117,8 +125,7 @@ def main():
         report['controls']['invalid_config_start_denied'] = True
 
         # A new valid cluster must be reachable only on its own private socket.
-        data, sock = new_cluster(root, 'good')
-        clusters.append(data)
+        data, sock = new_cluster(root, 'good', clusters)
         require(start(data, root / 'good.log').returncode == 0, 'valid_start_failed')
         identity = json.loads(ok('psql', *conn(sock), '-c',
             "SELECT json_build_array(current_setting('data_directory'), current_setting('listen_addresses'), current_setting('server_version_num'));"))
@@ -176,9 +183,18 @@ def main():
             except Exception:
                 failure = 'PeerCleanupFailure'
         if root is not None:
-            try:
-                for data in clusters:
+            # Attempt every owned cluster independently. Preserve evidence of
+            # uncertain stop by refusing success/removal; the outer container
+            # must then be removed and its absence verified by the workflow.
+            cluster_errors = 0
+            for data in reversed(clusters):
+                try:
                     cleanup(data)
+                except Exception:
+                    cluster_errors += 1
+            try:
+                require(cluster_errors == 0, 'one_or_more_cluster_stops_uncertain')
+                require(peer is None or peer.poll() is not None, 'peer_still_running')
                 shutil.rmtree(root)
                 require(not root.exists(), 'root_retained')
                 report['controls']['verified_cluster_teardown'] = True
