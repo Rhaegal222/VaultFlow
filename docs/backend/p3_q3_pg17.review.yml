@@ -1,0 +1,143 @@
+# REVIEW ONLY. This file is deliberately outside .github/workflows.
+# Activate only by publishing the exact independently approved bytes at
+# .github/workflows/p3-q3-pg17.yml on the existing P3 branch.
+# Phase A qualifies a disposable runtime. M01 itself is NOT invoked.
+name: P3 Q3 - synthetic PostgreSQL 17 lifecycle qualification
+on:
+  push:
+    branches:
+      - features/backend-p3-accounting
+    paths:
+      - .github/workflows/p3-q3-pg17.yml
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Acquire exact public synthetic probe, build and qualify isolated runtime
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          stage="$(mktemp -d "$RUNNER_TEMP/p3-q3.XXXXXXXX")"
+          cid=''
+          image='vaultflow-q3-local:reviewed-pg17'
+          base='docker.io/library/postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9'
+          cleanup() {
+            local rc=$?
+            trap - EXIT
+            if [[ -n "$cid" ]]; then
+              if ! timeout --kill-after=5s 30s docker rm -f -v "$cid" >/dev/null 2>&1; then
+                echo 'Q3: container cleanup failed'
+                exit 1
+              fi
+              if docker inspect "$cid" >/dev/null 2>&1; then
+                echo 'Q3: container still exists'
+                exit 1
+              fi
+            fi
+            rm -rf -- "$stage"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          trap 'exit 1' INT TERM
+          test "$(id -u)" -ne 0
+          test "$(uname -m)" = x86_64
+          mkdir -m 700 "$stage/input" "$stage/build"
+          # No repository checkout, Git history, credentials, submodules or secrets.
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error \
+            --max-time 30 --max-filesize 1000000 \
+            'https://raw.githubusercontent.com/Rhaegal222/VaultFlow/8d39c0dc5187bf6e5bbec214acdf45ff0ac0f225/docs/backend/p3_q3_pg17_lifecycle.py' \
+            -o "$stage/input/lifecycle.py"
+          test "$(git hash-object --no-filters "$stage/input/lifecycle.py")" = 53e96ac510ebc8ced6b000f26d96fcb5c1a9ec23
+          chmod 0444 "$stage/input/lifecycle.py"
+          chmod 0555 "$stage/input"
+
+          # Base image digest observed in existing exact P5 C65 CI. Only public
+          # Debian packages acquired during the build; no project input mounted.
+          timeout --kill-after=10s 120s docker pull "$base" >"$stage/pull.log" 2>&1
+          timeout --kill-after=10s 180s docker build --pull=false --no-cache -t "$image" \
+            -f - "$stage/build" >"$stage/build.log" 2>&1 <<'DOCKER'
+          FROM docker.io/library/postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+          USER root
+          RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+          USER postgres
+          DOCKER
+          image_id="$(docker image inspect --format '{{.Id}}' "$image")"
+          test -n "$image_id"
+          # Execute by immutable locally built image ID, not by a mutable tag.
+          cid="$(docker create --init --network none --read-only \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            --pids-limit 96 --memory 1g --memory-swap 1g --cpus 2 \
+            --shm-size 128m --user postgres \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=512m,mode=1777 \
+            --tmpfs /var/lib/postgresql/data:rw,nosuid,nodev,noexec,size=32m,mode=0700 \
+            --mount "type=bind,src=$stage/input,dst=/q3,readonly" \
+            --entrypoint /usr/bin/python3 "$image_id" -I -B /q3/lifecycle.py)"
+          test -n "$cid"
+          docker inspect "$cid" >"$stage/container.json"
+          python3 - "$stage/container.json" "$stage/input" "$image_id" <<'PY'
+          import json, sys
+          from pathlib import Path
+          c = json.load(open(sys.argv[1]))[0]
+          h = c["HostConfig"]
+          assert c["Image"] == sys.argv[3]
+          assert c["Config"]["User"] == "postgres"
+          assert c["Config"]["Entrypoint"] == ["/usr/bin/python3"]
+          assert c["Config"]["Cmd"] == ["-I", "-B", "/q3/lifecycle.py"]
+          assert h["NetworkMode"] == "none" and h["ReadonlyRootfs"]
+          assert h["Init"] is True and not h["Privileged"]
+          assert set(h["CapDrop"]) == {"ALL"} and not h["CapAdd"]
+          assert "no-new-privileges:true" in h["SecurityOpt"]
+          assert h["PidsLimit"] == 96
+          assert h["Memory"] == h["MemorySwap"] == 1073741824
+          assert h["NanoCpus"] == 2000000000
+          assert not h["PortBindings"] and not h["PublishAllPorts"]
+          assert not h["Devices"] and not h.get("DeviceRequests")
+          assert h["PidMode"] != "host" and h["IpcMode"] != "host"
+          assert set(h["Tmpfs"]) == {"/tmp", "/var/lib/postgresql/data"}
+          binds = [m for m in c["Mounts"] if m["Type"] == "bind"]
+          assert len(binds) == 1 and binds[0]["Destination"] == "/q3"
+          assert Path(binds[0]["Source"]).resolve() == Path(sys.argv[2]).resolve()
+          assert binds[0]["RW"] is False
+          assert all(m["Type"] in {"bind", "tmpfs"} for m in c["Mounts"])
+          assert all(m["Destination"] in {"/q3", "/tmp", "/var/lib/postgresql/data"} for m in c["Mounts"])
+          PY
+
+          # External wall-clock deadline; exit status and cleanup are mandatory.
+          # The raw child report/error streams are never uploaded or echoed.
+          set +e
+          timeout --signal=TERM --kill-after=10s 240s docker start -a "$cid" \
+            >"$stage/report.json" 2>"$stage/run.stderr"
+          run_rc=$?
+          set -e
+          test "$run_rc" -eq 0
+          test "$(docker inspect --format '{{.State.Running}}' "$cid")" = false
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$cid")" = 0
+          test "$(docker inspect --format '{{.State.OOMKilled}}' "$cid")" = false
+          test ! -s "$stage/run.stderr"
+          timeout --kill-after=5s 30s docker rm -f -v "$cid" >/dev/null
+          if docker inspect "$cid" >/dev/null 2>&1; then exit 1; fi
+          cid=''
+          # Allowlisted sanitized result only, after verified container removal.
+          python3 - "$stage/report.json" <<'PY'
+          import json, sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          assert p.stat().st_size <= 4096
+          r = json.loads(p.read_text())
+          expected = {"runtime_isolation_observed", "invalid_config_start_denied",
+                      "private_cluster_positive", "actual_peer_deadline",
+                      "actual_smart_stop_timeout", "fast_stop_recovery",
+                      "verified_cluster_teardown"}
+          assert set(r) == {"scope", "m01_executed", "full_h1_accepted", "passed", "controls", "pg_version"}
+          assert r["scope"] == "Q3_A_LIFECYCLE_ONLY"
+          assert r["pg_version"] == "17.12" and r["passed"] is True
+          assert r["m01_executed"] is False and r["full_h1_accepted"] is False
+          assert set(r["controls"]) == expected and all(v is True for v in r["controls"].values())
+          print(json.dumps({"scope": "Q3_A_LIFECYCLE_ONLY", "pg_version": "17.12",
+                            "controls_passed": len(expected), "container_removed": True,
+                            "m01_executed": False, "full_h1_accepted": False}, sort_keys=True))
+          PY
