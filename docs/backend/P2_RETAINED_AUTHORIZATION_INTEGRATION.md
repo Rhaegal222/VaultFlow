@@ -60,3 +60,64 @@ This supersedes the older boundary description above where inconsistent, not the
 | RA-07 / MA-07; S6 | Separate prior CI pins only | Exact combined PG17 candidate, independent QA, privacy push and coherent PR CI, #14/#16 disposition. No merge, route or activation. |
 
 P5 C63 exact diff inspected; new guard-only unrelated-owner scenario asserts peer observes free marker committed while blocked worker remains actually waiting, plus both committed after release. Test-only candidate, not P2 producer/MA financial proof. P5 #26 C64 already owns guard-level same PDO/PID work; P3 owns actual manual/capture proof. No new code, test execution or independent acceptance. Preserve P2 document-first fresh and historical owner-only exact command semantics; no inference that immutable intent conveys identity/posting authority. #26/#29/#36/#45/#28 and #14/#16 held. No personal data.
+
+## Cycle 017 — retained fresh/replay entry boundary and fault oracle (review-only)
+
+2026-12-01. Exact scoped baseline aba960f9ebba2a506af6671d16ea49b035f5bf85, feature 82eb121111137ab54497f2a0e15c78780abdf4d0. Backend 46712964996/job142877207621 actual checkout SUCCESS 543 tests/5278 assertions/one notice, PHP 8.4.28/PG17.12, named strict scope PASS 1.32s, audit clean; privacy 46712964918 SUCCESS. This proves the existing strict read-only structural root invokes the synthetic marker callback once for each injected deferred 40001/40P01, not that V2's held intent writer or P5/P3 actual authorization does so. Prior V2 04d64379 and d0235685 actual 542/5130 prove three attempts for each retryable state on the unbound diagnostic path; do not make those retries an authorized policy.
+
+### Concrete change boundary for the future reviewed integration
+
+Pins: V2 8c4a092db87e0f0f9cb8e3fb002f14db93a4c7eb; Review f44f63a7f783542c91a04d047946e9bc4e6069fc; ValidatorV2 port 7b11046159e71bc97cd1b7fca5876a424fe66c1e; P5 guard a7e631aa30d2458a01fcde03d7b1e060eb207318 at P5 7fc7426080d58a53cb11a04e85b74346a9a3ef60. This is a proposed change inventory, not applied source, route, new policy or independent acceptance. Keep P6 S1–S6 authoritative.
+
+- Current V2::record is not an eligible composition unit: it combines untrusted canonicalization, branch selection, transaction, immutable replay and private write; both paths may retry. Reuse its canonical request/digest/envelope checks exactly, not a second canonicalizer, a public prepared-request write API, a wrapper invoking record(), or a second auth verifier.
+- Current Review::consumptionScopeWithinTransaction calls batch/404 before lockDocumentScope and derives graph before returning to withVerifiedConsumptionScope callback. Its strict callback is explicitly read-only. Do not silently convert this API into an authorized writer, and do not expose its private graph builder or returned array as a write grant. For a future dedicated producer boundary, split internal lock acquisition from domain validation only as needed and independently review error ordering: absence/ineligible source must not leak domain details to a stale or unauthorized bearer. A lock-discovery miss/ownership conflict must fail closed; no owner-first retry or fresh-path widening to manufacture a historical success. External error mapping must be agreed with P5/P6; no new HTTP status policy here.
+- ValidatorV2::validateLocked is the existing P3-owned port. Do not duplicate its algorithm, register a permissive implementation, or accept synthetic correction facts as domain authority. It is allowed to derive and lock affected owned accounts, not acquire additional documents, create postings, promote identity, or recurse into Review. A fresh request cannot proceed without exact verified partition and independently recomputed proof pin; non_posting_evidence stays held.
+- Guard::authorize obtains owner -> family -> token locks and compares before/after verifier context. This is current authorization, not a retained grant or a transaction owner. Compare owner/session/credential/generation across repeated checks inside the same physical transaction; original trusted principal and original access bearer only, no client actor or stored context. Do not persist these values in command or receipt data. Keep guard scope distinct from domain eligibility.
+
+### Proposed control-flow contract (inert pseudocode, no exported write API)
+
+```text
+trusted server principal + original bearer; canonicalize V2 request
+validate transaction root/connection configuration; owner-scoped nonlocking existence probe
+one physical PG17 READ COMMITTED transaction, attempts = 1:
+    if probe positive:
+        lock owner/family/token through current guard
+        authenticate immutable command envelope; exact match or deny
+        recheck same authorization context immediately before result
+        final guard/physical boundary check; return held historical result
+    else:
+        discover bounded full sorted document union; lock documents then owner
+        initial current guard; retain family/token
+        re-read exact union; deny drift; derive exact current scope/graph
+        if same command now exists:
+            authenticate immutable envelope; exact match or deny
+            recheck same context immediately before replay
+        else:
+            validate partition; reject held nonposting
+            P3 actual validator locks sorted owned accounts and verifies pins
+            recompute proof; recheck current guard after waits, before private write
+            insert only held immutable intent (never post or promote)
+        final same-context guard and physical boundary check
+        return held result only within transaction callback
+    any denial/exception escapes callback, aborts whole transaction
+after successful outer COMMIT only: release success to caller
+```
+
+All initial/final authorization checks are distinct from source-graph checks. Reentrant owner acquisition by the guard is permitted only for an already-held owner; no new document or owner expansion. Historical positive probe is not permission; it never falls through to fresh validation, even if prior row disappears. Negative probe with later concurrent insert remains in full document-first path and rejects stale scope before replay; a subsequent explicit positive-probe attempt is a distinct command invocation requiring current authorization. No catch-and-continue, nested savepoint recovery, retryable command loop, network operation or credential mutation within the callback. Postcommit response delivery failure is not a rollback; do not report an already committed operation as rejected merely because transport failed.
+
+### Exact future joint proof discriminator (RA-01/03/05/06, S1/S3/S4/S5/S6)
+
+| Schedule | Actual integrated oracle (not yet implemented/executed) |
+|---|---|
+| Fresh, valid current credential, deferred 23514 / 40001 / 40P01 after insert and final check | Each distinct synthetic fault: actual intent insert observed locally, invisible to independent observer before commit; exact driver state and named fault; exactly one outer callback/validator/insert attempt witnessed independently (nontransactional counter), no result returned, physical level zero after rollback. Prior full receipt, source/ledger/credential/family history unchanged. Distinguish injected fault from natural concurrency. |
+| Explicit new invocation after any failed commit | Recompute current guard and domain pins, never reuse prior context. Current unchanged credential + valid scope permits one new held receipt, followed by exact replay of that receipt; old credential after committed revoke/rotate or natural expiry denies before write/result, including if previous attempt never committed. Newly issued valid access credential is a separate positive control. |
+| Historical positive probe after source invalidation | Current original access bearer, exact immutable envelope; no documents, fresh validator, or insert; sampled and complete lock trace owner/family/token only. Changed digest/version, foreign owner or obsolete bearer yields no receipt identifier or fresh fallback. Verify byte/scalar history from independent observer. |
+| Historical replay transaction failure | Inject a bounded retryable SQLSTATE after obtaining the exact historical receipt and final authorization but before outer completion using a test-owned fault mechanism on the same connection. No intent insert; an INSERT trigger on the intent table cannot exercise this path. Exactly one invocation, no result delivered, historical row unchanged; explicit reauthorized replay subsequently returns original ID. No production marker, credential update or fake success. |
+| Natural expiry during actual fresh/replay lock wait | Provision fixed access expiry before worker launch; witness actual blocker and passage by server clock, not a deadline edit. Deny with auth reason, no fresh write or historical receipt disclosure; include controlled final-check denial after staged fresh persistence and independent rollback. Supported auth transitions serialized both orders; unrelated owner progresses. |
+| Lost response after committed fresh intent | Independently observe exactly one committed held intent, then simulate actual transport failure separately from service result discard. Explicit newly authorized exact retry returns original ID with no extra writes; obsolete bearer denies without receipt leakage. Never auto-retry unknown commit outcome. |
+
+For the first two schedules use the existing RA06 exact prior-row and counter oracles only after adapting to actual integrated root/guard/validator. For replay failure use a separately reviewed test-owned fault, not a production hook or a new ledger side effect. Capture test-side physical connection/PDO/backend and transaction identity across actual reads/writes and denial path; one sampled PID alone is not full proof. Preserve credential and domain catalog/history, exact denial reasons and timing order. Existing P5 G07/G08 guard-only and P2 strict marker tests establish prerequisites, not these combined scenarios. Avoid more marker variants without material defect or agreed acceptance requirement.
+
+### Disposition
+
+Implementation boundary requires exact authorized cross-session candidate and P3 real validator plus P5 guard availability; neither is approved for binding/transfer now. Review by P3/P5/P6/Guardian requested; RA-01–07/MA-01–07 and P5 D03/D04 remain OPEN. #14/#16 and B01 held; COORD23/24 inert runner preparation/review is not authorization for this composition or execution. No new business-rule decision, production source, SQL migration, route, credentials, actual data or active workflow changes.
