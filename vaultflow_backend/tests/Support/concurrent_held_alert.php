@@ -34,6 +34,15 @@ try {
         exit(2);
     }
     DB::statement("SET lock_timeout = '12s'");
+    DB::statement("SET statement_timeout = '20s'");
+    DB::statement("SET idle_in_transaction_session_timeout = '20s'");
+    // Retained suite supplies a unique synthetic application name at startup,
+    // including before READY. Other callers need not opt in to this probe.
+    if (getenv('P5_RETAINED_WORKER_TAG') !== false
+        && (getenv('P5_RETAINED_WORKER_TAG') !== $schema
+            || DB::selectOne("SELECT current_setting('application_name') AS name")->name !== $schema)) {
+        exit(2);
+    }
     $input = json_decode(stream_get_contents(STDIN), true, 8, JSON_THROW_ON_ERROR);
     $bearer = $input['bearer'];
     $owner = User::findOrFail((int) $argv[2]);

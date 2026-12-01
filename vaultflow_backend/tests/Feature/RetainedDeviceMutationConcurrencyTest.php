@@ -149,13 +149,24 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             }
             $this->assertUnrelatedOwnerProgress($schema, $workers);
         } finally {
-            foreach ($workers as $worker) {
-                $worker->stop(1);
+            // Stop even workers that never emitted READY. Startup application
+            // tags allow the independent observer to detect those sessions too.
+            // Never terminate arbitrary database processes or drop a schema
+            // while a tagged worker connection still exists.
+            try {
+                foreach ($workers as $worker) {
+                    $worker->stop(1);
+                }
+                foreach ($workers as $worker) {
+                    self::assertFalse($worker->isRunning(), 'Synthetic worker did not stop.');
+                }
+                $this->assertWorkerConnectionsGone($schema);
+            } finally {
+                config(['session' => $previousSession]);
+                DB::setDefaultConnection('pgsql');
+                DB::purge('p5_retained_probe');
+                DB::purge('p5_retained_test');
             }
-            config(['session' => $previousSession]);
-            DB::setDefaultConnection('pgsql');
-            DB::purge('p5_retained_probe');
-            DB::purge('p5_retained_test');
             DB::connection('pgsql')->statement('DROP SCHEMA "'.$schema.'" CASCADE');
         }
     }
@@ -344,6 +355,7 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
             'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
             'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
+            'PGAPPNAME' => $schema, 'P5_RETAINED_WORKER_TAG' => $schema,
         ]);
         $worker->setInput(json_encode(['bearer' => $pair[$command === 'rotate' ? 'refresh_token' : 'access_token'],
             'event' => $event, 'recovery' => $proof], JSON_THROW_ON_ERROR));
@@ -352,12 +364,16 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
         $worker->start();
         $ready = '';
         self::assertTrue($worker->waitUntil(static function ($type, $chunk) use (&$ready): bool {
-            $ready .= $chunk;
-            return preg_match('/READY=([0-9]+)\n/', $ready) === 1;
+            if ($type === Process::OUT) {
+                $ready .= $chunk;
+            }
+            return preg_match('/^READY=([0-9]+)\n/', $ready) === 1;
         }));
-        self::assertSame(1, preg_match('/READY=([0-9]+)\n/', $ready, $match));
+        self::assertSame(1, preg_match('/^READY=([0-9]+)\n/', $ready, $match));
         $pid = (int) $match[1];
         self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, $pid);
+        // A very fast worker may finish before the observer queries activity.
+        // The worker itself verifies its startup tag before emitting READY.
         return [$worker, $pid];
     }
 
@@ -379,7 +395,37 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
     {
         $worker->wait();
         self::assertTrue($worker->isSuccessful(), 'Independent alert worker failed.');
-        self::assertSame(1, preg_match('/RESULT=([a-z-]+)\n/', $worker->getOutput(), $match));
-        self::assertSame($expected, $match[1]);
+        self::assertFalse($worker->isRunning());
+        self::assertSame('', $worker->getErrorOutput());
+        $output = $worker->getOutput();
+        self::assertSame(1, preg_match_all('/^READY=([0-9]+)$/m', $output, $ready));
+        self::assertSame(1, preg_match_all('/^RESULT=([a-z-]+)$/m', $output, $match));
+        self::assertSame($expected, $match[1][0]);
+        self::assertTrue(str_ends_with($output, 'RESULT='.$expected."\n"));
+        $this->assertWorkerConnectionsGone(
+            DB::selectOne('SELECT current_schema() AS name')->name, (int) $ready[1][0]);
+    }
+
+    private function assertWorkerConnectionsGone(string $schema, ?int $pid = null): void
+    {
+        // Use the ordinary autocommit connection rather than the parent
+        // transaction: PostgreSQL activity snapshots must be fresh per poll.
+        $observer = DB::connection('pgsql');
+        self::assertSame(0, $observer->transactionLevel());
+        self::assertFalse($observer->getPdo()->inTransaction());
+        $deadline = hrtime(true) + 5_000_000_000;
+        do {
+            $query = $observer->table('pg_catalog.pg_stat_activity')
+                ->where('datname', 'vaultflow_test')->where('application_name', $schema);
+            if ($pid !== null) {
+                $query->where('pid', $pid);
+            }
+            if (! $query->exists()) {
+                self::assertTrue(true);
+                return;
+            }
+            usleep(20_000);
+        } while (hrtime(true) < $deadline);
+        self::fail('Synthetic worker PostgreSQL connection did not disappear.');
     }
 }
