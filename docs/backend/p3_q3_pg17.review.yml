@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - name: Acquire exact public synthetic probe, build and qualify isolated runtime
+      - name: Acquire exact public synthetic probe and qualify isolated runtime
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -31,22 +31,37 @@ jobs:
           provenance_sha='REVIEW_REQUIRED_PROVENANCE_SHA256'
           image_owned=0
           image_id=''
+          image_digest=''
           # Bound client output during capture, not merely after the command.
           bounded_docker() (
             ulimit -f 2048
             timeout --kill-after=5s "$@"
           )
           inventory() {
-            bounded_docker 15s docker ps -aq --no-trunc --filter "name=^/$container_name$" >"$stage/inventory"
+            bounded_docker 15s docker ps -aq --no-trunc --filter "name=^/$container_name$" >"$stage/inventory" || return 1
             cat "$stage/inventory"
+          }
+          image_inventory() {
+            bounded_docker 15s docker image ls --no-trunc --digests --format '{{.Digest}}' >"$stage/digests" || return 1
+            bounded_docker 15s docker image ls --no-trunc --format '{{.ID}}' >"$stage/image-ids" || return 1
+          }
+          absent_line() {
+            local rc
+            if grep -Fxq -- "$1" "$2"; then return 1; else rc=$?; fi
+            test "$rc" = 1
           }
           remove_image() {
             if [[ "$image_owned" = 1 ]]; then
-              # This exact digest was absent before pull. Never prune other
-              # images; deletion failure is a qualification failure.
-              bounded_docker 30s docker image rm "$image" >"$stage/image-rm.log" 2>&1 || return 1
-              bounded_docker 15s docker image ls --no-trunc --digests --format '{{.Repository}}@{{.Digest}}' >"$stage/images"
-              if grep -Fxq "$image" "$stage/images"; then return 1; fi
+              image_inventory || return 1
+              # Partial pull may have left no reference; never prune images.
+              if ! absent_line "$image_digest" "$stage/digests"; then
+                bounded_docker 30s docker image rm "$image" >"$stage/image-rm.log" 2>&1 || return 1
+              fi
+              image_inventory || return 1
+              absent_line "$image_digest" "$stage/digests" || return 1
+              if [[ -n "$image_id" ]] && absent_line "$image_id" "$stage/before-image-ids"; then
+                absent_line "$image_id" "$stage/image-ids" || return 1
+              fi
               image_owned=0
             fi
           }
@@ -96,20 +111,19 @@ jobs:
           # A qualified image must derive from the previously observed PG17.12
           # base digest and a reviewed complete Python dependency manifest.
           # The manifest hash is a review identity, not proof by itself.
-          bounded_docker 15s docker image ls --no-trunc --digests --format '{{.Repository}}@{{.Digest}}' >"$stage/images"
-          # Docker may omit docker.io/library in listings: inspect exact ref
-          # for preexistence, and refuse rather than deleting a shared image.
-          if bounded_docker 15s docker image inspect "$image" >"$stage/preexisting.json" 2>"$stage/preexisting.err"; then
-            echo 'Q3: existing image refused'
-            exit 1
-          fi
+          image_digest="${image##*@}"
+          image_inventory
+          absent_line "$image_digest" "$stage/digests"
+          cp "$stage/image-ids" "$stage/before-image-ids"
           # Mark ownership before pull, so partial acquisition is considered.
           image_owned=1
           bounded_docker 120s docker pull "$image" >"$stage/pull.log" 2>&1
           bounded_docker 15s docker image inspect --format '{{.Id}}' "$image" >"$stage/image-id"
           image_id="$(cat "$stage/image-id")"
           [[ "$image_id" =~ ^sha256:[0-9a-f]{64}$ ]]
-          # Execute by immutable locally built image ID, not by a mutable tag.
+          # A reused preexisting ID is not a uniquely owned qualification image.
+          absent_line "$image_id" "$stage/before-image-ids"
+          # Execute by immutable locally acquired image ID, not by a mutable tag.
           cid="$(bounded_docker 30s docker create --name "$container_name" --init --network none --read-only \
             --cap-drop ALL --security-opt no-new-privileges:true \
             --pids-limit 96 --memory 1g --memory-swap 1g --cpus 2 \
