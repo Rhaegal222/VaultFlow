@@ -59,17 +59,21 @@ jobs:
           export DOCKER_CONFIG="$scratch/docker-config"
           mkdir -p "$DOCKER_CONFIG" "$scratch/candidate" "$scratch/public"
           cleanup() {
-            local id
+            local ids id remaining
             # Only containers created with this unique synthetic test label.
+            ids="$(timeout 10 docker ps -aq --filter "label=org.vaultflow.coord23=$label")" || return 1
             while IFS= read -r id; do
-              if [ -n "$id" ]; then timeout 15 docker rm -f "$id" >/dev/null; fi
-            done < <(docker ps -aq --filter "label=org.vaultflow.coord23=$label")
-            test -z "$(docker ps -aq --filter "label=org.vaultflow.coord23=$label")"
+              if [ -n "$id" ]; then timeout 15 docker rm -f "$id" >/dev/null || return 1; fi
+            done <<<"$ids"
+            remaining="$(timeout 10 docker ps -aq --filter "label=org.vaultflow.coord23=$label")" || return 1
+            test -z "$remaining" || return 1
             rm -rf -- "$scratch"
             test ! -e "$scratch"
           }
           trap cleanup EXIT
           cp vaultflow_backend/composer.{json,lock} "$scratch/candidate/"
+          chmod 755 "$scratch/candidate"
+          chmod 644 "$scratch/candidate/"composer.{json,lock}
           # Only approved public, digest-pinned images; no registry credentials.
           for image in "$SERVING_IMAGE" "$WORKER_IMAGE" "$NO_BCMATH_IMAGE" "$PHP32_IMAGE"; do
             timeout 180 docker pull "$image" >"$scratch/pull.log" 2>&1 || { echo 'Q2 image pull failed'; exit 1; }
@@ -78,14 +82,6 @@ jobs:
           # exact approved metadata, no private input, .env, data or credentials.
           # The reviewed worker image must include a separately reviewed harness
           # that runs a real queue worker with a synthetic job, no live queue.
-          python3 -I - <<'PY'
-          import json, os, pathlib
-          p = pathlib.Path(os.environ['RUNNER_TEMP'])
-          # The shell passes only two already validated public SHA256 values.
-          root = os.environ['Q1_ROOT_SHA256']
-          lock = os.environ['Q1_LOCK_SHA256']
-          assert len(root) == len(lock) == 64
-          PY
           cat >"$scratch/public/__coord23_probe.php" <<'PHP'
           <?php
           declare(strict_types=1);
@@ -105,7 +101,7 @@ jobs:
           chmod 644 "$scratch/public/__coord23_probe.php"
           # Exact metadata identity for both runtime images, not host CLI.
           for image in "$SERVING_IMAGE" "$WORKER_IMAGE"; do
-            timeout 20 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+            timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
               --entrypoint php "$image" -r '
                 $root="/var/www/html/composer.json"; $lock="/var/www/html/composer.lock";
                 exit(is_file($root) && is_file($lock) &&
@@ -113,13 +109,13 @@ jobs:
               ' "$Q1_ROOT_SHA256" "$Q1_LOCK_SHA256"
           done
           # CLI probe using the actual serving image PHP binary.
-          cli="$(timeout 20 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+          cli="$(timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
             --mount "type=bind,src=$scratch/public,dst=/coord23/public,readonly" \
             --entrypoint php "$SERVING_IMAGE" /coord23/public/__coord23_probe.php)"
           test "$cli" = 'Q2_OK:cli'
           # Actual Nginx/FPM via internal loopback HTTP; mount only synthetic
           # public directory, no port publishing, no application entrypoint.
-          timeout 20 docker run -d --network none --label "org.vaultflow.coord23=$label" \
+          timeout 20 docker run --pull never -d --network none --label "org.vaultflow.coord23=$label" \
             --name "$http_name" --mount "type=bind,src=$scratch/public,dst=/var/www/html/public,readonly" \
             "$SERVING_IMAGE" >"$scratch/http-id"
           response=''
@@ -134,12 +130,12 @@ jobs:
           # exists. It must attest actual job execution in the intended
           # queue:work process, not merely a PHP CLI probe. Its bytes and
           # container command require separate review before activation.
-          timeout 20 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+          timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
             --entrypoint php "$WORKER_IMAGE" -r '
               $p="/coord23/run-worker-probe";
               exit(is_file($p) && hash_file("sha256",$p)===$argv[1] ? 0 : 1);
             ' "$WORKER_HARNESS_SHA256"
-          worker="$(timeout 60 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+          worker="$(timeout 60 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
             --entrypoint /coord23/run-worker-probe "$WORKER_IMAGE")"
           test "$worker" = 'Q2_OK:actual_synthetic_worker'
           # Distinct real single-variable negative controls. Check actual PHP
@@ -150,13 +146,24 @@ jobs:
             else
               image="$PHP32_IMAGE"; size=4; bcmath=1
             fi
-            timeout 20 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+            timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
               --entrypoint php "$image" -r '
                 exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 &&
                   PHP_INT_SIZE === (int)$argv[1] &&
                   (int)extension_loaded("bcmath") === (int)$argv[2] ? 0 : 1);
               ' "$size" "$bcmath"
-            if timeout 20 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+            # The same fixed financial runtime probe must refuse before service.
+            if timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
+                --mount "type=bind,src=$scratch/public,dst=/coord23/public,readonly" \
+                --entrypoint php "$image" /coord23/public/__coord23_probe.php \
+                >"$scratch/probe-negative.out" 2>"$scratch/probe-negative.err"; then
+              echo 'Q2 runtime negative unexpectedly passed'; exit 1
+            else
+              test "$?" -eq 1
+            fi
+            test ! -s "$scratch/probe-negative.out"
+            test ! -s "$scratch/probe-negative.err"
+            if timeout 20 docker run --pull never --rm --network none --label "org.vaultflow.coord23=$label" \
                 --mount "type=bind,src=$scratch/candidate,dst=/coord23/candidate,readonly" \
                 --entrypoint composer "$image" --no-plugins --no-interaction \
                 --working-dir=/coord23/candidate check-platform-reqs --lock --format=json \
