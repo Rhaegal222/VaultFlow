@@ -177,7 +177,8 @@ final class StatementOverlapReviewTest extends TestCase
         [$baselineId, $baseline, $document] = $this->stage($owner, $account, '01/01/2042', '28/02/2042');
         [$middleId, $middle] = $this->stage($owner, $account, '01/02/2042', '31/03/2042');
         [$lastId, $last] = $this->stage($owner, $account, '01/02/2042', '30/04/2042');
-        [$excludedId] = $this->stage($owner, $excluded, '01/02/2042', '30/04/2042');
+        // Distinct source bytes: ingestion deduplicates content per owner, not account.
+        [$excludedId] = $this->stage($owner, $excluded, '01/01/2042', '30/04/2042');
         $review = new StatementOverlapReview();
         $review->review($owner, $middleId, [$middle[0] => $baseline[0], $middle[1] => null], 'Synthetic earlier link');
         $review->review($owner, $lastId, [$last[0] => $middle[0], $last[1] => $middle[1]], 'Synthetic later link');
