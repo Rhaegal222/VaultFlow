@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Services\Export\CanonicalDossierExactText;
 use App\Services\Export\CanonicalDossierRenderInput;
 use App\Services\Export\CanonicalDossierSnapshot;
 use InvalidArgumentException;
@@ -175,6 +176,81 @@ final class CanonicalDossierSnapshotTest extends TestCase
         $negative = CanonicalDossierRenderInput::fromSnapshot($this->snapshot($r))->toArray();
         self::assertSame(['percent_ratio', 'known', ['numerator' => '-5000', 'denominator' => '200']],
             array_values($negative['metrics']['savings_rate']));
+    }
+
+    public function test_exact_text_preserves_signed_amounts_and_unsimplified_ratios(): void
+    {
+        $r = $this->read();
+        $r['selected_month']['actual'] = ['income_minor' => '200', 'net_expense_minor' => '250',
+            'savings_minor' => '-50', 'savings_rate_percent' => ['numerator' => '-5000', 'denominator' => '200']];
+        $r['savings_measurement']['measured_monthly_savings_minor'] = ['numerator' => '-50', 'denominator' => '1'];
+        $r['savings_measurement']['weighted_savings_rate_percent'] = $r['selected_month']['actual']['savings_rate_percent'];
+        $input = CanonicalDossierRenderInput::fromSnapshot($this->snapshot($r));
+        $original = $input->toArray();
+        $data = CanonicalDossierExactText::project($input);
+        self::assertSame('p5_canonical_dossier_exact_text', $data['contract']);
+        self::assertSame('2.00 EUR', $data['metrics']['income']['exact_text']);
+        self::assertSame('2.50 EUR', $data['metrics']['net_expense']['exact_text']);
+        self::assertSame('-0.50 EUR', $data['metrics']['savings']['exact_text']);
+        self::assertSame('(-5000 / 200) %', $data['metrics']['savings_rate']['exact_text']);
+        self::assertSame('(-0.50 / 1) EUR', $data['metrics']['measured_monthly_savings']['exact_text']);
+        self::assertSame('(-5000 / 200) %', $data['metrics']['weighted_savings_rate']['exact_text']);
+        self::assertSame('-0.29 EUR', $data['metrics']['declared_estimate']['exact_text']);
+        self::assertNull($data['metrics']['net_worth']['exact_text']);
+        foreach ($data['metrics'] as $name => $metric) {
+            unset($metric['exact_text']);
+            self::assertSame($original['metrics'][$name], $metric);
+        }
+        self::assertSame($original, $input->toArray());
+    }
+
+    public function test_exact_text_handles_scale_extremes_and_large_values_without_rounding(): void
+    {
+        foreach ([
+            [0, 'JPY', '9223372036854775808', '9223372036854775808 JPY'],
+            [2, 'EUR', '9007199254740993', '90071992547409.93 EUR'],
+            [2, 'EUR', '0', '0.00 EUR'],
+            [18, 'USD', '1', '0.000000000000000001 USD'],
+            [18, 'USD', str_repeat('9', 128), str_repeat('9', 110).'.'.str_repeat('9', 18).' USD'],
+        ] as [$scale, $currency, $amount, $expected]) {
+            $r = $this->read(false);
+            $r['currency'] = $r['selected_month']['currency'] = $r['savings_measurement']['currency'] = $currency;
+            $r['scale'] = $r['selected_month']['scale'] = $r['savings_measurement']['scale'] = $scale;
+            $r['savings_measurement']['declared_estimate_monthly_minor'] = $amount;
+            $snapshot = CanonicalDossierSnapshot::fromAuthorizedRead($r, [self::ACCOUNT], '2038-04',
+                '2038-03', '2038-04', 2, $currency, $scale);
+            $data = CanonicalDossierExactText::project(CanonicalDossierRenderInput::fromSnapshot($snapshot));
+            self::assertSame($expected, $data['metrics']['declared_estimate']['exact_text']);
+            self::assertSame($amount, $data['metrics']['declared_estimate']['value']);
+            self::assertSame('owner_declared_not_measured', $data['metrics']['declared_estimate']['state']);
+            self::assertNull($data['metrics']['income']['exact_text']);
+            self::assertSame('unknown', $data['metrics']['income']['state']);
+        }
+    }
+
+    public function test_exact_text_retains_nonterminating_ratios_and_distinct_absence_states(): void
+    {
+        $r = $this->read();
+        $r['selected_month']['actual'] = ['income_minor' => '0', 'net_expense_minor' => '1',
+            'savings_minor' => '-1', 'savings_rate_percent' => null];
+        $r['savings_measurement']['sample_count'] = 2;
+        $r['savings_measurement']['measured_monthly_savings_minor'] = ['numerator' => '-1', 'denominator' => '2'];
+        $r['savings_measurement']['weighted_savings_rate_percent'] = null;
+        $r['savings_measurement']['declared_estimate_monthly_minor'] = null;
+        $r['savings_measurement']['estimate_basis'] = null;
+        $data = CanonicalDossierExactText::project(CanonicalDossierRenderInput::fromSnapshot($this->snapshot($r)));
+        self::assertSame('0.00 EUR', $data['metrics']['income']['exact_text']);
+        self::assertSame('(-0.01 / 2) EUR', $data['metrics']['measured_monthly_savings']['exact_text']);
+        foreach (['savings_rate' => 'undefined', 'weighted_savings_rate' => 'undefined',
+            'declared_estimate' => 'not_declared', 'net_worth' => 'unsupported'] as $metric => $state) {
+            self::assertSame($state, $data['metrics'][$metric]['state']);
+            self::assertNull($data['metrics'][$metric]['exact_text']);
+        }
+        $r = $this->read();
+        $r['selected_month']['actual'] = ['income_minor' => '3', 'net_expense_minor' => '2',
+            'savings_minor' => '1', 'savings_rate_percent' => ['numerator' => '100', 'denominator' => '3']];
+        $data = CanonicalDossierExactText::project(CanonicalDossierRenderInput::fromSnapshot($this->snapshot($r)));
+        self::assertSame('(100 / 3) %', $data['metrics']['savings_rate']['exact_text']);
     }
 
     public function test_mismatched_scope_and_malformed_authority_fail_closed(): void
