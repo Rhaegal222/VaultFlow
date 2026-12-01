@@ -16,7 +16,7 @@ BEGIN
        OR current_database() NOT IN ('vaultflow_m01_fresh_test','vaultflow_m01_upgrade_test') THEN
         RAISE EXCEPTION 'M01 synthetic PG17 database required';
     END IF;
-END
+END;
 $check$;
 LOCK TABLE public.ledger_postings IN ACCESS EXCLUSIVE MODE;
 -- Reference expressions are parsed by the same PostgreSQL engine; do not
@@ -45,50 +45,50 @@ DECLARE
     journal oid := 'public.ledger_postings'::regclass;
     target_function oid := 'public.ledger_validate_p2_standalone()'::regprocedure;
     old_body text := $oldbody$
-            BEGIN
-                IF NEW.provenance = 'p2_standalone' AND NOT EXISTS (
-                    SELECT 1 FROM statement_import_rows r JOIN statement_imports i ON i.id = r.statement_import_id
-                    WHERE r.id = NEW.canonical_movement_id AND i.user_id = NEW.user_id
-                        AND i.asset_id = NEW.asset_id AND r.amount_minor = NEW.delta_minor
-                        AND i.currency = NEW.currency AND i.currency_scale = NEW.currency_scale
-                        AND r.booking_date = NEW.booked_on
-                        AND NOT EXISTS (SELECT 1 FROM p2_active_movement_reservations a WHERE a.movement_id = r.id)
-                        AND NOT EXISTS (SELECT 1 FROM staged_transfer_reconciliations t WHERE t.user_id = NEW.user_id
-                            AND r.id IN (t.outflow_row_id, t.inflow_row_id))
-                        AND NOT EXISTS (SELECT 1 FROM salary_receipt_allocations s WHERE s.movement_id = r.id)
-                ) THEN
-                    RAISE EXCEPTION 'Invalid standalone ledger evidence' USING ERRCODE = '23514';
-                END IF;
-                RETURN NEW;
-            END;
-            $oldbody$;
+BEGIN
+    IF NEW.provenance = 'p2_standalone' AND NOT EXISTS (
+        SELECT 1 FROM statement_import_rows r JOIN statement_imports i ON i.id = r.statement_import_id
+        WHERE r.id = NEW.canonical_movement_id AND i.user_id = NEW.user_id
+            AND i.asset_id = NEW.asset_id AND r.amount_minor = NEW.delta_minor
+            AND i.currency = NEW.currency AND i.currency_scale = NEW.currency_scale
+            AND r.booking_date = NEW.booked_on
+            AND NOT EXISTS (SELECT 1 FROM p2_active_movement_reservations a WHERE a.movement_id = r.id)
+            AND NOT EXISTS (SELECT 1 FROM staged_transfer_reconciliations t WHERE t.user_id = NEW.user_id
+                AND r.id IN (t.outflow_row_id, t.inflow_row_id))
+            AND NOT EXISTS (SELECT 1 FROM salary_receipt_allocations s WHERE s.movement_id = r.id)
+    ) THEN
+        RAISE EXCEPTION 'Invalid standalone ledger evidence' USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$oldbody$;
     new_body text := $newbody$
-            BEGIN
-                IF NEW.provenance = 'p2_standalone' AND NOT EXISTS (
-                    SELECT 1 FROM statement_import_rows r JOIN statement_imports i ON i.id = r.statement_import_id
-                    WHERE r.id = NEW.canonical_movement_id AND i.user_id = NEW.user_id
-                        AND i.asset_id = NEW.asset_id AND r.amount_minor = NEW.delta_minor
-                        AND i.currency = NEW.currency AND i.currency_scale = NEW.currency_scale
-                        AND r.booking_date = NEW.booked_on
-                        AND ((NEW.source_kind = 'salary_receipt' AND EXISTS (
-                            SELECT 1 FROM salary_receipt_active a
-                            JOIN salary_receipt_allocations l ON l.movement_id = a.movement_id AND l.decision_id = a.decision_id
-                            JOIN salary_receipt_decisions d ON d.id = a.decision_id
-                            JOIN p2_active_movement_reservations res ON res.movement_id = a.movement_id AND res.role = 'salary'
-                            WHERE a.movement_id = r.id AND d.id = NEW.salary_decision_id AND d.user_id = NEW.user_id
-                                AND l.amount_minor = NEW.delta_minor
-                                AND NOT EXISTS (SELECT 1 FROM salary_receipt_reversals rev WHERE rev.decision_id = d.id)
-                        )) OR (NEW.source_kind <> 'salary_receipt'
-                            AND NOT EXISTS (SELECT 1 FROM p2_active_movement_reservations a WHERE a.movement_id = r.id)
-                            AND NOT EXISTS (SELECT 1 FROM salary_receipt_allocations s WHERE s.movement_id = r.id)))
-                        AND NOT EXISTS (SELECT 1 FROM staged_transfer_reconciliations t WHERE t.user_id = NEW.user_id
-                            AND r.id IN (t.outflow_row_id, t.inflow_row_id))
-                ) THEN
-                    RAISE EXCEPTION 'Invalid standalone ledger evidence' USING ERRCODE = '23514';
-                END IF;
-                RETURN NEW;
-            END;
-            $newbody$;
+BEGIN
+    IF NEW.provenance = 'p2_standalone' AND NOT EXISTS (
+        SELECT 1 FROM statement_import_rows r JOIN statement_imports i ON i.id = r.statement_import_id
+        WHERE r.id = NEW.canonical_movement_id AND i.user_id = NEW.user_id
+            AND i.asset_id = NEW.asset_id AND r.amount_minor = NEW.delta_minor
+            AND i.currency = NEW.currency AND i.currency_scale = NEW.currency_scale
+            AND r.booking_date = NEW.booked_on
+            AND ((NEW.source_kind = 'salary_receipt' AND EXISTS (
+                SELECT 1 FROM salary_receipt_active a
+                JOIN salary_receipt_allocations l ON l.movement_id = a.movement_id AND l.decision_id = a.decision_id
+                JOIN salary_receipt_decisions d ON d.id = a.decision_id
+                JOIN p2_active_movement_reservations res ON res.movement_id = a.movement_id AND res.role = 'salary'
+                WHERE a.movement_id = r.id AND d.id = NEW.salary_decision_id AND d.user_id = NEW.user_id
+                    AND l.amount_minor = NEW.delta_minor
+                    AND NOT EXISTS (SELECT 1 FROM salary_receipt_reversals rev WHERE rev.decision_id = d.id)
+            )) OR (NEW.source_kind <> 'salary_receipt'
+                AND NOT EXISTS (SELECT 1 FROM p2_active_movement_reservations a WHERE a.movement_id = r.id)
+                AND NOT EXISTS (SELECT 1 FROM salary_receipt_allocations s WHERE s.movement_id = r.id)))
+            AND NOT EXISTS (SELECT 1 FROM staged_transfer_reconciliations t WHERE t.user_id = NEW.user_id
+                AND r.id IN (t.outflow_row_id, t.inflow_row_id))
+    ) THEN
+        RAISE EXCEPTION 'Invalid standalone ledger evidence' USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$newbody$;
     actual_body text;
     old_expr text;
     new_expr text;
@@ -147,33 +147,33 @@ BEGIN
                     OR (provenance = 'p2_correction' AND kind = 'reversal' AND reconciliation_id IS NULL AND canonical_movement_id IS NULL AND source_kind IS NULL)
                     OR (provenance = 'manual_declared' AND reconciliation_id IS NULL AND canonical_movement_id IS NULL AND source_kind IS NULL));
         EXECUTE format('ALTER TABLE public.ledger_postings DROP CONSTRAINT %I', old_names[1]);
-        EXECUTE $replacement$CREATE OR REPLACE FUNCTION public.ledger_validate_p2_standalone() RETURNS trigger LANGUAGE plpgsql AS $
-            BEGIN
-                IF NEW.provenance = 'p2_standalone' AND NOT EXISTS (
-                    SELECT 1 FROM statement_import_rows r JOIN statement_imports i ON i.id = r.statement_import_id
-                    WHERE r.id = NEW.canonical_movement_id AND i.user_id = NEW.user_id
-                        AND i.asset_id = NEW.asset_id AND r.amount_minor = NEW.delta_minor
-                        AND i.currency = NEW.currency AND i.currency_scale = NEW.currency_scale
-                        AND r.booking_date = NEW.booked_on
-                        AND ((NEW.source_kind = 'salary_receipt' AND EXISTS (
-                            SELECT 1 FROM salary_receipt_active a
-                            JOIN salary_receipt_allocations l ON l.movement_id = a.movement_id AND l.decision_id = a.decision_id
-                            JOIN salary_receipt_decisions d ON d.id = a.decision_id
-                            JOIN p2_active_movement_reservations res ON res.movement_id = a.movement_id AND res.role = 'salary'
-                            WHERE a.movement_id = r.id AND d.id = NEW.salary_decision_id AND d.user_id = NEW.user_id
-                                AND l.amount_minor = NEW.delta_minor
-                                AND NOT EXISTS (SELECT 1 FROM salary_receipt_reversals rev WHERE rev.decision_id = d.id)
-                        )) OR (NEW.source_kind <> 'salary_receipt'
-                            AND NOT EXISTS (SELECT 1 FROM p2_active_movement_reservations a WHERE a.movement_id = r.id)
-                            AND NOT EXISTS (SELECT 1 FROM salary_receipt_allocations s WHERE s.movement_id = r.id)))
-                        AND NOT EXISTS (SELECT 1 FROM staged_transfer_reconciliations t WHERE t.user_id = NEW.user_id
-                            AND r.id IN (t.outflow_row_id, t.inflow_row_id))
-                ) THEN
-                    RAISE EXCEPTION 'Invalid standalone ledger evidence' USING ERRCODE = '23514';
-                END IF;
-                RETURN NEW;
-            END;
-            $;$replacement$;
+        EXECUTE $replacement$CREATE OR REPLACE FUNCTION public.ledger_validate_p2_standalone() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.provenance = 'p2_standalone' AND NOT EXISTS (
+        SELECT 1 FROM statement_import_rows r JOIN statement_imports i ON i.id = r.statement_import_id
+        WHERE r.id = NEW.canonical_movement_id AND i.user_id = NEW.user_id
+            AND i.asset_id = NEW.asset_id AND r.amount_minor = NEW.delta_minor
+            AND i.currency = NEW.currency AND i.currency_scale = NEW.currency_scale
+            AND r.booking_date = NEW.booked_on
+            AND ((NEW.source_kind = 'salary_receipt' AND EXISTS (
+                SELECT 1 FROM salary_receipt_active a
+                JOIN salary_receipt_allocations l ON l.movement_id = a.movement_id AND l.decision_id = a.decision_id
+                JOIN salary_receipt_decisions d ON d.id = a.decision_id
+                JOIN p2_active_movement_reservations res ON res.movement_id = a.movement_id AND res.role = 'salary'
+                WHERE a.movement_id = r.id AND d.id = NEW.salary_decision_id AND d.user_id = NEW.user_id
+                    AND l.amount_minor = NEW.delta_minor
+                    AND NOT EXISTS (SELECT 1 FROM salary_receipt_reversals rev WHERE rev.decision_id = d.id)
+            )) OR (NEW.source_kind <> 'salary_receipt'
+                AND NOT EXISTS (SELECT 1 FROM p2_active_movement_reservations a WHERE a.movement_id = r.id)
+                AND NOT EXISTS (SELECT 1 FROM salary_receipt_allocations s WHERE s.movement_id = r.id)))
+            AND NOT EXISTS (SELECT 1 FROM staged_transfer_reconciliations t WHERE t.user_id = NEW.user_id
+                AND r.id IN (t.outflow_row_id, t.inflow_row_id))
+    ) THEN
+        RAISE EXCEPTION 'Invalid standalone ledger evidence' USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$$;$replacement$;
     ELSIF salary_attnum IS NOT NULL AND cardinality(old_names) = 0
         AND cardinality(new_names) = 1 AND cardinality(equivalent_names) = 1
         AND actual_body = new_body THEN
@@ -202,6 +202,6 @@ BEGIN
        OR (SELECT prosrc FROM pg_proc WHERE oid = target_function) IS DISTINCT FROM new_body THEN
         RAISE EXCEPTION 'M01 target invariant check failed';
     END IF;
-END
+END;
 $m01$;
 COMMIT;
