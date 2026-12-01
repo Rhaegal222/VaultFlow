@@ -104,34 +104,13 @@ jobs:
           python3 -I - <<'PY'
           import difflib, pathlib, re
           patches = []
-          allowed = re.compile(r'^\\s*(?:"(?:php|ext-bcmath|php-64bit)"\\s*:\\s*"[^"\\r\\n]+",?|"content-hash"\\s*:\\s*"[a-f0-9]{32}",?)\\s*
-          php -r 'echo "PHP ", PHP_VERSION, " native int bytes=", PHP_INT_SIZE, " BCMath=present\n";'
-          composer --no-plugins --version --no-ansi
-          python3 -I - <<'PY'
-          import hashlib, json, pathlib
-          root = pathlib.Path('composer.json').read_bytes()
-          lock = pathlib.Path('composer.lock').read_bytes()
-          data = json.loads(lock)
-          print(json.dumps({'scope':'Q1_CLI_ONLY', 'require_added':{'ext-bcmath':'*','php-64bit':'*'},
-              'lock_platform_added':{'ext-bcmath':data['platform']['ext-bcmath'],'php-64bit':data['platform']['php-64bit']},
-              'content_hash':data['content-hash'], 'root_sha256':hashlib.sha256(root).hexdigest(),
-              'lock_sha256':hashlib.sha256(lock).hexdigest(), 'packages':105, 'packages_dev':36,
-              'package_arrays_unchanged':True, 'strict_validate':True, 'locked_install':True,
-              'platform_checks':True, 'audit':True, 'runtime_acceptance':False, 'release_authorized':False}, sort_keys=True))
-          PY
-          cd "$GITHUB_WORKSPACE"
-          test -z "$(git status --porcelain)"
-          cleanup
-          trap - EXIT
-# No artifact upload, source write, application bootstrap, secret, release or workflow chaining.
-# Q1 intentionally does not claim FPM/worker/negative runtime or full application CI.
-)
+          allowed = re.compile(r'\s*(?:"(?:php|ext-bcmath|php-64bit)"\s*:\s*"[^"\r\n]+",?|"content-hash"\s*:\s*"[a-f0-9]{32}",?)\s*')
           for name in ('composer.json', 'composer.lock'):
               old = pathlib.Path('../base', name).read_text().splitlines(keepends=True)
               new = pathlib.Path(name).read_text().splitlines(keepends=True)
               patch = list(difflib.unified_diff(old, new, fromfile='a/'+name, tofile='b/'+name, n=0))
               if not patch or any(line[:1] in ('+', '-') and not line.startswith(('+++ ', '--- '))
-                                  and not allowed.fullmatch(line[1:].rstrip('\\n')) for line in patch):
+                                  and not allowed.fullmatch(line[1:].rstrip('\n')) for line in patch):
                   raise SystemExit('Q1 generated textual diff outside reviewed metadata')
               patches.extend(patch)
           print('Q1 generated zero-context metadata diff:')
