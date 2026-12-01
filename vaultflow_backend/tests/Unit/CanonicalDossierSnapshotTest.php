@@ -22,7 +22,7 @@ final class CanonicalDossierSnapshotTest extends TestCase
             'immutable_snapshot' => false, 'net_worth' => null, 'net_worth_status' => 'not_supported_by_contract',
             'observed_at' => '2038-05-01T12:00:00+00:00', 'email' => 'synthetic@example.test',
             'selected_month' => $scope + ['basis' => 'current_scoped_month', 'month' => '2038-04',
-                'qualified' => $qualified, 'actual' => $qualified ? $values : null,
+                'qualified' => $qualified, 'actual' => $qualified ? $values : null, 'net_worth' => null,
                 'accounts' => [['attestation_digest' => 'synthetic-hidden']], 'blockers' => ['synthetic-hidden']],
             'savings_measurement' => $scope + ['window' => ['first_month' => '2038-03', 'last_month' => '2038-04', 'max_complete_months' => 2],
                 'sample_count' => $qualified ? 1 : 0,

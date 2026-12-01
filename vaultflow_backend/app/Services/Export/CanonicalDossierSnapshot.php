@@ -66,6 +66,7 @@ final readonly class CanonicalDossierSnapshot
         }
         $window = $sample['window'] ?? null;
         if (($actual['basis'] ?? null) !== 'current_scoped_month'
+            || ! array_key_exists('net_worth', $actual) || $actual['net_worth'] !== null
             || ($actual['month'] ?? null) !== $month
             || ! is_array($window) || ($window['first_month'] ?? null) !== $firstMonth
             || ($window['last_month'] ?? null) !== $lastMonth

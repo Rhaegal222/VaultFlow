@@ -28,6 +28,15 @@ final readonly class CanonicalDossierEvidence
         );
         sort($assetIds, SORT_STRING);
         $selected = $read['selected_month'];
+        $period = self::period($month);
+        if (self::fields($selected['period'] ?? null, ['start', 'end']) !== $period) {
+            self::invalid();
+        }
+        $selectedAccounts = self::accounts($selected['accounts'] ?? null, $assetIds, $period, $selected['qualified']);
+        $selectedBlockers = self::strings($selected['blockers'] ?? null, 1024);
+        if ($selected['qualified'] !== ($selectedBlockers === [])) {
+            self::invalid();
+        }
         $measurement = $read['savings_measurement'];
         $sample = self::items($measurement['sample'] ?? null, $maxCompleteMonths);
         $excluded = self::items($measurement['excluded'] ?? null, 120);
@@ -38,13 +47,22 @@ final readonly class CanonicalDossierEvidence
         $sampleRows = $excludedRows = [];
         foreach ($sample as $row) {
             $m = self::month($row['month'] ?? null, $firstMonth, $lastMonth, $seen);
-            $sampleRows[] = ['month' => $m, 'actual' => self::fields($row['actual'] ?? null,
-                ['income_minor', 'net_expense_minor', 'savings_minor', 'savings_rate_percent']),
-                'accounts' => self::accounts($row['accounts'] ?? null, $assetIds)];
+            $values = self::actual($row['actual'] ?? null);
+            $accounts = self::accounts($row['accounts'] ?? null, $assetIds, self::period($m), true);
+            if ($m === $month && (! $selected['qualified'] || $values !== $summary->toArray()['actual']
+                || $accounts !== $selectedAccounts)) {
+                self::invalid();
+            }
+            $sampleRows[] = ['month' => $m, 'actual' => $values, 'accounts' => $accounts];
         }
         foreach ($excluded as $row) {
             $m = self::month($row['month'] ?? null, $firstMonth, $lastMonth, $seen);
-            $excludedRows[] = ['month' => $m, 'blockers' => self::strings($row['blockers'] ?? null, 1024)];
+            $blockers = self::strings($row['blockers'] ?? null, 1024);
+            if ($blockers === [] || ($m === $month && $blockers !== ($selected['qualified'] ? ['sample_limit'] : $selectedBlockers))
+                || ($blockers === ['sample_limit'] && count($sample) !== $maxCompleteMonths)) {
+                self::invalid();
+            }
+            $excludedRows[] = ['month' => $m, 'blockers' => $blockers];
         }
         $windowMonths = ((int) substr($lastMonth, 0, 4) - (int) substr($firstMonth, 0, 4)) * 12
             + (int) substr($lastMonth, 5, 2) - (int) substr($firstMonth, 5, 2) + 1;
@@ -58,8 +76,27 @@ final readonly class CanonicalDossierEvidence
                 || ($row['basis'] ?? null) !== 'current_canonical_observation') {
                 self::invalid();
             }
-            $observations[] = self::fields($row, ['asset_id', 'denominations', 'legacy_evidence', 'basis',
+            $observation = self::fields($row, ['asset_id', 'denominations', 'legacy_evidence', 'basis',
                 'complete_external_totals', 'posting_authority']);
+            $observation['denominations'] = self::denominations($observation['denominations']);
+            $legacy = self::fields($observation['legacy_evidence'], ['counts', 'included_in_postings', 'coverage_known']);
+            if ($legacy['included_in_postings'] !== false || $legacy['coverage_known'] !== false) {
+                self::invalid();
+            }
+            $legacy['counts'] = self::fields($legacy['counts'], ['unresolved_transfer', 'legacy_transfer_flag',
+                'unqualified_money', 'other', 'external_candidate']);
+            foreach ($legacy['counts'] as $count) {
+                self::countValue($count);
+            }
+            $observation['legacy_evidence'] = $legacy;
+            if ($selected['qualified']) {
+                foreach ($observation['denominations'] as $group) {
+                    if ($group['currency'] !== $currency || $group['scale'] !== $scale) {
+                        self::invalid();
+                    }
+                }
+            }
+            $observations[] = $observation;
         }
         if (array_column($observations, 'asset_id') !== $assetIds) {
             self::invalid();
@@ -69,9 +106,7 @@ final readonly class CanonicalDossierEvidence
             'contract_version' => 1,
             'required_asset_ids' => $assetIds,
             'summary' => $summary->toArray(),
-            'selected_month' => ['period' => self::fields($selected['period'] ?? null, ['start', 'end']),
-                'accounts' => self::accounts($selected['accounts'] ?? null, $assetIds),
-                'blockers' => self::strings($selected['blockers'] ?? null, 1024)],
+            'selected_month' => ['period' => $period, 'accounts' => $selectedAccounts, 'blockers' => $selectedBlockers],
             'sample' => $sampleRows,
             'excluded' => $excludedRows,
             'observations' => $observations,
@@ -106,7 +141,7 @@ final readonly class CanonicalDossierEvidence
         return $this->digest;
     }
 
-    private static function accounts(mixed $rows, array $ids): array
+    private static function accounts(mixed $rows, array $ids, array $period, bool $qualified): array
     {
         $result = [];
         foreach (self::items($rows, 50) as $row) {
@@ -117,15 +152,30 @@ final readonly class CanonicalDossierEvidence
                 if ($kind === 'posted' && $coverage === null) {
                     continue;
                 }
-                $account['coverage'][$kind] = self::fields($coverage, ['covered', 'missing', 'status']);
+                $account['coverage'][$kind] = self::coverage($coverage, $period);
             }
-            if (($account['attestation_id'] !== null && ! is_string($account['attestation_id']))
-                || ($account['attestation_digest'] !== null && (! is_string($account['attestation_digest'])
-                    || ! preg_match('/^[a-f0-9]{64}$/D', $account['attestation_digest'])))
-                || ! is_string($account['attestation_current'])) {
+            $id = $account['attestation_id'];
+            $digest = $account['attestation_digest'];
+            $validity = $account['attestation_current'];
+            if (($id === null) !== ($digest === null)
+                || ($id !== null && (! is_string($id) || ! preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $id)
+                    || ! is_string($digest) || ! preg_match('/^[a-f0-9]{64}$/D', $digest)))
+                || ($id === null ? $validity !== 'unknown' : ! in_array($validity, ['current', 'review_required'], true))) {
                 self::invalid();
             }
             $account['blockers'] = self::strings($account['blockers'], 1024);
+            if ($account['observed_accepted_subtotal'] !== null) {
+                $subtotal = self::fields($account['observed_accepted_subtotal'], ['income_minor', 'expense_minor']);
+                $account['observed_accepted_subtotal'] = ['income_minor' => self::minor($subtotal['income_minor']),
+                    'expense_minor' => self::minor($subtotal['expense_minor'])];
+            }
+            $posted = $account['coverage']['posted'];
+            if (($posted !== null && ($validity !== 'current' || $posted['status'] !== 'complete'))
+                || ($qualified && ($validity !== 'current' || $posted === null || $account['blockers'] !== []
+                    || $account['coverage']['resolved_evidence']['status'] !== 'complete'
+                    || $account['coverage']['review_required']['status'] !== 'unobserved'))) {
+                self::invalid();
+            }
             $result[] = $account;
         }
         if (array_column($result, 'asset_id') !== $ids) {
@@ -133,6 +183,132 @@ final readonly class CanonicalDossierEvidence
         }
 
         return $result;
+    }
+
+    private static function period(string $month): array
+    {
+        $start = $month.'-01';
+        $date = new \DateTimeImmutable($start, new \DateTimeZone('UTC'));
+
+        return ['start' => $start, 'end' => $date->format('Y-m-t')];
+    }
+
+    private static function coverage(mixed $value, array $period): array
+    {
+        $coverage = self::fields($value, ['covered', 'missing', 'status']);
+        $days = [];
+        foreach (['covered', 'missing'] as $key) {
+            $ranges = [];
+            $last = null;
+            foreach (self::items($coverage[$key], 31) as $row) {
+                $range = self::fields($row, ['start', 'end']);
+                foreach ($range as $date) {
+                    if (! is_string($date) || ! preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $date)
+                        || $date < $period['start'] || $date > $period['end']) {
+                        self::invalid();
+                    }
+                }
+                if ($range['start'] > $range['end'] || ($last !== null && $range['start'] <= $last)) {
+                    self::invalid();
+                }
+                $last = $range['end'];
+                // Within a validated calendar month, day numbers are bounded 1..31.
+                for ($day = (int) substr($range['start'], -2); $day <= (int) substr($range['end'], -2); $day++) {
+                    if (isset($days[$day])) {
+                        self::invalid();
+                    }
+                    $days[$day] = true;
+                }
+                $ranges[] = $range;
+            }
+            $coverage[$key] = $ranges;
+        }
+        $status = $coverage['covered'] === [] ? 'unobserved' : ($coverage['missing'] === [] ? 'complete' : 'partial');
+        if (count($days) !== (int) substr($period['end'], -2) || $coverage['status'] !== $status) {
+            self::invalid();
+        }
+
+        return $coverage;
+    }
+
+    private static function actual(mixed $value): array
+    {
+        $actual = self::fields($value, ['income_minor', 'net_expense_minor', 'savings_minor', 'savings_rate_percent']);
+        foreach (['income_minor', 'net_expense_minor', 'savings_minor'] as $key) {
+            $actual[$key] = self::minor($actual[$key]);
+        }
+        $income = $actual['income_minor'];
+        $positive = $income !== '0' && ! str_starts_with($income, '-');
+        if ($positive !== ($actual['savings_rate_percent'] !== null)) {
+            self::invalid();
+        }
+        if ($positive) {
+            $rate = self::fields($actual['savings_rate_percent'], ['numerator', 'denominator']);
+            $rate['numerator'] = self::minor($rate['numerator']);
+            if ($rate['denominator'] !== $income) {
+                self::invalid();
+            }
+            $actual['savings_rate_percent'] = $rate;
+        }
+
+        return $actual;
+    }
+
+    private static function denominations(mixed $rows): array
+    {
+        $result = [];
+        $seen = [];
+        foreach (self::items($rows, 256) as $row) {
+            $group = self::fields($row, ['currency', 'scale', 'buckets']);
+            if (! is_string($group['currency']) || ! preg_match('/^[A-Z]{3}$/D', $group['currency'])
+                || ! is_int($group['scale']) || $group['scale'] < 0 || $group['scale'] > 18
+                || ! is_array($group['buckets']) || array_is_list($group['buckets']) || count($group['buckets']) > 64) {
+                self::invalid();
+            }
+            $key = $group['currency'].':'.$group['scale'];
+            if (isset($seen[$key])) {
+                self::invalid();
+            }
+            $seen[$key] = true;
+            $buckets = [];
+            foreach ($group['buckets'] as $kind => $value) {
+                if (! is_string($kind) || ! preg_match('/^[a-z][a-z0-9_]{0,63}$/D', $kind)) {
+                    self::invalid();
+                }
+                $bucket = self::fields($value, ['count', 'credits_minor', 'debits_minor', 'net_minor']);
+                self::countValue($bucket['count']);
+                if ($bucket['count'] === 0) {
+                    self::invalid();
+                }
+                foreach (['credits_minor', 'debits_minor', 'net_minor'] as $field) {
+                    $bucket[$field] = self::minor($bucket[$field]);
+                    if ($field !== 'net_minor' && str_starts_with($bucket[$field], '-')) {
+                        self::invalid();
+                    }
+                }
+                $buckets[$kind] = $bucket;
+            }
+            $group['buckets'] = $buckets;
+            $result[] = $group;
+        }
+
+        return $result;
+    }
+
+    private static function countValue(mixed $value): void
+    {
+        if (! is_int($value) || $value < 0) {
+            self::invalid();
+        }
+    }
+
+    private static function minor(mixed $value): string
+    {
+        if (! is_string($value) || ! preg_match('/^(?:0|-?[1-9][0-9]{0,127})$/D', $value)) {
+            self::invalid();
+        }
+
+        return $value;
     }
 
     private static function month(mixed $value, string $first, string $last, array &$seen): string
@@ -197,6 +373,9 @@ final readonly class CanonicalDossierEvidence
         }
         if (is_array($value)) {
             $result = [];
+            if (count($value) > 500000 - $nodes) {
+                self::invalid();
+            }
             if (! array_is_list($value)) {
                 ksort($value, SORT_STRING);
             }

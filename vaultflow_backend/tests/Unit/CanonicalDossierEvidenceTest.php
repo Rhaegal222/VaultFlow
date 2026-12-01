@@ -26,14 +26,14 @@ final class CanonicalDossierEvidenceTest extends TestCase
             'immutable_snapshot' => false, 'net_worth' => null, 'net_worth_status' => 'not_supported_by_contract',
             'observed_at' => '2024-03-01T10:00:00+00:00', 'ignored' => 'synthetic-private',
             'selected_month' => $scope + ['basis' => 'current_scoped_month', 'month' => '2024-02',
-                'period' => $range, 'qualified' => false, 'actual' => null,
+                'period' => $range, 'qualified' => false, 'actual' => null, 'net_worth' => null,
                 'accounts' => [$account], 'blockers' => ['source_coverage_incomplete']],
             'savings_measurement' => $scope + ['window' => ['first_month' => '2024-02', 'last_month' => '2024-02', 'max_complete_months' => 1],
                 'sample_count' => 0, 'sample' => [], 'excluded' => [['month' => '2024-02', 'blockers' => ['source_coverage_incomplete']]],
                 'measured_monthly_savings_minor' => null, 'weighted_savings_rate_percent' => null,
                 'declared_estimate_monthly_minor' => null, 'estimate_basis' => null],
             'selected_month_observations' => [['asset_id' => self::ID, 'denominations' => [],
-                'legacy_evidence' => ['counts' => ['unresolved_transfer' => 2], 'included_in_postings' => false, 'coverage_known' => false],
+                'legacy_evidence' => ['counts' => ['unresolved_transfer' => 2, 'legacy_transfer_flag' => 0, 'unqualified_money' => 0, 'other' => 0, 'external_candidate' => 0], 'included_in_postings' => false, 'coverage_known' => false],
                 'basis' => 'current_canonical_observation', 'complete_external_totals' => null, 'posting_authority' => false]]];
     }
 
@@ -59,6 +59,100 @@ final class CanonicalDossierEvidenceTest extends TestCase
         self::assertNotSame($snapshot->contentDigest(), $this->snapshot($read)->contentDigest());
         $evidence['observations'][0]['legacy_evidence']['counts']['unresolved_transfer'] = 9;
         self::assertSame(2, $snapshot->internalEvidence()['observations'][0]['legacy_evidence']['counts']['unresolved_transfer']);
+    }
+
+    private function qualifiedRead(): array
+    {
+        $r = $this->read();
+        $range = $r['selected_month']['period'];
+        $complete = ['covered' => [$range], 'missing' => [], 'status' => 'complete'];
+        $account = &$r['selected_month']['accounts'][0];
+        $account['coverage']['source'] = $complete;
+        $account['coverage']['resolved_evidence'] = $complete;
+        $account['coverage']['posted'] = $complete;
+        $account['attestation_id'] = '00000000-0000-4000-8000-000000000005';
+        $account['attestation_digest'] = str_repeat('a', 64);
+        $account['attestation_current'] = 'current';
+        $account['blockers'] = [];
+        $account['observed_accepted_subtotal'] = ['income_minor' => '200', 'expense_minor' => '250'];
+        unset($account);
+        $actual = ['income_minor' => '200', 'net_expense_minor' => '250', 'savings_minor' => '-50',
+            'savings_rate_percent' => ['numerator' => '-5000', 'denominator' => '200']];
+        $r['selected_month']['qualified'] = true;
+        $r['selected_month']['actual'] = $actual;
+        $r['selected_month']['blockers'] = [];
+        $r['savings_measurement']['sample_count'] = 1;
+        $r['savings_measurement']['sample'] = [['month' => '2024-02', 'actual' => $actual,
+            'accounts' => $r['selected_month']['accounts']]];
+        $r['savings_measurement']['excluded'] = [];
+        $r['savings_measurement']['measured_monthly_savings_minor'] = ['numerator' => '-50', 'denominator' => '1'];
+        $r['savings_measurement']['weighted_savings_rate_percent'] = $actual['savings_rate_percent'];
+        $r['selected_month_observations'][0]['legacy_evidence']['counts']['unresolved_transfer'] = 0;
+
+        return $r;
+    }
+
+    public function test_nonempty_sample_retains_qualified_attestation_and_exact_amounts(): void
+    {
+        $r = $this->qualifiedRead();
+        $snapshot = $this->snapshot($r);
+        $e = $snapshot->internalEvidence();
+        self::assertSame('current', $e['sample'][0]['accounts'][0]['attestation_current']);
+        self::assertSame(str_repeat('a', 64), $e['sample'][0]['accounts'][0]['attestation_digest']);
+        self::assertSame('complete', $e['selected_month']['accounts'][0]['coverage']['posted']['status']);
+        self::assertSame('-5000', $e['sample'][0]['actual']['savings_rate_percent']['numerator']);
+        self::assertSame('-50', $snapshot->summary()->toArray()['actual']['savings_minor']);
+        self::assertStringNotContainsString(str_repeat('a', 64), json_encode($snapshot->summary()->toArray(), JSON_THROW_ON_ERROR));
+    }
+
+    public function test_partial_coverage_and_multiple_denominations_are_not_aggregated(): void
+    {
+        $r = $this->read();
+        $r['selected_month']['accounts'][0]['coverage']['source'] = [
+            'covered' => [['start' => '2024-02-01', 'end' => '2024-02-15']],
+            'missing' => [['start' => '2024-02-16', 'end' => '2024-02-29']], 'status' => 'partial'];
+        $r['selected_month_observations'][0]['denominations'] = [
+            ['currency' => 'EUR', 'scale' => 2, 'buckets' => ['unposted_evidence' =>
+                ['count' => 1, 'credits_minor' => '100', 'debits_minor' => '0', 'net_minor' => '100']]],
+            ['currency' => 'JPY', 'scale' => 0, 'buckets' => ['unposted_evidence' =>
+                ['count' => 1, 'credits_minor' => '0', 'debits_minor' => '200', 'net_minor' => '-200']]]];
+        $snapshot = $this->snapshot($r);
+        $e = $snapshot->internalEvidence();
+        self::assertSame('partial', $e['selected_month']['accounts'][0]['coverage']['source']['status']);
+        self::assertSame(['EUR', 'JPY'], array_column($e['observations'][0]['denominations'], 'currency'));
+        self::assertSame('-200', $e['observations'][0]['denominations'][1]['buckets']['unposted_evidence']['net_minor']);
+        self::assertNull($snapshot->summary()->toArray()['actual']);
+    }
+
+    public function test_invalid_nested_shape_and_selected_sample_disagreement_fail_closed(): void
+    {
+        $cases = [];
+        $r = $this->qualifiedRead();
+        $r['selected_month']['period']['end'] = '2024-02-28';
+        $cases[] = $r;
+        $r = $this->qualifiedRead();
+        $r['savings_measurement']['sample'][0]['actual']['savings_rate_percent'] = null;
+        $cases[] = $r;
+        $r = $this->qualifiedRead();
+        $r['savings_measurement']['sample'][0]['actual']['savings_minor'] = '-51';
+        $cases[] = $r;
+        $r = $this->qualifiedRead();
+        $r['savings_measurement']['sample'][0]['accounts'][0]['attestation_digest'] = str_repeat('b', 64);
+        $cases[] = $r;
+        $r = $this->qualifiedRead();
+        $r['selected_month']['accounts'][0]['coverage']['posted']['missing'] = [$r['selected_month']['period']];
+        $cases[] = $r;
+        $r = $this->read();
+        $r['selected_month']['accounts'][0]['coverage']['source']['missing'][0]['end'] = '2024-02-30';
+        $cases[] = $r;
+        foreach ($cases as $case) {
+            try {
+                $this->snapshot($case);
+                self::fail('Inconsistent nested evidence accepted.');
+            } catch (InvalidArgumentException $error) {
+                self::assertSame('Unsupported canonical dossier evidence input.', $error->getMessage());
+            }
+        }
     }
 
     public function test_missing_or_foreign_evidence_and_unbounded_values_fail_closed(): void
