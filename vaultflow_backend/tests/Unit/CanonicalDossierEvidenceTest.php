@@ -128,7 +128,7 @@ final class CanonicalDossierEvidenceTest extends TestCase
         self::assertTrue($snapshot->summary()->toArray()['qualified']);
         self::assertSame('-50', $snapshot->summary()->toArray()['actual']['savings_minor']);
         self::assertSame('2024-03', $e['sample'][0]['month']);
-        self::assertSame([['month' => '2024-02', 'blockers' => ['sample_limit']]], $e['excluded']);
+        self::assertSame([['blockers' => ['sample_limit'], 'month' => '2024-02']], $e['excluded']);
         self::assertSame(str_repeat('a', 64), $e['selected_month']['accounts'][0]['attestation_digest']);
         self::assertSame(str_repeat('b', 64), $e['sample'][0]['accounts'][0]['attestation_digest']);
         $wrong = $r;
