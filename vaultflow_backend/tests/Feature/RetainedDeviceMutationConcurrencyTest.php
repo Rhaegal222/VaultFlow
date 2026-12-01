@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Laravel\Sanctum\PersonalAccessToken;
 use LogicException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
@@ -164,6 +165,7 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             $this->assertRetryableSqlstateAbortsExactlyOnce();
             $this->assertExplicitRetryRejectsObsoleteCredential();
             $this->assertSchemaRetainedOnUnsafeCleanup($schema);
+            $this->assertPreReadyWorkerFailures($schema, $workers);
         } finally {
             // Stop even workers that never emitted READY. Startup application
             // tags allow the independent observer to detect those sessions too.
@@ -581,7 +583,7 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             'password' => 'Synthetic-new-2040!', 'password_confirmation' => 'Synthetic-new-2040!'];
     }
 
-    private function start(string $schema, User $owner, array $pair, string $command, array &$workers, ?string $event = null, ?array $proof = null): array
+    private function newWorker(string $schema, User $owner, array $pair, string $command, ?string $event = null, ?array $proof = null, ?string $fault = null): Process
     {
         $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_held_alert.php'), $schema,
             (string) $owner->id, $command], base_path(), [
@@ -592,25 +594,106 @@ final class RetainedDeviceMutationConcurrencyTest extends TestCase
             'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
             'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
             'PGAPPNAME' => $schema, 'P5_RETAINED_WORKER_TAG' => $schema,
+            'P5_RETAINED_PRE_READY_FAULT' => $fault ?? false,
         ]);
         $worker->setInput(json_encode(['bearer' => $pair[$command === 'rotate' ? 'refresh_token' : 'access_token'],
             'event' => $event, 'recovery' => $proof], JSON_THROW_ON_ERROR));
         $worker->setTimeout(25);
+        return $worker;
+    }
+
+    private function start(string $schema, User $owner, array $pair, string $command, array &$workers, ?string $event = null, ?array $proof = null): array
+    {
+        $worker = $this->newWorker($schema, $owner, $pair, $command, $event, $proof);
         $workers[] = $worker;
         $worker->start();
-        $ready = '';
-        self::assertTrue($worker->waitUntil(static function ($type, $chunk) use (&$ready): bool {
-            if ($type === Process::OUT) {
-                $ready .= $chunk;
-            }
-            return preg_match('/^READY=([0-9]+)\n/', $ready) === 1;
-        }));
-        self::assertSame(1, preg_match('/^READY=([0-9]+)\n/', $ready, $match));
+        $this->awaitOutputPrefix($worker, '/^READY=([0-9]+)\n/');
+        self::assertSame(1, preg_match('/^READY=([0-9]+)\n/', $worker->getOutput(), $match));
         $pid = (int) $match[1];
         self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, $pid);
         // A very fast worker may finish before the observer queries activity.
         // The worker itself verifies its startup tag before emitting READY.
         return [$worker, $pid];
+    }
+
+    private function awaitOutputPrefix(Process $worker, string $pattern): void
+    {
+        $received = '';
+        $worker->waitUntil(static function ($type, $chunk) use (&$received, $pattern): bool {
+            if ($type === Process::OUT) {
+                $received .= $chunk;
+            }
+            return preg_match($pattern, $received) === 1;
+        });
+        // A fast exit can occur while Process updates its status. Inspect the
+        // actual accumulated stdout, including the final drained bytes.
+        self::assertSame(1, preg_match($pattern, $worker->getOutput()), 'Expected complete synthetic worker prefix.');
+    }
+
+    private function assertPreReadyWorkerFailures(string $schema, array &$workers): void
+    {
+        [$owner, $pair] = $this->owner('pre-ready-failures');
+        $observer = DB::connection('p5_retained_observer');
+        $schemaExists = fn () => $observer->table('pg_catalog.pg_namespace')->where('nspname', $schema)->exists();
+        $this->assertWorkerConnectionsGone($schema);
+
+        // Startup command rejection happens before the worker opens its
+        // scoped connection. A separate injected exit occurs after connection
+        // identity/tag validation but before any bearer processing or READY.
+        foreach ([
+            ['invalid-startup-probe', null, 2, ''],
+            ['authorize', 'exit', 23, "PRE_READY\n"],
+        ] as [$command, $fault, $code, $expectedOutput]) {
+            $worker = $this->newWorker($schema, $owner, $pair, $command, null, null, $fault);
+            $workers[] = $worker;
+            $worker->start();
+            self::assertSame($code, $worker->wait());
+            self::assertFalse($worker->isRunning());
+            self::assertFalse($worker->isSuccessful());
+            self::assertSame($expectedOutput, $worker->getOutput());
+            self::assertSame('', $worker->getErrorOutput());
+            $this->assertWorkerConnectionsGone($schema);
+            self::assertTrue($schemaExists());
+        }
+
+        // Real worker connection, deliberately stopped before READY while
+        // executing a bounded synthetic server sleep. No database PID kill.
+        $worker = $this->newWorker($schema, $owner, $pair, 'authorize', null, null, 'hold');
+        $workers[] = $worker;
+        $worker->start();
+        $this->awaitOutputPrefix($worker, '/^PRE_READY\n/');
+        $worker->setTimeout(8);
+        try {
+            self::assertTrue($worker->isRunning());
+            $sessions = $observer->table('pg_catalog.pg_stat_activity')
+                ->where('datname', 'vaultflow_test')->where('application_name', $schema)->pluck('pid');
+            self::assertCount(1, $sessions);
+            $pid = (int) $sessions->first();
+            self::assertNotSame((int) $observer->selectOne('SELECT pg_backend_pid() AS pid')->pid, $pid);
+            try {
+                $this->dropSyntheticSchema($schema, 200);
+                self::fail('Schema dropped while pre-READY worker was connected.');
+            } catch (LogicException $error) {
+                self::assertSame('Synthetic worker PostgreSQL connection did not disappear.', $error->getMessage());
+            }
+            self::assertTrue($schemaExists());
+            self::assertSame("PRE_READY\n", $worker->getOutput());
+            try {
+                $worker->wait();
+                self::fail('Pre-READY worker did not time out.');
+            } catch (ProcessTimedOutException $error) {
+                self::assertTrue($error->isGeneralTimeout());
+            }
+        } finally {
+            $worker->stop(1);
+        }
+        self::assertFalse($worker->isRunning());
+        self::assertSame("PRE_READY\n", $worker->getOutput());
+        self::assertSame('', $worker->getErrorOutput());
+        $this->assertWorkerConnectionsGone($schema, $pid);
+        $this->assertWorkerConnectionsGone($schema);
+        self::assertTrue($schemaExists());
+        self::assertTrue(DB::table('p5_guard_expiry_probe')->exists());
     }
 
     private function assertBlockedByParent(int $pid): void

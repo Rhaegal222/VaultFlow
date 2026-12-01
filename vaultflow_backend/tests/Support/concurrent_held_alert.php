@@ -43,6 +43,22 @@ try {
             || DB::selectOne("SELECT current_setting('application_name') AS name")->name !== $schema)) {
         exit(2);
     }
+    // Explicit test-only failure injection after identity and tag checks,
+    // before bearer processing. Never enabled by the ordinary worker path.
+    $preReadyFault = getenv('P5_RETAINED_PRE_READY_FAULT');
+    if ($preReadyFault !== false) {
+        if (getenv('P5_RETAINED_WORKER_TAG') !== $schema || $command !== 'authorize'
+            || ! in_array($preReadyFault, ['exit', 'hold'], true)) {
+            exit(2);
+        }
+        fwrite(STDOUT, "PRE_READY\n");
+        fflush(STDOUT);
+        if ($preReadyFault === 'exit') {
+            exit(23);
+        }
+        DB::selectOne('SELECT pg_sleep(15)');
+        exit(24);
+    }
     $input = json_decode(stream_get_contents(STDIN), true, 8, JSON_THROW_ON_ERROR);
     $bearer = $input['bearer'];
     $owner = User::findOrFail((int) $argv[2]);
