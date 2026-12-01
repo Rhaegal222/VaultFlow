@@ -532,10 +532,33 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php b/vault
 diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php b/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
 --- a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
 +++ b/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
-@@ -81,139 +81,429 @@
-     private function orderedRace(string $schema, User $owner, #[\SensitiveParameter] string $bearer,
-         array $draft, array $fields, string $first, string $second): array
-     {
+@@ -58,162 +58,477 @@
+             config(['database.connections.pgsql.search_path' => $original]);
+             self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+             self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
+-            DB::statement('DROP SCHEMA "'.$schema.'" CASCADE');
+-        }
+-    }
+-
+-    private function fixture(): array
+-    {
+-        $owner = User::factory()->create();
+-        $pair = app(DeviceSessionService::class)->issue($owner, 'Synthetic concurrent capture device');
+-        $bearer = $pair['access_token'];
+-        $owner->withAccessToken(PersonalAccessToken::findToken($bearer));
+-        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic concurrent cash', 'type' => 'LIQUIDITY']);
+-        app(LedgerJournal::class)->post($owner, new ManualLedgerCommand('open', LedgerOperation::Opening,
+-            $asset->id, new MinorAmount(163, 'EUR', 2), '2024-04-01'));
+-        $fields = ['kind' => 'deposit', 'asset_id' => $asset->id, 'amount_minor' => '37',
+-            'currency' => 'EUR', 'scale' => 2, 'booked_on' => '2024-04-02'];
+-        $draft = app(CaptureDraftRegistry::class)->create($owner, CaptureDraftFields::fromFields($fields), true);
+-        app(CaptureDraftReview::class)->review($owner, $bearer, $draft['draft_id'], 1, $draft['payload_digest'], true);
+-        return [$owner, $bearer, $asset, $draft, $fields];
+-    }
+-
+-    private function orderedRace(string $schema, User $owner, #[\SensitiveParameter] string $bearer,
+-        array $draft, array $fields, string $first, string $second): array
+-    {
 -        $gate = random_int(1000000000, 2000000000);
 -        $workers = [];
 -        $held = false;
@@ -670,6 +693,40 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 -                $this->assertJournal($owner, $asset, $draft, $confirmFirst ? $results[0]['posting_id'] : null);
 -            }
 -        });
++            $deadline = hrtime(true) + 5_000_000_000;
++            do {
++                DB::select('SELECT pg_stat_clear_snapshot()');
++                $remaining = (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE datname = current_database() AND application_name = ?', ['vf_capture_'.$schema])->n;
++                if ($remaining === 0) {
++                    break;
++                }
++                usleep(20_000);
++            } while (hrtime(true) < $deadline);
++            // On uncertainty retain this private synthetic schema for review.
++            self::assertSame(0, $remaining, 'Synthetic capture workers still own active database connections.');
++            DB::statement('DROP SCHEMA "'.$schema.'" CASCADE');
++        }
++    }
++
++    private function fixture(): array
++    {
++        $owner = User::factory()->create();
++        $pair = app(DeviceSessionService::class)->issue($owner, 'Synthetic concurrent capture device');
++        $bearer = $pair['access_token'];
++        $owner->withAccessToken(PersonalAccessToken::findToken($bearer));
++        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic concurrent cash', 'type' => 'LIQUIDITY']);
++        app(LedgerJournal::class)->post($owner, new ManualLedgerCommand('open', LedgerOperation::Opening,
++            $asset->id, new MinorAmount(163, 'EUR', 2), '2024-04-01'));
++        $fields = ['kind' => 'deposit', 'asset_id' => $asset->id, 'amount_minor' => '37',
++            'currency' => 'EUR', 'scale' => 2, 'booked_on' => '2024-04-02'];
++        $draft = app(CaptureDraftRegistry::class)->create($owner, CaptureDraftFields::fromFields($fields), true);
++        app(CaptureDraftReview::class)->review($owner, $bearer, $draft['draft_id'], 1, $draft['payload_digest'], true);
++        return [$owner, $bearer, $asset, $draft, $fields];
++    }
++
++    private function orderedRace(string $schema, User $owner, #[\SensitiveParameter] string $bearer,
++        array $draft, array $fields, string $first, string $second): array
++    {
 +        $workers = [];
 +        $pids = [];
 +        $held = false;
@@ -698,10 +755,14 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +                $worker->setTimeout(30);
 +                $workers[] = $worker;
 +                $worker->start();
-+                self::assertTrue($worker->waitUntil(static fn ($type, $output) =>
-+                    str_contains($output, 'READY PID=')),
-+                    'Independent capture worker did not reach its barrier.');
-+                self::assertSame(1, preg_match('/READY PID=(\d+)/', $worker->getOutput(), $match));
++                $ready = '';
++                self::assertTrue($worker->waitUntil(static function ($type, $output) use (&$ready): bool {
++                    if ($type === Process::OUT) {
++                        $ready .= $output;
++                    }
++                    return preg_match('/READY PID=\d+\n/', $ready) === 1;
++                }), 'Independent capture worker did not reach its barrier.');
++                self::assertSame(1, preg_match('/READY PID=(\d+)\n/', $ready, $match));
 +                $pid = (int) $match[1];
 +                self::assertNotSame($parentPid, $pid);
 +                $pids[] = $pid;
@@ -842,6 +903,7 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +                    ->orderBy('token_id')->get()->map(static fn ($row) => (array) $row)->all();
 +                $gate = random_int(1000000000, 2000000000);
 +                $worker = null;
++                $pid = null;
 +                $held = false;
 +                $final = $phase === 'fresh_final';
 +                try {
@@ -878,8 +940,14 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +                        'gate' => null, 'action' => 'confirm_direct'], JSON_THROW_ON_ERROR));
 +                    $worker->setTimeout(40);
 +                    $worker->start();
-+                    self::assertTrue($worker->waitUntil(static fn ($type, $output) => str_contains($output, 'READY PID=')));
-+                    self::assertSame(1, preg_match('/READY PID=(\d+)/', $worker->getOutput(), $match));
++                    $ready = '';
++                    self::assertTrue($worker->waitUntil(static function ($type, $output) use (&$ready): bool {
++                        if ($type === Process::OUT) {
++                            $ready .= $output;
++                        }
++                        return preg_match('/READY PID=\d+\n/', $ready) === 1;
++                    }));
++                    self::assertSame(1, preg_match('/READY PID=(\d+)\n/', $ready, $match));
 +                    $pid = (int) $match[1];
 +                    self::assertNotSame($parentPid, $pid);
 +                    $this->assertCapturePeerWait($parentPid, $pid, $worker, $final);
@@ -938,6 +1006,9 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +                        }
 +                    }
 +                    $worker?->stop(1);
++                    if (isset($pid)) {
++                        $this->assertCaptureBackendGone($pid);
++                    }
 +                    if ($final) {
 +                        DB::statement('DROP TRIGGER IF EXISTS p3_capture_final_test_gate ON capture_confirmation_receipts');
 +                        DB::statement('DROP FUNCTION IF EXISTS p3_capture_final_test_gate()');
@@ -1099,10 +1170,25 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 diff --git a/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php b/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
 --- a/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
 +++ b/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
-@@ -48,35 +48,106 @@
-     fwrite(STDOUT, 'READY PID='.$identity->pid."\n");
-     fflush(STDOUT);
-     try {
+@@ -33,50 +33,124 @@
+     if ($identity->db !== 'vaultflow_test' || $identity->schema !== $schema) {
+         exit(2);
+     }
+-    $input = json_decode(stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
+-    $owner = User::findOrFail((int) $input['owner_id']);
+-    $bearer = $input['bearer'];
+-    $token = PersonalAccessToken::findToken($bearer);
+-    if ($token === null) {
+-        throw new AuthenticationException();
+-    }
+-    $owner->withAccessToken($token);
+-    $draftId = $input['draft_id'];
+-    $digest = $input['digest'];
+-    $gate = $input['gate'];
+-    $action = $input['action'];
+-    fwrite(STDOUT, 'READY PID='.$identity->pid."\n");
+-    fflush(STDOUT);
+-    try {
 -        $result = DB::transaction(function () use ($owner, $bearer, $draftId, $digest, $gate, $action, $input): array {
 -            $result = match ($action) {
 -                'confirm' => (static function () use ($owner, $bearer, $draftId, $digest): array {
@@ -1132,14 +1218,32 @@ diff --git a/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
 -        });
 -    } catch (ValidationException|AuthenticationException) {
 -        $result = ['outcome' => 'rejected'];
++    // Tag this worker before any domain invocation. Parent refuses schema
++    // deletion while any tagged backend remains; no guessed PID termination.
++    DB::selectOne("SELECT set_config('application_name', ?, false)", ['vf_capture_'.$schema]);
++    DB::statement("SET statement_timeout = '30s'");
++    DB::statement("SET lock_timeout = '25s'");
++    $input = json_decode(stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
++    $owner = User::findOrFail((int) $input['owner_id']);
++    $bearer = $input['bearer'];
++    $token = PersonalAccessToken::findToken($bearer);
++    if ($token === null) {
++        throw new AuthenticationException();
++    }
++    $owner->withAccessToken($token);
++    $draftId = $input['draft_id'];
++    $digest = $input['digest'];
++    $gate = $input['gate'];
++    $action = $input['action'];
++    fwrite(STDOUT, 'READY PID='.$identity->pid."\n");
++    fflush(STDOUT);
++    try {
 +        if ($action === 'confirm_probe') {
 +            if ($gate !== null || DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
 +                throw new LogicException('Physical probe requires level zero.');
 +            }
 +            $db = DB::connection();
 +            $pdo = $db->getPdo();
-+            $db->statement("SET statement_timeout = '30s'");
-+            $db->statement("SET lock_timeout = '25s'");
 +            $counts = ['isolation_checks' => 0, 'credential_reads' => 0, 'draft_locks' => 0,
 +                'account_locks' => 0, 'posting_inserts' => 0, 'receipt_inserts' => 0];
 +            $enabled = true;
