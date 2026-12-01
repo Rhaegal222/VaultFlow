@@ -1,0 +1,188 @@
+# COORD23 Q2 — INERT REVIEW TEMPLATE, deliberately incomplete and fail-closed.
+# Not in .github/workflows. Do not activate or execute.
+# Q1 must generate a genuine, independently reviewed candidate first. Exact
+# candidate and image identities and actual worker harness are still unresolved.
+name: COORD23 Q2 synthetic runtime qualification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/features/backend-p6-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      Q1_CANDIDATE_SHA: REVIEW_REQUIRED
+      Q1_ROOT_SHA256: REVIEW_REQUIRED
+      Q1_LOCK_SHA256: REVIEW_REQUIRED
+      SERVING_IMAGE: REVIEW_REQUIRED
+      WORKER_IMAGE: REVIEW_REQUIRED
+      WORKER_HARNESS_SHA256: REVIEW_REQUIRED
+      NO_BCMATH_IMAGE: REVIEW_REQUIRED
+      PHP32_IMAGE: REVIEW_REQUIRED
+    steps:
+      - name: Refuse unresolved reviewed identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$Q1_CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          for value in "$Q1_ROOT_SHA256" "$Q1_LOCK_SHA256" "$WORKER_HARNESS_SHA256"; do
+            [[ "$value" =~ ^[a-f0-9]{64}$ ]]
+          done
+          for image in "$SERVING_IMAGE" "$WORKER_IMAGE" "$NO_BCMATH_IMAGE" "$PHP32_IMAGE"; do
+            [[ "$image" =~ ^(docker\.io|ghcr\.io)/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$ ]]
+          done
+      - name: Checkout approved Q1 metadata only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.Q1_CANDIDATE_SHA }}
+          fetch-depth: 1
+          submodules: false
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /vaultflow_backend/composer.json
+            /vaultflow_backend/composer.lock
+      - name: Isolated real runtime controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$Q1_CANDIDATE_SHA"
+          test "$(sha256sum vaultflow_backend/composer.json | cut -d' ' -f1)" = "$Q1_ROOT_SHA256"
+          test "$(sha256sum vaultflow_backend/composer.lock | cut -d' ' -f1)" = "$Q1_LOCK_SHA256"
+          test -z "$(git status --porcelain)"
+          scratch="$(mktemp -d "$RUNNER_TEMP/vf-q2.XXXXXXXX")"
+          label="vf-q2-$(basename "$scratch")"
+          http_name="$label-http"
+          export DOCKER_CONFIG="$scratch/docker-config"
+          mkdir -p "$DOCKER_CONFIG" "$scratch/candidate" "$scratch/public"
+          cleanup() {
+            local id
+            # Only containers created with this unique synthetic test label.
+            while IFS= read -r id; do
+              if [ -n "$id" ]; then timeout 15 docker rm -f "$id" >/dev/null; fi
+            done < <(docker ps -aq --filter "label=org.vaultflow.coord23=$label")
+            test -z "$(docker ps -aq --filter "label=org.vaultflow.coord23=$label")"
+            rm -rf -- "$scratch"
+            test ! -e "$scratch"
+          }
+          trap cleanup EXIT
+          cp vaultflow_backend/composer.{json,lock} "$scratch/candidate/"
+          # Only approved public, digest-pinned images; no registry credentials.
+          for image in "$SERVING_IMAGE" "$WORKER_IMAGE" "$NO_BCMATH_IMAGE" "$PHP32_IMAGE"; do
+            timeout 180 docker pull "$image" >"$scratch/pull.log" 2>&1 || { echo 'Q2 image pull failed'; exit 1; }
+          done
+          # Actual serving image must be built from reviewed candidate and contain
+          # exact approved metadata, no private input, .env, data or credentials.
+          # The reviewed worker image must include a separately reviewed harness
+          # that runs a real queue worker with a synthetic job, no live queue.
+          python3 -I - <<'PY'
+          import json, os, pathlib
+          p = pathlib.Path(os.environ['RUNNER_TEMP'])
+          # The shell passes only two already validated public SHA256 values.
+          root = os.environ['Q1_ROOT_SHA256']
+          lock = os.environ['Q1_LOCK_SHA256']
+          assert len(root) == len(lock) == 64
+          PY
+          cat >"$scratch/public/__coord23_probe.php" <<'PHP'
+          <?php
+          declare(strict_types=1);
+          $ok = PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500
+              && PHP_INT_SIZE === 8 && PHP_INT_MAX === 9223372036854775807
+              && extension_loaded('bcmath');
+          if (!$ok) {
+              if (PHP_SAPI !== 'cli') { http_response_code(503); }
+              exit(1);
+          }
+          if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'fpm-fcgi') {
+              http_response_code(503); exit(1);
+          }
+          echo 'Q2_OK:'.PHP_SAPI;
+          PHP
+          chmod 755 "$scratch/public"
+          chmod 644 "$scratch/public/__coord23_probe.php"
+          # Exact metadata identity for both runtime images, not host CLI.
+          for image in "$SERVING_IMAGE" "$WORKER_IMAGE"; do
+            timeout 20 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+              --entrypoint php "$image" -r '
+                $root="/var/www/html/composer.json"; $lock="/var/www/html/composer.lock";
+                exit(is_file($root) && is_file($lock) &&
+                  hash_file("sha256",$root)===$argv[1] && hash_file("sha256",$lock)===$argv[2] ? 0 : 1);
+              ' "$Q1_ROOT_SHA256" "$Q1_LOCK_SHA256"
+          done
+          # CLI probe using the actual serving image PHP binary.
+          cli="$(timeout 20 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+            --mount "type=bind,src=$scratch/public,dst=/coord23/public,readonly" \
+            --entrypoint php "$SERVING_IMAGE" /coord23/public/__coord23_probe.php)"
+          test "$cli" = 'Q2_OK:cli'
+          # Actual Nginx/FPM via internal loopback HTTP; mount only synthetic
+          # public directory, no port publishing, no application entrypoint.
+          timeout 20 docker run -d --network none --label "org.vaultflow.coord23=$label" \
+            --name "$http_name" --mount "type=bind,src=$scratch/public,dst=/var/www/html/public,readonly" \
+            "$SERVING_IMAGE" >"$scratch/http-id"
+          response=''
+          for attempt in $(seq 1 20); do
+            response="$(timeout 2 docker exec "$http_name" wget -q -O - http://127.0.0.1/__coord23_probe.php 2>/dev/null || true)"
+            if [ "$response" = 'Q2_OK:fpm-fcgi' ]; then break; fi
+            sleep 1
+          done
+          test "$response" = 'Q2_OK:fpm-fcgi'
+          timeout 15 docker rm -f "$http_name" >/dev/null
+          # Worker contract is unresolved until actual reviewed image/harness
+          # exists. It must attest actual job execution in the intended
+          # queue:work process, not merely a PHP CLI probe. Its bytes and
+          # container command require separate review before activation.
+          timeout 20 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+            --entrypoint php "$WORKER_IMAGE" -r '
+              $p="/coord23/run-worker-probe";
+              exit(is_file($p) && hash_file("sha256",$p)===$argv[1] ? 0 : 1);
+            ' "$WORKER_HARNESS_SHA256"
+          worker="$(timeout 60 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+            --entrypoint /coord23/run-worker-probe "$WORKER_IMAGE")"
+          test "$worker" = 'Q2_OK:actual_synthetic_worker'
+          # Distinct real single-variable negative controls. Check actual PHP
+          # values first; then actual Composer platform result, no simulation.
+          for kind in ext-bcmath php-64bit; do
+            if [ "$kind" = ext-bcmath ]; then
+              image="$NO_BCMATH_IMAGE"; size=8; bcmath=0
+            else
+              image="$PHP32_IMAGE"; size=4; bcmath=1
+            fi
+            timeout 20 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+              --entrypoint php "$image" -r '
+                exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 &&
+                  PHP_INT_SIZE === (int)$argv[1] &&
+                  (int)extension_loaded("bcmath") === (int)$argv[2] ? 0 : 1);
+              ' "$size" "$bcmath"
+            if timeout 20 docker run --rm --network none --label "org.vaultflow.coord23=$label" \
+                --mount "type=bind,src=$scratch/candidate,dst=/coord23/candidate,readonly" \
+                --entrypoint composer "$image" --no-plugins --no-interaction \
+                --working-dir=/coord23/candidate check-platform-reqs --lock --format=json \
+                >"$scratch/negative.json" 2>"$scratch/negative.err"; then
+              echo 'Q2 negative unexpectedly passed'; exit 1
+            else
+              rc=$?
+              test "$rc" -ne 124 && test "$rc" -ne 125 && test "$rc" -ne 126 && test "$rc" -ne 127
+            fi
+            python3 -I - "$kind" "$scratch/negative.json" <<'PY'
+          import json, sys
+          expected = sys.argv[1]
+          rows = json.load(open(sys.argv[2]))
+          assert isinstance(rows, list) and rows
+          assert expected in {row['name'] for row in rows}
+          failures = [row['name'] for row in rows if row['status'] != 'success']
+          assert failures == [expected], 'Q2 negative not isolated to intended requirement'
+          print('Q2 isolated Composer refusal: '+expected)
+          PY
+          done
+          test -z "$(git status --porcelain)"
+          cleanup
+          trap - EXIT
+          echo 'Q2 scoped synthetic controls complete; no deployment or release authority'
+# Required before review completion: actual Q1 candidate pin, public image
+# digest/provenance incl native 32-bit support (unavailable => OPEN), exact
+# worker harness bytes and genuine queue lifecycle, and security/containment
+# review. No automatic success if a control is unavailable.
+# No active workflow, no secret, no private registry or source write.
