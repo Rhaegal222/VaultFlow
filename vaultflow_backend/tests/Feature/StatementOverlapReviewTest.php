@@ -168,6 +168,79 @@ final class StatementOverlapReviewTest extends TestCase
     }
 
 
+    public function test_required_account_projection_preserves_earlier_transitive_lineage(): void
+    {
+        $owner = User::factory()->create();
+        $account = $this->asset($owner);
+        $excluded = $this->asset($owner);
+        $empty = $this->asset($owner);
+        [$baselineId, $baseline, $document] = $this->stage($owner, $account, '01/01/2042', '28/02/2042');
+        [$middleId, $middle] = $this->stage($owner, $account, '01/02/2042', '31/03/2042');
+        [$lastId, $last] = $this->stage($owner, $account, '01/02/2042', '30/04/2042');
+        [$excludedId] = $this->stage($owner, $excluded, '01/02/2042', '30/04/2042');
+        $review = new StatementOverlapReview();
+        $review->review($owner, $middleId, [$middle[0] => $baseline[0], $middle[1] => null], 'Synthetic earlier link');
+        $review->review($owner, $lastId, [$last[0] => $middle[0], $last[1] => $middle[1]], 'Synthetic later link');
+        $projection = new \App\Services\Reconciliation\CanonicalStatementMovements();
+        $selected = $projection->forAccounts($owner, [$empty->id, $account->id]);
+        $this->assertSame($projection->forOwner($owner, $account->id), $selected);
+        $this->assertArrayHasKey($baselineId, $selected['imports']);
+        $this->assertArrayHasKey($middleId, $selected['imports']);
+        $this->assertArrayNotHasKey($excludedId, $selected['imports']);
+        $this->assertEqualsCanonicalizing([$baseline[0], $middle[0], $last[0]], $selected['movements'][$baseline[0]]['source_ids']);
+        $this->assertSame([], $selected['unresolved_import_ids']);
+
+        // Both ancestors are outside April. They remain essential to resolving
+        // the overlapping source that covers April.
+        $range = new \App\Data\Reconciliation\DateRange('2042-04-01', '2042-04-30');
+        $service = new \App\Services\Reconciliation\StatementCompletenessService();
+        $complete = $service->evaluate($owner, $range, [$account->id]);
+        $this->assertSame('complete', $complete['source_status']);
+        $this->assertSame('complete', $complete['resolved_status']);
+        $this->assertCount(1, $complete['accounts'][$account->id]['source_revision_ids']);
+        $this->assertNull($complete['posted_status']);
+        $missing = $service->evaluate($owner, $range, [$account->id, $empty->id]);
+        $this->assertSame('partial', $missing['resolved_status']);
+        $this->assertSame('unobserved', $missing['accounts'][$empty->id]['source']['status']);
+
+        // Simulate invalidation of the earlier source, not a lifecycle command.
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        $held = $projection->forAccounts($owner, [$account->id]);
+        $unresolved = [$middleId, $lastId];
+        sort($unresolved, SORT_STRING);
+        $this->assertSame($unresolved, $held['unresolved_import_ids']);
+        $this->assertSame([], $held['movements']);
+        $after = $service->evaluate($owner, $range, [$account->id]);
+        $this->assertSame('complete', $after['source_status']);
+        $this->assertSame('unobserved', $after['resolved_status']);
+        $this->assertSame('complete', $after['accounts'][$account->id]['review_required']['status']);
+        $this->assertNull($after['posted_status']);
+        $this->assertDatabaseCount('statement_overlap_reviews', 2);
+        $this->assertDatabaseCount('statement_import_rows', 8);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertDatabaseCount('ledger_postings', 0);
+    }
+
+    public function test_explicit_projection_scope_rejects_malformed_duplicate_and_unowned_accounts(): void
+    {
+        $owner = User::factory()->create();
+        $account = $this->asset($owner);
+        $foreign = $this->asset(User::factory()->create());
+        $projection = new \App\Services\Reconciliation\CanonicalStatementMovements();
+        foreach ([[], ['account' => $account->id], [42], ['invalid'], [$account->id, $account->id],
+            [$account->id, $foreign->id], ['abcdef12-3456-4789-8abc-123456789abc'],
+            array_fill(0, 101, $account->id)] as $scope) {
+            try {
+                $projection->forAccounts($owner, $scope);
+                $this->fail('Invalid explicit account scope accepted.');
+            } catch (ValidationException $error) {
+                $this->assertSame(['accounts' => ['A bounded unique set of owned account identifiers is required.']], $error->errors());
+            }
+        }
+        $this->assertSame(['imports' => [], 'movements' => [], 'unresolved_import_ids' => []],
+            $projection->forAccounts($owner, [$account->id]));
+    }
+
     public function test_equal_amount_index_substitution_is_not_reviewed_evidence(): void
     {
         $owner = User::factory()->create();
