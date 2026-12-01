@@ -57,3 +57,5 @@ Explicit synthetic worker modes gated by testing database/schema/startup tag and
 
 ### Cycle 70 — acceptance evidence index
 See [P5_RETAINED_MUTATION_ACCEPTANCE_MATRIX.md](P5_RETAINED_MUTATION_ACCEPTANCE_MATRIX.md) for exact executed pins, C66 failure, G01–G11 guard-only criteria, independent corroboration and residuals, D01–D07 open domain/release gates. C68 actual 598/6161, P0.11 C112 corroborates. C69 exact initial/final CI pending at intake; no promotion until verified. Documentation-only; no self-acceptance or activation.
+
+C70 exit: C69 initial exact 46697498600/job142821463517 actual FAIL 597 passed/1 failed/6197 assertions, known PID disappearance helper L749 from timeout L693. Final 298a651e exact 46697594809/job142821818171 actual SUCCESS PHP8.4.28 PG17.12 598/6203/one notice, retained concurrency 36.95s, +42 vs C68. Both privacy pushes SUCCESS. Matrix G11 now EXECUTED_SCOPED; independent review still open; D01–D07 unchanged. No new code/tests, no acceptance or integration. C70 original 546af5b1 documentation-only privacy 46698385921 SUCCESS, Backend 46698385833 in progress at observation.

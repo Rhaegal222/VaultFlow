@@ -18,8 +18,8 @@ All green rows below refer to previously directly read exact checkout logs, not 
 | C66 | 45e0249c821cee4fd6473598d49b8a99ef4d70f8 | 46695531445 / 142814337778 | 597 / 5929; 1 failed | 20.38s FAIL | Actual 42601 instead of 40001; no valid fault proof |
 | C67 | 7e686c66a2b350be2f3412a0ea64089cc2fa7c72 | 46696264677 / 142817000296 | 598 / 6108 | 20.05s PASS | Actual; corrected C66 |
 | C68 | 8f001a7ed3e04d2aeef4ab859f51baaf29963b9c | 46696823185 / 142819021635 | 598 / 6161 | 22.36s PASS | Actual |
-| C69 initial | f822cbebad0f104d64d0eadea54284f9714ab17e | 46697498600 / 142821463517 | — | — | In progress at C70 observation |
-| C69 final | 298a651ec07237058eb387d250ff834cb8b01575 | 46697594809 / 142821818171 | — | — | In progress at C70 observation |
+| C69 initial | f822cbebad0f104d64d0eadea54284f9714ab17e | 46697498600 / 142821463517 | 597 / 6197; 1 failed | 37.93s FAIL | Actual: known PID disappearance deadline |
+| C69 final | 298a651ec07237058eb387d250ff834cb8b01575 | 46697594809 / 142821818171 | 598 / 6203 | 36.95s PASS | Actual; extended bounded wait |
 
 C69 initial/final privacy push runs 46697498870/46697594770 SUCCESS metadata. Push privacy is not exact PR merge-parent validation, historical clearance, or release acceptance. C68 push 46696822440 SUCCESS. C66 failure remains recorded even after C67 correction. Do not equate repeated passing source revisions with independent reruns.
 
@@ -39,7 +39,7 @@ Source at C69 final: `vaultflow_backend/tests/Feature/RetainedDeviceMutationConc
 | G08 | Both states x revoke/rotate/credential expiry; exact auth denial before marker, unchanged selected family/binding/deadline state, new rotated credential positive | C67/C68 | assertExplicitRetryRejectsObsoleteCredential L398 | EXECUTED_SCOPED; deterministic expiry clock, no actual producer |
 | G09 | Positive worker termination, stderr/terminal framing, bounded observer, known PID and tag absence, stop-all and transactional DROP | C68 | main finally; finish L716; assertWorkerConnectionsGone L731; dropSyntheticSchema L755 | EXECUTED_SCOPED; C69 framing delta pending |
 | G10 | Tagged live peer refusal, known live PID detected without tag, blocked DROP 55P03 preserves schema/table existence and active peer | C68 | assertSchemaRetainedOnUnsafeCleanup L771 | EXECUTED_SCOPED; not full row/catalog equality or complete known-PID deletion-path proof |
-| G11 | Unsupported command, connected pre-READY exit and parent timeout, refusal while connected and post-stop disappearance | None on C69 at observation | assertPreReadyWorkerFailures L633; worker pre-READY modes | AUTHORED_PENDING_CI |
+| G11 | Unsupported command, connected pre-READY exit and parent timeout, refusal while connected and post-stop disappearance | C69 final | assertPreReadyWorkerFailures L633; worker pre-READY modes | EXECUTED_SCOPED; initial timeout failure retained |
 
 The original guard feature cases and prior lock schedules remain distinct from the new harness negatives. A marker is not a financial posting, a simulated retry is not replay of a receipt, and physical process termination is not server cancellation.
 
@@ -70,3 +70,6 @@ P3 #36 d5ab7ab4/6d49cada review-only; qualified environment still required. P2 R
 ## Handoff and next work selection
 
 P0.11/P6: review G09–G11 exact successor and identify material deficiencies; Guardian: adjudicate scoped guard evidence versus whole issue acceptance. P2/P3/P6: retain D01–D05 in combined manifest without duplicate tests. No freeze or merge; #14/#16/B01 held. After exact C69 validation and material correction if needed, return to functional P5 backlog. Proposed next priority: #8/P5-C08 canonical dossier read-only contract and bounded snapshot/renderer gap audit (not actual consumer cutover or new accounting calculations). Confirm current #8/#6/P3 qualified snapshot contract and existing implementation before changes. This is a proposed work selection, not owner policy or package closure. Existing #12, #34, #39, #37, #38 etc. remain independently tracked.
+
+### C70 exit evidence update
+Direct logs obtained after matrix publication: exact C69 initial failed at known PID disappearance helper L749 from pre-READY timeout L693 (597 passed, one failed, 6197 assertions); final corrected 298a651e actual 598 passed, 6203 assertions, one notice, retained concurrency PASS 36.95s. +42 assertions vs C68. Both PHP8.4.28/PG17.12. This demonstrates scoped correction, not universal timing reliability; C69 final independent review still open. G01–G11 have executed scoped evidence on C69 final; D01–D07 remain open/blocked. C70 original docs-only 546af5b1 push privacy 46698385921 SUCCESS; Backend 46698385833 in progress at observation. Do not treat adjacent documentation-only CI as independent execution.
