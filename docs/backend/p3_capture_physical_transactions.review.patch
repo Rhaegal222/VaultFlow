@@ -532,7 +532,7 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationTest.php b/vault
 diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php b/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
 --- a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
 +++ b/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.php
-@@ -81,139 +81,299 @@
+@@ -81,139 +81,429 @@
      private function orderedRace(string $schema, User $owner, #[\SensitiveParameter] string $bearer,
          array $draft, array $fields, string $first, string $second): array
      {
@@ -835,6 +835,11 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +                $token = PersonalAccessToken::findToken($bearer);
 +                self::assertNotNull($token);
 +                $tokenId = $token->id;
++                $family = DB::table('device_session_credentials')->where('token_id', $tokenId)->value('session_id');
++                self::assertNotNull($family);
++                $familyState = (array) DB::table('device_sessions')->where('id', $family)->first();
++                $credentialState = DB::table('device_session_credentials')->where('session_id', $family)
++                    ->orderBy('token_id')->get()->map(static fn ($row) => (array) $row)->all();
 +                $gate = random_int(1000000000, 2000000000);
 +                $worker = null;
 +                $held = false;
@@ -908,15 +913,21 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +                        self::assertSame('ok', $result['outcome']);
 +                        self::assertFalse($result['replayed']);
 +                        $this->assertJournal($owner, $asset, $draft, $result['posting_id']);
++                        $committedHistory = $this->captureHistory($owner);
 +                        $replay = $journal->confirmCapture($owner, $bearer, $command);
 +                        self::assertTrue($replay->replayed);
 +                        self::assertSame($result['posting_id'], $replay->postingId);
++                        self::assertSame($committedHistory, $this->captureHistory($owner));
++                        $this->assertJournal($owner, $asset, $draft, $result['posting_id']);
 +                    } else {
 +                        self::assertSame(['outcome' => 'auth-denied'], $result);
 +                        self::assertSame($before, $this->captureHistory($owner));
 +                        $this->assertJournal($owner, $asset, $draft, $prior?->postingId);
 +                    }
 +                    self::assertSame($expiry, DB::table('personal_access_tokens')->where('id', $tokenId)->value('expires_at'));
++                    self::assertSame($familyState, (array) DB::table('device_sessions')->where('id', $family)->first());
++                    self::assertSame($credentialState, DB::table('device_session_credentials')->where('session_id', $family)
++                        ->orderBy('token_id')->get()->map(static fn ($row) => (array) $row)->all());
 +                    self::assertSame(0, DB::transactionLevel());
 +                } finally {
 +                    if ($held) {
@@ -964,12 +975,131 @@ diff --git a/vaultflow_backend/tests/Feature/CaptureConfirmationConcurrencyTest.
 +            usleep(20_000);
 +        } while (hrtime(true) < $deadline);
 +        self::fail('Actual capture producer did not wait at the required domain boundary.');
++    }
++
++    public function test_unrelated_owner_commits_and_replays_while_first_owner_waits(): void
++    {
++        $this->inSyntheticSchema(function (string $schema): void {
++            [$ownerA, $bearerA, $assetA, $draftA, $fieldsA] = $this->fixture();
++            [$ownerB, $bearerB, $assetB, $draftB, $fieldsB] = $this->fixture();
++            self::assertNotSame($ownerA->id, $ownerB->id);
++            $beforeA = $this->captureHistory($ownerA);
++            $workers = [];
++            $held = false;
++            try {
++                $parent = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
++                DB::beginTransaction();
++                $held = true;
++                self::assertNotNull(Asset::query()->whereKey($assetA->id)->lockForUpdate()->first());
++                [$first, $pidA] = $this->startCaptureProbe($schema, $ownerA, $bearerA, $draftA, $fieldsA, $workers);
++                $this->assertCapturePeerWait($parent, $pidA, $first, false);
++                [$second, $pidB] = $this->startCaptureProbe($schema, $ownerB, $bearerB, $draftB, $fieldsB, $workers);
++                self::assertNotSame($pidA, $pidB);
++                self::assertNotSame($parent, $pidB);
++                $fresh = $this->finishCaptureProbe($second, $pidB, false);
++                $this->assertCapturePeerWait($parent, $pidA, $first, false);
++                $this->assertJournal($ownerB, $assetB, $draftB, $fresh['posting_id']);
++                $historyB = $this->captureHistory($ownerB);
++                [$third, $pidReplay] = $this->startCaptureProbe($schema, $ownerB, $bearerB, $draftB, $fieldsB, $workers);
++                self::assertNotSame($pidA, $pidReplay);
++                self::assertNotSame($parent, $pidReplay);
++                $replay = $this->finishCaptureProbe($third, $pidReplay, true);
++                self::assertSame($fresh['posting_id'], $replay['posting_id']);
++                self::assertSame($historyB, $this->captureHistory($ownerB));
++                $this->assertJournal($ownerB, $assetB, $draftB, $fresh['posting_id']);
++                $this->assertCapturePeerWait($parent, $pidA, $first, false);
++                self::assertSame($beforeA, $this->captureHistory($ownerA));
++                $this->assertJournal($ownerA, $assetA, $draftA, null);
++                DB::commit();
++                $held = false;
++                $completed = $this->finishCaptureProbe($first, $pidA, false);
++                self::assertNotSame($fresh['posting_id'], $completed['posting_id']);
++                $this->assertJournal($ownerA, $assetA, $draftA, $completed['posting_id']);
++                self::assertSame($historyB, $this->captureHistory($ownerB));
++                self::assertSame(0, DB::transactionLevel());
++            } finally {
++                if ($held) {
++                    DB::rollBack();
++                }
++                foreach ($workers as [$worker, $pid]) {
++                    $worker->stop(1);
++                    $this->assertCaptureBackendGone($pid);
++                }
++            }
++        });
++    }
++
++    private function startCaptureProbe(string $schema, User $owner, #[\SensitiveParameter] string $bearer,
++        array $draft, array $fields, array &$workers): array
++    {
++        $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_capture_confirmation.php'), $schema],
++            base_path(), [
++                'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
++                'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
++                'DB_PORT' => (string) config('database.connections.pgsql.port'),
++                'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
++                'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
++                'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
++            ]);
++        $worker->setInput(json_encode(['owner_id' => $owner->id, 'bearer' => $bearer,
++            'draft_id' => $draft['draft_id'], 'digest' => $draft['payload_digest'], 'fields' => $fields,
++            'gate' => null, 'action' => 'confirm_probe'], JSON_THROW_ON_ERROR));
++        $worker->setTimeout(40);
++        $workers[] = [$worker, null];
++        $index = array_key_last($workers);
++        $worker->start();
++        $ready = '';
++        self::assertTrue($worker->waitUntil(static function ($type, $output) use (&$ready): bool {
++            if ($type === Process::OUT) {
++                $ready .= $output;
++            }
++            return preg_match('/READY PID=\d+\n/', $ready) === 1;
++        }));
++        self::assertSame(1, preg_match('/READY PID=(\d+)\n/', $ready, $match));
++        $pid = (int) $match[1];
++        $workers[$index][1] = $pid;
++        return [$worker, $pid];
++    }
++
++    private function finishCaptureProbe(Process $worker, int $pid, bool $replayed): array
++    {
++        $worker->wait();
++        self::assertTrue($worker->isSuccessful());
++        self::assertSame(1, preg_match('/RESULT=(\{[^\r\n]+\})/', $worker->getOutput(), $match));
++        $result = json_decode($match[1], true, 16, JSON_THROW_ON_ERROR);
++        self::assertSame('ok', $result['outcome']);
++        self::assertSame($replayed, $result['replayed']);
++        self::assertSame($pid, $result['probe']['pid']);
++        self::assertSame(3, $result['probe']['isolation_checks']);
++        self::assertGreaterThanOrEqual(6, $result['probe']['credential_reads']);
++        self::assertGreaterThanOrEqual(1, $result['probe']['draft_locks']);
++        self::assertGreaterThanOrEqual(1, $result['probe']['account_locks']);
++        self::assertSame($replayed ? 0 : 1, $result['probe']['posting_inserts']);
++        self::assertSame($replayed ? 0 : 1, $result['probe']['receipt_inserts']);
++        $this->assertCaptureBackendGone($pid);
++        return $result;
++    }
++
++    private function assertCaptureBackendGone(?int $pid): void
++    {
++        if ($pid === null) {
++            return; // Schema cleanup must still check for unidentified sessions.
++        }
++        $deadline = hrtime(true) + 3_000_000_000;
++        do {
++            DB::select('SELECT pg_stat_clear_snapshot()');
++            if (DB::selectOne('SELECT pid FROM pg_stat_activity WHERE pid = ?', [$pid]) === null) {
++                return;
++            }
++            usleep(20_000);
++        } while (hrtime(true) < $deadline);
++        self::fail('Synthetic capture backend did not terminate.');
      }
  }
 diff --git a/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php b/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
 --- a/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
 +++ b/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
-@@ -48,35 +48,48 @@
+@@ -48,35 +48,106 @@
      fwrite(STDOUT, 'READY PID='.$identity->pid."\n");
      fflush(STDOUT);
      try {
@@ -1002,6 +1132,64 @@ diff --git a/vaultflow_backend/tests/Support/concurrent_capture_confirmation.php
 -        });
 -    } catch (ValidationException|AuthenticationException) {
 -        $result = ['outcome' => 'rejected'];
++        if ($action === 'confirm_probe') {
++            if ($gate !== null || DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
++                throw new LogicException('Physical probe requires level zero.');
++            }
++            $db = DB::connection();
++            $pdo = $db->getPdo();
++            $db->statement("SET statement_timeout = '30s'");
++            $db->statement("SET lock_timeout = '25s'");
++            $counts = ['isolation_checks' => 0, 'credential_reads' => 0, 'draft_locks' => 0,
++                'account_locks' => 0, 'posting_inserts' => 0, 'receipt_inserts' => 0];
++            $enabled = true;
++            // Disposable worker only. Never log queries, bindings or bearer.
++            // No SQL issued inside the listener; PDO identity is stable across
++            // every observed statement, with level one and active physical tx.
++            DB::listen(static function (\Illuminate\Database\Events\QueryExecuted $event) use ($db, $pdo, &$counts, &$enabled): void {
++                if (! $enabled) {
++                    return;
++                }
++                if ($event->connection !== $db || $event->connection->getPdo() !== $pdo
++                    || $event->connection->transactionLevel() !== 1 || ! $pdo->inTransaction()) {
++                    throw new LogicException('Capture statement escaped physical transaction.');
++                }
++                $sql = strtolower(trim($event->sql));
++                if ($sql === 'show transaction_isolation') {
++                    ++$counts['isolation_checks'];
++                }
++                if (str_contains($sql, 'from "device_session_credentials"')) {
++                    ++$counts['credential_reads'];
++                }
++                if (str_contains($sql, 'from "capture_drafts"') && str_contains($sql, 'for update')) {
++                    ++$counts['draft_locks'];
++                }
++                if (str_contains($sql, 'from "assets"') && str_contains($sql, 'for update')) {
++                    ++$counts['account_locks'];
++                }
++                if (str_starts_with($sql, 'insert into "ledger_postings"')) {
++                    ++$counts['posting_inserts'];
++                }
++                if (str_starts_with($sql, 'insert into "capture_confirmation_receipts"')) {
++                    ++$counts['receipt_inserts'];
++                }
++            });
++            try {
++                $receipt = app(LedgerJournal::class)->confirmCapture($owner, $bearer,
++                    new CaptureConfirmationCommand($draftId, 1, $digest, true));
++            } finally {
++                $enabled = false;
++            }
++            if ($db !== DB::connection() || $db->getPdo() !== $pdo || $db->transactionLevel() !== 0
++                || $pdo->inTransaction() || (int) $db->selectOne('SELECT pg_backend_pid() AS pid')->pid !== (int) $identity->pid
++                || $db->selectOne('SHOW transaction_isolation')->transaction_isolation !== 'read committed') {
++                throw new LogicException('Physical probe exit mismatch.');
++            }
++            $result = ['outcome' => 'ok', 'posting_id' => $receipt->postingId, 'replayed' => $receipt->replayed,
++                'probe' => ['pid' => (int) $identity->pid] + $counts];
++            fwrite(STDOUT, 'RESULT='.json_encode($result, JSON_THROW_ON_ERROR)."\n");
++            exit(0);
++        }
 +        if ($action === 'confirm_direct') {
 +            if ($gate !== null || DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
 +                throw new LogicException('Direct capture requires an independent transaction.');
