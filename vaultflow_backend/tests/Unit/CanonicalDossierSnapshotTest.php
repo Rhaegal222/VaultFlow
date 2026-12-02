@@ -16,6 +16,7 @@ use PHPUnit\Framework\TestCase;
 use Smalot\PdfParser\Parser;
 use RuntimeException;
 use Tests\Support\CanonicalPdfGeometryOracle;
+use Tests\Support\CanonicalPdfMetadataOracle;
 
 final class CanonicalDossierSnapshotTest extends TestCase
 {
@@ -291,8 +292,17 @@ final class CanonicalDossierSnapshotTest extends TestCase
             self::assertStringNotContainsString($hidden, $bytes);
         }
 
+        // Independently decode the Info dictionary, XMP, JavaScript and URL channels.
+        // Fixed arguments and bounded stdin/stdout only; never save the PDF or log values.
+        $process = new BoundedDocumentProcess();
+        CanonicalPdfMetadataOracle::verify(
+            $process->run(['pdfinfo', '-custom', '-isodates', '-enc', 'UTF-8', '-'], $bytes, 10, 4096),
+            $process->run(['pdfinfo', '-meta', '-'], $bytes, 10, 65536),
+            $process->run(['pdfinfo', '-js', '-'], $bytes, 10, 65536),
+            $process->run(['pdfinfo', '-url', '-'], $bytes, 10, 65536),
+        );
         // A second parser checks actual word positions in the generated PDF.
-        $positioned = (new PopplerPdfExtractor(new BoundedDocumentProcess()))->extract($bytes);
+        $positioned = (new PopplerPdfExtractor($process))->extract($bytes);
         self::assertCount(1, $positioned->pages);
         self::assertSame([1], array_keys($positioned->positionedPages));
         $lines = $this->pdfLines($text);
@@ -420,6 +430,36 @@ final class CanonicalDossierSnapshotTest extends TestCase
                 self::fail('Out-of-tolerance pitch accepted.');
             } catch (RuntimeException $error) {
                 self::assertSame('Unexpected technical PDF geometry.', $error->getMessage());
+            }
+        }
+    }
+
+    public function test_decoded_pdf_metadata_oracle_rejects_unexpected_fields_and_active_content(): void
+    {
+        $base = "CreationDate: 2038-01-01T00:00:00Z\nProducer: dompdf 3.1.6 + CPDF\nTitle: Canonical dossier - technical preview\n";
+        $urls = "Page  Type          URL\n";
+        CanonicalPdfMetadataOracle::verify($base, '', '', $urls);
+        $this->addToAssertionCount(1);
+        $cases = [
+            [$base."CustomField: synthetic\n", '', '', $urls],
+            [$base."Author: synthetic\n", '', '', $urls],
+            [$base."Creator: synthetic\n", '', '', $urls],
+            [$base."Title: Canonical dossier - technical preview\n", '', '', $urls],
+            [str_replace('dompdf 3.1.6 + CPDF', 'Other synthetic', $base), '', '', $urls],
+            [str_replace('2038-01-01T00:00:00Z', 'synthetic', $base), '', '', $urls],
+            [str_replace('Canonical dossier - technical preview', 'synthetic', $base), '', '', $urls],
+            [$base, '<xmp>synthetic</xmp>', '', $urls],
+            [$base, '', '/* synthetic */', $urls],
+            [$base, '', '', $urls."1 Annotation https://example.test/\n"],
+            [$base, '', '', ''],
+            [str_repeat('x', 4097), '', '', $urls],
+        ];
+        foreach ($cases as $case) {
+            try {
+                CanonicalPdfMetadataOracle::verify(...$case);
+                self::fail('Unexpected decoded PDF metadata accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('Unexpected technical PDF metadata or active content.', $error->getMessage());
             }
         }
     }
