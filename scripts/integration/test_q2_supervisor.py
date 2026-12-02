@@ -67,15 +67,16 @@ class Q2SupervisorTest(unittest.TestCase):
 set -euo pipefail
 case "$1 $2" in
   'ps -aq')
-    test "$#" -eq 4
-    test "$3" = --filter
-    [[ "$4" == label=org.vaultflow.coord23=vf-q2-* ]]
+    test "$#" -eq 5
+    test "$3" = --no-trunc
+    test "$4" = --filter
+    [[ "$5" == label=org.vaultflow.coord23=vf-q2-* ]]
     if [ "$MODE" = list_failure ]; then exit 9; fi
-    if [ "$MODE" != clean ] && [ ! -e "$STATE/removed" ]; then printf '%s\\n' abc123; fi
+    if [ "$MODE" != clean ] && [ ! -e "$STATE/removed" ]; then printf '%064d\\n' 1; fi
     ;;
   'rm -f')
     test "$#" -eq 3
-    test "$3" = abc123
+    test "$3" = "$(printf %064d 1)"
     if [ "$MODE" = remove_failure ]; then exit 9; fi
     if [ "$MODE" != remaining ]; then touch "$STATE/removed"; fi
     ;;
