@@ -66,6 +66,98 @@ final class SalaryLedgerActualsTest extends TestCase
         return $document->id;
     }
 
+
+    public function test_zero_confirmed_payroll_never_authorizes_cash_and_missing_payroll_stays_unknown(): void
+    {
+        $owner = User::factory()->create();
+        $account = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic zero payroll control', 'type' => 'LIQUIDITY']);
+        $movement = $this->bank($owner, $account, '02', '28', '2,21', '5,38', '3,17');
+        $journal = app(LedgerJournal::class);
+        $journal->post($owner, new ManualLedgerCommand('zero-control-opening', LedgerOperation::Opening,
+            $account->id, new MinorAmount(221, 'EUR', 2), '2021-02-01'));
+
+        $registry = new SalaryObligationRegistry();
+        $obligations = [];
+        foreach (['zero', 'positive'] as $name) {
+            $employment = (string) Str::uuid();
+            $registry->declareEmployment($owner, $employment, (string) Str::uuid());
+            $obligations[$name] = $registry->record($owner, $employment, '2021-01', 'regular',
+                317, null, '2021-01-01', 0, 'Synthetic independent expectation');
+        }
+        Sanctum::actingAs($owner, ['*']);
+        $payroll = function (string $name, string $net) use ($owner, $obligations): array {
+            $text = "Busta paga\nCompetenza: 01/2021\nDatore di lavoro: Synthetic Employer $name\nTipo retribuzione: ordinaria\nRetribuzione lorda: 4,91\nNetto a pagare: $net";
+            $doc = $this->postJson('/api/v1/payslips', ['text' => $text])->assertStatus(202)->json('data.id');
+            $this->postJson('/api/v1/documents/'.$doc.'/process')->assertOk();
+            $this->postJson('/api/v1/documents/'.$doc.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+
+            return (new ReviewedSalaryPayrollLink())->link($owner, $obligations[$name]['obligation_id'],
+                $doc, 1, 0, 'EUR', 'Synthetic explicit association');
+        };
+
+        $zero = $obligations['zero'];
+        $positive = $obligations['positive'];
+        $zeroLink = $payroll('zero', '0,00');
+        $current = new CurrentSalaryReconciliation();
+        $known = $current->forObligation($owner, $zero['obligation_id']);
+        $missing = $current->forObligation($owner, $positive['obligation_id']);
+        self::assertTrue($known['payroll_available']);
+        self::assertSame(0, $known['confirmed_payroll_net_minor']);
+        self::assertSame(0, $known['residual_minor']);
+        self::assertFalse($missing['payroll_available']);
+        self::assertNull($missing['confirmed_payroll_net_minor']);
+        self::assertNull($missing['residual_minor']);
+        // Matching status vocabulary is deliberately not asserted: its zero-target
+        // interpretation is under cross-session review. Cash authority is independent.
+        foreach ([$known, $missing] as $projection) {
+            self::assertSame([], $projection['allocations']);
+            self::assertSame('unknown', $projection['coverage_status']);
+            self::assertFalse($projection['overdue']);
+        }
+        $alloc = new SalaryReceiptAllocation();
+        try {
+            $alloc->allocate($owner, $zero['obligation_id'], $zero['revision_id'], $zeroLink['id'],
+                (string) Str::uuid(), [$movement], 'Synthetic over-capacity attempt');
+            self::fail('Zero confirmed payroll authorized a positive receipt.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('salary_receipt_decisions', 0);
+            $this->assertDatabaseCount('salary_receipt_allocations', 0);
+            $this->assertDatabaseCount('salary_receipt_active', 0);
+            $this->assertDatabaseCount('p2_active_movement_reservations', 0);
+        }
+        try {
+            $journal->prepareStatementMovement($owner, $movement, 'zero-control-denied');
+            self::fail('Unallocated credit became a canonical posting.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('ledger_postings', 1);
+            $this->assertDatabaseCount('ledger_posting_sources', 0);
+        }
+        self::assertSame(221, $journal->balance($owner, $account->id)->minor);
+        self::assertNull(app(FinancialAnalyticsService::class)->actualMonth($owner, [$account->id], '2021-02', 'EUR', 2)['actual']);
+
+        // Positive control: the SAME bank movement is usable after an explicit,
+        // separately reviewed positive payroll. Denial must not consume its role.
+        $positiveLink = $payroll('positive', '3,17');
+        $decision = $alloc->allocate($owner, $positive['obligation_id'], $positive['revision_id'], $positiveLink['id'],
+            (string) Str::uuid(), [$movement], 'Synthetic positive control');
+        $request = $journal->prepareStatementMovement($owner, $movement, 'zero-control-positive');
+        $port = app(FinancialPostingPort::class);
+        $receipt = $port->post($request);
+        $replay = $port->post($request);
+        self::assertTrue($replay->replayed);
+        self::assertSame($receipt->postingId, $replay->postingId);
+        $this->assertDatabaseHas('ledger_postings', ['id' => $receipt->postingId,
+            'salary_decision_id' => $decision['id'], 'source_kind' => 'salary_receipt']);
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('ledger_posting_sources', 1);
+        $this->assertDatabaseCount('salary_receipt_active', 1);
+        $this->assertDatabaseCount('p2_active_movement_reservations', 1);
+        $this->assertDatabaseCount('transactions', 0);
+        self::assertSame(538, $journal->balance($owner, $account->id)->minor);
+        self::assertSame([], $current->forObligation($owner, $zero['obligation_id'])['allocations']);
+        self::assertSame(0, $current->forObligation($owner, $zero['obligation_id'])['residual_minor']);
+    }
+
     public function test_late_split_salary_out_of_order_acquisition_and_scoped_savings(): void
     {
         $this->salaryScenario(false);
