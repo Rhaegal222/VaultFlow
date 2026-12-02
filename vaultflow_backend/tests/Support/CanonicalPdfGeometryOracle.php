@@ -9,7 +9,7 @@ use RuntimeException;
 /** Test-only oracle for the fixed, single-page Courier technical dossier. */
 final class CanonicalPdfGeometryOracle
 {
-    public static function lines(array $page): array
+    public static function lines(array $page, bool $syntheticPitchDiagnostics = false): array
     {
         $width = $page['width'];
         $height = $page['height'];
@@ -51,6 +51,7 @@ final class CanonicalPdfGeometryOracle
         $lines = [];
         $previousBottom = null;
         $previousTop = null;
+        $pitchFailures = [];
         foreach ($rows as $index => $row) {
             usort($row, static fn (array $a, array $b): int => $a['x_min'] <=> $b['x_min']);
             $top = min(array_column($row, 'y_min'));
@@ -60,7 +61,13 @@ final class CanonicalPdfGeometryOracle
             }
             // Exactly one blank row follows the nine header lines.
             if ($previousTop !== null && abs(($top - $previousTop) - ($index === 9 ? 24 : 12)) > 1.0) {
-                self::invalid();
+                if (! $syntheticPitchDiagnostics) {
+                    self::invalid();
+                }
+                // Synthetic tests only: bounded numeric evidence, never words or PDF bytes.
+                if (count($pitchFailures) < 56) {
+                    $pitchFailures[] = sprintf('%d:%.3F/%d', $index, $top - $previousTop, $index === 9 ? 24 : 12);
+                }
             }
             $previousBottom = $bottom;
             $previousTop = $top;
@@ -76,6 +83,10 @@ final class CanonicalPdfGeometryOracle
                 $previousRight = $word['x_max'];
             }
             $lines[] = implode(' ', array_column($row, 'text'));
+        }
+
+        if ($pitchFailures !== []) {
+            throw new RuntimeException('Unexpected technical PDF geometry. Synthetic row pitch (row:observed/expected pt): '.implode(', ', $pitchFailures));
         }
 
         return $lines;

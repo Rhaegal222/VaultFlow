@@ -296,7 +296,8 @@ final class CanonicalDossierSnapshotTest extends TestCase
         self::assertCount(1, $positioned->pages);
         self::assertSame([1], array_keys($positioned->positionedPages));
         $lines = $this->pdfLines($text);
-        self::assertSame($lines, CanonicalPdfGeometryOracle::lines($positioned->positionedPages[1]));
+        // Only these fabricated dossier fixtures may expose bounded numeric geometry diagnostics.
+        self::assertSame($lines, CanonicalPdfGeometryOracle::lines($positioned->positionedPages[1], true));
 
         return $lines;
     }
@@ -374,6 +375,29 @@ final class CanonicalDossierSnapshotTest extends TestCase
         for ($i = 9; $i < 11; $i++) {
             $page['words'][$i]['y_min'] -= 12;
             $page['words'][$i]['y_max'] -= 12;
+        }
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unexpected technical PDF geometry.');
+        CanonicalPdfGeometryOracle::lines($page);
+    }
+
+    public function test_synthetic_pitch_diagnostics_remain_bounded_numeric_and_fail_closed(): void
+    {
+        $page = ['width' => 595.28, 'height' => 841.89, 'words' => []];
+        for ($i = 0; $i < 75; $i++) {
+            $y = 40 + 10 * $i;
+            $page['words'][] = ['text' => 'SYNTHETIC', 'x_min' => 36, 'x_max' => 79.2, 'y_min' => $y, 'y_max' => $y + 6];
+        }
+        try {
+            CanonicalPdfGeometryOracle::lines($page, true);
+            self::fail('Invalid synthetic pitch accepted.');
+        } catch (RuntimeException $error) {
+            $message = $error->getMessage();
+            self::assertStringStartsWith('Unexpected technical PDF geometry. Synthetic row pitch (row:observed/expected pt): 1:10.000/12', $message);
+            self::assertStringContainsString('9:10.000/24', $message);
+            self::assertStringEndsWith('56:10.000/12', $message);
+            self::assertSame(55, substr_count($message, ','));
+            self::assertStringNotContainsString('SYNTHETIC', $message);
         }
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Unexpected technical PDF geometry.');
