@@ -376,17 +376,27 @@ final class CanonicalDossierSnapshotTest extends TestCase
         // Independently specify each expected 88-byte continuation, including
         // signs, decimal points, currency and the complete ratio denominator.
         $zero = str_repeat('0', 18);
-        $negative = '-8'.str_repeat('0', 106).'.'.$zero;
+        // 126 minor digits at scale 18 leave 108 integer digits (1 + 107 zeros).
+        $negative = '-8'.str_repeat('0', 107).'.'.$zero;
+        $incomeDecimal = '1'.str_repeat('0', 107).'.'.$zero;
+        $expenseDecimal = '9'.str_repeat('0', 107).'.'.$zero;
+        $estimateDecimal = '-'.str_repeat('7', 110).'.'.str_repeat('7', 18);
+        // Independent inverse check of the fixture oracle itself, before rendering.
+        foreach ([[$income, $incomeDecimal], [$expense, $expenseDecimal],
+            [$saving, $negative], [$estimate, $estimateDecimal]] as [$minor, $decimal]) {
+            self::assertSame($minor, str_replace('.', '', $decimal));
+            self::assertSame(18, strlen(explode('.', $decimal)[1]));
+        }
         $percent = '(-8'.str_repeat('0', 127).' / 1'.str_repeat('0', 125).') %';
         $expected = $this->expectedPdfHeader('yes', 1, 'USD; scale: 18');
         foreach ([
-            'income [known]' => '1'.str_repeat('0', 106).'.'.$zero.' USD',
-            'net_expense [known]' => '9'.str_repeat('0', 106).'.'.$zero.' USD',
+            'income [known]' => $incomeDecimal.' USD',
+            'net_expense [known]' => $expenseDecimal.' USD',
             'savings [known]' => $negative.' USD',
             'savings_rate [known]' => $percent,
             'measured_monthly_savings [known]' => '('.$negative.' / 1) USD',
             'weighted_savings_rate [known]' => $percent,
-            'declared_estimate [owner_declared_not_measured]' => '-'.str_repeat('7', 110).'.'.str_repeat('7', 18).' USD',
+            'declared_estimate [owner_declared_not_measured]' => $estimateDecimal.' USD',
         ] as $label => $value) {
             $expected[] = $label;
             for ($offset = 0; $offset < strlen($value); $offset += 88) {
