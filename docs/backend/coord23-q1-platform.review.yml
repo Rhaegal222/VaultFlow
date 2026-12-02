@@ -32,6 +32,8 @@ jobs:
               def unique(pairs):
                   result = {}
                   for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
                       if key in result:
                           raise ValueError()
                       result[key] = value
@@ -68,6 +70,8 @@ jobs:
                           pending.extend((child, depth + 1) for child in item.values())
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
                   return raw, value
               except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
@@ -181,6 +185,8 @@ jobs:
               def unique(pairs):
                   result = {}
                   for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
                       if key in result:
                           raise ValueError()
                       result[key] = value
@@ -217,6 +223,8 @@ jobs:
                           pending.extend((child, depth + 1) for child in item.values())
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
                   return raw, value
               except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
@@ -245,6 +253,8 @@ jobs:
               def unique(pairs):
                   result = {}
                   for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
                       if key in result:
                           raise ValueError()
                       result[key] = value
@@ -281,6 +291,8 @@ jobs:
                           pending.extend((child, depth + 1) for child in item.values())
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
                   return raw, value
               except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
@@ -307,6 +319,8 @@ jobs:
               def unique(pairs):
                   result = {}
                   for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
                       if key in result:
                           raise ValueError()
                       result[key] = value
@@ -343,6 +357,8 @@ jobs:
                           pending.extend((child, depth + 1) for child in item.values())
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
                   return raw, value
               except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
@@ -397,6 +413,8 @@ jobs:
               def unique(pairs):
                   result = {}
                   for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
                       if key in result:
                           raise ValueError()
                       result[key] = value
@@ -433,6 +451,8 @@ jobs:
                           pending.extend((child, depth + 1) for child in item.values())
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
                   return raw, value
               except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
@@ -460,6 +480,8 @@ jobs:
               def unique(pairs):
                   result = {}
                   for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
                       if key in result:
                           raise ValueError()
                       result[key] = value
@@ -496,6 +518,8 @@ jobs:
                           pending.extend((child, depth + 1) for child in item.values())
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
                   return raw, value
               except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
