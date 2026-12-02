@@ -1,8 +1,8 @@
-# COORD23 Q1/Q2 — static review packet, C56
+# COORD23 Q1/Q2 — static review packet, C56 with C58 overlay
 
 Status: REVIEW_REQUESTED / EXECUTION_HELD. This is a review index, not execution authority, deployment approval, or evidence of genuine Composer generation. Owner Q1–Q3 authority covers preparation and prior independent review only. Both templates remain outside .github/workflows.
 
-## Exact review identities
+## Historical C56 review identities (Q1 superseded by C58 below)
 
 | Template | Source commit | Git blob | Author evidence |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Q1 retains REVIEW_REQUIRED_APPROVED_PARENT. Q2 retains nine REVIEW_REQUIRED iden
 
 | Requirement | Status / exit evidence |
 |---|---|
-| Exact static syntax | Author PASS for both pinned templates, not GitHub Actions schema/expression acceptance. Independent review of exact successors remains required. |
+| Exact static syntax | Author PASS for historical C55 Q1 and current C56 Q2 templates, not GitHub Actions schema/expression acceptance. C58 Q1 successor: fragment verification only, full exact syntax not rerun. Independent review of exact successors remains required. |
 | Q1 combined semantics and text guard | C55 isolated metadata stages PASS; require independent combined mutation suite on exact successor, numeric grammar/precision bounds, and actual Composer-produced bytes. |
 | Q1 input and tool provenance | Two fixed public metadata blob pins; verify toolchain executable/action acquisition, egress/auth boundary and exact genuine lock result. No hand-generated lock accepted. |
 | Q2 metadata acquisition | Current sparse checkout does not attest fetched object inventory or ignored files; exact public metadata-only acquisition and real process-bound image content proof remain required. |
@@ -34,3 +34,10 @@ Both checkpoints use a separate regular file capped by Bash ulimit -f 1 (1024 by
 Request exact non-author review and address material findings only. Prioritize a genuine externally reviewed provisioner and owner gate disposition over indefinite repetition of unchanged synthetic tests. If unavailable, keep qualification blocked and continue independent integration-contract review. Do not bind placeholder identities or activate either template.
 
 Cross-session issues: #33, #40, #14, #16. See P6_PROGRESS.md C55/C56 for chronological evidence.
+
+
+## C58 current disposition (2026-12-02)
+
+Q1 current inert successor: commit 18759888225db78a0a7f881319e1c2983290d01e, blob 9a8dbc3e26afb12dff668538d8f03a220f5cdc21. Supersedes only Q1 C55 exact-byte review scope. All six strict decoders reject isolated decoded surrogate code points in object keys and string values by strict UTF-8 encoding, including nested and otherwise unused fields. Valid pairs are decoded as Unicode scalars, without normalization; original raw input is retained. Author actual fragment-based tests: 24/24 scoped cases, retained test 88e99b6f2dae84d3072ee70457034e1f77297fba/blob a5e91f865368b94c1dff45c7d071313d888773fd. All six helper readbacks match 1806 ASCII chars/FNV1a32 c2519756; full event fragment 2972/66d37144 matches actual local transcription and compiles. Not an exact full candidate local reconstruction or full prior regression rerun; historical C55 whole syntax/combined C99 reviews are not promoted to successor acceptance. Parent sentinel unchanged. Independent exact C58 review requested.
+
+Q2 unchanged C56 blob 6c52d53ed2f6e6b5d1d4cf31d9e054f54db896b5. P0.11 C134 #33 7340169609 reports actual scoped synthetic 7/7 Git observations, including ignored files and assume-unchanged/skip-worktree visibility limitations. This is not actual checkout contamination or a bypass of pinned metadata hash checks. Require independently reviewed expected sparse index flags and ignored/worktree/object inventory; no blind flag clearing. No qualified external provisioner or execution disposition observed. #14 support draft remains unsent; #16 custodian designation remains unobserved. Q1/Q2 execution held.
