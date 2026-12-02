@@ -29,3 +29,19 @@ Example: https://github.com/Rhaegal222/VaultFlow/actions/runs/46527051048 . The 
 **Completion evidence:** fresh genuine PR event, exact checked-out SHA and two ordered parents equal event base/head, actual required Backend and privacy checks on that candidate. Historical/privacy clearance and independent project QA are separately required; support resolution alone does not approve any merge.
 
 **Submission instructions:** Owner selects authorized account in https://support.github.com/ (Contact us), submits this draft as Actions troubleshooting if eligible. GitHub Free may route general troubleshooting to GitHub Community; do not post raw logs or sensitive material there. Record only the case reference and sanitized disposition on #14. No ticket number exists yet.
+
+
+## C57 supplementary evidence — 2026-12-02
+
+Status: DRAFT, NOT SUBMITTED. Preserve the five previously verified ordered-parent tuples above; the following two new observations are a different evidence tier. Actual decoded job logs include the fixed environment values and the emitted failure marker (not just the script containing that marker).
+
+| Run | Job | Event BASE | Event PR_HEAD | Checked-out HEAD_SHA | Result |
+|---|---|---|---|---|---|
+| 46828681496 | 143280036212 | d89d8ccf4459936d3b47998274a1bf90a101e876 | 16e3637f3b4ffe8e67f8c0853656595c8622144f | 51ef95695425717cac3b0c0aa6f4376b7cf21359 | prevention_pr_parent_mismatch=1, exit 2 |
+| 46829765418 | 143283631538 | d89d8ccf4459936d3b47998274a1bf90a101e876 | b84d7889c664f51e7d9d81a1d17b60e3d96a2761 | 45a14870239c7025c25249afe6433e1e8ec2649e | prevention_pr_parent_mismatch=1, exit 2 |
+
+Run URLs: https://github.com/Rhaegal222/VaultFlow/actions/runs/46828681496 and https://github.com/Rhaegal222/VaultFlow/actions/runs/46829765418. Job 2 failure status confirmed via job listing. Current commit connector returns a normalized object without parents; neither new ordered-parent tuple is independently verified. Do not count as seven confirmed base-only mismatches: five previous ordered-parent observations and two new actual guard failures. Compare API for second checked-out SHA returns event BASE ancestor (ahead 368, behind 0, merge base BASE), PR_HEAD ancestor (ahead 158, behind 0, merge base PR_HEAD). Ancestry does not establish immediate parent identity or order.
+
+Read-only PR #19 snapshot this cycle: open, draft, mergeable=true; base ref features/backend-development; reported base_sha d89d8ccf4459936d3b47998274a1bf90a101e876, actual shared branch HEAD 9582adcfac2ce04733df51435f9c2a3aed8751d2, reported head_sha f88ac6442b2a5c8b6b4ef7d0b1ffdc2894a124a6 and current merge_commit_sha d04b3df6256842294ce1addf23d1d9c329d6be57. This is a separate non-atomic later snapshot, not the event context of either run. Do not substitute current ref values for original event metadata or infer root cause from branch drift. No rerun, ref update, retarget, merge, or guard modification performed.
+
+Requested support follow-up: compare original ordered parents and event metadata for the two supplementary run IDs on the server, determine why the event/PR base remains d89d8cc while the branch advances, and recommend a supported coherent fresh-event procedure. Require fresh exact candidate evidence and actual unchanged security/backend checks before any integration; a mergeable=true snapshot is not clearance. Owner/authorized maintainer submission still required; no case number recorded. 
