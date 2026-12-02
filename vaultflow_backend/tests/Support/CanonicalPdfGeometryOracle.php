@@ -31,6 +31,12 @@ final class CanonicalPdfGeometryOracle
                 || $x2 <= $x1 || $y2 <= $y1 || $word['text'] === '') {
                 self::invalid();
             }
+            // Fixed Courier 8pt has a 4.8pt ASCII advance. Allow one point
+            // for parser/font-metric variation across the whole word.
+            if (preg_match('/\A[!-~]{1,90}\z/D', $word['text']) !== 1
+                || abs(($x2 - $x1) - strlen($word['text']) * 4.8) > 1.0) {
+                self::invalid();
+            }
         }
         usort($words, static fn (array $a, array $b): int => $a['y_min'] <=> $b['y_min'] ?: $a['x_min'] <=> $b['x_min']);
         $rows = [];
@@ -44,17 +50,27 @@ final class CanonicalPdfGeometryOracle
         }
         $lines = [];
         $previousBottom = null;
-        foreach ($rows as $row) {
+        $previousTop = null;
+        foreach ($rows as $index => $row) {
             usort($row, static fn (array $a, array $b): int => $a['x_min'] <=> $b['x_min']);
             $top = min(array_column($row, 'y_min'));
             $bottom = max(array_column($row, 'y_max'));
             if ($previousBottom !== null && $top < $previousBottom + 1) {
                 self::invalid();
             }
+            // Exactly one blank row follows the nine header lines.
+            if ($previousTop !== null && abs(($top - $previousTop) - ($index === 9 ? 24 : 12)) > 1.0) {
+                self::invalid();
+            }
             $previousBottom = $bottom;
+            $previousTop = $top;
             $previousRight = null;
             foreach ($row as $word) {
                 if ($previousRight !== null && $word['x_min'] < $previousRight - 0.25) {
+                    self::invalid();
+                }
+                // Reconstructed spaces must correspond to a real one-cell gap.
+                if ($previousRight !== null && abs(($word['x_min'] - $previousRight) - 4.8) > 1.0) {
                     self::invalid();
                 }
                 $previousRight = $word['x_max'];

@@ -322,7 +322,7 @@ final class CanonicalDossierSnapshotTest extends TestCase
             'text' => $text, 'x_min' => $x1, 'y_min' => $y1, 'x_max' => $x2, 'y_max' => $y2,
         ];
         $page = ['width' => 595.28, 'height' => 841.89, 'words' => [
-            $word('EUR', 61, 40, 75, 47), $word('2.00', 36, 40, 55, 47), $word('next', 36, 52, 55, 59),
+            $word('EUR', 60, 40, 74.4, 47), $word('2.00', 36, 40, 55.2, 47), $word('next', 36, 52, 55.2, 59),
         ]];
         self::assertSame(['2.00 EUR', 'next'], CanonicalPdfGeometryOracle::lines($page));
         $cases = [];
@@ -332,11 +332,24 @@ final class CanonicalDossierSnapshotTest extends TestCase
             $cases[] = $p;
         }
         foreach ([[0, 'x_min', -1], [0, 'x_max', 590], [0, 'y_max', 835],
-            [0, 'x_min', 54], [2, 'y_min', 45], [0, 'x_max', 60], [0, 'y_min', NAN]] as [$index, $key, $value]) {
+            [0, 'x_min', 54], [2, 'y_min', 45], [0, 'x_max', 59], [0, 'y_min', NAN],
+            [0, 'x_min', 73], [2, 'y_min', 48]] as [$index, $key, $value]) {
             $p = $page;
             $p['words'][$index][$key] = $value;
             $cases[] = $p;
         }
+        // Move the entire word without changing its width: zero and huge gaps
+        // were accepted by the former reconstruction-only oracle.
+        foreach ([[55.2, 69.6], [500, 514.4]] as [$left, $right]) {
+            $p = $page;
+            $p['words'][0]['x_min'] = $left;
+            $p['words'][0]['x_max'] = $right;
+            $cases[] = $p;
+        }
+        $p = $page;
+        $p['words'][2]['y_min'] = 64;
+        $p['words'][2]['y_max'] = 71;
+        $cases[] = $p;
         $p = $page;
         $p['words'] = [];
         $cases[] = $p;
@@ -348,6 +361,23 @@ final class CanonicalDossierSnapshotTest extends TestCase
                 self::assertSame('Unexpected technical PDF geometry.', $error->getMessage());
             }
         }
+    }
+
+    public function test_pdf_geometry_requires_the_header_blank_row_only(): void
+    {
+        $page = ['width' => 595.28, 'height' => 841.89, 'words' => []];
+        for ($i = 0; $i < 11; $i++) {
+            $y = 40 + 12 * $i + ($i >= 9 ? 12 : 0);
+            $page['words'][] = ['text' => 'A', 'x_min' => 36, 'x_max' => 40.8, 'y_min' => $y, 'y_max' => $y + 7];
+        }
+        self::assertSame(array_fill(0, 11, 'A'), CanonicalPdfGeometryOracle::lines($page));
+        for ($i = 9; $i < 11; $i++) {
+            $page['words'][$i]['y_min'] -= 12;
+            $page['words'][$i]['y_max'] -= 12;
+        }
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unexpected technical PDF geometry.');
+        CanonicalPdfGeometryOracle::lines($page);
     }
 
     public function test_pdf_line_oracle_does_not_hide_missing_spaces_or_unintended_breaks(): void
