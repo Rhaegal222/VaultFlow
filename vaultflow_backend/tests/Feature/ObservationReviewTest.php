@@ -310,8 +310,8 @@ final class ObservationReviewTest extends TestCase
         }
 
         // Even writes at the exact pin instant must not invalidate another scope.
-        $registry->record($owner, $asset->id, $source, 'cash_balance', 'USD', '2051-04-02', null, 1, 'Synthetic USD withdrawal', true);
-        $registry->record($owner, $otherAsset->id, $source, 'cash_balance', 'EUR', '2051-04-02', '29', 0, 'Synthetic other asset');
+        $registry->record($owner, $asset->id, $source, 'cash_balance', 'manual', 'USD', '2051-04-02', null, 1, 'Synthetic USD withdrawal', true);
+        $registry->record($owner, $otherAsset->id, $source, 'cash_balance', 'manual', 'EUR', '2051-04-02', '29', 0, 'Synthetic other asset');
         $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null, '2051-04-01', '31', 1, 'Synthetic quantity correction');
         $this->assertSame($before, $read($instant));
         $dollar = $selector->select($owner, $asset->id, 'cash_balance', 'USD', '2051-04-05', $instant, $policy);
@@ -327,11 +327,11 @@ final class ObservationReviewTest extends TestCase
 
         $later = new DateTimeImmutable('2051-04-04T10:00:00Z');
         $this->travelTo($later);
-        $registry->record($owner, $asset->id, $source, 'cash_balance', 'USD', '2051-04-03', '37', 0, 'Synthetic later USD');
+        $registry->record($owner, $asset->id, $source, 'cash_balance', 'manual', 'USD', '2051-04-03', '37', 0, 'Synthetic later USD');
         $unchanged = $read($later);
         $this->assertSame($pin, $unchanged['pin']['id']);
         $this->assertSame($ack, $unchanged['discrepancies'][0]['acknowledgement_id']);
-        $withdrawn = $registry->record($owner, $asset->id, $source, 'cash_balance', 'EUR', '2051-04-01', null, 1, 'Synthetic EUR withdrawal', true);
+        $withdrawn = $registry->record($owner, $asset->id, $source, 'cash_balance', 'manual', 'EUR', '2051-04-01', null, 1, 'Synthetic EUR withdrawal', true);
         $after = $read($later);
         $this->assertNull($after['pin']);
         $this->assertCount(2, $after['candidates']);
