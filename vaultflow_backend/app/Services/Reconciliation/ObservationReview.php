@@ -152,9 +152,30 @@ final class ObservationReview
             return [];
         }
         $scope = $this->scope($owner, $assetId, $metric, $currency, $policyId);
-        $ids = array_unique(array_merge(array_column($conflicts, 'selected_revision_id'), array_column($conflicts, 'other_revision_id')));
+        // Selection produces a star of exact pairs around one selected revision.
+        // Querying both endpoints from the union of IDs also retrieves unrelated
+        // historical pairs between the other candidates, exhausting the row cap.
+        if (count($conflicts) > 9999) {
+            $this->fail();
+        }
+        $selected = $this->uuid($conflicts[0]['selected_revision_id']);
+        $lower = $higher = [];
+        foreach ($conflicts as $conflict) {
+            if ($this->uuid($conflict['selected_revision_id']) !== $selected) {
+                $this->fail();
+            }
+            [$a, $b] = $this->pair($selected, $conflict['other_revision_id']);
+            if ($a === $selected) {
+                $higher[$b] = $b;
+            } else {
+                $lower[$a] = $a;
+            }
+        }
         $rows = DB::table('observation_discrepancy_reviews')->where($scope)
-            ->whereIn('revision_a', $ids)->whereIn('revision_b', $ids)
+            ->where(function ($query) use ($selected, $lower, $higher): void {
+                $query->where(fn ($pair) => $pair->where('revision_a', $selected)->whereIn('revision_b', array_values($higher)))
+                    ->orWhere(fn ($pair) => $pair->where('revision_b', $selected)->whereIn('revision_a', array_values($lower)));
+            })
             ->where('known_at', '<=', $knowledgeCutoff->format('Y-m-d H:i:s.uP'))->limit(10001)->get(['id', 'revision_a', 'revision_b']);
         if ($rows->count() > 10000) {
             $this->fail();

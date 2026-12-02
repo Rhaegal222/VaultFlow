@@ -12,7 +12,9 @@ use App\Services\Reconciliation\ObservationSelection;
 use App\Services\Reconciliation\ObservationSelectionPolicyRegistry;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -345,6 +347,81 @@ final class ObservationReviewTest extends TestCase
         $this->assertSame($before, $read($instant));
         $this->assertDatabaseCount('observation_selection_pins', 1);
         $this->assertDatabaseCount('observation_discrepancy_reviews', 1);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
+
+    public function test_dense_unrelated_review_history_does_not_exhaust_selected_pair_lookup(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $registry = new ObservationRegistry();
+        $selector = new ObservationSelection();
+        $review = new ObservationReview();
+        $this->travelTo(new DateTimeImmutable('2053-05-02T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 3, 3, 30, true, 0,
+            'Synthetic pair policy')['id'];
+        // Structural fixture with PostgreSQL history, scope and candidate guards enabled.
+        DB::insert("INSERT INTO observation_streams (id, user_id, asset_id, source_id, metric, provenance, unit, currency, effective_on)
+            SELECT md5('pair-stream-' || n)::uuid, ?, ?, md5('pair-source-' || n)::uuid,
+                'quantity', 'manual', 'units', NULL, '2053-05-01'::date
+            FROM generate_series(1, 143) AS n", [$owner->id, $asset->id]);
+        DB::insert("INSERT INTO observation_revisions (id, stream_id, version, exact_value, state, known_at, payload_digest, encrypted_reason)
+            SELECT md5('pair-revision-' || n)::uuid, md5('pair-stream-' || n)::uuid, 1, (100+n)::text, 'recorded',
+                '2053-05-02T10:00:00Z'::timestamptz, ?, ?
+            FROM generate_series(1, 143) AS n", [hash('sha256', 'synthetic pair fixture'), 'synthetic structural fixture']);
+        $this->travelTo(new DateTimeImmutable('2053-05-03T10:00:00Z'));
+        $anchor = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null,
+            '2053-05-01', '17', 0, 'Synthetic selected quantity')['revision_id'];
+        $historical = new DateTimeImmutable('2053-05-03T10:00:00Z');
+        $read = fn (DateTimeImmutable $known) => $selector->select($owner, $asset->id, 'quantity', null, '2053-05-04', $known, $policy);
+        $before = $read($historical);
+        $this->assertSame($anchor, $before['selected']['revision_id']);
+        $this->assertCount(143, $before['discrepancies']);
+        $this->assertCount(144, $before['candidates']);
+
+        $this->travelTo(new DateTimeImmutable('2053-05-04T10:00:00Z'));
+        DB::insert("INSERT INTO observation_discrepancy_reviews
+            (id, user_id, asset_id, policy_id, metric, currency_key, known_at, payload_digest, encrypted_reason, revision_a, revision_b, effective_cutoff)
+            SELECT md5('pair-review-' || a.id::text || b.id::text)::uuid, sa.user_id, sa.asset_id, ?,
+                'quantity', '---', '2053-05-04T10:00:00Z'::timestamptz, ?, ?, a.id, b.id, '2053-05-04'::date
+            FROM observation_revisions a JOIN observation_streams sa ON sa.id = a.stream_id
+            JOIN observation_streams sb ON sb.user_id = sa.user_id AND sb.asset_id = sa.asset_id AND sb.metric = sa.metric
+            JOIN observation_revisions b ON b.stream_id = sb.id AND a.id < b.id
+            WHERE sa.user_id = ? AND sa.asset_id = ? AND a.id <> ? AND b.id <> ?",
+            [$policy, hash('sha256', 'synthetic dense pair fixture'), 'synthetic structural fixture',
+                $owner->id, $asset->id, $anchor, $anchor]);
+        $this->assertDatabaseCount('observation_discrepancy_reviews', 10153);
+        $now = new DateTimeImmutable('2053-05-04T10:00:00Z');
+        $dense = $read($now);
+        $this->assertSame($before['discrepancies'], $dense['discrepancies']);
+        $this->assertSame($anchor, $dense['selected']['revision_id']);
+        $ids = array_column($dense['discrepancies'], 'other_revision_id');
+        sort($ids, SORT_STRING);
+        $expected = [];
+        foreach ([$ids[0], $ids[count($ids)-1]] as $id) {
+            $expected[$id] = $review->acknowledge($owner, $asset->id, 'quantity', null, $policy,
+                $anchor, $id, '2053-05-04', 'Synthetic selected pair')['id'];
+        }
+        $after = $read($now);
+        $this->assertCount(143, $after['discrepancies']);
+        foreach ($after['discrepancies'] as $conflict) {
+            $id = $conflict['other_revision_id'];
+            $this->assertSame($anchor, $conflict['selected_revision_id']);
+            $this->assertSame($expected[$id] ?? null, $conflict['acknowledgement_id']);
+            $this->assertSame(isset($expected[$id]), $conflict['acknowledged']);
+        }
+        $this->assertSame($before, $read($historical));
+        Sanctum::actingAs($owner, ['*']);
+        $response = $this->postJson('/api/v1/documents/reconciliation/observations/select', [
+            'asset_id' => $asset->id, 'metric' => 'quantity', 'currency' => null, 'policy_id' => $policy,
+            'effective_cutoff' => '2053-05-04', 'knowledge_cutoff' => '2053-05-04T10:00:00+00:00',
+        ])->assertOk()->assertJsonPath('data.candidate_count', 144)
+            ->assertJsonMissingPath('data.candidates')->assertJsonPath('data.qualified', false)
+            ->assertJsonCount(143, 'data.discrepancies');
+        $this->assertSame($after['discrepancies'], $response->json('data.discrepancies'));
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->assertDatabaseCount('observation_discrepancy_reviews', 10155);
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
