@@ -81,7 +81,8 @@ final class ObservationSelection
                     continue;
                 }
                 if ($candidate['rank'] === $selected['rank'] && $candidate['effective_on'] === $selected['effective_on']
-                    && $candidate['value'] !== null && $candidate['value'] !== $selected['value']) {
+                    && $candidate['value'] !== null
+                    && $this->comparisonValue($candidate['value']) !== $this->comparisonValue($selected['value'])) {
                     $discrepancies[] = [
                         'selected_revision_id' => $selected['revision_id'], 'other_revision_id' => $candidate['revision_id'],
                     ];
@@ -97,5 +98,15 @@ final class ObservationSelection
             'selected' => $selected, 'candidates' => $ranked, 'discrepancies' => $discrepancies,
             'qualified' => false, 'basis' => 'declared_source_preferences',
         ];
+    }
+
+    /** Stored decimal grammar is bounded by the registry and database constraints. */
+    private function comparisonValue(string $value): string
+    {
+        if (str_contains($value, '.')) {
+            $value = rtrim(rtrim($value, '0'), '.');
+        }
+
+        return $value === '-0' ? '0' : $value;
     }
 }

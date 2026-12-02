@@ -216,4 +216,57 @@ final class ObservationSelectionTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
+
+    public function test_discrepancies_compare_exact_decimal_values_not_stored_spelling(): void
+    {
+        $owner = User::factory()->create();
+        $registry = new ObservationRegistry();
+        $selector = new ObservationSelection();
+        $this->travelTo(new DateTimeImmutable('2052-06-02T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 3, 3, 7, true, 0,
+            'Synthetic exact comparison policy')['id'];
+        $cutoff = new DateTimeImmutable('2052-06-03T00:00:00Z');
+        foreach ([
+            ['17', '17.000', '17.000000000000000001'],
+            ['0', '-0.000000000000000000', '-0.000000000000000001'],
+            ['-31.2', '-31.2000', '-31.200000000000000001'],
+            ['123456789012345678901234567890.00000000000000001',
+                '123456789012345678901234567890.000000000000000010',
+                '123456789012345678901234567890.000000000000000011'],
+        ] as [$canonical, $equivalent, $different]) {
+            $asset = $this->asset($owner);
+            $a = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null,
+                '2052-06-01', $canonical, 0, 'Synthetic canonical quantity');
+            $b = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null,
+                '2052-06-01', $canonical, 0, 'Synthetic alternate source');
+            // Characterize an allowed immutable storage representation, without
+            // bypassing constraints or modifying the existing historical row.
+            $row = (array) DB::table('observation_revisions')->where('id', $b['revision_id'])->first();
+            $id = (string) Str::uuid();
+            DB::table('observation_revisions')->insert(array_replace($row, [
+                'id' => $id, 'version' => 2, 'exact_value' => $equivalent,
+                'payload_digest' => hash('sha256', json_encode([$equivalent, 'recorded', 'Synthetic alternate source'], JSON_THROW_ON_ERROR)),
+            ]));
+            $read = fn () => $selector->select($owner, $asset->id, 'quantity', null, '2052-06-02', $cutoff, $policy);
+            $same = $read();
+            $this->assertCount(2, $same['candidates']);
+            $this->assertSame([], $same['discrepancies']);
+            $this->assertContains($equivalent, array_column($same['candidates'], 'value'));
+            $this->assertFalse($same['qualified']);
+            $this->assertDatabaseHas('observation_revisions', ['id' => $id, 'exact_value' => $equivalent]);
+            $c = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null,
+                '2052-06-01', $different, 0, 'Synthetic distinct exact quantity');
+            $result = $read();
+            $this->assertCount(3, $result['candidates']);
+            $selected = $result['selected']['revision_id'];
+            $expected = $selected === $c['revision_id'] ? [$a['revision_id'], $id] : [$c['revision_id']];
+            $actual = array_column($result['discrepancies'], 'other_revision_id');
+            sort($expected, SORT_STRING);
+            sort($actual, SORT_STRING);
+            $this->assertSame($expected, $actual);
+            $this->assertFalse($result['qualified']);
+        }
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
 }
