@@ -25,18 +25,63 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I - "$GITHUB_EVENT_PATH" <<'PY'
-          import json, os, re, sys
-          e = json.load(open(sys.argv[1]))
+          import json, math
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  value = float(token)
+                  if not math.isfinite(value):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          import os, re, sys
+          _, e = strict_json(sys.argv[1], 1048576)
           assert os.environ['GITHUB_EVENT_NAME'] == 'push'
           assert os.environ['GITHUB_RUN_ATTEMPT'] == '1'
           assert e['ref'] == 'refs/heads/features/backend-p6-integration'
           assert all(e[k] is False for k in ('created', 'deleted', 'forced'))
           before, after = e['before'], e['after']
+          assert type(before) is str and type(after) is str
           assert re.fullmatch('[a-f0-9]{40}', before) and before != '0'*40
-          assert re.fullmatch('[a-f0-9]{40}', after) and after != before
+          assert re.fullmatch('[a-f0-9]{40}', after) and after != before and after != '0'*40
           assert after == os.environ['GITHUB_SHA']
-          assert len(e['commits']) == 1 and e['commits'][0]['id'] == after
-          assert e['head_commit']['id'] == after
+          assert type(e['commits']) is list and len(e['commits']) == 1
+          assert type(e['commits'][0]) is dict and type(e['head_commit']) is dict
+          assert e['commits'][0]['id'] == after and e['head_commit']['id'] == after
           approved_parent = 'REVIEW_REQUIRED_APPROVED_PARENT'
           assert re.fullmatch('[a-f0-9]{40}', approved_parent)
           assert approved_parent != '0'*40 and before == approved_parent
@@ -126,8 +171,51 @@ jobs:
           [[ "$composer_banner" =~ ^Composer\ version\ 2\.11\.3([[:space:]]|$) ]]
           # Validate every locked origin before any dependency resolution or install.
           within_budget 20 python3 -I - "$scratch/base/composer.lock" <<'PY'
-          import json, pathlib, re, sys
-          lock = json.loads(pathlib.Path(sys.argv[1]).read_text())
+          import json, math
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  value = float(token)
+                  if not math.isfinite(value):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          import re, sys
+          _, lock = strict_json(sys.argv[1], 2097152)
           assert len(lock['packages']) == 105 and len(lock['packages-dev']) == 36
           for p in lock['packages'] + lock['packages-dev']:
               source, dist = p['source'], p['dist']
@@ -144,10 +232,53 @@ jobs:
           # Failures emit fixed stage markers only.
           composer_clean validate --strict --no-check-publish >/dev/null 2>&1 || { echo 'Q1 baseline validation failed'; exit 1; }
           within_budget 20 python3 -I - <<'PY'
-          import json, pathlib
+          import json, math
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  value = float(token)
+                  if not math.isfinite(value):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          import pathlib
           p = pathlib.Path('composer.json')
-          raw = p.read_text()
-          root = json.loads(raw)
+          raw_bytes, root = strict_json(p, 65536)
+          raw = raw_bytes.decode('utf-8')
           assert 'platform' not in root.get('config', {})
           assert 'repositories' not in root
           assert root['require']['php'] == '>=8.4.27 <8.5'
@@ -160,13 +291,56 @@ jobs:
           # Reject every unrelated semantic change, including complete package arrays,
           # source/dist references, package ordering and other lock metadata.
           within_budget 20 python3 -I - <<'PY'
-          import json, pathlib, re
-          load = lambda path: json.loads(pathlib.Path(path).read_text())
-          old, new = load('../base/composer.json'), load('composer.json')
+          import json, math
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  value = float(token)
+                  if not math.isfinite(value):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          import re
+          load = lambda path, limit: strict_json(path, limit)[1]
+          old, new = load('../base/composer.json', 65536), load('composer.json', 65536)
           assert new['require'].pop('ext-bcmath') == '*'
           assert new['require'].pop('php-64bit') == '*'
           assert new == old
-          old, new = load('../base/composer.lock'), load('composer.lock')
+          old, new = load('../base/composer.lock', 2097152), load('composer.lock', 2097152)
           assert len(old['packages']) == 105 and len(old['packages-dev']) == 36
           assert new['packages'] == old['packages'] and new['packages-dev'] == old['packages-dev']
           assert new['platform'].pop('ext-bcmath') == '*'
@@ -189,12 +363,56 @@ jobs:
           # exposing unrelated dependency metadata. Reject unexpected textual changes,
           # even if the JSON is semantically equal; never hand-edit the generated lock.
           diff_evidence="$(within_budget 20 python3 -I - <<'PY'
+          import json, math
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  value = float(token)
+                  if not math.isfinite(value):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
           import difflib, pathlib, re
           patches = []
           allowed = re.compile(r'\s*(?:"(?:php|ext-bcmath|php-64bit)"\s*:\s*"[^"\r\n]+",?|"content-hash"\s*:\s*"[a-f0-9]{32}",?)\s*')
           for name in ('composer.json', 'composer.lock'):
-              old = pathlib.Path('../base', name).read_text().splitlines(keepends=True)
-              new = pathlib.Path(name).read_text().splitlines(keepends=True)
+              limit = 65536 if name == 'composer.json' else 2097152
+              old = strict_json(pathlib.Path('../base', name), limit)[0].decode('utf-8').splitlines(keepends=True)
+              new = strict_json(pathlib.Path(name), limit)[0].decode('utf-8').splitlines(keepends=True)
               patch = list(difflib.unified_diff(old, new, fromfile='a/'+name, tofile='b/'+name, n=0))
               if not patch or any(line[:1] in ('+', '-') and not line.startswith(('+++ ', '--- '))
                                   and not allowed.fullmatch(line[1:].rstrip('\n')) for line in patch):
@@ -205,10 +423,52 @@ jobs:
           PY
           )"
           summary_evidence="$(within_budget 20 python3 -I - <<'PY'
-          import hashlib, json, pathlib
-          root = pathlib.Path('composer.json').read_bytes()
-          lock = pathlib.Path('composer.lock').read_bytes()
-          data = json.loads(lock)
+          import json, math
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  value = float(token)
+                  if not math.isfinite(value):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          import hashlib
+          root, _ = strict_json('composer.json', 65536)
+          lock, data = strict_json('composer.lock', 2097152)
           print(json.dumps({'scope':'Q1_CLI_ONLY', 'require_added':{'ext-bcmath':'*','php-64bit':'*'},
               'lock_platform_added':{'ext-bcmath':data['platform']['ext-bcmath'],'php-64bit':data['platform']['php-64bit']},
               'content_hash':data['content-hash'], 'root_sha256':hashlib.sha256(root).hexdigest(),
