@@ -323,7 +323,7 @@ final class CanonicalDossierSnapshotTest extends TestCase
             'text' => $text, 'x_min' => $x1, 'y_min' => $y1, 'x_max' => $x2, 'y_max' => $y2,
         ];
         $page = ['width' => 595.28, 'height' => 841.89, 'words' => [
-            $word('EUR', 60, 40, 74.4, 47), $word('2.00', 36, 40, 55.2, 47), $word('next', 36, 52, 55.2, 59),
+            $word('EUR', 60, 40, 74.4, 47), $word('2.00', 36, 40, 55.2, 47), $word('next', 36, 50.375, 55.2, 57.375),
         ]];
         self::assertSame(['2.00 EUR', 'next'], CanonicalPdfGeometryOracle::lines($page));
         $cases = [];
@@ -368,13 +368,13 @@ final class CanonicalDossierSnapshotTest extends TestCase
     {
         $page = ['width' => 595.28, 'height' => 841.89, 'words' => []];
         for ($i = 0; $i < 11; $i++) {
-            $y = 40 + 12 * $i + ($i >= 9 ? 12 : 0);
+            $y = 40 + 10.375 * $i + ($i >= 9 ? 10.375 : 0);
             $page['words'][] = ['text' => 'A', 'x_min' => 36, 'x_max' => 40.8, 'y_min' => $y, 'y_max' => $y + 7];
         }
         self::assertSame(array_fill(0, 11, 'A'), CanonicalPdfGeometryOracle::lines($page));
         for ($i = 9; $i < 11; $i++) {
-            $page['words'][$i]['y_min'] -= 12;
-            $page['words'][$i]['y_max'] -= 12;
+            $page['words'][$i]['y_min'] -= 10.375;
+            $page['words'][$i]['y_max'] -= 10.375;
         }
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Unexpected technical PDF geometry.');
@@ -393,15 +393,35 @@ final class CanonicalDossierSnapshotTest extends TestCase
             self::fail('Invalid synthetic pitch accepted.');
         } catch (RuntimeException $error) {
             $message = $error->getMessage();
-            self::assertStringStartsWith('Unexpected technical PDF geometry. Synthetic row pitch (row:observed/expected pt): 1:10.000/12', $message);
-            self::assertStringContainsString('9:10.000/24', $message);
-            self::assertStringEndsWith('56:10.000/12', $message);
+            self::assertStringStartsWith('Unexpected technical PDF geometry. Synthetic row pitch (row:observed/expected pt): 1:10.000/10.375', $message);
+            self::assertStringContainsString('9:10.000/20.750', $message);
+            self::assertStringEndsWith('56:10.000/10.375', $message);
             self::assertSame(55, substr_count($message, ','));
             self::assertStringNotContainsString('SYNTHETIC', $message);
         }
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Unexpected technical PDF geometry.');
         CanonicalPdfGeometryOracle::lines($page);
+    }
+
+    public function test_calibrated_pdf_pitch_has_narrow_tolerance(): void
+    {
+        foreach ([10.375, 10.376, 10.276, 10.474, 10.274, 10.476, 12.0, 10.0, 20.75] as $i => $pitch) {
+            $page = ['width' => 595.28, 'height' => 841.89, 'words' => [
+                ['text' => 'A', 'x_min' => 36, 'x_max' => 40.8, 'y_min' => 40, 'y_max' => 46],
+                ['text' => 'B', 'x_min' => 36, 'x_max' => 40.8, 'y_min' => 40 + $pitch, 'y_max' => 46 + $pitch],
+            ]];
+            if ($i < 4) {
+                self::assertSame(['A', 'B'], CanonicalPdfGeometryOracle::lines($page));
+                continue;
+            }
+            try {
+                CanonicalPdfGeometryOracle::lines($page);
+                self::fail('Out-of-tolerance pitch accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('Unexpected technical PDF geometry.', $error->getMessage());
+            }
+        }
     }
 
     public function test_pdf_line_oracle_does_not_hide_missing_spaces_or_unintended_breaks(): void

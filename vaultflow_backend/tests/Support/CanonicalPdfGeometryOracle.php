@@ -9,6 +9,11 @@ use RuntimeException;
 /** Test-only oracle for the fixed, single-page Courier technical dossier. */
 final class CanonicalPdfGeometryOracle
 {
+    // Observed on exact C86 Dompdf/Poppler CI: 10.375–10.376pt, doubled after the header.
+    private const ROW_PITCH = 10.375;
+
+    private const ROW_PITCH_TOLERANCE = 0.1;
+
     public static function lines(array $page, bool $syntheticPitchDiagnostics = false): array
     {
         $width = $page['width'];
@@ -60,13 +65,14 @@ final class CanonicalPdfGeometryOracle
                 self::invalid();
             }
             // Exactly one blank row follows the nine header lines.
-            if ($previousTop !== null && abs(($top - $previousTop) - ($index === 9 ? 24 : 12)) > 1.0) {
+            $expectedPitch = ($index === 9 ? 2 : 1) * self::ROW_PITCH;
+            if ($previousTop !== null && abs(($top - $previousTop) - $expectedPitch) > self::ROW_PITCH_TOLERANCE) {
                 if (! $syntheticPitchDiagnostics) {
                     self::invalid();
                 }
                 // Synthetic tests only: bounded numeric evidence, never words or PDF bytes.
                 if (count($pitchFailures) < 56) {
-                    $pitchFailures[] = sprintf('%d:%.3F/%d', $index, $top - $previousTop, $index === 9 ? 24 : 12);
+                    $pitchFailures[] = sprintf('%d:%.3F/%.3F', $index, $top - $previousTop, $expectedPitch);
                 }
             }
             $previousBottom = $bottom;
