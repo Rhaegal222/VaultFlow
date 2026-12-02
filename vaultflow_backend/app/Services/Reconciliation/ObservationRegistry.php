@@ -83,6 +83,23 @@ final class ObservationRegistry
     /** Candidate history, not a financial selection or verification result. */
     public function candidates(User $owner, string $assetId, string $metric, string $effectiveCutoff, DateTimeImmutable $knowledgeCutoff, bool $includeWithdrawn = false): array
     {
+        return $this->queryCandidates($owner, $assetId, $metric, $effectiveCutoff, $knowledgeCutoff, $includeWithdrawn, false, null);
+    }
+
+    /** Explicit denomination scope, including null for quantity, applied before the history cap. */
+    public function candidatesForCurrency(User $owner, string $assetId, string $metric, ?string $currency, string $effectiveCutoff,
+        DateTimeImmutable $knowledgeCutoff, bool $includeWithdrawn = false): array
+    {
+        if ($metric === 'quantity' ? $currency !== null : $currency === null || ! preg_match('/^[A-Z]{3}$/D', $currency)) {
+            $this->fail();
+        }
+
+        return $this->queryCandidates($owner, $assetId, $metric, $effectiveCutoff, $knowledgeCutoff, $includeWithdrawn, true, $currency);
+    }
+
+    private function queryCandidates(User $owner, string $assetId, string $metric, string $effectiveCutoff,
+        DateTimeImmutable $knowledgeCutoff, bool $includeWithdrawn, bool $currencyScoped, ?string $currency): array
+    {
         $assetId = $this->uuid($assetId);
         DateRange::date($effectiveCutoff);
         if (! in_array($metric, ['cash_balance', 'quantity', 'quote'], true)) {
@@ -95,6 +112,9 @@ final class ObservationRegistry
             ->select(['s.id as stream_id', 's.source_id', 's.metric', 's.provenance', 's.unit', 's.currency',
                 's.effective_on', 'r.id as revision_id', 'r.version', 'r.exact_value', 'r.state', 'r.known_at'])
             ->selectRaw('row_number() over (partition by s.id order by r.version desc) as revision_rank');
+        if ($currencyScoped) {
+            $ranked->where('s.currency', $currency);
+        }
         $current = DB::query()->fromSub($ranked, 'ranked')->where('revision_rank', 1);
         if (! $includeWithdrawn) {
             $current->where('state', 'recorded');

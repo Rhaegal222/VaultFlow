@@ -11,6 +11,7 @@ use App\Services\Reconciliation\ObservationSelection;
 use App\Services\Reconciliation\ObservationSelectionPolicyRegistry;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -160,6 +161,58 @@ final class ObservationSelectionTest extends TestCase
         $this->assertArrayNotHasKey('recorded_at', $after['selected']);
         $this->assertDatabaseCount('observation_streams', 3);
         $this->assertDatabaseCount('observation_revisions', 4);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
+
+    public function test_currency_scope_is_applied_before_history_cap_without_relaxing_the_bound(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $registry = new ObservationRegistry();
+        $selector = new ObservationSelection();
+        $this->travelTo(new DateTimeImmutable('2049-01-02T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'cash_balance', 5, 2, 7, true, 0,
+            'Synthetic scoped policy')['id'];
+        $source = (string) Str::uuid();
+        $eur = $registry->record($owner, $asset->id, $source, 'cash_balance', 'manual', 'EUR',
+            '2049-01-01', '17', 0, 'Synthetic selected currency');
+        $cutoff = new DateTimeImmutable('2049-01-03T00:00:00Z');
+        $read = fn () => $selector->select($owner, $asset->id, 'cash_balance', 'EUR', '2049-01-02', $cutoff, $policy);
+        $before = $read();
+        $this->assertSame($eur['revision_id'], $before['selected']['revision_id']);
+
+        // Structural synthetic stress fixture, not a financial source import.
+        // PostgreSQL triggers and constraints remain enabled.
+        DB::insert("INSERT INTO observation_streams (id, user_id, asset_id, source_id, metric, provenance, unit, currency, effective_on)
+            SELECT md5('scope-stream-' || n)::uuid, ?, ?, md5('scope-source-' || n)::uuid,
+                'cash_balance', 'manual', 'money', 'USD', '2049-01-01'::date
+            FROM generate_series(1, 10000) AS n", [$owner->id, $asset->id]);
+        DB::insert("INSERT INTO observation_revisions (id, stream_id, version, exact_value, state, known_at, payload_digest, encrypted_reason)
+            SELECT md5('scope-revision-' || n)::uuid, md5('scope-stream-' || n)::uuid, 1, '19', 'recorded',
+                '2049-01-02T10:00:00Z'::timestamptz, ?, ?
+            FROM generate_series(1, 10000) AS n",
+            [hash('sha256', 'synthetic structural scope'), 'synthetic structural fixture']);
+
+        $this->assertSame($before, $read());
+        $this->assertCount(10000, $registry->candidatesForCurrency($owner, $asset->id, 'cash_balance', 'USD', '2049-01-02', $cutoff, true));
+        try {
+            $registry->candidates($owner, $asset->id, 'cash_balance', '2049-01-02', $cutoff, true);
+            $this->fail('Unscoped history limit relaxed.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('observation', $error->errors());
+        }
+
+        $registry->record($owner, $asset->id, (string) Str::uuid(), 'cash_balance', 'manual', 'USD',
+            '2049-01-01', '23', 0, 'Synthetic excess scope');
+        try {
+            $selector->select($owner, $asset->id, 'cash_balance', 'USD', '2049-01-02', $cutoff, $policy);
+            $this->fail('Scoped history limit relaxed.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('observation', $error->errors());
+        }
+        $this->assertSame($before, $read());
+        $this->assertFalse($read()['qualified']);
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }

@@ -33,7 +33,7 @@ final class ObservationSelection
             throw ValidationException::withMessages(['scope' => 'An explicit compatible observation scope is required.']);
         }
         $policy = (new ObservationSelectionPolicyRegistry())->knownPolicy($owner, $metric, $policyId, $knowledgeCutoff);
-        $candidates = (new ObservationRegistry())->candidates($owner, $assetId, $metric, $effectiveCutoff, $knowledgeCutoff, true);
+        $candidates = (new ObservationRegistry())->candidatesForCurrency($owner, $assetId, $metric, $currency, $effectiveCutoff, $knowledgeCutoff, true);
         $bySource = [];
         foreach ($candidates as $candidate) {
             if ($candidate['currency'] !== $currency) {
