@@ -114,4 +114,84 @@ final class SalaryReconciliationServiceTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         (new SalaryReconciliationService())->evaluate(1, '2045-06-30', [$this->obligation()], [$this->receipt('x', 12300, owner: 2)]);
     }
+
+    public function test_bounded_subset_proposals_match_independent_mask_oracle(): void
+    {
+        $service = new SalaryReconciliationService();
+        // Four distinct evidence identities; equal amounts are not interchangeable.
+        for ($encoded = 0; $encoded < 81; $encoded++) {
+            $digits = $encoded;
+            $amounts = [];
+            $receipts = [];
+            for ($i = 0; $i < 4; $i++) {
+                $amount = 1 + $digits % 3;
+                $digits = intdiv($digits, 3);
+                $id = 'receipt-'.$i;
+                $amounts[$id] = $amount;
+                $receipts[] = $this->receipt($id, $amount);
+            }
+            $ids = array_keys($amounts);
+            for ($target = 1; $target <= 12; $target++) {
+                $solutions = [];
+                for ($mask = 1; $mask < 16; $mask++) {
+                    $subset = [];
+                    for ($i = 0; $i < 4; $i++) {
+                        if (($mask & (1 << $i)) !== 0) {
+                            $subset[$ids[$i]] = $amounts[$ids[$i]];
+                        }
+                    }
+                    if (array_sum($subset) === $target) {
+                        $solutions[] = $subset;
+                    }
+                }
+                $expected = count($solutions) === 1 ? $solutions[0] : [];
+                $status = match (count($solutions)) {
+                    0 => 'requires_review',
+                    1 => 'matched',
+                    default => 'ambiguous',
+                };
+                $input = [$this->obligation(payroll: $target)];
+                $result = $service->evaluate(1, '2045-06-30', $input, $receipts)['a'];
+                self::assertSame($status, $result['matching_status']);
+                self::assertSame($expected, $result['allocations_minor']);
+                self::assertSame(array_sum($expected), $result['allocated_minor']);
+                self::assertSame($target - array_sum($expected), $result['residual_minor']);
+                self::assertFalse($result['overdue']);
+                self::assertSame($result, $service->evaluate(1, '2045-06-30', $input, array_reverse($receipts))['a']);
+            }
+        }
+    }
+
+    public function test_candidate_bound_counts_only_current_eligible_receipts_and_never_guesses(): void
+    {
+        $service = new SalaryReconciliationService();
+        $receipts = [];
+        $expected = [];
+        for ($i = 0; $i < 16; $i++) {
+            $id = sprintf('receipt-%02d', $i);
+            $receipts[] = $this->receipt($id, 1);
+            $expected[$id] = 1;
+        }
+        $input = [$this->obligation(payroll: 16)];
+        $asOf = '2045-06-30';
+        $atLimit = $service->evaluate(1, $asOf, $input, $receipts)['a'];
+        self::assertSame('matched', $atLimit['matching_status']);
+        self::assertSame($expected, $atLimit['allocations_minor']);
+        self::assertSame(0, $atLimit['residual_minor']);
+
+        $future = $this->receipt('future', 1, date: '2045-07-01');
+        self::assertSame($atLimit, $service->evaluate(1, $asOf, $input, [...$receipts, $future])['a']);
+        $unrelated = $this->receipt('unrelated', 1, eligible: []);
+        self::assertSame($atLimit, $service->evaluate(1, $asOf, $input, [...$receipts, $unrelated])['a']);
+        $incompatible = new SalaryReceiptCandidate(1, 'foreign-currency', new MinorAmount(1, 'USD', 2), $asOf, ['a']);
+        self::assertSame($atLimit, $service->evaluate(1, $asOf, $input, [...$receipts, $incompatible])['a']);
+
+        // Even when the extra credit cannot participate in any exact subset,
+        // exceeding the bounded search scope must not produce an automatic proposal.
+        $overLimit = $service->evaluate(1, $asOf, $input, [...$receipts, $this->receipt('extra', 17)])['a'];
+        self::assertSame('ambiguous', $overLimit['matching_status']);
+        self::assertSame([], $overLimit['allocations_minor']);
+        self::assertSame(16, $overLimit['residual_minor']);
+        self::assertFalse($overLimit['overdue']);
+    }
 }
