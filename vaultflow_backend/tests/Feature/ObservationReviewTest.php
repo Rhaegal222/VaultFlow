@@ -264,4 +264,88 @@ final class ObservationReviewTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
+
+    public function test_review_lifecycle_isolated_by_currency_metric_asset_and_exact_revision(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $otherAsset = $this->asset($owner);
+        $registry = new ObservationRegistry();
+        $policies = new ObservationSelectionPolicyRegistry();
+        $selector = new ObservationSelection();
+        $review = new ObservationReview();
+        $instant = new DateTimeImmutable('2051-04-03T10:00:00Z');
+        $this->travelTo($instant);
+        $policy = $policies->record($owner, 'cash_balance', 4, 4, 30, true, 0, 'Synthetic cash policy')['id'];
+        $quantityPolicy = $policies->record($owner, 'quantity', 4, 4, 30, true, 0, 'Synthetic quantity policy')['id'];
+        $source = (string) Str::uuid();
+        $a = $registry->record($owner, $asset->id, $source, 'cash_balance', 'manual', 'EUR', '2051-04-01', '17', 0, 'Synthetic A');
+        $b = $registry->record($owner, $asset->id, (string) Str::uuid(), 'cash_balance', 'estimate', 'EUR', '2051-04-01', '19', 0, 'Synthetic B');
+        $usd = $registry->record($owner, $asset->id, $source, 'cash_balance', 'manual', 'USD', '2051-04-02', '23', 0, 'Synthetic separate denomination');
+        $quantity = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null, '2051-04-01', '0', 0, 'Synthetic zero units');
+        $pin = $review->pin($owner, $asset->id, 'cash_balance', 'EUR', $policy, $a['revision_id'], '2051-04-03', '2051-04-10', 0, 'Synthetic EUR pin')['id'];
+        $ack = $review->acknowledge($owner, $asset->id, 'cash_balance', 'EUR', $policy, $a['revision_id'], $b['revision_id'], '2051-04-03', 'Synthetic EUR conflict')['id'];
+        $read = fn (DateTimeImmutable $known) => $selector->select($owner, $asset->id, 'cash_balance', 'EUR', '2051-04-05', $known, $policy);
+        $before = $read($instant);
+        $this->assertSame($pin, $before['pin']['id']);
+        $this->assertSame($a['revision_id'], $before['selected']['revision_id']);
+        $this->assertCount(2, $before['candidates']);
+        $this->assertCount(1, $before['discrepancies']);
+        $this->assertSame($ack, $before['discrepancies'][0]['acknowledgement_id']);
+        $this->assertFalse($before['qualified']);
+
+        foreach ([$usd['revision_id'], $quantity['revision_id']] as $excluded) {
+            try {
+                $review->pin($owner, $asset->id, 'cash_balance', 'EUR', $policy, $excluded, '2051-04-03', '2051-04-10', 1, 'Synthetic invalid scope');
+                $this->fail('Out-of-scope pin accepted.');
+            } catch (ValidationException $error) {
+                $this->assertArrayHasKey('review', $error->errors());
+            }
+            try {
+                $review->acknowledge($owner, $asset->id, 'cash_balance', 'EUR', $policy, $a['revision_id'], $excluded, '2051-04-03', 'Synthetic invalid pair');
+                $this->fail('Out-of-scope discrepancy accepted.');
+            } catch (ValidationException $error) {
+                $this->assertArrayHasKey('review', $error->errors());
+            }
+        }
+
+        // Even writes at the exact pin instant must not invalidate another scope.
+        $registry->record($owner, $asset->id, $source, 'cash_balance', 'USD', '2051-04-02', null, 1, 'Synthetic USD withdrawal', true);
+        $registry->record($owner, $otherAsset->id, $source, 'cash_balance', 'EUR', '2051-04-02', '29', 0, 'Synthetic other asset');
+        $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null, '2051-04-01', '31', 1, 'Synthetic quantity correction');
+        $this->assertSame($before, $read($instant));
+        $dollar = $selector->select($owner, $asset->id, 'cash_balance', 'USD', '2051-04-05', $instant, $policy);
+        $this->assertSame('unknown', $dollar['status']);
+        $this->assertSame('withdrawn', $dollar['selected']['state']);
+        $this->assertNull($dollar['pin']);
+        $this->assertSame([], $dollar['discrepancies']);
+        $units = $selector->select($owner, $asset->id, 'quantity', null, '2051-04-05', $instant, $quantityPolicy);
+        $this->assertSame('31', $units['selected']['value']);
+        $this->assertNull($units['selected']['currency']);
+        $this->assertNull($units['pin']);
+        $this->assertFalse($units['qualified']);
+
+        $later = new DateTimeImmutable('2051-04-04T10:00:00Z');
+        $this->travelTo($later);
+        $registry->record($owner, $asset->id, $source, 'cash_balance', 'USD', '2051-04-03', '37', 0, 'Synthetic later USD');
+        $unchanged = $read($later);
+        $this->assertSame($pin, $unchanged['pin']['id']);
+        $this->assertSame($ack, $unchanged['discrepancies'][0]['acknowledgement_id']);
+        $withdrawn = $registry->record($owner, $asset->id, $source, 'cash_balance', 'EUR', '2051-04-01', null, 1, 'Synthetic EUR withdrawal', true);
+        $after = $read($later);
+        $this->assertNull($after['pin']);
+        $this->assertCount(2, $after['candidates']);
+        $this->assertSame([], $after['discrepancies']);
+        $tombstones = array_values(array_filter($after['candidates'], fn ($row) => $row['revision_id'] === $withdrawn['revision_id']));
+        $this->assertCount(1, $tombstones);
+        $this->assertSame('withdrawn', $tombstones[0]['state']);
+        $this->assertNull($tombstones[0]['value']);
+        $this->assertNotContains($a['revision_id'], array_column($after['candidates'], 'revision_id'));
+        $this->assertFalse($after['qualified']);
+        $this->assertSame($before, $read($instant));
+        $this->assertDatabaseCount('observation_selection_pins', 1);
+        $this->assertDatabaseCount('observation_discrepancy_reviews', 1);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
 }
