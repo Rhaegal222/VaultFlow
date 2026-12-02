@@ -61,12 +61,43 @@ jobs:
             test -n "$scratch" && test -n "$label"
             export DOCKER_CONFIG="$scratch/docker-config"
             # Only containers created with this unique synthetic test label.
-            ids="$(timeout --foreground --kill-after=2s 10s docker ps -aq --filter "label=org.vaultflow.coord23=$label")" || exit 1
+            # Read at most four full container IDs plus one overflow byte.
+            # Validate the entire successful listing before allowing any removal.
+            inventory() {
+              python3 -I - "$label" 2>/dev/null <<'Q2_INVENTORY'
+          import re, subprocess, sys
+          
+          limit = 4 * 65
+          try:
+              label = sys.argv[1]
+              if not re.fullmatch(r'vf-q2-vf-q2\.[A-Za-z0-9]{8}', label):
+                  raise ValueError()
+              proc = subprocess.Popen([
+                  'timeout', '--foreground', '--kill-after=2s', '10s',
+                  'docker', 'ps', '-aq', '--no-trunc', '--filter',
+                  'label=org.vaultflow.coord23=' + label,
+              ], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+              with proc.stdout as stream:
+                  data = stream.read(limit + 1)
+              if proc.wait(timeout=12) != 0 or len(data) > limit:
+                  raise ValueError()
+              if data:
+                  if not re.fullmatch(rb'(?:[a-f0-9]{64}\n){1,4}', data):
+                      raise ValueError()
+                  ids = data.splitlines()
+                  if len(set(ids)) != len(ids):
+                      raise ValueError()
+              sys.stdout.buffer.write(data)
+          except (OSError, ValueError, subprocess.SubprocessError, IndexError):
+              sys.exit(1)
+          Q2_INVENTORY
+            }
+            ids="$(inventory)" || exit 1
             failed=0
             while IFS= read -r id; do
-              if [ -n "$id" ]; then timeout --foreground --kill-after=2s 15s docker rm -f "$id" >/dev/null || failed=1; fi
+              if [ -n "$id" ]; then timeout --foreground --kill-after=2s 15s docker rm -f "$id" >/dev/null 2>&1 || failed=1; fi
             done <<<"$ids"
-            remaining="$(timeout --foreground --kill-after=2s 10s docker ps -aq --filter "label=org.vaultflow.coord23=$label")" || exit 1
+            remaining="$(inventory)" || exit 1
             test "$failed" -eq 0 && test -z "$remaining" || exit 1
             rm -rf -- "$scratch"
             test ! -e "$scratch"
