@@ -11,6 +11,7 @@ use App\Services\Export\CanonicalDossierRenderInput;
 use App\Services\Export\CanonicalDossierSnapshot;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use Smalot\PdfParser\Parser;
 
 final class CanonicalDossierSnapshotTest extends TestCase
 {
@@ -255,8 +256,16 @@ final class CanonicalDossierSnapshotTest extends TestCase
         self::assertSame('(100 / 3) %', $data['metrics']['savings_rate']['exact_text']);
     }
 
-    /** Ignore extraction whitespace only; all non-whitespace content must match. */
-    private function extractedCanonicalPdf(CanonicalDossierSnapshot $snapshot): string
+    /** Ignore empty lines and edge indentation, never whitespace inside a line. */
+    private function pdfLines(string $text): array
+    {
+        return array_values(array_filter(array_map(
+            static fn (string $line): string => trim($line, " \t\r"),
+            preg_split('/\r\n|\n|\r/', $text)
+        ), static fn (string $line): bool => $line !== ''));
+    }
+
+    private function extractedCanonicalPdf(CanonicalDossierSnapshot $snapshot): array
     {
         $input = CanonicalDossierRenderInput::fromSnapshot($snapshot);
         $bytes = (new CanonicalDossierPdfRenderer())->render($input);
@@ -265,18 +274,45 @@ final class CanonicalDossierSnapshotTest extends TestCase
         $result = (new SmalotPdfExtractor())->extract($bytes);
         self::assertCount(1, $result->pages);
         $text = $result->pages[0];
+        $document = (new Parser())->parseContent($bytes);
+        $details = $document->getDetails();
+        self::assertSame('Canonical dossier - technical preview', $details['Title'] ?? null);
+        foreach (['Author', 'Subject', 'Keywords'] as $field) {
+            self::assertSame('', $details[$field] ?? '');
+        }
+        $metadata = json_encode($details, JSON_THROW_ON_ERROR);
         foreach ([self::ACCOUNT, 'synthetic@example.test', 'synthetic-hidden', 'attestation_digest', 'required_asset_ids'] as $hidden) {
             self::assertStringNotContainsString($hidden, $text);
+            self::assertStringNotContainsString($hidden, $metadata);
+            self::assertStringNotContainsString($hidden, $bytes);
         }
 
-        return preg_replace('/\s+/', '', $text);
+        return $this->pdfLines($text);
     }
 
-    private function expectedPdfHeader(string $qualification, int $count, string $denomination = 'EUR; scale: 2'): string
+    private function expectedPdfHeader(string $qualification, int $count, string $denomination = 'EUR; scale: 2'): array
     {
-        return 'Canonical dossier - technical preview Observed at: 2038-05-01T12:00:00+00:00 '
-            .'Selected month: 2038-04 Qualified: '.$qualification.' Scope: 1 account(s); owner-wide: no '
-            .'Denomination: '.$denomination.' Sample: 2038-03 to 2038-04 Sample count: '.$count.'; limit: 2 Posting authority: no ';
+        return [
+            'Canonical dossier - technical preview',
+            'Observed at: 2038-05-01T12:00:00+00:00',
+            'Selected month: 2038-04',
+            'Qualified: '.$qualification,
+            'Scope: 1 account(s); owner-wide: no',
+            'Denomination: '.$denomination,
+            'Sample: 2038-03 to 2038-04',
+            'Sample count: '.$count.'; limit: 2',
+            'Posting authority: no',
+        ];
+    }
+
+    public function test_pdf_line_oracle_does_not_hide_missing_spaces_or_unintended_breaks(): void
+    {
+        $expected = ['income [known]', '2.00 EUR'];
+        self::assertSame($expected, $this->pdfLines("income [known]\n  2.00 EUR\n"));
+        foreach (["income [known]\n2.00EUR", "income [known]\n2.0 0 EUR",
+            "income [known]\n2.00\nEUR", "income[known]\n2.00 EUR"] as $mutation) {
+            self::assertNotSame($expected, $this->pdfLines($mutation));
+        }
     }
 
     public function test_canonical_pdf_extracts_exact_signed_values_and_separate_estimate(): void
@@ -286,22 +322,24 @@ final class CanonicalDossierSnapshotTest extends TestCase
             'savings_minor' => '-50', 'savings_rate_percent' => ['numerator' => '-5000', 'denominator' => '200']];
         $r['savings_measurement']['measured_monthly_savings_minor'] = ['numerator' => '-50', 'denominator' => '1'];
         $r['savings_measurement']['weighted_savings_rate_percent'] = $r['selected_month']['actual']['savings_rate_percent'];
-        $expected = $this->expectedPdfHeader('yes', 1)
-            .'income [known] 2.00 EUR net_expense [known] 2.50 EUR savings [known] -0.50 EUR '
-            .'savings_rate [known] (-5000 / 200) % measured_monthly_savings [known] (-0.50 / 1) EUR '
-            .'weighted_savings_rate [known] (-5000 / 200) % declared_estimate [owner_declared_not_measured] -0.29 EUR '
-            .'net_worth [unsupported]';
-        self::assertSame(preg_replace('/\s+/', '', $expected), $this->extractedCanonicalPdf($this->snapshot($r)));
+        $expected = array_merge($this->expectedPdfHeader('yes', 1), [
+            'income [known]', '2.00 EUR', 'net_expense [known]', '2.50 EUR', 'savings [known]', '-0.50 EUR',
+            'savings_rate [known]', '(-5000 / 200) %', 'measured_monthly_savings [known]', '(-0.50 / 1) EUR',
+            'weighted_savings_rate [known]', '(-5000 / 200) %',
+            'declared_estimate [owner_declared_not_measured]', '-0.29 EUR', 'net_worth [unsupported]',
+        ]);
+        self::assertSame($expected, $this->extractedCanonicalPdf($this->snapshot($r)));
     }
 
     public function test_canonical_pdf_preserves_unknown_undefined_and_known_zero(): void
     {
         $r = $this->read(false);
-        $expected = $this->expectedPdfHeader('no', 0)
-            .'income [unknown] net_expense [unknown] savings [unknown] savings_rate [unknown] '
-            .'measured_monthly_savings [unknown] weighted_savings_rate [unknown] '
-            .'declared_estimate [owner_declared_not_measured] -0.29 EUR net_worth [unsupported]';
-        self::assertSame(preg_replace('/\s+/', '', $expected), $this->extractedCanonicalPdf($this->snapshot($r)));
+        $expected = array_merge($this->expectedPdfHeader('no', 0), [
+            'income [unknown]', 'net_expense [unknown]', 'savings [unknown]', 'savings_rate [unknown]',
+            'measured_monthly_savings [unknown]', 'weighted_savings_rate [unknown]',
+            'declared_estimate [owner_declared_not_measured]', '-0.29 EUR', 'net_worth [unsupported]',
+        ]);
+        self::assertSame($expected, $this->extractedCanonicalPdf($this->snapshot($r)));
 
         $r = $this->read();
         $r['selected_month']['actual'] = ['income_minor' => '0', 'net_expense_minor' => '1',
@@ -310,36 +348,53 @@ final class CanonicalDossierSnapshotTest extends TestCase
         $r['savings_measurement']['weighted_savings_rate_percent'] = null;
         $r['savings_measurement']['declared_estimate_monthly_minor'] = null;
         $r['savings_measurement']['estimate_basis'] = null;
-        $expected = $this->expectedPdfHeader('yes', 1)
-            .'income [known] 0.00 EUR net_expense [known] 0.01 EUR savings [known] -0.01 EUR '
-            .'savings_rate [undefined] measured_monthly_savings [known] (-0.01 / 1) EUR '
-            .'weighted_savings_rate [undefined] declared_estimate [not_declared] net_worth [unsupported]';
-        self::assertSame(preg_replace('/\s+/', '', $expected), $this->extractedCanonicalPdf($this->snapshot($r)));
+        $expected = array_merge($this->expectedPdfHeader('yes', 1), [
+            'income [known]', '0.00 EUR', 'net_expense [known]', '0.01 EUR', 'savings [known]', '-0.01 EUR',
+            'savings_rate [undefined]', 'measured_monthly_savings [known]', '(-0.01 / 1) EUR',
+            'weighted_savings_rate [undefined]', 'declared_estimate [not_declared]', 'net_worth [unsupported]',
+        ]);
+        self::assertSame($expected, $this->extractedCanonicalPdf($this->snapshot($r)));
     }
 
     public function test_canonical_pdf_extracts_long_rational_tokens_without_truncation(): void
     {
         $r = $this->read();
-        $minor = str_repeat('9', 126);
-        $decimal = str_repeat('9', 108).'.'.str_repeat('9', 18);
-        $rate = ['numerator' => $minor.'00', 'denominator' => $minor];
+        $income = '1'.str_repeat('0', 125);
+        $expense = '9'.str_repeat('0', 125);
+        $saving = '-8'.str_repeat('0', 125);
+        $rate = ['numerator' => $saving.'00', 'denominator' => $income];
+        $estimate = '-'.str_repeat('7', 128);
         $r['currency'] = $r['selected_month']['currency'] = $r['savings_measurement']['currency'] = 'USD';
         $r['scale'] = $r['selected_month']['scale'] = $r['savings_measurement']['scale'] = 18;
-        $r['selected_month']['actual'] = ['income_minor' => $minor, 'net_expense_minor' => '0',
-            'savings_minor' => $minor, 'savings_rate_percent' => $rate];
-        $r['savings_measurement']['measured_monthly_savings_minor'] = ['numerator' => $minor, 'denominator' => '1'];
+        $r['selected_month']['actual'] = ['income_minor' => $income, 'net_expense_minor' => $expense,
+            'savings_minor' => $saving, 'savings_rate_percent' => $rate];
+        $r['savings_measurement']['measured_monthly_savings_minor'] = ['numerator' => $saving, 'denominator' => '1'];
         $r['savings_measurement']['weighted_savings_rate_percent'] = $rate;
-        $r['savings_measurement']['declared_estimate_monthly_minor'] = null;
-        $r['savings_measurement']['estimate_basis'] = null;
+        $r['savings_measurement']['declared_estimate_monthly_minor'] = $estimate;
         $snapshot = CanonicalDossierSnapshot::fromAuthorizedRead($r, [self::ACCOUNT], '2038-04',
             '2038-03', '2038-04', 2, 'USD', 18);
-        $percent = '('.$minor.'00 / '.$minor.') %';
-        $expected = $this->expectedPdfHeader('yes', 1, 'USD; scale: 18')
-            .'income [known] '.$decimal.' USD net_expense [known] 0.'.str_repeat('0', 18).' USD '
-            .'savings [known] '.$decimal.' USD savings_rate [known] '.$percent.' '
-            .'measured_monthly_savings [known] ('.$decimal.' / 1) USD weighted_savings_rate [known] '.$percent.' '
-            .'declared_estimate [not_declared] net_worth [unsupported]';
-        self::assertSame(preg_replace('/\s+/', '', $expected), $this->extractedCanonicalPdf($snapshot));
+        // Independently specify each expected 88-byte continuation, including
+        // signs, decimal points, currency and the complete ratio denominator.
+        $zero = str_repeat('0', 18);
+        $negative = '-8'.str_repeat('0', 106).'.'.$zero;
+        $percent = '(-8'.str_repeat('0', 127).' / 1'.str_repeat('0', 125).') %';
+        $expected = $this->expectedPdfHeader('yes', 1, 'USD; scale: 18');
+        foreach ([
+            'income [known]' => '1'.str_repeat('0', 106).'.'.$zero.' USD',
+            'net_expense [known]' => '9'.str_repeat('0', 106).'.'.$zero.' USD',
+            'savings [known]' => $negative.' USD',
+            'savings_rate [known]' => $percent,
+            'measured_monthly_savings [known]' => '('.$negative.' / 1) USD',
+            'weighted_savings_rate [known]' => $percent,
+            'declared_estimate [owner_declared_not_measured]' => '-'.str_repeat('7', 110).'.'.str_repeat('7', 18).' USD',
+        ] as $label => $value) {
+            $expected[] = $label;
+            for ($offset = 0; $offset < strlen($value); $offset += 88) {
+                $expected[] = trim(substr($value, $offset, 88), ' ');
+            }
+        }
+        $expected[] = 'net_worth [unsupported]';
+        self::assertSame($expected, $this->extractedCanonicalPdf($snapshot));
     }
 
     public function test_mismatched_scope_and_malformed_authority_fail_closed(): void

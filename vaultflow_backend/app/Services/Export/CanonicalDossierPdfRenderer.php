@@ -52,7 +52,7 @@ final class CanonicalDossierPdfRenderer
 
         // No arbitrary HTML, URLs, images, styles or user-provided templates.
         // Fixed ASCII tokens are escaped even though the input is allowlisted.
-        $html = '<!doctype html><html><head><meta charset="UTF-8"><style>'
+        $html = '<!doctype html><html><head><meta charset="UTF-8"><title>Canonical dossier - technical preview</title><style>'
             .'@page { margin: 36pt; } body { margin: 0; }'
             .'pre { margin: 0; font-family: Courier; font-size: 8pt; line-height: 12pt; white-space: pre; }'
             .'</style></head><body><pre>'
