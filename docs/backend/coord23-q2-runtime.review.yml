@@ -136,9 +136,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$Q1_CANDIDATE_SHA"
           test "$(sha256sum vaultflow_backend/composer.json | cut -d' ' -f1)" = "$Q1_ROOT_SHA256"
           test "$(sha256sum vaultflow_backend/composer.lock | cut -d' ' -f1)" = "$Q1_LOCK_SHA256"
-          # Keep Git failure distinct from an empty successful status.
-          worktree_status="$(git status --porcelain --untracked-files=all)"
-          test -z "$worktree_status"
+          # Require successful status and exactly zero bytes; never capture raw paths.
+          (ulimit -f 1; timeout --foreground --kill-after=2s 10s git status --porcelain --untracked-files=all -z >"$scratch/git-status" 2>/dev/null)
+          test ! -s "$scratch/git-status"
           http_name="$label-http"
           export DOCKER_CONFIG="$scratch/docker-config"
           mkdir -p "$DOCKER_CONFIG" "$scratch/candidate" "$scratch/public"
@@ -395,9 +395,9 @@ jobs:
           verify_images >"$scratch/image-after"
           cmp -s "$scratch/image-before" "$scratch/image-after"
           scratch_check
-          # Keep Git failure distinct from an empty successful status.
-          worktree_status="$(git status --porcelain --untracked-files=all)"
-          test -z "$worktree_status"
+          # Require successful status and exactly zero bytes; never capture raw paths.
+          (ulimit -f 1; timeout --foreground --kill-after=2s 10s git status --porcelain --untracked-files=all -z >"$scratch/git-status" 2>/dev/null)
+          test ! -s "$scratch/git-status"
           Q2_WORK
 # Required before review completion: genuine same PHAR bytes at /coord23/composer.phar
 # in each control image, real positive baseline and exact Composer process checks;
