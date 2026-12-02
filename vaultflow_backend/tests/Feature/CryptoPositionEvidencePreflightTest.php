@@ -124,4 +124,68 @@ final class CryptoPositionEvidencePreflightTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->inspect($owner, $asset, $policy, day: '2020-03-02');
     }
+
+    public function test_late_quantity_revisions_do_not_create_historical_identity_or_valuation_authority(): void
+    {
+        [$owner, $asset, $policy] = $this->fixture();
+        $registry = new ObservationRegistry();
+        $source = (string) Str::uuid();
+        $read = fn (string $knowledge) => (new CryptoPositionEvidencePreflight())->inspect(
+            $owner, $asset->id, $policy, 'synthetic-instrument', 1, '2020-03-01',
+            new DateTimeImmutable('2020-03-01T12:00:00Z'),
+            new DateTimeImmutable($knowledge),
+            new DateTimeImmutable('2099-03-03T12:00:00Z'),
+        );
+        $first = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null,
+            '2020-03-01', '0.000000000000000001', 0, 'Synthetic initial quantity');
+        $oldCutoff = '2020-03-01T10:00:00Z';
+        $old = $read($oldCutoff);
+        self::assertSame('declared_candidate', $old['quantity_status']);
+        self::assertSame('0.000000000000000001', $old['declared_quantity']);
+        self::assertSame($first['revision_id'], $old['quantity_revision_id']);
+
+        $this->travelTo(new DateTimeImmutable('2020-03-02T10:00:00Z'));
+        $second = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null,
+            '2020-03-01', '0', 1, 'Synthetic late correction');
+        self::assertSame($old, $read($oldCutoff));
+        $justBefore = $read('2020-03-02T09:59:59.999999Z');
+        self::assertSame($old['quantity_revision_id'], $justBefore['quantity_revision_id']);
+        self::assertSame($old['declared_quantity'], $justBefore['declared_quantity']);
+        $zero = $read('2020-03-02T10:00:00Z');
+        self::assertSame('declared_candidate', $zero['quantity_status']);
+        self::assertSame('0', $zero['declared_quantity']);
+        self::assertSame($second['revision_id'], $zero['quantity_revision_id']);
+
+        $this->travelTo(new DateTimeImmutable('2020-03-03T10:00:00Z'));
+        $third = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null,
+            '2020-03-01', null, 2, 'Synthetic late withdrawal', true);
+        $withdrawn = $read('2020-03-03T10:00:00Z');
+        self::assertSame('withdrawn', $withdrawn['quantity_status']);
+        self::assertNull($withdrawn['declared_quantity']);
+        self::assertSame($third['revision_id'], $withdrawn['quantity_revision_id']);
+        self::assertSame($old, $read($oldCutoff));
+        self::assertSame($zero, $read('2020-03-02T10:00:00Z'));
+
+        $asset->update(['crypto_config' => ['coin_id' => 'synthetic-unmapped']]);
+        $afterAliasChange = $read($oldCutoff);
+        self::assertSame('catalog_unavailable', $afterAliasChange['identity_status']);
+        foreach (['declared_quantity', 'quantity_revision_id', 'quantity_effective_on',
+            'quantity_known_at', 'quantity_policy_id', 'quantity_policy_version'] as $field) {
+            self::assertSame($old[$field], $afterAliasChange[$field]);
+        }
+        foreach ([$old, $zero, $withdrawn, $afterAliasChange] as $result) {
+            self::assertSame('held', $result['status']);
+            self::assertFalse($result['quantity_recorded_cutoff_supported']);
+            self::assertFalse($result['historical_identity_bound']);
+            self::assertFalse($result['coherent_snapshot_proven']);
+            self::assertFalse($result['qualified']);
+            self::assertFalse($result['posting_authority']);
+            self::assertNull($result['estimate_amount']);
+            self::assertNull($result['cost_basis_amount']);
+        }
+        $this->assertDatabaseCount('observation_streams', 1);
+        $this->assertDatabaseCount('observation_revisions', 3);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
 }
