@@ -194,4 +194,100 @@ final class SalaryReconciliationServiceTest extends TestCase
         self::assertSame(16, $overLimit['residual_minor']);
         self::assertFalse($overLimit['overdue']);
     }
+
+    public function test_explicit_receipt_is_preserved_when_residual_matching_is_unique_or_ambiguous(): void
+    {
+        $service = new SalaryReconciliationService();
+        $input = [$this->obligation(payroll: 19)];
+        $linked = $this->receipt('linked', 7, explicit: 'a');
+        $left = $this->receipt('left', 5);
+        $right = $this->receipt('right', 7);
+        $direct = $this->receipt('direct', 12);
+        foreach ([
+            [[$linked, $left, $right], 'matched', ['left' => 5, 'linked' => 7, 'right' => 7], 0],
+            [[$linked, $left, $right, $direct], 'ambiguous', ['linked' => 7], 12],
+            [[$linked, $left], 'partial', ['linked' => 7], 12],
+            [[$linked, $this->receipt('extra-linked', 13, explicit: 'a'), $direct], 'mismatch', [], 19],
+            [[$linked, $this->receipt('exact-linked', 12, explicit: 'a'), $direct], 'matched', ['exact-linked' => 12, 'linked' => 7], 0],
+        ] as [$receipts, $status, $allocations, $residual]) {
+            $result = $service->evaluate(1, '2045-06-30', $input, $receipts)['a'];
+            self::assertSame($status, $result['matching_status']);
+            self::assertSame($allocations, $result['allocations_minor']);
+            self::assertSame(array_sum($allocations), $result['allocated_minor']);
+            self::assertSame($residual, $result['residual_minor']);
+            self::assertSame('unknown', $result['coverage_status']);
+            self::assertFalse($result['overdue']);
+            self::assertSame($result, $service->evaluate(1, '2045-06-30', $input, array_reverse($receipts))['a']);
+        }
+    }
+
+    public function test_currency_and_scale_are_both_required_for_residual_matching(): void
+    {
+        $service = new SalaryReconciliationService();
+        $asOf = '2045-06-30';
+        $inputs = [$this->obligation(payroll: 19), $this->obligation('b', payroll: 12)];
+        $linked = $this->receipt('linked', 7, explicit: 'a');
+        $good = $this->receipt('good', 12);
+        foreach ([new MinorAmount(12, 'USD', 2), new MinorAmount(12, 'EUR', 3)] as $amount) {
+            $wrong = new SalaryReceiptCandidate(1, 'wrong', $amount, $asOf, ['a', 'b']);
+            $matched = $service->evaluate(1, $asOf, $inputs, [$linked, $good, $wrong]);
+            self::assertSame('matched', $matched['a']['matching_status']);
+            self::assertSame(['good' => 12, 'linked' => 7], $matched['a']['allocations_minor']);
+            self::assertSame(0, $matched['a']['residual_minor']);
+            self::assertSame('unmatched', $matched['b']['matching_status']);
+            self::assertSame([], $matched['b']['allocations_minor']);
+            $noMatch = $service->evaluate(1, $asOf, $inputs, [$linked, $wrong])['a'];
+            self::assertSame('partial', $noMatch['matching_status']);
+            self::assertSame(12, $noMatch['residual_minor']);
+
+            $wrongExplicit = new SalaryReceiptCandidate(1, 'wrong', $amount, $asOf, ['a'], 'a');
+            $conflict = $service->evaluate(1, $asOf, $inputs, [$linked, $good, $wrongExplicit])['a'];
+            self::assertSame('mismatch', $conflict['matching_status']);
+            self::assertSame([], $conflict['allocations_minor']);
+            self::assertSame(19, $conflict['residual_minor']);
+            self::assertFalse($conflict['overdue']);
+            self::assertSame($conflict, $service->evaluate(1, $asOf, $inputs, [$wrongExplicit, $good, $linked])['a']);
+        }
+        $contested = $this->receipt('contested', 12, ['a', 'b']);
+        $ambiguous = $service->evaluate(1, $asOf, $inputs, [$linked, $good, $contested]);
+        self::assertSame('ambiguous', $ambiguous['a']['matching_status']);
+        self::assertSame(['linked' => 7], $ambiguous['a']['allocations_minor']);
+        self::assertSame(12, $ambiguous['a']['residual_minor']);
+        self::assertSame('ambiguous', $ambiguous['b']['matching_status']);
+        self::assertSame([], $ambiguous['b']['allocations_minor']);
+    }
+
+    public function test_missing_payroll_never_combines_explicit_receipts_of_different_denominations(): void
+    {
+        $service = new SalaryReconciliationService();
+        $asOf = '2045-06-30';
+        $input = [$this->obligation(payroll: null, coverage: 'complete')];
+        $first = new SalaryReceiptCandidate(1, 'first', new MinorAmount(11, 'USD', 3), $asOf, ['a'], 'a');
+        $second = new SalaryReceiptCandidate(1, 'second', new MinorAmount(17, 'USD', 3), $asOf, ['a'], 'a');
+        $unlinked = new SalaryReceiptCandidate(1, 'unlinked', new MinorAmount(23, 'USD', 3), $asOf, ['a']);
+        $result = $service->evaluate(1, $asOf, $input, [$first, $second, $unlinked])['a'];
+        self::assertSame('linked_receipt', $result['matching_status']);
+        self::assertSame(['first' => 11, 'second' => 17], $result['allocations_minor']);
+        self::assertSame(28, $result['allocated_minor']);
+        self::assertSame('USD', $result['allocation_currency']);
+        self::assertSame(3, $result['allocation_scale']);
+        self::assertNull($result['residual_minor']);
+        self::assertNull($result['payroll_expected_difference_minor']);
+        self::assertFalse($result['payroll_available']);
+        self::assertFalse($result['overdue']);
+        self::assertSame($result, $service->evaluate(1, $asOf, $input, [$unlinked, $second, $first])['a']);
+
+        foreach ([new MinorAmount(17, 'EUR', 3), new MinorAmount(17, 'USD', 2)] as $amount) {
+            $incompatible = new SalaryReceiptCandidate(1, 'second', $amount, $asOf, ['a'], 'a');
+            $conflict = $service->evaluate(1, $asOf, $input, [$first, $incompatible])['a'];
+            self::assertSame('mismatch', $conflict['matching_status']);
+            self::assertSame([], $conflict['allocations_minor']);
+            self::assertSame(0, $conflict['allocated_minor']);
+            self::assertNull($conflict['allocation_currency']);
+            self::assertNull($conflict['allocation_scale']);
+            self::assertNull($conflict['residual_minor']);
+            self::assertFalse($conflict['overdue']);
+            self::assertSame($conflict, $service->evaluate(1, $asOf, $input, [$incompatible, $first])['a']);
+        }
+    }
 }
