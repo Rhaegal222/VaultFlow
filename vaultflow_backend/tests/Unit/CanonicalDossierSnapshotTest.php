@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Services\Documents\BoundedDocumentProcess;
+use App\Services\Documents\PopplerPdfExtractor;
 use App\Services\Documents\SmalotPdfExtractor;
 use App\Services\Export\CanonicalDossierExactText;
 use App\Services\Export\CanonicalDossierPdfRenderer;
@@ -12,6 +14,8 @@ use App\Services\Export\CanonicalDossierSnapshot;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use Smalot\PdfParser\Parser;
+use RuntimeException;
+use Tests\Support\CanonicalPdfGeometryOracle;
 
 final class CanonicalDossierSnapshotTest extends TestCase
 {
@@ -287,7 +291,14 @@ final class CanonicalDossierSnapshotTest extends TestCase
             self::assertStringNotContainsString($hidden, $bytes);
         }
 
-        return $this->pdfLines($text);
+        // A second parser checks actual word positions in the generated PDF.
+        $positioned = (new PopplerPdfExtractor(new BoundedDocumentProcess()))->extract($bytes);
+        self::assertCount(1, $positioned->pages);
+        self::assertSame([1], array_keys($positioned->positionedPages));
+        $lines = $this->pdfLines($text);
+        self::assertSame($lines, CanonicalPdfGeometryOracle::lines($positioned->positionedPages[1]));
+
+        return $lines;
     }
 
     private function expectedPdfHeader(string $qualification, int $count, string $denomination = 'EUR; scale: 2'): array
@@ -303,6 +314,40 @@ final class CanonicalDossierSnapshotTest extends TestCase
             'Sample count: '.$count.'; limit: 2',
             'Posting authority: no',
         ];
+    }
+
+    public function test_pdf_geometry_oracle_rejects_overlaps_and_out_of_bounds_boxes(): void
+    {
+        $word = static fn ($text, $x1, $y1, $x2, $y2): array => [
+            'text' => $text, 'x_min' => $x1, 'y_min' => $y1, 'x_max' => $x2, 'y_max' => $y2,
+        ];
+        $page = ['width' => 595.28, 'height' => 841.89, 'words' => [
+            $word('EUR', 61, 40, 75, 47), $word('2.00', 36, 40, 55, 47), $word('next', 36, 52, 55, 59),
+        ]];
+        self::assertSame(['2.00 EUR', 'next'], CanonicalPdfGeometryOracle::lines($page));
+        $cases = [];
+        foreach (['width' => 841.89, 'height' => 595.28] as $key => $value) {
+            $p = $page;
+            $p[$key] = $value;
+            $cases[] = $p;
+        }
+        foreach ([[0, 'x_min', -1], [0, 'x_max', 590], [0, 'y_max', 835],
+            [0, 'x_min', 54], [2, 'y_min', 45], [0, 'x_max', 60], [0, 'y_min', NAN]] as [$index, $key, $value]) {
+            $p = $page;
+            $p['words'][$index][$key] = $value;
+            $cases[] = $p;
+        }
+        $p = $page;
+        $p['words'] = [];
+        $cases[] = $p;
+        foreach ($cases as $case) {
+            try {
+                CanonicalPdfGeometryOracle::lines($case);
+                self::fail('Invalid PDF geometry accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('Unexpected technical PDF geometry.', $error->getMessage());
+            }
+        }
     }
 
     public function test_pdf_line_oracle_does_not_hide_missing_spaces_or_unintended_breaks(): void
