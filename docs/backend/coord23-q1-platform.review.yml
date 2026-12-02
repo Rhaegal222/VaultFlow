@@ -26,6 +26,7 @@ jobs:
           set -euo pipefail
           python3 -I - "$GITHUB_EVENT_PATH" <<'PY'
           import json, math
+          from decimal import Decimal, InvalidOperation
           
           def strict_json(path, limit):
               def unique(pairs):
@@ -40,8 +41,10 @@ jobs:
                   raise ValueError()
           
               def finite_float(token):
-                  value = float(token)
-                  if not math.isfinite(value):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
                       raise ValueError()
                   return value
           
@@ -66,7 +69,7 @@ jobs:
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
                   return raw, value
-              except (OSError, ValueError, RecursionError, OverflowError):
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
           import os, re, sys
           _, e = strict_json(sys.argv[1], 1048576)
@@ -172,6 +175,7 @@ jobs:
           # Validate every locked origin before any dependency resolution or install.
           within_budget 20 python3 -I - "$scratch/base/composer.lock" <<'PY'
           import json, math
+          from decimal import Decimal, InvalidOperation
           
           def strict_json(path, limit):
               def unique(pairs):
@@ -186,8 +190,10 @@ jobs:
                   raise ValueError()
           
               def finite_float(token):
-                  value = float(token)
-                  if not math.isfinite(value):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
                       raise ValueError()
                   return value
           
@@ -212,7 +218,7 @@ jobs:
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
                   return raw, value
-              except (OSError, ValueError, RecursionError, OverflowError):
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
           import re, sys
           _, lock = strict_json(sys.argv[1], 2097152)
@@ -233,6 +239,7 @@ jobs:
           composer_clean validate --strict --no-check-publish >/dev/null 2>&1 || { echo 'Q1 baseline validation failed'; exit 1; }
           within_budget 20 python3 -I - <<'PY'
           import json, math
+          from decimal import Decimal, InvalidOperation
           
           def strict_json(path, limit):
               def unique(pairs):
@@ -247,8 +254,10 @@ jobs:
                   raise ValueError()
           
               def finite_float(token):
-                  value = float(token)
-                  if not math.isfinite(value):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
                       raise ValueError()
                   return value
           
@@ -273,7 +282,7 @@ jobs:
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
                   return raw, value
-              except (OSError, ValueError, RecursionError, OverflowError):
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
           import pathlib
           p = pathlib.Path('composer.json')
@@ -292,6 +301,7 @@ jobs:
           # source/dist references, package ordering and other lock metadata.
           within_budget 20 python3 -I - <<'PY'
           import json, math
+          from decimal import Decimal, InvalidOperation
           
           def strict_json(path, limit):
               def unique(pairs):
@@ -306,8 +316,10 @@ jobs:
                   raise ValueError()
           
               def finite_float(token):
-                  value = float(token)
-                  if not math.isfinite(value):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
                       raise ValueError()
                   return value
           
@@ -332,23 +344,38 @@ jobs:
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
                   return raw, value
-              except (OSError, ValueError, RecursionError, OverflowError):
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
+          # Compare every value recursively with its decoded type, not Python's
+          # coercive equality (True == 1 == 1.0). Decimal tuples preserve precision,
+          # scale and signed decimal zero without context-dependent arithmetic.
+          def same_json(left, right):
+              if type(left) is not type(right):
+                  return False
+              if type(left) is dict:
+                  return left.keys() == right.keys() and all(same_json(left[k], right[k]) for k in left)
+              if type(left) is list:
+                  return len(left) == len(right) and all(same_json(a, b) for a, b in zip(left, right))
+              if type(left) is Decimal:
+                  return left.as_tuple() == right.as_tuple()
+              return left == right
+          
           import re
           load = lambda path, limit: strict_json(path, limit)[1]
           old, new = load('../base/composer.json', 65536), load('composer.json', 65536)
           assert new['require'].pop('ext-bcmath') == '*'
           assert new['require'].pop('php-64bit') == '*'
-          assert new == old
+          assert same_json(new, old)
           old, new = load('../base/composer.lock', 2097152), load('composer.lock', 2097152)
           assert len(old['packages']) == 105 and len(old['packages-dev']) == 36
-          assert new['packages'] == old['packages'] and new['packages-dev'] == old['packages-dev']
+          assert same_json(new['packages'], old['packages'])
+          assert same_json(new['packages-dev'], old['packages-dev'])
           assert new['platform'].pop('ext-bcmath') == '*'
           assert new['platform'].pop('php-64bit') == '*'
           assert re.fullmatch('[a-f0-9]{32}', new['content-hash'])
           assert new['content-hash'] != old['content-hash']
           new['content-hash'] = old['content-hash']
-          assert new == old
+          assert same_json(new, old)
           PY
           # Freeze verified bytes before validation/install; no later mutation may be published.
           sha256sum composer.json composer.lock >"$scratch/verified.sha256"
@@ -364,6 +391,7 @@ jobs:
           # even if the JSON is semantically equal; never hand-edit the generated lock.
           diff_evidence="$(within_budget 20 python3 -I - <<'PY'
           import json, math
+          from decimal import Decimal, InvalidOperation
           
           def strict_json(path, limit):
               def unique(pairs):
@@ -378,8 +406,10 @@ jobs:
                   raise ValueError()
           
               def finite_float(token):
-                  value = float(token)
-                  if not math.isfinite(value):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
                       raise ValueError()
                   return value
           
@@ -404,7 +434,7 @@ jobs:
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
                   return raw, value
-              except (OSError, ValueError, RecursionError, OverflowError):
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
           import difflib, pathlib, re
           patches = []
@@ -424,6 +454,7 @@ jobs:
           )"
           summary_evidence="$(within_budget 20 python3 -I - <<'PY'
           import json, math
+          from decimal import Decimal, InvalidOperation
           
           def strict_json(path, limit):
               def unique(pairs):
@@ -438,8 +469,10 @@ jobs:
                   raise ValueError()
           
               def finite_float(token):
-                  value = float(token)
-                  if not math.isfinite(value):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
                       raise ValueError()
                   return value
           
@@ -464,7 +497,7 @@ jobs:
                       elif isinstance(item, list):
                           pending.extend((child, depth + 1) for child in item)
                   return raw, value
-              except (OSError, ValueError, RecursionError, OverflowError):
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
                   raise SystemExit('Q1 invalid or oversized JSON') from None
           import hashlib
           root, _ = strict_json('composer.json', 65536)
