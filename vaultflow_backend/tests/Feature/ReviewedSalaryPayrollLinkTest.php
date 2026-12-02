@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Reconciliation\CurrentSalaryReconciliation;
 use App\Services\Reconciliation\ReviewedSalaryPayrollLink;
 use App\Services\Reconciliation\SalaryObligationRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,7 +110,7 @@ final class ReviewedSalaryPayrollLinkTest extends TestCase
         $extraLink = $service->link($owner, $ids['extra'], $extra, 1, 0, 'EUR', 'Synthetic reviewed extra');
         $otherLink = $service->link($owner, $ids['b'], $other, 1, 0, 'EUR', 'Synthetic reviewed link B');
         $this->assertCount(3, array_unique([$first['id'], $extraLink['id'], $otherLink['id']]));
-        $projection = new \\App\\Services\\Reconciliation\\CurrentSalaryReconciliation();
+        $projection = new CurrentSalaryReconciliation();
         foreach ([['a', $first['id'], 8100], ['extra', $extraLink['id'], 8100], ['b', $otherLink['id'], 7900]] as [$key, $link, $net]) {
             $row = $projection->forObligation($owner, $ids[$key]);
             $this->assertSame($ids[$key], $row['obligation_id']);
@@ -139,7 +140,7 @@ final class ReviewedSalaryPayrollLinkTest extends TestCase
         $link = $service->link($owner, $zero, $document, 1, 0, 'EUR', 'Synthetic confirmed zero');
         $this->assertSame(0, $service->current($owner, $zero)['net_minor']);
         $this->assertNull($service->current($owner, $missing));
-        $projection = new \\App\\Services\\Reconciliation\\CurrentSalaryReconciliation();
+        $projection = new CurrentSalaryReconciliation();
         $known = $projection->forObligation($owner, $zero);
         $unknown = $projection->forObligation($owner, $missing);
         $this->assertTrue($known['payroll_available']);
