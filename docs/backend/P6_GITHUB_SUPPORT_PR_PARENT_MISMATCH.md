@@ -44,4 +44,19 @@ Run URLs: https://github.com/Rhaegal222/VaultFlow/actions/runs/46828681496 and h
 
 Read-only PR #19 snapshot this cycle: open, draft, mergeable=true; base ref features/backend-development; reported base_sha d89d8ccf4459936d3b47998274a1bf90a101e876, actual shared branch HEAD 9582adcfac2ce04733df51435f9c2a3aed8751d2, reported head_sha f88ac6442b2a5c8b6b4ef7d0b1ffdc2894a124a6 and current merge_commit_sha d04b3df6256842294ce1addf23d1d9c329d6be57. This is a separate non-atomic later snapshot, not the event context of either run. Do not substitute current ref values for original event metadata or infer root cause from branch drift. No rerun, ref update, retarget, merge, or guard modification performed.
 
-Requested support follow-up: compare original ordered parents and event metadata for the two supplementary run IDs on the server, determine why the event/PR base remains d89d8cc while the branch advances, and recommend a supported coherent fresh-event procedure. Require fresh exact candidate evidence and actual unchanged security/backend checks before any integration; a mergeable=true snapshot is not clearance. Owner/authorized maintainer submission still required; no case number recorded. 
+Requested support follow-up: compare original ordered parents and event metadata for the two supplementary run IDs on the server, determine why the event/PR base remains d89d8cc while the branch advances, and recommend a supported coherent fresh-event procedure. Require fresh exact candidate evidence and actual unchanged security/backend checks before any integration; a mergeable=true snapshot is not clearance. Owner/authorized maintainer submission still required; no case number recorded.
+
+
+## C59 supplementary coordinator evidence — 2026-12-02
+
+Source: independently reported by Orchestrator in [#14 comment 7340259326](https://github.com/Rhaegal222/VaultFlow/issues/14#issuecomment-7340259326), with actual decoded job logs according to that report. P6 has reconciled the identifiers against this dossier, not independently retrieved these three logs in C59. Same event BASE d89d8ccf4459936d3b47998274a1bf90a101e876 in all three.
+
+| Run | Job | Event PR_HEAD | Checked-out HEAD_SHA | Reported emitted result |
+|---|---|---|---|---|
+| 46777909081 | 143108132517 | 16155add68ed3707624ed8dc4221d6ad5bad9e24 | 24b2dedcee62640e98d230022d3acce830e60389 | prevention_pr_parent_mismatch=1, exit 2 |
+| 46844445013 | 143333007361 | f88ac6442b2a5c8b6b4ef7d0b1ffdc2894a124a6 | d04b3df6256842294ce1addf23d1d9c329d6be57 | prevention_pr_parent_mismatch=1, exit 2 |
+| 46846244205 | 143339157354 | 4ea6192fd54874b55d625ad72ef7e3acf04bd2f2 | b0a5d4736204b476643a10917ad7a4939c991c12 | prevention_pr_parent_mismatch=1, exit 2 |
+
+Run URLs: https://github.com/Rhaegal222/VaultFlow/actions/runs/46777909081 ; https://github.com/Rhaegal222/VaultFlow/actions/runs/46844445013 ; https://github.com/Rhaegal222/VaultFlow/actions/runs/46846244205 .
+
+Evidence tally: five historically verified ordered-parent tuples, two C57 supplementary failures directly inspected by P6, and three supplementary failures reported from actual logs by the Orchestrator. All ten run IDs are distinct; only five are verified ordered-parent tuples. The C57 later PR snapshot shares one merge SHA with the middle row, but is not independent proof of event parent order. Ask support to inspect the original ordered parents and event payload for all five supplementary runs. No new root cause, content exposure, historical clearance, or permission to bypass inferred. Draft remains unsubmitted; owner/authorized maintainer submission or separately approved evidenced alternative required. No gate change.
