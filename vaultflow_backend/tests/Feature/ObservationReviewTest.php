@@ -611,4 +611,27 @@ final class ObservationReviewTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
+
+    public function test_capture_rejects_encrypted_envelope_over_bound_before_persisting_review(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $this->travelTo(new DateTimeImmutable('2057-02-02T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 3, 1, 7, true, 0,
+            'Synthetic capture policy')['id'];
+        $revision = (new ObservationRegistry())->record($owner, $asset->id, (string) Str::uuid(), 'quantity',
+            'manual', null, '2057-02-01', '17', 0, 'Synthetic capture observation')['revision_id'];
+        // Model envelope drift at the encryption boundary, not a real key or cipher change.
+        Crypt::shouldReceive('encryptString')->once()->andReturn(str_repeat('x', 28444645));
+        try {
+            (new ObservationReview())->pin($owner, $asset->id, 'quantity', null, $policy, $revision,
+                '2057-02-02', '2057-02-08', 0, 'Synthetic capture pin');
+            $this->fail('Oversized encrypted review captured.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('evidence', $error->errors());
+        }
+        $this->assertDatabaseCount('observation_selection_pins', 0);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
 }

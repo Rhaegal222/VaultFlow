@@ -41,7 +41,12 @@ final class ObservationReviewEvidence
         if (strlen($payload) > self::MAX_SNAPSHOT_BYTES) {
             $this->fail();
         }
-        return ['evidence_snapshot' => Crypt::encryptString($payload),
+        $encrypted = Crypt::encryptString($payload);
+        if (strlen($encrypted) > self::MAX_ENCRYPTED_SNAPSHOT_BYTES) {
+            $this->fail();
+        }
+
+        return ['evidence_snapshot' => $encrypted,
             'evidence_snapshot_digest' => hash('sha256', $payload)];
     }
 

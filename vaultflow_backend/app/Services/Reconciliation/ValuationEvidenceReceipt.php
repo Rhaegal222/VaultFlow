@@ -157,7 +157,9 @@ final class ValuationEvidenceReceipt
                 $this->fail();
             }
             $p = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
-            if (! hash_equals($row->evidence_digest, hash('sha256', $plain))
+            if (! is_array($p) || ! is_array($p['request'] ?? null)
+                || ! is_array($p['result'] ?? null) || ! is_array($p['evidence'] ?? null)
+                || ! hash_equals($row->evidence_digest, hash('sha256', $plain))
                 || ($p['format_version'] ?? null) !== 1 || ! in_array($p['algorithm'] ?? null, ['declared_valuation_v1', 'reviewed_closing_v1'], true)
                 || ($p['id'] ?? null) !== $row->id || ($p['user_id'] ?? null) !== (int) $row->user_id
                 || ($p['command_id'] ?? null) !== $row->command_id
@@ -191,6 +193,7 @@ final class ValuationEvidenceReceipt
                     'latest_candidate_count' => $result['snapshot_count']]],
                 'current_validity' => null, 'qualified' => false, 'posting_authority' => false];
         }
+        $this->validateDeclared($p['request'], $p['result'], $p['evidence']);
         $inputs = [];
         foreach ($p['evidence'] as $metric => $item) {
             $selection = $item['selection'];
@@ -217,6 +220,141 @@ final class ValuationEvidenceReceipt
         return ['id' => $row->id, 'captured_at' => $p['captured_at'], 'algorithm' => $p['algorithm'],
             'basis' => 'original_valuation_receipt', 'request' => $p['request'], 'result' => $result,
             'inputs' => $inputs, 'current_validity' => null, 'qualified' => false, 'posting_authority' => false];
+    }
+
+
+    /** Bind captured declared inputs to their original request, not today's registry. */
+    private function validateDeclared(array $request, array $result, array $evidence): void
+    {
+        $basis = $request['basis'] ?? null;
+        $metrics = match ($basis) {
+            'cash' => ['cash_balance' => 'cash_policy_id'],
+            'position' => ['quantity' => 'quantity_policy_id', 'quote' => 'quote_policy_id'],
+            default => $this->fail(),
+        };
+        $source = $request['source_currency'] ?? null;
+        $report = $request['report_currency'] ?? null;
+        $scale = $request['currency_scale'] ?? null;
+        if (! is_string($source) || ! preg_match('/^[A-Z]{3}$/D', $source)
+            || ! is_string($report) || ! preg_match('/^[A-Z]{3}$/D', $report)
+            || ! is_int($scale) || $scale < 0 || $scale > 18
+            || ! is_string($request['effective_cutoff'] ?? null) || ! is_string($request['knowledge_cutoff'] ?? null)
+            || array_keys($evidence) !== array_keys($metrics)
+            || ($result['basis'] ?? null) !== ($basis === 'cash' ? 'cash_snapshot' : 'quantity_quote')
+            || ($result['currency'] ?? null) !== $report || ($result['source_currency'] ?? null) !== $source
+            || ($result['currency_scale'] ?? null) !== $scale
+            || ($result['effective_cutoff'] ?? null) !== $request['effective_cutoff']
+            || ($result['knowledge_cutoff'] ?? null) !== $request['knowledge_cutoff']
+            || ($result['rounding'] ?? null) !== 'half_even') {
+            $this->fail();
+        }
+        $components = $missing = $discrepancies = [];
+        foreach ($metrics as $metric => $policyKey) {
+            $item = $evidence[$metric];
+            if (! is_array($item) || ! is_array($item['policy'] ?? null) || ! is_array($item['selection'] ?? null)) {
+                $this->fail();
+            }
+            $policy = $item['policy'];
+            $selection = $item['selection'];
+            $policyId = $request[$policyKey] ?? null;
+            if (! is_string($policyId) || ! Str::isUuid($policyId)
+                || ($policy['id'] ?? null) !== $policyId || ($selection['policy_id'] ?? null) !== $policyId
+                || ! is_int($policy['version'] ?? null) || $policy['version'] < 1
+                || ($selection['policy_version'] ?? null) !== $policy['version']
+                || ($selection['effective_cutoff'] ?? null) !== $request['effective_cutoff']
+                || ($selection['knowledge_cutoff'] ?? null) !== $request['knowledge_cutoff']
+                || ($selection['qualified'] ?? null) !== false
+                || ($selection['basis'] ?? null) !== 'declared_source_preferences'
+                || ! is_array($selection['candidates'] ?? null) || ! array_is_list($selection['candidates'])
+                || count($selection['candidates']) > 10000
+                || ! is_array($selection['discrepancies'] ?? null) || ! array_is_list($selection['discrepancies'])
+                || count($selection['discrepancies']) > 9999
+                || ! array_key_exists('selected', $selection) || ! array_key_exists('pin', $selection)) {
+                $this->fail();
+            }
+            $ids = [];
+            foreach ($selection['candidates'] as $candidate) {
+                if (! is_array($candidate) || ! is_string($candidate['revision_id'] ?? null)
+                    || ! Str::isUuid($candidate['revision_id']) || isset($ids[$candidate['revision_id']])
+                    || ($candidate['metric'] ?? null) !== $metric || ! array_key_exists('currency', $candidate)
+                    || $candidate['currency'] !== ($metric === 'quantity' ? null : $source)
+                    || ($candidate['qualified'] ?? null) !== false || ! array_key_exists('value', $candidate)
+                    || ($candidate['value'] !== null && ! $this->isDecimal($candidate['value']))) {
+                    $this->fail();
+                }
+                $ids[$candidate['revision_id']] = $candidate;
+            }
+            $selected = $selection['selected'];
+            if (($selected === null && $ids !== []) || ($selected !== null
+                && (! is_array($selected) || ! is_string($selected['revision_id'] ?? null)
+                    || ($ids[$selected['revision_id']] ?? null) !== $selected))) {
+                $this->fail();
+            }
+            if (($selection['status'] ?? null) !== (($selected['value'] ?? null) === null ? 'unknown' : 'selected')) {
+                $this->fail();
+            }
+            $pin = $selection['pin'];
+            if ($pin !== null && (! is_array($pin) || ! is_string($pin['id'] ?? null)
+                || ! Str::isUuid($pin['id']) || ($pin['revision_id'] ?? null) !== ($selected['revision_id'] ?? null)
+                || ($selected['value'] ?? null) === null)) {
+                $this->fail();
+            }
+            $components[$metric] = [
+                'policy_id' => $policyId, 'policy_version' => $policy['version'],
+                'revision_id' => $selected['revision_id'] ?? null, 'effective_on' => $selected['effective_on'] ?? null,
+                'known_at' => $selected['known_at'] ?? null, 'verified_at' => $selected['verified_at'] ?? null,
+                'freshness' => $selected['freshness'] ?? 'unknown', 'pin_id' => $pin['id'] ?? null,
+            ];
+            if (($selected['value'] ?? null) === null) {
+                $missing[] = $metric;
+            }
+            $others = [];
+            foreach ($selection['discrepancies'] as $conflict) {
+                if (! is_array($conflict) || ($selected['value'] ?? null) === null
+                    || ($conflict['selected_revision_id'] ?? null) !== $selected['revision_id']
+                    || ! is_string($conflict['other_revision_id'] ?? null)
+                    || ! isset($ids[$conflict['other_revision_id']]) || $conflict['other_revision_id'] === $selected['revision_id']
+                    || isset($others[$conflict['other_revision_id']])) {
+                    $this->fail();
+                }
+                $others[$conflict['other_revision_id']] = true;
+                $discrepancies[] = ['metric' => $metric] + $conflict;
+            }
+        }
+        if (! array_key_exists('fx', $result)) {
+            $this->fail();
+        }
+        $fx = $result['fx'];
+        $fxId = $request['fx_revision_id'] ?? null;
+        $fxAge = $request['fx_max_age_days'] ?? null;
+        if (($fxId === null) !== ($fxAge === null)
+            || ($fxId !== null && (! is_string($fxId) || ! Str::isUuid($fxId) || ! is_int($fxAge) || $fxAge < 0 || $fxAge > 36500))
+            || ($source === $report && ($fx !== null || $fxId !== null))
+            || ($fx !== null && (! is_array($fx) || $fxId === null || ($fx['revision_id'] ?? null) !== $fxId
+                || ($fx['base_currency'] ?? null) !== $source || ($fx['quote_currency'] ?? null) !== $report
+                || ($fx['max_age_days'] ?? null) !== $fxAge || ($fx['qualified'] ?? null) !== false
+                || ! array_key_exists('rate', $fx) || ($fx['rate'] !== null
+                    && (! $this->isDecimal($fx['rate']) || bccomp($fx['rate'], '0', 18) <= 0))))) {
+            $this->fail();
+        }
+        if ($source !== $report && ($fx['rate'] ?? null) === null) {
+            $missing[] = 'fx';
+        }
+        if (($result['components'] ?? null) !== $components || ($result['discrepancies'] ?? null) !== $discrepancies
+            || ($result['missing'] ?? null) !== $missing
+            || ($result['status'] ?? null) !== ($missing === [] ? 'estimate' : 'unknown')) {
+            $this->fail();
+        }
+        foreach (['unrounded_estimate', 'estimate_amount', 'estimate_minor'] as $field) {
+            if (! array_key_exists($field, $result)) {
+                $this->fail();
+            }
+        }
+    }
+
+    private function isDecimal(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^-?(0|[1-9][0-9]{0,29})([.][0-9]{1,18})?$/D', $value) === 1;
     }
 
     private function instant(DateTimeImmutable $date): string
