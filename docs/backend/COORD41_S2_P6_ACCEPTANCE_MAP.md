@@ -16,3 +16,23 @@ Status: DESIGN ONLY, 2026-12-04 Europe/Rome. P4 remains sole shared contract lea
 | S2-P6-10 integration prerequisite | Exact owning contract refs, explicit P2/P3/P4 agreement, P5 auth/replay review, compatible synthetic cases, P0.11 independent QA and P0.06 security review | P6 coordinates |
 
 All ten are proposed synthetic design scenarios, NOT executed tests or accepted contracts. Exact typed inputs/outputs, reason taxonomy and version pins must come from the P4-led contract; do not define new economic semantics here. S2 exit requires joint contract and review of this map; S3 separately approved policies, S4 separately authorized implementation and actual PG17 peer tests, S5 exact integrated candidate and cleared #25/#30/#14/#16/B01/R06 and remaining gates. No DDL, runtime, writer, API, transfer, merge or deployment.
+
+
+## C64 — cross-map against P4 v0.3-draft and P5 retained authorization design
+
+Exact P4 a70aae952aa3c370155690771ad44488fe741f0f/blob2d50257ce2c83ed6a4f7026192a80266979ae56c and P5 038d3b101bd365bc0a8706946a134b66f23cb4c7/blob a803216447e44d66ac424b2b8d30fb82a7d97524 read. P3 #47 7396151688, P011 C140 7396180558 and Guardian 7396181005 reviewed. Conditional design alignment only. Mapping below is non-additive and does not change P4's sole contract or approve new policy.
+
+| P6 scenario | P4 case | P5 case suffix | Existing AI/J47 reference | Positive / negative oracle to retain |
+|---|---|---|---|---|
+| 01 identity | 01,02 | A | AI-01/08/10; J47-01/03/05 | exact producer/type/schema/owner/account/revision/catalog tuple; foreign or cross-account same amount cannot alias |
+| 02 absent/revoked | 01,04,06 | G,H | AI-02/04/05/10; J47-03/04/05 | declared zero distinct from null; absent or withdrawn basis/quantity no eligible value, revoked auth denies |
+| 03 owner scope | 02,07 | A,B,H | AI-01/03/06/07/08; J47-01/05/06 | authorized scope only; deny before revealing existence, no foreign identifiers/value/reason distinctions |
+| 04 time | 03,04,09 | G | AI-04/05/08/12; J47-02/04/08 | preserve exact historical receipt while eligibility remains separate; missing clock null, different calendar not silently equivalent |
+| 05 drift | 02,06,08 | D,E | AI-08/10/11; J47-05/07 | exact evidence revision and coherent snapshot; mixed epoch or changed scope held/denied per reviewed envelope |
+| 06 replay | 07,08 | C,D,E,F,H | AI-03/06/07/11; J47-06/07 | eligible historical receipt only under current auth, changed canonical request conflict, no precommit success; future PG17 peer proof |
+| 07 policy | 01,05,06 | G | AI-10; J47-03/05 | declared evidence preserved; unknown unit/scale/method or reversed FX cannot imply valuation |
+| 08 exposure | 02,07,10 | A,B,H | AI-03/06/07/08; J47-05/06 | current authorized historical retrieval only; unknown retention policy held, outward errors non-disclosing |
+| 09 competing authority | 01,02,09 | A,G | AI-01/08/12; J47-01/05/08 | exact P3-produced owned association required; no alias, balance or quantity-derived ownership |
+| 10 integrated prerequisites | 08,10 plus all above | B,E,F plus all above | AI-08/11; J47-05/06/07 | reviewed codec/cardinality/digest, typed clock and identity semantics; independent QA/security, later exact integrated candidate |
+
+P5 suffixes A/B/G correspond to J47-06-P5; C/D/E/F/H to J47-07-P5. P4 must reconcile explicit typed account_ref or immutable producer mapping, selector vs resolved scope, envelope required/nullable values by outcome, exact historical retrieval vs fresh authorization, expected head and canonical purpose/request identity. P2 compatibility not yet observed in sampled #47. No test execution or S2 exit. Future PG17 schedules for concurrent change/revocation, rollback and replay require S4 authorization; no schema/implementation, economic choice or gate change.
