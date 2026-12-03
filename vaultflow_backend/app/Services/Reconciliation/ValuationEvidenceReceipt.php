@@ -9,6 +9,7 @@ use App\Models\User;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -17,6 +18,11 @@ use Illuminate\Validation\ValidationException;
 /** Explicit audit capture, never ledger posting or a qualified valuation. */
 final class ValuationEvidenceReceipt
 {
+    private const MAX_PLAINTEXT_BYTES = 16000000;
+
+    // Same Laravel 13.44.1 AES-256-CBC encryptString envelope as observation review evidence.
+    private const MAX_CIPHERTEXT_BYTES = 28444644;
+
     /** Input has the same validated contract as the normal valuation preview. */
     public function record(User $owner, string $commandId, array $input): array
     {
@@ -40,7 +46,7 @@ final class ValuationEvidenceReceipt
 
         return DB::transaction(function () use ($owner, $commandId, $request, $digest, $known): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
-            $prior = DB::table('valuation_evidence_receipts')->where('user_id', $owner->getKey())->where('command_id', $commandId)->first();
+            $prior = $this->boundedRow(DB::table('valuation_evidence_receipts')->where('user_id', $owner->getKey())->where('command_id', $commandId));
             if ($prior !== null) {
                 if (! hash_equals($prior->request_digest, $digest)) {
                     $this->fail();
@@ -83,7 +89,7 @@ final class ValuationEvidenceReceipt
         $digest = hash('sha256', json_encode($request, JSON_THROW_ON_ERROR));
         return DB::transaction(function () use ($owner, $commandId, $request, $digest): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
-            $prior = DB::table('valuation_evidence_receipts')->where('user_id', $owner->getKey())->where('command_id', $commandId)->first();
+            $prior = $this->boundedRow(DB::table('valuation_evidence_receipts')->where('user_id', $owner->getKey())->where('command_id', $commandId));
             if ($prior !== null) {
                 if (! hash_equals($prior->request_digest, $digest)) {
                     $this->fail();
@@ -109,29 +115,47 @@ final class ValuationEvidenceReceipt
                 'id' => $id, 'user_id' => (int) $owner->getKey(), 'command_id' => $commandId,
                 'captured_at' => $captured, 'request' => $request, 'result' => $result, 'evidence' => $evidence];
             $plain = json_encode($payload, JSON_THROW_ON_ERROR);
-            if (strlen($plain) > 16000000) {
+            if (strlen($plain) > self::MAX_PLAINTEXT_BYTES) {
+                $this->fail();
+            }
+            $encrypted = Crypt::encryptString($plain);
+            if (strlen($encrypted) > self::MAX_CIPHERTEXT_BYTES) {
                 $this->fail();
             }
             DB::table('valuation_evidence_receipts')->insert([
                 'id' => $id, 'user_id' => $owner->getKey(), 'asset_id' => $request['asset_id'], 'command_id' => $commandId,
                 'captured_at' => $captured, 'request_digest' => $digest, 'evidence_digest' => hash('sha256', $plain),
-                'encrypted_evidence' => Crypt::encryptString($plain),
+                'encrypted_evidence' => $encrypted,
             ]);
-            $row = DB::table('valuation_evidence_receipts')->where('id', $id)->first();
+            $row = $this->boundedRow(DB::table('valuation_evidence_receipts')->where('id', $id));
             return $this->decode($row) + ['replayed' => false];
     }
 
     public function read(User $owner, string $id): array
     {
-        $row = DB::table('valuation_evidence_receipts')->where('user_id', $owner->getKey())->where('id', $id)->first();
+        $row = $this->boundedRow(DB::table('valuation_evidence_receipts')->where('user_id', $owner->getKey())->where('id', $id));
         abort_if($row === null, 404);
         return $this->decode($row);
     }
 
+    private function boundedRow(Builder $query): ?object
+    {
+        return $query->select(['id', 'user_id', 'asset_id', 'command_id', 'captured_at', 'request_digest', 'evidence_digest'])
+            ->selectRaw('CASE WHEN octet_length(encrypted_evidence) <= ? THEN encrypted_evidence ELSE NULL END AS encrypted_evidence',
+                [self::MAX_CIPHERTEXT_BYTES])->first();
+    }
+
     private function decode(object $row): array
     {
+        // A suppressed or invalid ciphertext is a failed receipt, never missing evidence.
+        if (! is_string($row->encrypted_evidence) || strlen($row->encrypted_evidence) > self::MAX_CIPHERTEXT_BYTES) {
+            $this->fail();
+        }
         try {
             $plain = Crypt::decryptString($row->encrypted_evidence);
+            if (strlen($plain) > self::MAX_PLAINTEXT_BYTES) {
+                $this->fail();
+            }
             $p = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
             if (! hash_equals($row->evidence_digest, hash('sha256', $plain))
                 || ($p['format_version'] ?? null) !== 1 || ! in_array($p['algorithm'] ?? null, ['declared_valuation_v1', 'reviewed_closing_v1'], true)

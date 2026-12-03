@@ -12,6 +12,8 @@ use App\Services\Reconciliation\ObservationSelectionPolicyRegistry;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
+use App\Services\Reconciliation\ValuationEvidenceReceipt;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -181,6 +183,73 @@ final class ValuationEvidenceReceiptTest extends TestCase
         $this->assertSame('-234', $signed['result']['estimate_minor']);
         $this->assertSame('0.00', $service->read($owner, $zero['id'])['result']['estimate_amount']);
         $this->assertNull($service->read($owner, $unknown['id'])['result']['estimate_amount']);
+        $this->assertDatabaseCount('valuation_evidence_receipts', 3);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
+
+    public function test_receipt_read_and_replay_reject_oversized_envelopes_without_replacing_history(): void
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic receipt bound', 'type' => 'LIQUIDITY']);
+        $this->travelTo(new DateTimeImmutable('2056-03-02T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'cash_balance', 3, 1, 7, true, 0,
+            'Synthetic receipt policy')['id'];
+        (new ObservationRegistry())->record($owner, $asset->id, (string) Str::uuid(), 'cash_balance', 'manual', 'EUR',
+            '2056-03-01', '17', 0, 'Synthetic receipt amount');
+        $input = ['asset_id' => $asset->id, 'basis' => 'cash', 'source_currency' => 'EUR', 'report_currency' => 'EUR',
+            'currency_scale' => 2, 'effective_cutoff' => '2056-03-02', 'knowledge_cutoff' => '2056-03-02T10:00:00+00:00',
+            'cash_policy_id' => $policy, 'command_id' => (string) Str::uuid()];
+        Sanctum::actingAs($owner, ['*']);
+        $base = '/api/v1/documents/reconciliation/valuation-receipts';
+        $original = $this->postJson($base, $input)->assertOk()->json('data');
+        $id = $original['id'];
+        $retained = $this->getJson($base.'/'.$id)->assertOk()->json('data');
+        $row = (array) DB::table('valuation_evidence_receipts')->where('id', $id)->first();
+        $payload = json_decode(Crypt::decryptString($row['encrypted_evidence']), true, 512, JSON_THROW_ON_ERROR);
+
+        // Independent synthetic receipt, with matching authenticated identity/digests,
+        // whose plaintext is one byte over the pre-existing capture limit.
+        $overId = (string) Str::uuid();
+        $overCommand = (string) Str::uuid();
+        $payload['id'] = $overId;
+        $payload['command_id'] = $overCommand;
+        $payload['padding'] = '';
+        $size = strlen(json_encode($payload, JSON_THROW_ON_ERROR));
+        $payload['padding'] = str_repeat('x', 16000001 - $size);
+        $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+        $this->assertSame(16000001, strlen($plain));
+        $encrypted = Crypt::encryptString($plain);
+        // Same CBC block size at 16,000,000 and 16,000,001 plaintext bytes:
+        // the ciphertext guard alone cannot replace the plaintext guard.
+        $this->assertSame(28444644, strlen($encrypted));
+        DB::table('valuation_evidence_receipts')->insert(array_replace($row, [
+            'id' => $overId, 'command_id' => $overCommand, 'encrypted_evidence' => $encrypted,
+            'evidence_digest' => hash('sha256', $plain),
+        ]));
+        unset($payload, $plain, $encrypted);
+        $this->getJson($base.'/'.$overId)->assertUnprocessable()->assertJsonValidationErrors('valuation_receipt');
+        $this->postJson($base, array_replace($input, ['command_id' => $overCommand]))
+            ->assertUnprocessable()->assertJsonValidationErrors('valuation_receipt');
+
+        // Noncanonical over-limit stored envelope, with immutable DB guards active.
+        $largeId = (string) Str::uuid();
+        $largeCommand = (string) Str::uuid();
+        DB::table('valuation_evidence_receipts')->insert(array_replace($row, [
+            'id' => $largeId, 'command_id' => $largeCommand,
+            'encrypted_evidence' => str_repeat('x', 28444645),
+        ]));
+        $service = new ValuationEvidenceReceipt();
+        $method = new \ReflectionMethod($service, 'boundedRow');
+        $projected = $method->invoke($service, DB::table('valuation_evidence_receipts')->where('id', $largeId));
+        $this->assertNull($projected->encrypted_evidence);
+        $this->assertSame($row['evidence_digest'], $projected->evidence_digest);
+        $denied = $this->getJson($base.'/'.$largeId)->assertUnprocessable()->assertJsonValidationErrors('valuation_receipt');
+        $this->assertStringContainsString('no-store', $denied->headers->get('Cache-Control'));
+        $this->postJson($base, array_replace($input, ['command_id' => $largeCommand]))
+            ->assertUnprocessable()->assertJsonValidationErrors('valuation_receipt');
+        $this->assertSame($retained, $this->getJson($base.'/'.$id)->assertOk()->json('data'));
+        $this->assertSame($retained + ['replayed' => true], $this->postJson($base, $input)->assertOk()->json('data'));
         $this->assertDatabaseCount('valuation_evidence_receipts', 3);
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
