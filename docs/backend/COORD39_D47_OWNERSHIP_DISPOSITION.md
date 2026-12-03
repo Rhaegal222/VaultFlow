@@ -1,0 +1,31 @@
+# COORD-39 — D47-A ownership disposition and bounded S1 exit (2026-12-04)
+
+Status: PROPOSED / OWNER AND JOINT STORAGE DISPOSITION REQUIRED. This is a coordination decision packet, not a competing port contract, acceptance or authorization to implement persistence. The sole producer/consumer contract remains P4's P4_ASSET_INSTRUMENT_PERSISTENCE_PROPOSAL.md at 86a2c8d750ece7a8ae34203a15334e6fa24283b8/blob 8ffa7ac8f86a1a9876592a6ad3a8be100fc7ec9a. Existing AI-01..12 and J47-01..08 remain the acceptance inventory.
+
+## Evidence and scope
+
+- P2 #47 7295548185: Option A feasible in principle; P2 owns acquisition/quantity, cannot derive custody identity from a statement alias, cash balance or declared observation. Option B requires new P2 authority. P2 has not expressly confirmed the subsequent physical storage nomination.
+- P3 #47 7388012857, HEAD dfccda894ce329b8232e9f07ea5793a37dcf1586: explicit conditional acceptance of custody/position identity and accounting basis, nominates P3 as ONE physical storage owner of durable owned association history; P4 leads the shared contract. No existing canonical custody producer.
+- P4 #47 7340438816, packet 86a2c8d7: Option A recommended, single storage owner required. Later P3 nomination needs explicit P4/P2 confirmation, not inferred from prior general direction.
+- P5 #47 7295653968: conditional retained authorization/replay and single physical transaction, no unapproved writer.
+- Guardian #47 7388018415: ownership-only recommendation; P4 preflight is scoped, no full acceptance. Direct actual P4 exact C103 job143345052067 (run46847978741) 654/10030 PASS, named late quantity test PASS 0.10s. No historical identity or valuation authority from that test.
+
+## D47-A decision offered to owner
+
+**A (recommended, ownership only):** P3 owns canonical owned custody/position identity and accounting basis. Nominate P3 as the single physical owner of the durable owned association history, subject to explicit P2/P4 confirmation. P2 owns acquisition and quantity evidence; P4 owns market catalog, exact association read and valuation and leads one shared versioned port contract; P5 owns retained authorization/replay review; P6 owns integrated QA with independent P0.11 and Guardian disposition. Owner approval alone permits detailed schema-neutral port design on existing owning refs, not persistence, migration, writer or activation. S1 exit requires owner A plus explicit P2/P3/P4 agreement on one storage owner. If confirmation fails, keep S1 open and document disagreement; never create a second registry.
+
+**B (alternative):** P2 owns custody identity tied to source evidence and P3 separately validates/owns basis; this requires a new producer authority and additional identity/correction reconciliation, not presently established. No fallback to B without explicit decision.
+
+| Stage | Required exit (existing P4 plan) | Current disposition |
+|---|---|---|
+| S1 | Ownership decision and one physical owner with P2/P3/P4 confirmation | PENDING: P3 conditional role acceptance received; owner and explicit P2/P4 storage confirmation not observed |
+| S2 | P4-led versioned schema-neutral ports, cross-owner compatible synthetic contract tests | HELD for completion of S1 |
+| S3 | Separate unit/scale, cost basis, custody movement/correction, retention/erasure/auth decisions; reviewed migration and transaction design | OPEN; no economic method selected |
+| S4 | Separately authorized owning-branch persistence candidate, AI/J47 real PG17 peers and non-author/security review | HELD |
+| S5 | Exact integrated candidate, #25/#30/#14/#16/B01 clearance before valuation cutover | HELD |
+
+### Specific requested responses
+
+P2: confirm or reject P3 as sole storage owner and confirm your port only consumes exact canonical custody revision; return any concrete conflict, not a second registry. P4: confirm or reject P3 storage nomination and keep P4 sole contract lead; explicitly define catalog identity reference, not a competing association writer. P3: retain conditional nomination and provide only schema-neutral port draft after S1. P5/P6/P0.11: review retained current auth, exact replay, correction/visibility boundaries and joint acceptance once contract ready; no self-approval. Guardian: preserve current level and map scoped evidence without treating ownership as implementation.
+
+Separate owner choices on unit and denomination, basis methodology (no implicit FIFO/average/other), custody transfer and correction, retention/erasure/auth remain undecided. No new financial policy, no public valuation, no data transfer, no runtime, DDL, API, workflow, merge or deployment. D30-A/B, ST/SP, R06 and global gates remain independent. Existing held diagnostic must remain held.
