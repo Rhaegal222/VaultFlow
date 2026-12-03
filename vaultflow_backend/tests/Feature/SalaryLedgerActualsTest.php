@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Contracts\Reconciliation\FinancialPostingPort;
 use App\Data\Accounting\ManualLedgerCommand;
 use App\Data\Reconciliation\MinorAmount;
+use App\Data\Reconciliation\PostingRequest;
 use App\Enums\LedgerOperation;
 use App\Models\Asset;
 use App\Models\User;
@@ -128,10 +129,31 @@ final class SalaryLedgerActualsTest extends TestCase
         try {
             $journal->prepareStatementMovement($owner, $movement, 'zero-control-denied');
             self::fail('Unallocated credit became a canonical posting.');
-        } catch (ValidationException) {
+        } catch (ValidationException $error) {
+            self::assertSame(['ledger' => ['Standalone cash movement requires consistent explicit evidence.']], $error->errors());
             $this->assertDatabaseCount('ledger_postings', 1);
             $this->assertDatabaseCount('ledger_posting_sources', 0);
         }
+
+        // A syntactically valid reference is not posting authority. Bypass
+        // preparation and reuse the eventual positive control's operation key.
+        // The source-authority rejection must precede any digest comparison.
+        $port = app(FinancialPostingPort::class);
+        $unallocated = new PostingRequest((int) $owner->getKey(), $movement,
+            $zero['revision_id'], 'zero-control-positive', hash('sha256', 'Synthetic unallocated command'));
+        try {
+            $port->post($unallocated);
+            self::fail('Direct posting accepted an unallocated positive credit.');
+        } catch (ValidationException $error) {
+            self::assertSame(['ledger' => ['Standalone cash movement requires consistent explicit evidence.']], $error->errors());
+        }
+        $this->assertDatabaseCount('salary_receipt_decisions', 0);
+        $this->assertDatabaseCount('salary_receipt_allocations', 0);
+        $this->assertDatabaseCount('salary_receipt_active', 0);
+        $this->assertDatabaseCount('p2_active_movement_reservations', 0);
+        $this->assertDatabaseCount('ledger_postings', 1);
+        $this->assertDatabaseCount('ledger_posting_sources', 0);
+        $this->assertDatabaseCount('transactions', 0);
         self::assertSame(221, $journal->balance($owner, $account->id)->minor);
         self::assertNull(app(FinancialAnalyticsService::class)->actualMonth($owner, [$account->id], '2021-02', 'EUR', 2)['actual']);
 
@@ -141,7 +163,6 @@ final class SalaryLedgerActualsTest extends TestCase
         $decision = $alloc->allocate($owner, $positive['obligation_id'], $positive['revision_id'], $positiveLink['id'],
             (string) Str::uuid(), [$movement], 'Synthetic positive control');
         $request = $journal->prepareStatementMovement($owner, $movement, 'zero-control-positive');
-        $port = app(FinancialPostingPort::class);
         $receipt = $port->post($request);
         $replay = $port->post($request);
         self::assertTrue($replay->replayed);
