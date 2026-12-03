@@ -7,6 +7,7 @@ namespace App\Services\Reconciliation;
 use App\Models\User;
 use DateTimeImmutable;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +16,11 @@ use Illuminate\Validation\ValidationException;
 final class ObservationReviewEvidence
 {
     private const MAX_SNAPSHOT_BYTES = 16000000;
+
+    // Laravel 13.44.1 encryptString, AES-256-CBC: full 16-byte padding block,
+    // inner base64, 126-byte JSON envelope (24-byte IV, 64-byte MAC, empty tag),
+    // outer base64. No serialized PHP value or escaped slashes.
+    private const MAX_ENCRYPTED_SNAPSHOT_BYTES = 28444644;
 
     public function capture(User $owner, string $kind, string $id, array $scope, array $command, string $digest, array $selection, DateTimeImmutable $known): array
     {
@@ -47,7 +53,7 @@ final class ObservationReviewEvidence
             'discrepancy' => 'observation_discrepancy_reviews',
             default => abort(404),
         };
-        $row = DB::table($table)->where('user_id', $owner->getKey())->where('id', $id)->first();
+        $row = $this->boundedRow(DB::table($table)->where('user_id', $owner->getKey())->where('id', $id), $kind);
         abort_if($row === null, 404);
         $snapshot = $this->decode($row, $kind);
         return ['id' => $id, 'kind' => $kind, 'basis' => 'original_review_evidence',
@@ -55,13 +61,35 @@ final class ObservationReviewEvidence
             'snapshot' => $snapshot, 'qualified' => false, 'posting_authority' => false];
     }
 
+    /** Project only bounded ciphertext across the database/application boundary. */
+    public function boundedRow(Builder $query, string $kind): ?object
+    {
+        $columns = ['id', 'user_id', 'asset_id', 'metric', 'currency_key', 'policy_id',
+            'known_at', 'payload_digest', 'evidence_snapshot_digest'];
+        $columns = array_merge($columns, match ($kind) {
+            'pin' => ['revision_id', 'version', 'valid_from', 'valid_through'],
+            'discrepancy' => ['revision_a', 'revision_b', 'effective_cutoff'],
+            default => throw new \InvalidArgumentException('Invalid observation review kind.'),
+        });
+
+        // Keep the digest even when the ciphertext is over the bound. A non-null
+        // digest with null ciphertext is invalid, not a legacy missing snapshot.
+        return $query->select($columns)->selectRaw(
+            'CASE WHEN octet_length(evidence_snapshot) <= ? THEN evidence_snapshot ELSE NULL END AS evidence_snapshot',
+            [self::MAX_ENCRYPTED_SNAPSHOT_BYTES]
+        )->first();
+    }
+
     public function decode(object $row, string $kind): ?array
     {
         if ($row->evidence_snapshot === null && $row->evidence_snapshot_digest === null) {
             return null;
         }
+        if (! is_string($row->evidence_snapshot) || strlen($row->evidence_snapshot) > self::MAX_ENCRYPTED_SNAPSHOT_BYTES) {
+            $this->fail();
+        }
         try {
-            $plain = Crypt::decryptString($row->evidence_snapshot ?? '');
+            $plain = Crypt::decryptString($row->evidence_snapshot);
             if (strlen($plain) > self::MAX_SNAPSHOT_BYTES) {
                 $this->fail();
             }
@@ -90,6 +118,18 @@ final class ObservationReviewEvidence
             || count($payload['same_instant_revision_ids']) > 10000) {
             $this->fail();
         }
+        $this->validateRevisionIds($payload['same_instant_revision_ids']);
+        if (! array_is_list($selection['candidates'])) {
+            $this->fail();
+        }
+        $candidateIds = [];
+        foreach ($selection['candidates'] as $candidate) {
+            if (! is_array($candidate)) {
+                $this->fail();
+            }
+            $candidateIds[] = $candidate['revision_id'] ?? null;
+        }
+        $this->validateRevisionIds($candidateIds);
         $known = new DateTimeImmutable($row->known_at);
         $cutoff = $selection['knowledge_cutoff'] ?? null;
         $parsed = is_string($cutoff) && ! str_contains($cutoff, "\0") ? DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i:s.uP', $cutoff) : false;
@@ -111,6 +151,22 @@ final class ObservationReviewEvidence
             $this->fail();
         }
         return $ids;
+    }
+
+    /** IDs are canonical PostgreSQL UUID text, including non-versioned legacy UUIDs. */
+    private function validateRevisionIds(array $ids): void
+    {
+        if (! array_is_list($ids)) {
+            $this->fail();
+        }
+        $seen = [];
+        foreach ($ids as $id) {
+            if (! is_string($id) || ! preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $id)
+                || isset($seen[$id])) {
+                $this->fail();
+            }
+            $seen[$id] = true;
+        }
     }
 
     private function fail(): never

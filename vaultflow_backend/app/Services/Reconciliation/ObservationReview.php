@@ -31,7 +31,7 @@ final class ObservationReview
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $pins = DB::table('observation_selection_pins')->where($scope);
             $version = $expectedVersion + 1;
-            $prior = (clone $pins)->where('version', $version)->first();
+            $prior = (new ObservationReviewEvidence())->boundedRow((clone $pins)->where('version', $version), 'pin');
             if ($prior !== null) {
                 if (! hash_equals($prior->payload_digest, $digest)) {
                     $this->fail();
@@ -78,7 +78,7 @@ final class ObservationReview
         return DB::transaction(function () use ($owner, $scope, $currency, $a, $b, $effectiveCutoff, $reason, $digest): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $key = $scope + ['revision_a' => $a, 'revision_b' => $b];
-            $prior = DB::table('observation_discrepancy_reviews')->where($key)->first();
+            $prior = (new ObservationReviewEvidence())->boundedRow(DB::table('observation_discrepancy_reviews')->where($key), 'discrepancy');
             if ($prior !== null) {
                 if (! hash_equals($prior->payload_digest, $digest)) {
                     $this->fail();
@@ -115,7 +115,8 @@ final class ObservationReview
     {
         $scope = $this->scope($owner, $assetId, $metric, $currency, $policyId);
         $cutoff = $knowledgeCutoff->format('Y-m-d H:i:s.uP');
-        $pin = DB::table('observation_selection_pins')->where($scope)->where('known_at', '<=', $cutoff)->orderByDesc('version')->first();
+        $pin = (new ObservationReviewEvidence())->boundedRow(
+            DB::table('observation_selection_pins')->where($scope)->where('known_at', '<=', $cutoff)->orderByDesc('version'), 'pin');
         if ($pin === null || $effectiveCutoff < $pin->valid_from || $effectiveCutoff > $pin->valid_through) {
             return null;
         }

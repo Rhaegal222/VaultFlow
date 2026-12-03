@@ -467,6 +467,52 @@ final class ObservationReviewTest extends TestCase
             $invalid->evidence_snapshot_digest = hash('sha256', $plain);
             $reject($invalid);
         }
+        // Authenticated disposable payloads with invalid list and identity shapes.
+        $id = $original['selection_before_review']['candidates'][0]['revision_id'];
+        foreach ([
+            ['same_instant_revision_ids', [['nested']]],
+            ['same_instant_revision_ids', ['wrong' => $id]],
+            ['same_instant_revision_ids', ['not-a-uuid']],
+            ['same_instant_revision_ids', [$id, $id]],
+            ['candidates', ['wrong' => $original['selection_before_review']['candidates'][0]]],
+            ['candidates', [false]],
+            ['candidates', [['revision_id' => ['nested']]]],
+            ['candidates', array_fill(0, 2, $original['selection_before_review']['candidates'][0])],
+        ] as [$field, $value]) {
+            $payload = $original;
+            if ($field === 'candidates') {
+                $payload['selection_before_review'][$field] = $value;
+            } else {
+                $payload[$field] = $value;
+            }
+            $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+            $invalid = clone $row;
+            $invalid->evidence_snapshot = Crypt::encryptString($plain);
+            $invalid->evidence_snapshot_digest = hash('sha256', $plain);
+            $reject($invalid);
+        }
+        // Verify the exact Laravel encryption envelope at the existing plaintext limit.
+        $maximum = Crypt::encryptString(str_repeat('x', 16000000));
+        $this->assertSame(28444644, strlen($maximum));
+        unset($maximum);
+        $tooLarge = clone $row;
+        $tooLarge->evidence_snapshot = str_repeat('x', 28444645);
+        $reject($tooLarge);
+        unset($tooLarge);
+
+        // A projected oversized value is suppressed before crossing the DB boundary;
+        // the original digest remains present and prevents a legacy-null downgrade.
+        $columns = ['id', 'user_id', 'asset_id', 'metric', 'currency_key', 'policy_id', 'known_at',
+            'payload_digest', 'evidence_snapshot_digest', 'revision_id', 'version', 'valid_from', 'valid_through'];
+        $synthetic = DB::table('observation_selection_pins')->where('id', $pin)->select($columns)
+            ->selectRaw("repeat('x', 28444645) AS evidence_snapshot");
+        $projected = $service->boundedRow(DB::query()->fromSub($synthetic, 'bounded_fixture'), 'pin');
+        $this->assertNull($projected->evidence_snapshot);
+        $this->assertSame($row->evidence_snapshot_digest, $projected->evidence_snapshot_digest);
+        $reject($projected);
+        $this->assertSame($original, $service->decode($service->boundedRow(
+            DB::table('observation_selection_pins')->where('id', $pin), 'pin'), 'pin'));
+
         // Valid encrypted JSON, matching digest, but exceeds the existing capture cap.
         $payload = $original;
         $payload['padding'] = str_repeat('x', 16000000);
