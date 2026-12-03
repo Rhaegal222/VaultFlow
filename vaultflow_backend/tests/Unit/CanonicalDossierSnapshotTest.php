@@ -19,6 +19,7 @@ use Tests\Support\CanonicalPdfGeometryOracle;
 use Tests\Support\CanonicalPdfMetadataOracle;
 use Tests\Support\CanonicalPdfObjectOracle;
 use Tests\Support\CanonicalPdfContentOracle;
+use Tests\Support\CanonicalPdfResourceOracle;
 
 final class CanonicalDossierSnapshotTest extends TestCase
 {
@@ -312,7 +313,8 @@ final class CanonicalDossierSnapshotTest extends TestCase
         $lines = $this->pdfLines($text);
         // Verify every decoded stream token and compare non-space payload in order.
         // Exact lines and whitespace remain independently checked below and by the caller.
-        CanonicalPdfContentOracle::verify($pageStream, $lines);
+        $usedResources = CanonicalPdfContentOracle::verify($pageStream, $lines);
+        CanonicalPdfResourceOracle::verify($document, $usedResources);
         // Only these fabricated dossier fixtures may expose bounded numeric geometry diagnostics.
         self::assertSame($lines, CanonicalPdfGeometryOracle::lines($positioned->positionedPages[1], true));
 
@@ -493,6 +495,32 @@ final class CanonicalDossierSnapshotTest extends TestCase
         } elseif ($case === 'orphan_embedded') {
             $objects[] = "<< /Type /EmbeddedFile /Length 3 >>\nstream\nabc\nendstream";
         }
+        // Additional fixed role/value mutations for the actual parser.
+        if ($case === 'wrong_pages') {
+            $objects[0] = '<< /Type /Catalog /Pages 6 0 R >>';
+        } elseif ($case === 'wrong_parent') {
+            $objects[2] = str_replace('/Parent 2 0 R', '/Parent 1 0 R', $objects[2]);
+        } elseif ($case === 'duplicate_contents') {
+            $objects[2] = str_replace('/Contents 4 0 R', '/Contents [4 0 R 4 0 R]', $objects[2]);
+        } elseif ($case === 'wrong_font_ref') {
+            $objects[1] = str_replace('/F1 6 0 R', '/F1 5 0 R', $objects[1]);
+        } elseif ($case === 'wrong_font_base') {
+            $objects[5] = str_replace('/Courier', '/Helvetica', $objects[5]);
+        } elseif ($case === 'wrong_encoding') {
+            $objects[5] = str_replace('/Courier >>', '/Courier /Encoding /MacRomanEncoding >>', $objects[5]);
+        } elseif ($case === 'wrong_count') {
+            $objects[1] = str_replace('/Count 1', '/Count 2', $objects[1]);
+        } elseif ($case === 'wrong_font_subtype') {
+            $objects[5] = str_replace('/Type1', '/TrueType', $objects[5]);
+        } elseif (in_array($case, ['opaque', 'transparent', 'blend', 'alpha_string'], true)) {
+            $objects[1] = str_replace('/F1 6 0 R >>', '/F1 6 0 R >> /ExtGState << /GS1 7 0 R >>', $objects[1]);
+            $objects[] = match ($case) {
+                'opaque' => '<< /Type /ExtGState /BM /Normal /ca 1 /CA 1 >>',
+                'transparent' => '<< /Type /ExtGState /BM /Normal /ca 0 >>',
+                'blend' => '<< /Type /ExtGState /BM /Multiply /ca 1 >>',
+                'alpha_string' => '<< /Type /ExtGState /BM /Normal /ca (1) >>',
+            };
+        }
         $pdf = "%PDF-1.4\n";
         $offsets = [];
         foreach ($objects as $i => $object) {
@@ -524,6 +552,34 @@ final class CanonicalDossierSnapshotTest extends TestCase
                 self::assertSame('Unexpected technical PDF object structure or decoded content.', $error->getMessage());
             }
         }
+    }
+
+    public function test_pdf_resource_oracle_binds_roles_fonts_and_graphics_states(): void
+    {
+        $used = ['fonts' => ['F1'], 'states' => []];
+        foreach (['ordinary', 'opaque'] as $case) {
+            $document = (new Parser())->parseContent($this->objectOraclePdf($case));
+            CanonicalPdfResourceOracle::verify($document, $case === 'opaque'
+                ? ['fonts' => ['F1'], 'states' => ['GS1']] : $used);
+            $this->addToAssertionCount(1);
+        }
+        foreach (['wrong_pages', 'wrong_parent', 'duplicate_contents', 'wrong_font_ref',
+            'wrong_font_base', 'wrong_encoding', 'wrong_count', 'wrong_font_subtype',
+            'transparent', 'blend', 'alpha_string', 'ordinary'] as $case) {
+            $document = (new Parser())->parseContent($this->objectOraclePdf($case));
+            try {
+                CanonicalPdfResourceOracle::verify($document, $case === 'ordinary'
+                    ? ['fonts' => ['F1'], 'states' => ['GS9']] : $used);
+                self::fail('Unexpected PDF role or resource accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('Unexpected technical PDF role or resource value.', $error->getMessage());
+            }
+        }
+        $usedFromStream = CanonicalPdfContentOracle::verify(
+            'q /GS1 gs BT 36 800 Td /F1 8 Tf [(A /F9 /GS9)] TJ ET Q',
+            ['A /F9 /GS9'],
+        );
+        self::assertSame(['fonts' => ['F1'], 'states' => ['GS1']], $usedFromStream);
     }
 
     public function test_pdf_content_oracle_restricts_operators_and_literal_payload(): void
