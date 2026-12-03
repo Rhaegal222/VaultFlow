@@ -17,6 +17,7 @@ use Smalot\PdfParser\Parser;
 use RuntimeException;
 use Tests\Support\CanonicalPdfGeometryOracle;
 use Tests\Support\CanonicalPdfMetadataOracle;
+use Tests\Support\CanonicalPdfObjectOracle;
 
 final class CanonicalDossierSnapshotTest extends TestCase
 {
@@ -286,7 +287,9 @@ final class CanonicalDossierSnapshotTest extends TestCase
             self::assertSame('', $details[$field] ?? '');
         }
         $metadata = json_encode($details, JSON_THROW_ON_ERROR);
-        foreach ([self::ACCOUNT, 'synthetic@example.test', 'synthetic-hidden', 'attestation_digest', 'required_asset_ids'] as $hidden) {
+        $hiddenMarkers = [self::ACCOUNT, 'synthetic@example.test', 'synthetic-hidden', 'attestation_digest', 'required_asset_ids'];
+        CanonicalPdfObjectOracle::verify($document, $hiddenMarkers);
+        foreach ($hiddenMarkers as $hidden) {
             self::assertStringNotContainsString($hidden, $text);
             self::assertStringNotContainsString($hidden, $metadata);
             self::assertStringNotContainsString($hidden, $bytes);
@@ -460,6 +463,61 @@ final class CanonicalDossierSnapshotTest extends TestCase
                 self::fail('Unexpected decoded PDF metadata accepted.');
             } catch (RuntimeException $error) {
                 self::assertSame('Unexpected technical PDF metadata or active content.', $error->getMessage());
+            }
+        }
+    }
+
+    /** Fabricated classic xref PDF with one FlateDecode page stream, no filesystem use. */
+    private function objectOraclePdf(string $case): string
+    {
+        $content = gzcompress($case === 'compressed_marker'
+            ? 'BT /F1 8 Tf (synthetic-hidden) Tj ET'
+            : 'BT /F1 8 Tf (generic) Tj ET');
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R'.($case === 'custom_key' ? ' /Synthetic (fabricated)' : '').' >>',
+            '<< /Type /Pages /Kids [3 0 R] /Count 1 /Resources << /Font << /F1 6 0 R'
+                .($case === 'nested_key' ? ' /Synthetic (fabricated)' : '').' >> >> >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >>',
+            '<< /Length '.strlen($content)." /Filter /FlateDecode >>\nstream\n".$content."\nendstream",
+            '<< /Title (Canonical dossier - technical preview) >>',
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>',
+        ];
+        if ($case === 'orphan_stream') {
+            $objects[] = "<< /Length 3 >>\nstream\nabc\nendstream";
+        } elseif ($case === 'orphan_filespec') {
+            $objects[] = '<< /Type /Filespec /F (synthetic.txt) >>';
+        } elseif ($case === 'orphan_embedded') {
+            $objects[] = "<< /Type /EmbeddedFile /Length 3 >>\nstream\nabc\nendstream";
+        }
+        $pdf = "%PDF-1.4\n";
+        $offsets = [];
+        foreach ($objects as $i => $object) {
+            $offsets[] = strlen($pdf);
+            $pdf .= ($i + 1)." 0 obj\n".$object."\nendobj\n";
+        }
+        $xref = strlen($pdf);
+        $size = count($objects) + 1;
+        $pdf .= "xref\n0 ".$size."\n0000000000 65535 f \n";
+        foreach ($offsets as $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset);
+        }
+
+        return $pdf."trailer\n<< /Size ".$size." /Root 1 0 R /Info 5 0 R >>\nstartxref\n".$xref."\n%%EOF\n";
+    }
+
+    public function test_pdf_object_oracle_checks_decoded_streams_and_unexpected_objects(): void
+    {
+        CanonicalPdfObjectOracle::verify((new Parser())->parseContent($this->objectOraclePdf('ordinary')), ['synthetic-hidden']);
+        $this->addToAssertionCount(1);
+        foreach (['compressed_marker', 'custom_key', 'nested_key', 'orphan_stream', 'orphan_filespec', 'orphan_embedded'] as $case) {
+            $bytes = $this->objectOraclePdf($case);
+            self::assertStringNotContainsString('synthetic-hidden', $bytes);
+            $document = (new Parser())->parseContent($bytes);
+            try {
+                CanonicalPdfObjectOracle::verify($document, ['synthetic-hidden']);
+                self::fail('Unexpected decoded PDF object accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('Unexpected technical PDF object structure or decoded content.', $error->getMessage());
             }
         }
     }
