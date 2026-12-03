@@ -521,6 +521,27 @@ final class CanonicalDossierSnapshotTest extends TestCase
                 'alpha_string' => '<< /Type /ExtGState /BM /Normal /ca (1) >>',
             };
         }
+        // Inventory mutations remain valid classic-xref fixture objects.
+        if ($case === 'orphan_font') {
+            $objects[] = '<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>';
+        } elseif ($case === 'orphan_catalog') {
+            $objects[] = '<< /Type /Catalog /Pages 2 0 R >>';
+        } elseif ($case === 'orphan_outline') {
+            $objects[] = '<< /Type /Outlines /Count 0 >>';
+        } elseif ($case === 'orphan_state') {
+            $objects[] = '<< /Type /ExtGState /BM /Normal /ca 1 >>';
+        } elseif ($case === 'aliased_font') {
+            $objects[1] = str_replace('/F1 6 0 R', '/F1 6 0 R /F2 6 0 R', $objects[1]);
+        } elseif ($case === 'aliased_state') {
+            $objects[1] = str_replace('/F1 6 0 R >>', '/F1 6 0 R >> /ExtGState << /GS1 7 0 R /GS2 7 0 R >>', $objects[1]);
+            $objects[] = '<< /Type /ExtGState /BM /Normal /ca 1 >>';
+        } elseif ($case === 'reachable_outline') {
+            $objects[0] = str_replace('/Pages 2 0 R', '/Pages 2 0 R /Outlines 7 0 R', $objects[0]);
+            $objects[] = '<< /Type /Outlines /Count 0 >>';
+        } elseif ($case === 'reachable_second_font') {
+            $objects[1] = str_replace('/F1 6 0 R', '/F1 6 0 R /F2 7 0 R', $objects[1]);
+            $objects[] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+        }
         $pdf = "%PDF-1.4\n";
         $offsets = [];
         foreach ($objects as $i => $object) {
@@ -534,7 +555,9 @@ final class CanonicalDossierSnapshotTest extends TestCase
             $pdf .= sprintf("%010d 00000 n \n", $offset);
         }
 
-        return $pdf."trailer\n<< /Size ".$size." /Root 1 0 R /Info 5 0 R >>\nstartxref\n".$xref."\n%%EOF\n";
+        $trailerSize = $case === 'wrong_trailer_size' ? $size + 1 : $size;
+
+        return $pdf."trailer\n<< /Size ".$trailerSize." /Root 1 0 R /Info 5 0 R >>\nstartxref\n".$xref."\n%%EOF\n";
     }
 
     public function test_pdf_object_oracle_checks_decoded_streams_and_unexpected_objects(): void
@@ -580,6 +603,29 @@ final class CanonicalDossierSnapshotTest extends TestCase
             ['A /F9 /GS9'],
         );
         self::assertSame(['fonts' => ['F1'], 'states' => ['GS1']], $usedFromStream);
+    }
+
+    public function test_pdf_resource_inventory_rejects_typed_orphans_and_aliases(): void
+    {
+        $used = ['fonts' => ['F1'], 'states' => []];
+        foreach (['ordinary', 'reachable_outline', 'reachable_second_font'] as $case) {
+            $document = (new Parser())->parseContent($this->objectOraclePdf($case));
+            CanonicalPdfObjectOracle::verify($document, ['synthetic-hidden']);
+            CanonicalPdfResourceOracle::verify($document, $used);
+            $this->addToAssertionCount(1);
+        }
+        foreach (['orphan_font', 'orphan_catalog', 'orphan_outline', 'orphan_state',
+            'aliased_font', 'aliased_state', 'wrong_trailer_size'] as $case) {
+            $document = (new Parser())->parseContent($this->objectOraclePdf($case));
+            // The original structure-only oracle admits these parsed objects.
+            CanonicalPdfObjectOracle::verify($document, ['synthetic-hidden']);
+            try {
+                CanonicalPdfResourceOracle::verify($document, $used);
+                self::fail('Unexpected parsed PDF inventory accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('Unexpected technical PDF role or resource value.', $error->getMessage());
+            }
+        }
     }
 
     public function test_pdf_content_oracle_restricts_operators_and_literal_payload(): void

@@ -30,6 +30,13 @@ final class CanonicalPdfResourceOracle
         }
 
         $trailer = $document->getTrailer();
+        // This is the parser's trailer projection, not a raw trailer audit.
+        foreach (array_keys($trailer->getElements()) as $key) {
+            if (! in_array($key, ['Root', 'Info', 'Size', 'Id'], true)) {
+                self::invalid();
+            }
+        }
+        self::number($trailer->get('Size'), (float) (count($objects) + 1));
         $root = self::ref($trailer->get('Root'), 'Catalog', $known);
         $info = self::ref($trailer->get('Info'), null, $known);
         $pages = self::ref($root->get('Pages'), 'Pages', $known);
@@ -54,9 +61,14 @@ final class CanonicalPdfResourceOracle
         if ($stream === $info || ! $stream->getHeader()->has('Length')) {
             self::invalid();
         }
+        $inventory = [];
+        foreach ([$root, $info, $pages, $page, $stream] as $object) {
+            self::claim($object, $inventory);
+        }
         if ($root->getHeader()->has('Outlines')) {
             $outlines = self::ref($root->get('Outlines'), 'Outlines', $known);
             self::number($outlines->get('Count'), 0.0);
+            self::claim($outlines, $inventory);
         }
 
         // The fixed renderer has one resource dictionary, inherited or local.
@@ -74,6 +86,7 @@ final class CanonicalPdfResourceOracle
             if ($proc === $info || $proc === $stream) {
                 self::invalid();
             }
+            self::claim($proc, $inventory);
         }
 
         $fonts = self::map($resources, 'Font');
@@ -86,6 +99,7 @@ final class CanonicalPdfResourceOracle
         }
         foreach ($fonts as $label => $value) {
             $font = self::ref($value, 'Font', $known);
+            self::claim($font, $inventory);
             self::name($font->get('Subtype'), 'Type1');
             $base = $font->get('BaseFont');
             // CPDF can initialize its default Helvetica resource; only Courier
@@ -104,6 +118,7 @@ final class CanonicalPdfResourceOracle
         }
         foreach ($states as $value) {
             $state = self::ref($value, 'ExtGState', $known);
+            self::claim($state, $inventory);
             self::name($state->get('BM'), 'Normal');
             foreach (['CA', 'ca'] as $key) {
                 if ($state->getHeader()->has($key)) {
@@ -111,6 +126,21 @@ final class CanonicalPdfResourceOracle
                 }
             }
         }
+        // Every parser-visible indirect object must occupy exactly one approved
+        // structural role. Parent reciprocity is checked above, not a new role.
+        if (count($known) !== count($objects) || array_diff_key($known, $inventory) !== []
+            || array_diff_key($inventory, $known) !== []) {
+            self::invalid();
+        }
+    }
+
+    private static function claim(PDFObject $object, array &$inventory): void
+    {
+        $id = spl_object_id($object);
+        if (isset($inventory[$id])) {
+            self::invalid();
+        }
+        $inventory[$id] = true;
     }
 
     private static function map(Header $resources, string $key): array
