@@ -481,4 +481,88 @@ final class ObservationReviewTest extends TestCase
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
+
+    public function test_exact_decimal_acknowledgement_sql_guard_and_retained_replay_agree(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $registry = new ObservationRegistry();
+        $review = new ObservationReview();
+        $selector = new ObservationSelection();
+        $evidence = new ObservationReviewEvidence();
+        $this->travelTo(new DateTimeImmutable('2055-07-02T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 3, 3, 7, true, 0,
+            'Synthetic exact review policy')['id'];
+        $source = (string) Str::uuid();
+        $a = $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null,
+            '2055-07-01', '17', 0, 'Synthetic canonical quantity')['revision_id'];
+        $b = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null,
+            '2055-07-01', '17', 0, 'Synthetic alternate quantity')['revision_id'];
+        $row = (array) DB::table('observation_revisions')->where('id', $b)->first();
+        $equivalent = (string) Str::uuid();
+        DB::table('observation_revisions')->insert(array_replace($row, [
+            'id' => $equivalent, 'version' => 2, 'exact_value' => '17.000',
+            'payload_digest' => hash('sha256', json_encode(['17.000', 'recorded', 'Synthetic alternate quantity'], JSON_THROW_ON_ERROR)),
+        ]));
+        $this->travelTo(new DateTimeImmutable('2055-07-03T10:00:00Z'));
+        $different = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null,
+            '2055-07-01', '17.000000000000000001', 0, 'Synthetic distinct quantity')['revision_id'];
+        $historical = new DateTimeImmutable('2055-07-03T10:00:00Z');
+        $read = fn (DateTimeImmutable $known) => $selector->select($owner, $asset->id, 'quantity', null,
+            '2055-07-04', $known, $policy);
+        $before = $read($historical);
+        $this->assertSame($different, $before['selected']['revision_id']);
+        $this->assertCount(2, $before['discrepancies']);
+        $this->assertContains('17.000', array_column($before['candidates'], 'value'));
+        $this->travelTo(new DateTimeImmutable('2055-07-04T10:00:00Z'));
+        $known = new DateTimeImmutable('2055-07-04T10:00:00Z');
+        try {
+            $review->acknowledge($owner, $asset->id, 'quantity', null, $policy, $a, $equivalent,
+                '2055-07-04', 'Synthetic equivalent pair');
+            $this->fail('Equivalent decimal pair acknowledged.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('review', $error->errors());
+        }
+        $this->assertDatabaseCount('observation_discrepancy_reviews', 0);
+        $ack = $review->acknowledge($owner, $asset->id, 'quantity', null, $policy, $different, $equivalent,
+            '2055-07-04', 'Synthetic exact distinct pair');
+        $this->assertFalse($ack['replayed']);
+        $stored = DB::table('observation_discrepancy_reviews')->where('id', $ack['id'])->first();
+        $pair = [$a, $equivalent];
+        sort($pair, SORT_STRING);
+        // Keep all other SQL guards satisfied; equal numeric values must fail the pair guard.
+        $this->rejectSql(fn () => DB::table('observation_discrepancy_reviews')->insert(array_replace((array) $stored, [
+            'id' => (string) Str::uuid(), 'revision_a' => $pair[0], 'revision_b' => $pair[1],
+            'evidence_snapshot' => null, 'evidence_snapshot_digest' => null,
+        ])));
+        $original = $evidence->read($owner, 'discrepancy', $ack['id']);
+        $this->assertSame('captured', $original['status']);
+        $this->assertFalse($original['qualified']);
+        $this->assertFalse($original['posting_authority']);
+        $this->assertContains('17.000', array_column($original['snapshot']['selection_before_review']['candidates'], 'value'));
+        $this->assertCount(2, $original['snapshot']['selection_before_review']['discrepancies']);
+        $this->assertSame($before, $read($historical));
+        $after = $read($known);
+        foreach ($after['discrepancies'] as $conflict) {
+            $this->assertSame($conflict['other_revision_id'] === $equivalent ? $ack['id'] : null, $conflict['acknowledgement_id']);
+        }
+        $this->travelTo(new DateTimeImmutable('2055-07-05T10:00:00Z'));
+        $registry->record($owner, $asset->id, $source, 'quantity', 'manual', null,
+            '2055-07-01', '19', 1, 'Synthetic later correction');
+        $replay = $review->acknowledge($owner, $asset->id, 'quantity', null, $policy, $equivalent, $different,
+            '2055-07-04', 'Synthetic exact distinct pair');
+        $this->assertSame(['id' => $ack['id'], 'replayed' => true], $replay);
+        try {
+            $review->acknowledge($owner, $asset->id, 'quantity', null, $policy, $equivalent, $different,
+                '2055-07-04', 'Synthetic changed reason');
+            $this->fail('Conflicting replay accepted.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('review', $error->errors());
+        }
+        $this->assertSame($original, $evidence->read($owner, 'discrepancy', $ack['id']));
+        $this->assertSame($after, $read($known));
+        $this->assertDatabaseCount('observation_discrepancy_reviews', 1);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
 }
