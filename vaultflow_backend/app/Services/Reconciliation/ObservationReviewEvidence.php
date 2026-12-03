@@ -14,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 /** Original pre-command selection, not a reconstruction from today's registry. */
 final class ObservationReviewEvidence
 {
+    private const MAX_SNAPSHOT_BYTES = 16000000;
+
     public function capture(User $owner, string $kind, string $id, array $scope, array $command, string $digest, array $selection, DateTimeImmutable $known): array
     {
         $policy = (new ObservationSelectionPolicyRegistry())->knownPolicy($owner, $scope['metric'], $scope['policy_id'], $known);
@@ -30,7 +32,7 @@ final class ObservationReviewEvidence
             'selection_before_review' => $selection, 'same_instant_revision_ids' => $sameInstant,
         ], JSON_THROW_ON_ERROR);
         // Keep capture atomic and bounded even with large candidate scopes.
-        if (strlen($payload) > 16000000) {
+        if (strlen($payload) > self::MAX_SNAPSHOT_BYTES) {
             $this->fail();
         }
         return ['evidence_snapshot' => Crypt::encryptString($payload),
@@ -60,6 +62,9 @@ final class ObservationReviewEvidence
         }
         try {
             $plain = Crypt::decryptString($row->evidence_snapshot ?? '');
+            if (strlen($plain) > self::MAX_SNAPSHOT_BYTES) {
+                $this->fail();
+            }
             $payload = json_decode($plain, true, 512, JSON_THROW_ON_ERROR);
         } catch (DecryptException|\JsonException) {
             $this->fail();
@@ -86,7 +91,9 @@ final class ObservationReviewEvidence
             $this->fail();
         }
         $known = new DateTimeImmutable($row->known_at);
-        if (new DateTimeImmutable($selection['knowledge_cutoff']) != $known) {
+        $cutoff = $selection['knowledge_cutoff'] ?? null;
+        $parsed = is_string($cutoff) && ! str_contains($cutoff, "\0") ? DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i:s.uP', $cutoff) : false;
+        if ($parsed === false || $parsed->format('Y-m-d\\TH:i:s.uP') !== $cutoff || $parsed != $known) {
             $this->fail();
         }
         return $payload;

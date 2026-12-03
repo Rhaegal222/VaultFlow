@@ -8,11 +8,13 @@ use App\Models\Asset;
 use App\Models\User;
 use App\Services\Reconciliation\ObservationRegistry;
 use App\Services\Reconciliation\ObservationReview;
+use App\Services\Reconciliation\ObservationReviewEvidence;
 use App\Services\Reconciliation\ObservationSelection;
 use App\Services\Reconciliation\ObservationSelectionPolicyRegistry;
 use DateTimeImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Illuminate\Validation\ValidationException;
@@ -422,6 +424,60 @@ final class ObservationReviewTest extends TestCase
         $this->assertSame($after['discrepancies'], $response->json('data.discrepancies'));
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         $this->assertDatabaseCount('observation_discrepancy_reviews', 10155);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
+
+    public function test_snapshot_decoder_rejects_malformed_cutoffs_digest_and_oversize_plaintext(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $instant = new DateTimeImmutable('2054-02-02T10:11:12.123456Z');
+        $this->travelTo($instant);
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 3, 3, 7, true, 0,
+            'Synthetic integrity policy')['id'];
+        $revision = (new ObservationRegistry())->record($owner, $asset->id, (string) Str::uuid(), 'quantity',
+            'manual', null, '2054-02-01', '17', 0, 'Synthetic integrity observation')['revision_id'];
+        $pin = (new ObservationReview())->pin($owner, $asset->id, 'quantity', null, $policy, $revision,
+            '2054-02-02', '2054-02-08', 0, 'Synthetic integrity pin')['id'];
+        $service = new ObservationReviewEvidence();
+        $row = DB::table('observation_selection_pins')->where('id', $pin)->first();
+        $original = $service->decode($row, 'pin');
+        $this->assertSame('2054-02-02T10:11:12.123456+00:00', $original['selection_before_review']['knowledge_cutoff']);
+        $this->assertSame($original, $service->read($owner, 'pin', $pin)['snapshot']);
+        // Mutate only disposable row objects. Persisted immutable history stays untouched.
+        $reject = function (object $candidate) use ($service): void {
+            try {
+                $service->decode($candidate, 'pin');
+                $this->fail('Invalid original review evidence accepted.');
+            } catch (ValidationException $error) {
+                $this->assertArrayHasKey('evidence', $error->errors());
+            }
+        };
+        $badDigest = clone $row;
+        $badDigest->evidence_snapshot_digest = str_repeat('0', 64);
+        $reject($badDigest);
+        foreach ([null, 123, [], 'not-a-date', 'now', '2054-02-30T10:11:12.123456+00:00',
+            '2054-02-02T10:11:12.123457+00:00', "2054-02-02T10:11:12.123456+00:00\0"] as $cutoff) {
+            $payload = $original;
+            $payload['selection_before_review']['knowledge_cutoff'] = $cutoff;
+            $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+            $invalid = clone $row;
+            $invalid->evidence_snapshot = Crypt::encryptString($plain);
+            $invalid->evidence_snapshot_digest = hash('sha256', $plain);
+            $reject($invalid);
+        }
+        // Valid encrypted JSON, matching digest, but exceeds the existing capture cap.
+        $payload = $original;
+        $payload['padding'] = str_repeat('x', 16000000);
+        $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+        $oversized = clone $row;
+        $oversized->evidence_snapshot = Crypt::encryptString($plain);
+        $oversized->evidence_snapshot_digest = hash('sha256', $plain);
+        unset($payload, $plain);
+        $reject($oversized);
+        $this->assertSame($original, $service->read($owner, 'pin', $pin)['snapshot']);
+        $this->assertDatabaseCount('observation_selection_pins', 1);
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
