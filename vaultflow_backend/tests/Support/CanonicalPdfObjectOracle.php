@@ -26,7 +26,7 @@ final class CanonicalPdfObjectOracle
         'Stream' => ['Length', 'Filter'],
     ];
 
-    public static function verify(Document $document, array $hidden): void
+    public static function verify(Document $document, array $hidden): string
     {
         $objects = $document->getObjects();
         if (count($objects) < 1 || count($objects) > 128) {
@@ -79,6 +79,7 @@ final class CanonicalPdfObjectOracle
         }
         $budget = 4096;
         $decodedBytes = 0;
+        $pageStream = null;
         foreach ($known as $id => $object) {
             $header = $object->getHeader();
             $type = self::type($header);
@@ -94,6 +95,7 @@ final class CanonicalPdfObjectOracle
                     self::invalid();
                 }
                 self::noMarkers($stream, $hidden);
+                $pageStream = $stream;
                 $type = 'Stream';
             } elseif ($stream !== '' || $header->has('Length')) {
                 self::invalid();
@@ -112,6 +114,11 @@ final class CanonicalPdfObjectOracle
             }
             self::header($header, $type, $known, $hidden, $budget, 0);
         }
+        if ($pageStream === null) {
+            self::invalid();
+        }
+
+        return $pageStream;
     }
 
     private static function type(Header $header): string

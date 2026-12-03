@@ -18,6 +18,7 @@ use RuntimeException;
 use Tests\Support\CanonicalPdfGeometryOracle;
 use Tests\Support\CanonicalPdfMetadataOracle;
 use Tests\Support\CanonicalPdfObjectOracle;
+use Tests\Support\CanonicalPdfContentOracle;
 
 final class CanonicalDossierSnapshotTest extends TestCase
 {
@@ -288,7 +289,7 @@ final class CanonicalDossierSnapshotTest extends TestCase
         }
         $metadata = json_encode($details, JSON_THROW_ON_ERROR);
         $hiddenMarkers = [self::ACCOUNT, 'synthetic@example.test', 'synthetic-hidden', 'attestation_digest', 'required_asset_ids'];
-        CanonicalPdfObjectOracle::verify($document, $hiddenMarkers);
+        $pageStream = CanonicalPdfObjectOracle::verify($document, $hiddenMarkers);
         foreach ($hiddenMarkers as $hidden) {
             self::assertStringNotContainsString($hidden, $text);
             self::assertStringNotContainsString($hidden, $metadata);
@@ -309,6 +310,9 @@ final class CanonicalDossierSnapshotTest extends TestCase
         self::assertCount(1, $positioned->pages);
         self::assertSame([1], array_keys($positioned->positionedPages));
         $lines = $this->pdfLines($text);
+        // Verify every decoded stream token and compare non-space payload in order.
+        // Exact lines and whitespace remain independently checked below and by the caller.
+        CanonicalPdfContentOracle::verify($pageStream, $lines);
         // Only these fabricated dossier fixtures may expose bounded numeric geometry diagnostics.
         self::assertSame($lines, CanonicalPdfGeometryOracle::lines($positioned->positionedPages[1], true));
 
@@ -518,6 +522,51 @@ final class CanonicalDossierSnapshotTest extends TestCase
                 self::fail('Unexpected decoded PDF object accepted.');
             } catch (RuntimeException $error) {
                 self::assertSame('Unexpected technical PDF object structure or decoded content.', $error->getMessage());
+            }
+        }
+    }
+
+    public function test_pdf_content_oracle_restricts_operators_and_literal_payload(): void
+    {
+        $base = 'BT 36.000 800.000 Td /F1 8.0 Tf [(A \\(B\\))] TJ ET';
+        foreach ([
+            [$base, ['A (B)']],
+            ["q\n0.000 0.000 0.000 rg\n/GS1 gs\n".$base."\nQ", ['A (B)']],
+            ["BT 36 810 Td ET\n".$base, ['A (B)']],
+            ['BT 36 800 Td /F1 8 Tf [(A)] TJ ET BT 45 800 Td /F1 8 Tf [(\\(B\\))] TJ ET', ['A (B)']],
+            ['BT 36 800 Td /F1 8 Tf [(A\\\\B)] TJ ET', ['A\\B']],
+        ] as [$stream, $lines]) {
+            CanonicalPdfContentOracle::verify($stream, $lines);
+            $this->addToAssertionCount(1);
+        }
+
+        $cases = [
+            [$base.' BT 36 700 Td /F1 8 Tf [(X)] TJ ET', ['A (B)']],
+            [$base, ['A (B) X']],
+            [str_replace('Tf', 'Tf 3 Tr', $base), ['A (B)']],
+            [$base."\n% synthetic", ['A (B)']],
+            [str_replace('[(A \\(B\\))]', '[<4120284229>]', $base), ['A (B)']],
+            [str_replace('A ', '\\101 ', $base), ['A (B)']],
+            [str_replace(')] TJ', ') 0] TJ', $base), ['A (B)']],
+            ['1 1 1 rg '.$base, ['A (B)']],
+            [$base.' 1 2 3 4 re f', ['A (B)']],
+            [str_replace('8.0 Tf', '9.0 Tf', $base), ['A (B)']],
+            [str_replace('800.000', '900.000', $base), ['A (B)']],
+            ['q '.$base, ['A (B)']],
+            ['Q '.$base, ['A (B)']],
+            [str_replace('A ', '\\n ', $base), ['A (B)']],
+            [str_repeat(' ', 65537), ['A']],
+            ['BT 36 800 Td ET', ['A']],
+            [$base.'x', ['A (B)']],
+            [$base, []],
+            [str_repeat('q ', 17).$base.str_repeat(' Q', 17), ['A (B)']],
+        ];
+        foreach ($cases as [$stream, $lines]) {
+            try {
+                CanonicalPdfContentOracle::verify($stream, $lines);
+                self::fail('Unexpected decoded stream accepted.');
+            } catch (RuntimeException $error) {
+                self::assertStringStartsWith('Unexpected technical PDF content grammar:', $error->getMessage());
             }
         }
     }
