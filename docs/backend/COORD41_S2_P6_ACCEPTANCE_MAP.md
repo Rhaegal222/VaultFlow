@@ -36,3 +36,13 @@ Exact P4 a70aae952aa3c370155690771ad44488fe741f0f/blob2d50257ce2c83ed6a4f7026192
 | 10 integrated prerequisites | 08,10 plus all above | B,E,F plus all above | AI-08/11; J47-05/06/07 | reviewed codec/cardinality/digest, typed clock and identity semantics; independent QA/security, later exact integrated candidate |
 
 P5 suffixes A/B/G correspond to J47-06-P5; C/D/E/F/H to J47-07-P5. P4 must reconcile explicit typed account_ref or immutable producer mapping, selector vs resolved scope, envelope required/nullable values by outcome, exact historical retrieval vs fresh authorization, expected head and canonical purpose/request identity. P2 compatibility not yet observed in sampled #47. No test execution or S2 exit. Future PG17 schedules for concurrent change/revocation, rollback and replay require S4 authorization; no schema/implementation, economic choice or gate change.
+
+
+## C65 — quantity port compatibility response (2026-12-04)
+
+P2 #47 [7396203965](https://github.com/Rhaegal222/VaultFlow/issues/47#issuecomment-7396203965) explicit S2 compatibility supersedes the earlier missing-response observation. P3 #47 7396192455 conditional compatibility and P4 v0.3-draft remain the pinned design context. P2 requires exact producer-resolved owned scope/catalog/policy/quantity receipt and lineage; current declared observations cannot prove custody/catalog, independent recorded/commit visibility or unit policy. P4 remains sole shared contract lead. Strengthen existing cases (not additional test counts):
+- P6-01/05 and P4 S2-02/06: same source UUID or same decimal with different custody revision/catalog, producer, policy or source digest must not substitute for the exact selected quantity receipt. Basis must join that exact receipt, not its amount.
+- P6-02/04/07 and S2-01/03/04/05/09: without independently proven association or recorded cutoff, usable quantity remains held/null, separately authorized diagnostic raw zero/unknown/withdrawal preserved; no clock backfill or fabricated association.
+- P6-10 and S2-08/10: current P2 10000 candidates/16MB plaintext are source implementation limits, not approved joint codec/aggregate budgets. No partial authoritative value or silent truncation. P4 must reconcile exact codec, digest, typed clocks, identity and result envelopes.
+
+COORD42 7396235571 reconciles the response; P4 successor contract and P0.06 review not observed. Attempted moving P4 ref lookup returned 404 (unconfirmed ref name); rely on exact v0.3 pin and coordinator report, not a verified latest branch. S2 IN REVIEW, no execution or exit. S3 separate choices open; S4/S5 held.
