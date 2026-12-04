@@ -175,7 +175,7 @@ final class ValuationEvidenceReceipt
         }
         if ($p['algorithm'] === 'reviewed_closing_v1') {
             $request = $p['request'];
-            $this->validateReviewed($request, $p['evidence']);
+            $this->validateReviewed($request, $p['evidence'], $p['captured_at']);
             $reproduced = (new EvidenceValuationService())->reviewedCashFromCandidates($p['evidence'],
                 $request['report_currency'], $request['currency_scale'], $request['effective_cutoff'], $request['max_age_days']);
             if ($reproduced !== $p['result']) {
@@ -222,7 +222,7 @@ final class ValuationEvidenceReceipt
 
 
     /** Validate captured document lineage shape without consulting current sources. */
-    private function validateReviewed(array $request, array $evidence): void
+    private function validateReviewed(array $request, array $evidence, string $capturedAt): void
     {
         if (($request['basis'] ?? null) !== 'reviewed_cash'
             || ! is_string($request['report_currency'] ?? null) || ! preg_match('/^[A-Z]{3}$/D', $request['report_currency'])
@@ -232,7 +232,8 @@ final class ValuationEvidenceReceipt
             $this->fail();
         }
         try {
-            $cutoff = \App\Data\Reconciliation\DateRange::date($request['effective_cutoff']);
+            $cutoff = $this->receiptDate($request['effective_cutoff']);
+            $captured = $this->receiptInstant($capturedAt);
             foreach ($evidence as $candidate) {
                 if (! is_array($candidate) || ! is_string($candidate['effective_on'] ?? null)
                     || \App\Data\Reconciliation\DateRange::date($candidate['effective_on']) > $cutoff
@@ -240,7 +241,17 @@ final class ValuationEvidenceReceipt
                     || ($candidate['provenance'] ?? null) !== 'reviewed_statement'
                     || ($candidate['basis'] ?? null) !== 'current_document_snapshot'
                     || ! is_string($candidate['known_at'] ?? null) || ! is_string($candidate['document_reviewed_at'] ?? null)
-                    || ! is_string($candidate['ingestion_status'] ?? null)) {
+                    || ! in_array($candidate['ingestion_status'] ?? null, ['staged', 'requires_review'], true)) {
+                    $this->fail();
+                }
+                $known = $this->receiptInstant($candidate['known_at']);
+                // Legacy document review timestamps may be zone-less UTC (application clock).
+                $reviewText = $candidate['document_reviewed_at'];
+                if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}(?:[.][0-9]{1,6})?$/D', $reviewText)) {
+                    $reviewText .= '+00:00';
+                }
+                $reviewed = $this->receiptInstant($reviewText);
+                if ($reviewed > $known || $known > $captured) {
                     $this->fail();
                 }
                 foreach (['id', 'statement_import_id', 'document_extraction_id', 'document_review_id'] as $field) {
