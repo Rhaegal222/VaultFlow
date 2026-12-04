@@ -20,6 +20,7 @@ use Tests\Support\CanonicalPdfMetadataOracle;
 use Tests\Support\CanonicalPdfObjectOracle;
 use Tests\Support\CanonicalPdfContentOracle;
 use Tests\Support\CanonicalPdfResourceOracle;
+use Tests\Support\CanonicalPdfEnvelopeOracle;
 
 final class CanonicalDossierSnapshotTest extends TestCase
 {
@@ -315,6 +316,7 @@ final class CanonicalDossierSnapshotTest extends TestCase
         // Exact lines and whitespace remain independently checked below and by the caller.
         $usedResources = CanonicalPdfContentOracle::verify($pageStream, $lines);
         CanonicalPdfResourceOracle::verify($document, $usedResources);
+        CanonicalPdfEnvelopeOracle::verify($bytes, array_keys($document->getObjects()), $pageStream);
         // Only these fabricated dossier fixtures may expose bounded numeric geometry diagnostics.
         self::assertSame($lines, CanonicalPdfGeometryOracle::lines($positioned->positionedPages[1], true));
 
@@ -624,6 +626,66 @@ final class CanonicalDossierSnapshotTest extends TestCase
                 self::fail('Unexpected parsed PDF inventory accepted.');
             } catch (RuntimeException $error) {
                 self::assertSame('Unexpected technical PDF role or resource value.', $error->getMessage());
+            }
+        }
+    }
+
+    /** Fixed CPDF-shaped byte fixture, independent of the parser and renderer. */
+    private function envelopeOraclePdf(string $case): string
+    {
+        $compressed = gzcompress('BT 36 800 Td /F1 8 Tf [(generic)] TJ ET');
+        if ($case === 'compressed_suffix') {
+            $compressed .= 'junk';
+        }
+        $length = strlen($compressed) + ($case === 'length' ? 1 : 0);
+        $objects = [
+            '<< /Type /Catalog /Pages 2 0 R >>',
+            '<< /Type /Pages /Count 1 >>',
+            "<< /Filter /FlateDecode\n/Length $length >>\nstream\n$compressed\nendstream",
+            '<< /Title (Fabricated) >>',
+        ];
+        if ($case === 'unindexed') {
+            $objects[1] .= "\nendobj\n9 0 obj\n<< /Type /Font >>";
+        }
+        $pdf = '%PDF-1.7';
+        $offsets = [];
+        foreach ($objects as $i => $object) {
+            $pdf .= "\n";
+            $offsets[] = strlen($pdf);
+            $pdf .= ($i + 1)." 0 obj\n$object\nendobj";
+        }
+        $pdf .= "\n";
+        $xref = strlen($pdf);
+        $pdf .= "xref\n0 5\n0000000000 65535 f \n";
+        foreach ($offsets as $i => $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset + ($case === 'offset' && $i === 1 ? 1 : 0));
+        }
+        $id = str_repeat('a', 32);
+        $id2 = $case === 'id' ? str_repeat('b', 32) : $id;
+        $pdf .= "trailer\n<<\n/Size 5\n/Root 1 0 R\n/Info 4 0 R\n/ID[<$id><$id2>]\n"
+            .($case === 'prev' ? "/Prev 1\n" : '')
+            .">>\nstartxref\n".($xref + ($case === 'startxref' ? 1 : 0))."\n%%EOF\n";
+
+        return ($case === 'prefix' ? 'x' : '').$pdf.($case === 'suffix' ? 'extra' : '');
+    }
+
+    public function test_pdf_byte_envelope_binds_xref_trailer_and_compressed_stream(): void
+    {
+        $ids = ['1_0', '2_0', '3_0', '4_0'];
+        $stream = 'BT 36 800 Td /F1 8 Tf [(generic)] TJ ET';
+        CanonicalPdfEnvelopeOracle::verify($this->envelopeOraclePdf('ordinary'), $ids, $stream);
+        $this->addToAssertionCount(1);
+        foreach (['length', 'compressed_suffix', 'unindexed', 'offset', 'id', 'prev',
+            'startxref', 'suffix', 'prefix', 'wrong_inventory', 'wrong_decoded'] as $case) {
+            try {
+                CanonicalPdfEnvelopeOracle::verify(
+                    $this->envelopeOraclePdf($case),
+                    $case === 'wrong_inventory' ? ['1_0', '2_0', '3_0', '7_0'] : $ids,
+                    $case === 'wrong_decoded' ? 'other' : $stream,
+                );
+                self::fail('Unexpected PDF byte envelope accepted.');
+            } catch (RuntimeException $error) {
+                self::assertStringStartsWith('Unexpected technical PDF byte envelope:', $error->getMessage());
             }
         }
     }
