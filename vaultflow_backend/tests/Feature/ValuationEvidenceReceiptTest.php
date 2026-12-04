@@ -159,7 +159,11 @@ final class ValuationEvidenceReceiptTest extends TestCase
 
         // Matching authenticated digests and arithmetic do not establish valid document lineage.
         $payload = json_decode(Crypt::decryptString($row['encrypted_evidence']), true, 512, JSON_THROW_ON_ERROR);
-        foreach (['document_review_id' => 'invalid-identity', 'provenance' => 'manual', 'basis' => 'historical_replay'] as $field => $value) {
+        foreach ([
+            'document_review_id' => 'invalid-identity', 'provenance' => 'manual', 'basis' => 'historical_replay',
+            'known_at' => '2099-01-01T00:00:00+00:00', 'document_reviewed_at' => '2099-01-01T00:00:00+00:00',
+            'ingestion_status' => 'posted',
+        ] as $field => $value) {
             $bad = $payload;
             $bad['id'] = (string) Str::uuid();
             $bad['command_id'] = (string) Str::uuid();
@@ -180,7 +184,7 @@ final class ValuationEvidenceReceiptTest extends TestCase
         }
         $this->assertSame($original, $this->getJson($base.'/'.$id)->assertOk()->json('data'));
         $this->assertSame($original + ['replayed' => true], (new ValuationEvidenceReceipt())->recordReviewed($owner, $key, $request));
-        $this->assertDatabaseCount('valuation_evidence_receipts', 9);
+        $this->assertDatabaseCount('valuation_evidence_receipts', 12);
         $this->assertDatabaseCount('transactions', 0);
         $this->assertSame('0.00', $asset->refresh()->balance);
     }
