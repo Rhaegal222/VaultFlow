@@ -314,8 +314,19 @@ final class ValuationEvidenceReceiptTest extends TestCase
                 $p['result']['unrounded_estimate'] = $p['result']['estimate_amount'] = $p['result']['estimate_minor'] = null;
             },
             function (array &$p): void { $p['evidence']['cash_balance']['selection']['candidates'] = ['invalid']; },
+            function (array &$p): void { $p['result']['freshness'] = 'stale'; },
+            function (array &$p): void { $p['result']['effective_on'] = '2057-03-02'; },
+            function (array &$p): void { $p['result']['fx']['age_days'] = 0; },
+            function (array &$p): void { $p['result']['fx']['known_at'] = '2057-03-02T10:00:01+00:00'; },
+            function (array &$p): void {
+                $p['evidence']['cash_balance']['selection']['candidates'][0]['age_days'] = 0;
+                $p['evidence']['cash_balance']['selection']['selected']['age_days'] = 0;
+            },
         ];
-        foreach ($mutations as $mutate) {
+        foreach ($mutations as $index => $mutate) {
+            if ($index === 9) {
+                $this->travel(61)->seconds();
+            }
             $bad = $payload;
             $bad['id'] = (string) Str::uuid();
             $bad['command_id'] = (string) Str::uuid();
@@ -329,11 +340,11 @@ final class ValuationEvidenceReceiptTest extends TestCase
             $this->postJson($base, array_replace($input, ['command_id' => $bad['command_id']]))
                 ->assertUnprocessable()->assertJsonValidationErrors('valuation_receipt');
         }
-        // Keep all nine semantic denials; the next replay needs a fresh production limiter window.
+        // Keep all semantic denials; the next replay needs a fresh production limiter window.
         $this->travel(61)->seconds();
         $this->assertSame($original, $this->getJson($base.'/'.$id)->assertOk()->json('data'));
         $this->assertSame($original + ['replayed' => true], $this->postJson($base, $input)->assertOk()->json('data'));
-        $this->assertDatabaseCount('valuation_evidence_receipts', 10);
+        $this->assertDatabaseCount('valuation_evidence_receipts', 15);
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
