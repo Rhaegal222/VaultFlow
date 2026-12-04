@@ -304,6 +304,8 @@ final class ValuationEvidenceReceiptTest extends TestCase
             $this->postJson($base, array_replace($input, ['command_id' => $bad['command_id']]))
                 ->assertUnprocessable()->assertJsonValidationErrors('valuation_receipt');
         }
+        // Keep all nine semantic denials; the next replay needs a fresh production limiter window.
+        $this->travel(61)->seconds();
         $this->assertSame($original, $this->getJson($base.'/'.$id)->assertOk()->json('data'));
         $this->assertSame($original + ['replayed' => true], $this->postJson($base, $input)->assertOk()->json('data'));
         $this->assertDatabaseCount('valuation_evidence_receipts', 10);
