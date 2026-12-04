@@ -202,6 +202,12 @@ final class FundConfigurationRegistryTest extends TestCase
             $this->reject(fn () => DB::table($table)->delete(), '23514');
         }
         $this->reject(fn () => DB::statement('TRUNCATE fund_allocation_declarations, fund_allocation_periods'), '23514');
+        // Exercise the complete FK dependency set with actual dependent rows present.
+        $this->reject(fn () => DB::statement('TRUNCATE fund_configuration_versions'), '0A000');
+        $this->reject(fn () => DB::statement('TRUNCATE fund_configuration_versions, fund_allocation_periods, fund_allocation_declarations'), '23514');
+        $this->assertDatabaseCount('fund_configuration_versions', 1);
+        self::assertSame($result, $history->summarize($owner, $base['fund_id'], '2024-02'));
+        self::assertSame($receipt, $history->inspect($owner, $entry['operation_id'], $base['fund_id'], '2024-02', 1, '13'));
         $this->assertDatabaseCount('fund_allocation_periods', 1);
         $this->assertDatabaseCount('fund_allocation_declarations', 2);
         $this->assertDatabaseCount('ledger_postings', 1);
