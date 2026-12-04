@@ -46,3 +46,16 @@ P2 #47 [7396203965](https://github.com/Rhaegal222/VaultFlow/issues/47#issuecomme
 - P6-10 and S2-08/10: current P2 10000 candidates/16MB plaintext are source implementation limits, not approved joint codec/aggregate budgets. No partial authoritative value or silent truncation. P4 must reconcile exact codec, digest, typed clocks, identity and result envelopes.
 
 COORD42 7396235571 reconciles the response; P4 successor contract and P0.06 review not observed. Attempted moving P4 ref lookup returned 404 (unconfirmed ref name); rely on exact v0.3 pin and coordinator report, not a verified latest branch. S2 IN REVIEW, no execution or exit. S3 separate choices open; S4/S5 held.
+
+
+## C66 — exact v0.4 successor review (2026-12-04)
+
+Direct read P4 305fe078f9513c738254cf07bac334e01d3df698/blob8af2fddaae98ef6ab8a253f39b5441581b812d83. DESIGN_CONSISTENT_WITH_CONDITIONS, not S2 exit. Sections A–E explicitly incorporate account/custody and requested/resolved identity, exact QuantitySelectionRef, outcome and clock/lineage matrix, historical read versus fresh command, proposed codec/budgets and non-additive crosswalk. Prior C65 moving-ref failure superseded for this exact successor only.
+
+Reconcile P011 C142 #47 7396371540 and COORD44 7396381374 in P4 sole contract. Additional concrete acceptance subcases within existing groups (not new tests):
+- S2-06/P6-07: requested denomination/scale must be explicit or bound to reviewed methodology; basis result echoes it and the exact quantity receipt. Mismatch or absent policy => held/null, no implied conversion. A generic P4 catalog/market response must not be forced to manufacture an owned scope to satisfy the shared evidence_candidate row; define per-port applicability before S2 exit.
+- S2-10/P6-10: strings containing LF/tab/control have multiple legal JSON encodings; golden byte/digest vectors must designate exactly one spelling and reject alternates, including escaped ASCII vs literal where allowed. Same five-component typed reference identity with different payload digests must reject a conflict, not be retained as two members ordered by digest. Distinguish identity projection from canonical sort bytes. Test duplicate/conflicting references across envelopes and repeated reference occurrence accounting, not just unique counts.
+- S2-03/04/P6-04: validate exact UTC instant/calendar and native owner integer mapping without lossy coercion. Original missing recorded clock remains absent even with a later trusted receipt clock; define per-port eligibility vs authorized historical audit.
+- S2-02/07/10/P6-03/06/08: define bounded admission and current authorization precedence, with generic failure before existence disclosure; clarify resource-limit/malformed/denied/held precedence and per-port fields. Proposed 1/4 MiB etc ceilings require producer feasibility and independent review, not approved policy.
+
+No codec chosen by P6, no golden vectors or executable tests in this design review. P4 to consolidate exact successor; P2/P3/P5/P011/P006/Guardian reviews and S2 exit still required. S3 separate economic/retention choices OPEN; S4/S5 HELD.
