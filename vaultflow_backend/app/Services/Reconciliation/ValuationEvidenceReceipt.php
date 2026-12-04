@@ -174,10 +174,8 @@ final class ValuationEvidenceReceipt
             $this->fail();
         }
         if ($p['algorithm'] === 'reviewed_closing_v1') {
-            if (($p['request']['basis'] ?? null) !== 'reviewed_cash') {
-                $this->fail();
-            }
             $request = $p['request'];
+            $this->validateReviewed($request, $p['evidence']);
             $reproduced = (new EvidenceValuationService())->reviewedCashFromCandidates($p['evidence'],
                 $request['report_currency'], $request['currency_scale'], $request['effective_cutoff'], $request['max_age_days']);
             if ($reproduced !== $p['result']) {
@@ -222,6 +220,39 @@ final class ValuationEvidenceReceipt
             'inputs' => $inputs, 'current_validity' => null, 'qualified' => false, 'posting_authority' => false];
     }
 
+
+    /** Validate captured document lineage shape without consulting current sources. */
+    private function validateReviewed(array $request, array $evidence): void
+    {
+        if (($request['basis'] ?? null) !== 'reviewed_cash'
+            || ! is_string($request['report_currency'] ?? null) || ! preg_match('/^[A-Z]{3}$/D', $request['report_currency'])
+            || ! is_int($request['currency_scale'] ?? null) || $request['currency_scale'] < 0 || $request['currency_scale'] > 18
+            || ! is_int($request['max_age_days'] ?? null) || $request['max_age_days'] < 0 || $request['max_age_days'] > 36500
+            || ! is_string($request['effective_cutoff'] ?? null) || ! array_is_list($evidence) || count($evidence) > 10000) {
+            $this->fail();
+        }
+        try {
+            $cutoff = \App\Data\Reconciliation\DateRange::date($request['effective_cutoff']);
+            foreach ($evidence as $candidate) {
+                if (! is_array($candidate) || ! is_string($candidate['effective_on'] ?? null)
+                    || \App\Data\Reconciliation\DateRange::date($candidate['effective_on']) > $cutoff
+                    || ($candidate['account_binding'] ?? null) !== 'owner_declared'
+                    || ($candidate['provenance'] ?? null) !== 'reviewed_statement'
+                    || ($candidate['basis'] ?? null) !== 'current_document_snapshot'
+                    || ! is_string($candidate['known_at'] ?? null) || ! is_string($candidate['document_reviewed_at'] ?? null)
+                    || ! is_string($candidate['ingestion_status'] ?? null)) {
+                    $this->fail();
+                }
+                foreach (['id', 'statement_import_id', 'document_extraction_id', 'document_review_id'] as $field) {
+                    if (! is_string($candidate[$field] ?? null) || ! Str::isUuid($candidate[$field])) {
+                        $this->fail();
+                    }
+                }
+            }
+        } catch (\InvalidArgumentException) {
+            $this->fail();
+        }
+    }
 
     /** Bind captured declared inputs to their original request, not today's registry. */
     private function validateDeclared(array $request, array $result, array $evidence): void
