@@ -9,7 +9,7 @@ use RuntimeException;
 /** Test-only byte envelope for the locked CPDF 1.7 serializer, not a PDF parser. */
 final class CanonicalPdfEnvelopeOracle
 {
-    public static function verify(string $pdf, array $parsedIds, string $pageStream): void
+    public static function verify(string $pdf, array $parsedIds, string $pageStream, string $infoId): void
     {
         if (strlen($pdf) > 1048576 || ! str_starts_with($pdf, "%PDF-1.7\n")
             || preg_match('/\nstartxref\n([1-9][0-9]{0,6})\n%%EOF\n\z/D', $pdf, $end) !== 1) {
@@ -47,7 +47,8 @@ final class CanonicalPdfEnvelopeOracle
         }
         if (preg_match('/\Gtrailer\n<<\n\/Size ([1-9][0-9]{0,2})\n\/Root 1 0 R\n\/Info ([1-9][0-9]{0,2}) 0 R\n\/ID\[<([0-9a-f]{32})><\3>\]\n>>\nstartxref\n([1-9][0-9]{0,6})\n%%EOF\n\z/D', $pdf, $trailer, 0, $cursor) !== 1
             || (int) $trailer[1] !== $size || (int) $trailer[2] <= 1
-            || (int) $trailer[2] >= $size || (int) $trailer[4] !== $xref) {
+            || (int) $trailer[2] >= $size || (int) $trailer[4] !== $xref
+            || $trailer[2].'_0' !== $infoId) {
             self::invalid('trailer');
         }
         $streams = 0;
@@ -85,6 +86,7 @@ final class CanonicalPdfEnvelopeOracle
                     || preg_match('/(?:^|\n)(?:[0-9]+ [0-9]+ obj|endobj|stream|endstream|xref|trailer|startxref)(?:\n|\z)/D', $body) !== 0) {
                     self::invalid('object-envelope');
                 }
+                CanonicalPdfDictionaryOracle::verify($body, $parsedIds, $id.'_0' === $infoId);
             }
         }
         if ($streams !== 1) {

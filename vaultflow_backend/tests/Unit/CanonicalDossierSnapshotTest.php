@@ -21,6 +21,7 @@ use Tests\Support\CanonicalPdfObjectOracle;
 use Tests\Support\CanonicalPdfContentOracle;
 use Tests\Support\CanonicalPdfResourceOracle;
 use Tests\Support\CanonicalPdfEnvelopeOracle;
+use Tests\Support\CanonicalPdfDictionaryOracle;
 
 final class CanonicalDossierSnapshotTest extends TestCase
 {
@@ -316,7 +317,9 @@ final class CanonicalDossierSnapshotTest extends TestCase
         // Exact lines and whitespace remain independently checked below and by the caller.
         $usedResources = CanonicalPdfContentOracle::verify($pageStream, $lines);
         CanonicalPdfResourceOracle::verify($document, $usedResources);
-        CanonicalPdfEnvelopeOracle::verify($bytes, array_keys($document->getObjects()), $pageStream);
+        $infoId = array_search($document->getTrailer()->get('Info'), $document->getObjects(), true);
+        self::assertIsString($infoId);
+        CanonicalPdfEnvelopeOracle::verify($bytes, array_keys($document->getObjects()), $pageStream, $infoId);
         // Only these fabricated dossier fixtures may expose bounded numeric geometry diagnostics.
         self::assertSame($lines, CanonicalPdfGeometryOracle::lines($positioned->positionedPages[1], true));
 
@@ -673,19 +676,61 @@ final class CanonicalDossierSnapshotTest extends TestCase
     {
         $ids = ['1_0', '2_0', '3_0', '4_0'];
         $stream = 'BT 36 800 Td /F1 8 Tf [(generic)] TJ ET';
-        CanonicalPdfEnvelopeOracle::verify($this->envelopeOraclePdf('ordinary'), $ids, $stream);
+        CanonicalPdfEnvelopeOracle::verify($this->envelopeOraclePdf('ordinary'), $ids, $stream, '4_0');
         $this->addToAssertionCount(1);
         foreach (['length', 'compressed_suffix', 'unindexed', 'offset', 'id', 'prev',
-            'startxref', 'suffix', 'prefix', 'wrong_inventory', 'wrong_decoded'] as $case) {
+            'startxref', 'suffix', 'prefix', 'wrong_inventory', 'wrong_decoded', 'wrong_info'] as $case) {
             try {
                 CanonicalPdfEnvelopeOracle::verify(
                     $this->envelopeOraclePdf($case),
                     $case === 'wrong_inventory' ? ['1_0', '2_0', '3_0', '7_0'] : $ids,
                     $case === 'wrong_decoded' ? 'other' : $stream,
+                    $case === 'wrong_info' ? '2_0' : '4_0',
                 );
                 self::fail('Unexpected PDF byte envelope accepted.');
             } catch (RuntimeException $error) {
                 self::assertStringStartsWith('Unexpected technical PDF byte envelope:', $error->getMessage());
+            }
+        }
+    }
+
+    public function test_pdf_dictionary_oracle_rejects_duplicate_keys_and_inexact_scalars(): void
+    {
+        $ids = ['1_0', '2_0', '3_0'];
+        foreach ([
+            ['<< /Type /Pages /Count 1 /Kids [2 0 R] /MediaBox [0 0 595.280 841.890] >>', false],
+            ['<< /Type /ExtGState /ca 1.000 /CA 1 /BM /Normal >>', false],
+            ['<< /Type /Pages /Resources << /Font << /F1 2 0 R >> /ExtGState << /GS1 3 0 R >> >> >>', false],
+            ['[/PDF /Text /ImageB /ImageC /ImageI]', false],
+            ['<< /Title (A \\(B\\)) /Producer (Fabricated) >>', true],
+        ] as [$body, $info]) {
+            CanonicalPdfDictionaryOracle::verify($body, $ids, $info);
+            $this->addToAssertionCount(1);
+        }
+        foreach ([
+            ['<< /Type /Pages /Count 0 /Count 1 >>', false],
+            ['<< /Type /Pages /C#6funt 1 >>', false],
+            ['<< /Type /ExtGState /ca 0.99999999999999999999 >>', false],
+            ['<< /Type /ExtGState /ca 1.00000000000000000001 >>', false],
+            ['<< /Type /ExtGState /ca (1) >>', false],
+            ['<< /Type /Pages /Count 1.000 >>', false],
+            ['<< /Type /Pages /Count 01 >>', false],
+            ['<< /Type /Pages /Kids [2 0 R 2 0 R] >>', false],
+            ['<< /Type /Pages /Kids [9 0 R] >>', false],
+            ['<< /Type /Pages /Resources << /Font << /F1 2 0 R /F1 3 0 R >> >> >>', false],
+            ['<< /Type /Pages >> << /Type /Catalog >>', false],
+            ['<< /Type /Pages /Synthetic (marker) >>', false],
+            ['<< /Title (A) /Title (B) >>', true],
+            ['<< /Title <4142> >>', true],
+            ['<< /Title (A) /Type /Font >>', true],
+            ['<< /Type /Font /Name /F#31 >>', false],
+            ["<< /Type /Pages\n% synthetic\n/Count 1 >>", false],
+        ] as [$body, $info]) {
+            try {
+                CanonicalPdfDictionaryOracle::verify($body, $ids, $info);
+                self::fail('Unexpected PDF dictionary grammar accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('Unexpected technical PDF dictionary grammar.', $error->getMessage());
             }
         }
     }
