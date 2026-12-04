@@ -191,7 +191,7 @@ final class ValuationEvidenceReceipt
                     'latest_candidate_count' => $result['snapshot_count']]],
                 'current_validity' => null, 'qualified' => false, 'posting_authority' => false];
         }
-        $this->validateDeclared($p['request'], $p['result'], $p['evidence']);
+        $this->validateDeclared($p['request'], $p['result'], $p['evidence'], $p['captured_at']);
         $inputs = [];
         foreach ($p['evidence'] as $metric => $item) {
             $selection = $item['selection'];
@@ -255,7 +255,7 @@ final class ValuationEvidenceReceipt
     }
 
     /** Bind captured declared inputs to their original request, not today's registry. */
-    private function validateDeclared(array $request, array $result, array $evidence): void
+    private function validateDeclared(array $request, array $result, array $evidence, string $capturedAt): void
     {
         $basis = $request['basis'] ?? null;
         $metrics = match ($basis) {
@@ -279,6 +279,13 @@ final class ValuationEvidenceReceipt
             || ($result['rounding'] ?? null) !== 'half_even') {
             $this->fail();
         }
+        $asOf = $this->receiptDate($request['effective_cutoff']);
+        $known = $this->receiptInstant($request['knowledge_cutoff']);
+        if ($known > $this->receiptInstant($capturedAt)) {
+            $this->fail();
+        }
+        $dates = [];
+        $stale = false;
         $components = $missing = $discrepancies = [];
         foreach ($metrics as $metric => $policyKey) {
             $item = $evidence[$metric];
@@ -303,6 +310,10 @@ final class ValuationEvidenceReceipt
                 || ! array_key_exists('selected', $selection) || ! array_key_exists('pin', $selection)) {
                 $this->fail();
             }
+            $maxAge = $policy['max_age_days'] ?? null;
+            if (! is_int($maxAge) || $maxAge < 0 || $maxAge > 36500) {
+                $this->fail();
+            }
             $ids = [];
             foreach ($selection['candidates'] as $candidate) {
                 if (! is_array($candidate) || ! is_string($candidate['revision_id'] ?? null)
@@ -313,6 +324,7 @@ final class ValuationEvidenceReceipt
                     || ($candidate['value'] !== null && ! $this->isDecimal($candidate['value']))) {
                     $this->fail();
                 }
+                $this->validateClock($candidate, $asOf, $known, $maxAge);
                 $ids[$candidate['revision_id']] = $candidate;
             }
             $selected = $selection['selected'];
@@ -338,7 +350,10 @@ final class ValuationEvidenceReceipt
             ];
             if (($selected['value'] ?? null) === null) {
                 $missing[] = $metric;
+            } else {
+                $dates[] = $selected['effective_on'];
             }
+            $stale = $stale || ($selected['freshness'] ?? null) === 'stale';
             $others = [];
             foreach ($selection['discrepancies'] as $conflict) {
                 if (! is_array($conflict) || ($selected['value'] ?? null) === null
@@ -368,18 +383,67 @@ final class ValuationEvidenceReceipt
                     && (! $this->isDecimal($fx['rate']) || bccomp($fx['rate'], '0', 18) <= 0))))) {
             $this->fail();
         }
+        if ($fx !== null) {
+            $this->validateClock($fx, $asOf, $known, $fxAge);
+            if ($fx['rate'] !== null) {
+                $dates[] = $fx['effective_on'];
+                $stale = $stale || $fx['freshness'] === 'stale';
+            }
+        }
         if ($source !== $report && ($fx['rate'] ?? null) === null) {
             $missing[] = 'fx';
         }
         if (($result['components'] ?? null) !== $components || ($result['discrepancies'] ?? null) !== $discrepancies
             || ($result['missing'] ?? null) !== $missing
-            || ($result['status'] ?? null) !== ($missing === [] ? 'estimate' : 'unknown')) {
+            || ($result['status'] ?? null) !== ($missing === [] ? 'estimate' : 'unknown')
+            || ! array_key_exists('effective_on', $result)
+            || $result['effective_on'] !== ($missing === [] ? min($dates) : null)
+            || ($result['freshness'] ?? null) !== ($stale ? 'stale' : ($missing === [] ? 'fresh' : 'unknown'))) {
             $this->fail();
         }
         foreach (['unrounded_estimate', 'estimate_amount', 'estimate_minor'] as $field) {
             if (! array_key_exists($field, $result)) {
                 $this->fail();
             }
+        }
+    }
+
+    private function receiptDate(mixed $value): DateTimeImmutable
+    {
+        if (! is_string($value)) {
+            $this->fail();
+        }
+        try {
+            return \App\Data\Reconciliation\DateRange::date($value);
+        } catch (\InvalidArgumentException|\ValueError) {
+            $this->fail();
+        }
+    }
+
+    private function receiptInstant(mixed $value): DateTimeImmutable
+    {
+        // PostgreSQL timestamptz text and the receipt's canonical UTC instant.
+        if (! is_string($value) || ! preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})[ T]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:[.][0-9]{1,6})?(?:Z|[+-][0-9]{2}(?::[0-9]{2})?)$/D', $value, $parts)
+            || (int) $parts[2] > 23 || (int) $parts[3] > 59 || (int) $parts[4] > 59) {
+            $this->fail();
+        }
+        $this->receiptDate($parts[1]);
+        try {
+            return new DateTimeImmutable($value);
+        } catch (\Exception) {
+            $this->fail();
+        }
+    }
+
+    private function validateClock(array $candidate, DateTimeImmutable $asOf, DateTimeImmutable $known, int $maxAge): void
+    {
+        $effective = $this->receiptDate($candidate['effective_on'] ?? null);
+        $recorded = $this->receiptInstant($candidate['known_at'] ?? null);
+        $age = $effective->diff($asOf)->days;
+        if ($effective > $asOf || $recorded > $known || ($candidate['age_days'] ?? null) !== $age
+            || ($candidate['freshness'] ?? null) !== ($age <= $maxAge ? 'fresh' : 'stale')
+            || ! array_key_exists('verified_at', $candidate) || $candidate['verified_at'] !== null) {
+            $this->fail();
         }
     }
 
