@@ -156,6 +156,31 @@ final class ValuationEvidenceReceiptTest extends TestCase
             'id' => $forged, 'command_id' => (string) Str::uuid(),
         ]));
         $this->getJson($base.'/'.$forged)->assertUnprocessable();
+
+        // Matching authenticated digests and arithmetic do not establish valid document lineage.
+        $payload = json_decode(Crypt::decryptString($row['encrypted_evidence']), true, 512, JSON_THROW_ON_ERROR);
+        foreach (['document_review_id' => 'invalid-identity', 'provenance' => 'manual', 'basis' => 'historical_replay'] as $field => $value) {
+            $bad = $payload;
+            $bad['id'] = (string) Str::uuid();
+            $bad['command_id'] = (string) Str::uuid();
+            $bad['evidence'][0][$field] = $value;
+            $bad['result']['snapshots'][0][$field] = $value;
+            $plain = json_encode($bad, JSON_THROW_ON_ERROR);
+            DB::table('valuation_evidence_receipts')->insert(array_replace($row, [
+                'id' => $bad['id'], 'command_id' => $bad['command_id'],
+                'encrypted_evidence' => Crypt::encryptString($plain), 'evidence_digest' => hash('sha256', $plain),
+            ]));
+            $this->getJson($base.'/'.$bad['id'])->assertUnprocessable()->assertJsonValidationErrors('valuation_receipt');
+            try {
+                (new ValuationEvidenceReceipt())->recordReviewed($owner, $bad['command_id'], $request);
+                $this->fail('Malformed reviewed lineage replayed.');
+            } catch (\Illuminate\Validation\ValidationException $error) {
+                $this->assertArrayHasKey('valuation_receipt', $error->errors());
+            }
+        }
+        $this->assertSame($original, $this->getJson($base.'/'.$id)->assertOk()->json('data'));
+        $this->assertSame($original + ['replayed' => true], (new ValuationEvidenceReceipt())->recordReviewed($owner, $key, $request));
+        $this->assertDatabaseCount('valuation_evidence_receipts', 9);
         $this->assertDatabaseCount('transactions', 0);
         $this->assertSame('0.00', $asset->refresh()->balance);
     }
