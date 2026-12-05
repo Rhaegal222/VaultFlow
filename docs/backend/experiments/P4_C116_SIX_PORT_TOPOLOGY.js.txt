@@ -1,0 +1,82 @@
+// Synthetic six-port topology; no inputs, IO, DB, auth or production parser.
+// Run with node after copying this .txt to a temporary .js file.
+const ports=["association","catalog","quantity","basis","market","valuation"];
+const fail=m=>{throw Error(m)};
+const check=(v,m)=>{if(!v)fail(m)};
+const enc=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(enc).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+enc(x[k])).join(",")+"}";
+const clone=x=>JSON.parse(JSON.stringify(x));
+const id=(kind,n)=>({namespace:"synthetic.c116",kind,version:1,id:String(n),revision:1,digest:"a".repeat(64),format:"synthetic"});
+const binding={owner:"fixture-owner",asset:"fixture-asset",association:id("association",1),position:id("position",2),custody:id("custody",3)};
+const owned=(kind,n)=>({identity:id(kind,n),scope:binding});
+const generic=(kind,n)=>({identity:id(kind,n),scope:{instrument:"fixture-instrument",version:1}});
+const O="owned",G="generic",S="scalar";
+const scope={owner:S,asset:S,association:O,position:O,custody:O};
+const catalog={instrument:G,version:G};
+const cutoff={effective:S,knowledge:S,recorded:S,calendar:G};
+const coverage={receipt:O,policy:O,complete:S,count:S};
+const selection={receipt:O,selected:O,policy:O,scope,catalog,cutoff,coverage};
+const denom={currency:S,scale:S,policy:O};
+const clocks={effective:S,known:S,recorded:S,provenance:O};
+const schemas=[
+ [{selector:S,cutoff,policy:O},{scope,catalog,clocks,coverage}],
+ [{catalog,cutoff,policy:G},{catalog,clocks:{effective:S,known:S,recorded:S,provenance:G}}],
+ [{scope,catalog,cutoff,policy:O},{selection,declaration:S,amount:S,clocks,coverage}],
+ [{selection,requested:denom,method:O},{selection,requested:denom,source:denom,method:O,basis:O,amount:S,acquisition:[O],adjustment:[O],clocks,coverage}],
+ [{catalog,cutoff,source:denom,report:denom,policy:G},{catalog,quote:G,amount:S,fx:G,clocks:{effective:S,known:S,recorded:S,provenance:G},source:denom,report:denom}],
+ [{scope,catalog,cutoff,policy:O,method:O,report:denom},{outcome:S,estimate:S,basis:S,pnl:S,diagnostics:[G]}]
+];
+const entries=ports.flatMap((p,i)=>["request","evidence"].map((purpose,j)=>({tuple:["synthetic.c116",p+"."+purpose,1],tag:"synthetic.c116."+p+"."+purpose,purpose,format:"synthetic",verifier:"fixture-v1",shape:schemas[i][j]})));
+function registry(rows){
+ const byTag=new Map(),byTuple=new Map();
+ for(const x of rows){const k=enc(x.tuple);check(!byTag.has(x.tag)&&!byTuple.has(k),"registry_collision");byTag.set(x.tag,x);byTuple.set(k,x)}
+ return byTag;
+}
+const reg=registry(entries);
+let seq=100;
+function fill(s){if(s===O)return owned("evidence",seq++);if(s===G)return generic("catalog",seq++);if(s===S)return null;if(Array.isArray(s))return [];return Object.fromEntries(Object.entries(s).map(([k,v])=>[k,fill(v)]))}
+function fixture(n=1,g=0){
+ seq=100;
+ const req=[],out=[];
+ for(const x of entries){const e={tag:x.tag,purpose:x.purpose,format:x.format,verifier:x.verifier,payload:fill(x.shape)};(x.purpose==="request"?req:out).push(e)}
+ // Preserve exact same selection and scope in consumer joins.
+ req[3].payload.selection=clone(out[2].payload.selection);out[3].payload.selection=clone(out[2].payload.selection);
+ out[3].payload.acquisition=Array.from({length:n},()=>owned("acquisition",seq++));
+ out[3].payload.adjustment=[owned("adjustment",seq++)];
+ out[5].payload.outcome="held";out[5].payload.diagnostics=Array.from({length:g},()=>generic("diagnostic",seq++));
+ return {req,out};
+}
+function inspect(envs){
+ const seen=new Map();let refs=0;
+ function leaf(x,scope){check(enc(Object.keys(x).sort())===enc(["digest","format","id","kind","namespace","revision","version"]),"identity_shape");check(x.format==="synthetic","format");refs++;const key=enc([x.namespace,x.kind,x.version,x.id,x.revision]),value=enc([x.digest,scope]);check(!seen.has(key)||seen.get(key)===value,"identity_conflict");seen.set(key,value)}
+ function walk(s,x){
+  if(s===S){check(x===null||["string","number","boolean"].includes(typeof x),"scalar");return}
+  if(s===O||s===G){check(enc(Object.keys(x).sort())===enc(["identity","scope"]),"ref_shape");const b=x.scope;
+   if(s===O){check(enc(Object.keys(b).sort())===enc(["asset","association","custody","owner","position"]),"owned_scope");leaf(x.identity,enc(b));for(const k of ["association","position","custody"])leaf(b[k],enc([b.owner,b.asset]))}
+   else{check(enc(Object.keys(b).sort())===enc(["instrument","version"]),"generic_scope");leaf(x.identity,enc(b))}return}
+  if(Array.isArray(s)){check(Array.isArray(x)&&x.length<=256,"list");for(const a of x)walk(s[0],a);return}
+  check(x&&enc(Object.keys(s).sort())===enc(Object.keys(x).sort()),"closed_shape");for(const k of Object.keys(s))walk(s[k],x[k]);
+ }
+ for(const e of envs){check(enc(Object.keys(e).sort())===enc(["format","payload","purpose","tag","verifier"]),"envelope_shape");const x=reg.get(e.tag);check(x&&e.purpose===x.purpose&&e.format===x.format&&e.verifier===x.verifier,"registry");walk(x.shape,e.payload)}
+ return refs;
+}
+const reserve={outcome:"held",code:"not_eligible",usable_value:null};
+function metrics(envs){function tree(x,d=0){const a=x!==null&&typeof x==="object"?Object.values(x).map(y=>tree(y,d+1)):[];return [1+a.reduce((n,v)=>n+v[0],0),Math.max(d,...a.map(v=>v[1]))]}const sizes=envs.map(e=>enc(e).length),ts=envs.map(e=>tree(e));return {bytes:sizes.reduce((a,b)=>a+b,0),nodes:ts.reduce((a,b)=>a+b[0],0),depth:Math.max(...ts.map(v=>v[1])),maxBytes:Math.max(...sizes),envelopes:envs.length}}
+function run(f){const req=inspect(f.req),out=inspect(f.out);inspect([...f.req,...f.out]);const m=metrics([...f.out,reserve]),r=metrics(f.req);const fits=(n,x)=>n<=1024&&x.bytes<=4194304&&x.nodes<=50000&&x.depth<=32&&x.maxBytes<=1048576&&x.envelopes<=16;const ok=fits(req,r)&&fits(out,m);return {requestRefs:req,outputRefs:out,request:r,output:m,accepted:ok,emittedRefs:ok?out:0,failureOnly:!ok}}
+function main(log){
+ const small=run(fixture());check(small.accepted,"small");log({small});
+ const base=run(fixture(0,0)).outputRefs;
+ const n=Math.floor((1024-base)/4),g=1024-base-4*n;
+ check(n>=0&&n<=256&&g>=0,"reachable");
+ for(const delta of [-1,0,1]){const k=g+delta;const f=k<0?fixture(n-1,k+4):fixture(n,k);const r=run(f);check(r.outputRefs===1024+delta&&r.accepted===(delta<=0)&&r.emittedRefs===(delta<=0?1024+delta:0),"boundary");log({boundary:delta,...r})}
+ const rejects=(label,fn)=>{let hit=false;try{fn()}catch(e){hit=e.message===label}check(hit,"expected "+label);log({rejected:label})};
+ rejects("registry_collision",()=>registry([...entries,entries[0]]));
+ rejects("registry_collision",()=>registry([...entries,{...entries[0],tuple:["synthetic.c116","other",1]}]));
+ for(const [field,value] of [["purpose","receipt"],["format","legacy"],["verifier","other"],["tag","unknown"]]) rejects("registry",()=>{const f=fixture();f.out[0][field]=value;run(f)});
+ rejects("identity_conflict",()=>{const f=fixture();const x=clone(f.out[2].payload.selection.receipt);x.identity.digest="b".repeat(64);f.out[3].payload.selection.receipt=x;run(f)});
+ rejects("identity_conflict",()=>{const f=fixture();const x=clone(f.out[2].payload.selection.receipt);x.scope.owner="other";f.out[3].payload.selection.receipt=x;run(f)});
+ rejects("generic_scope",()=>{const f=fixture();f.out[1].payload.catalog.instrument=owned("bad",999);run(f)});
+ rejects("closed_shape",()=>{const f=fixture();f.out[0].payload.extra={producer_namespace:"fake"};run(f)});
+ log({checks:14,passed:14});
+}
+
+main(x=>console.log(JSON.stringify(x)));
