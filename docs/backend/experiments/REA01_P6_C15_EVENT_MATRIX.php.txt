@@ -1,0 +1,42 @@
+<?php
+// Deliberately weak caller: prove numeric fields cannot be silently coerced.
+foreach (['OperationalComponent','OperationalEventKind','OperationalOutcome','OperationalEvent','OperationalEventSerializer'] as $name) require __DIR__."/$name.php";
+use App\Services\Observability\OperationalComponent as C;
+use App\Services\Observability\OperationalEventKind as K;
+use App\Services\Observability\OperationalOutcome as O;
+use App\Services\Observability\OperationalEvent as E;
+use App\Services\Observability\OperationalEventSerializer as S;
+// Finite relation oracle, independent from match implementation. Index values
+// refer to the explicit boundary/type representatives below.
+$values = [null,-1,0,1,2147483647,2147483648,'1',true,1.0,[],new stdClass(),'synthetic_marker'];
+$all = ['ok','rejected','failed','cancelled','unknown'];
+$notOk = ['rejected','failed','cancelled','unknown'];
+$components = ['http','worker','database','queue','storage','telemetry'];
+$rows = [
+ ['http_completed',['http'],$all,[2,3,4],[0]],
+ ['job_completed',['worker'],$all,[2,3,4],[0]],
+ ['dependency_check',['database','queue','storage'],$all,[2,3,4],[0]],
+ ['queue_pressure',['queue'],$all,[0],[2,3,4]],
+ ['resource_limit',$components,$notOk,[0],[2,3,4]],
+ ['telemetry_loss',['telemetry'],$notOk,[0],[3,4]],
+];
+$allowed=[];
+foreach ($rows as [$k,$cs,$os,$ds,$ns]) foreach($cs as $c) foreach($os as $o) foreach($ds as $d) foreach($ns as $n) $allowed[implode(':',[$k,$c,$o,$d,$n])]=true;
+$cases=$accepted=$denied=$errors=0; $labels=[]; $unknownZero=[];
+foreach(K::cases() as $k) foreach(C::cases() as $c) foreach(O::cases() as $o) foreach($values as $di=>$d) foreach($values as $ni=>$n) {
+ $cases++; $key=implode(':',[$k->value,$c->value,$o->value,$di,$ni]); $expected=isset($allowed[$key]);
+ try {
+  $e=E::create($k,$c,$o,$d,$n); $accepted++;
+  $expectedLabels=['event'=>$k->value,'component'=>$c->value,'outcome'=>$o->value];
+  $label=S::metricLabels($e); $wire=S::encode($e);
+  $expectedWire=['version'=>1,...$expectedLabels,'duration_ms'=>$d,'count'=>$n];
+  if (!$expected || $label!==$expectedLabels || json_decode($wire,true,512,JSON_THROW_ON_ERROR)!==$expectedWire || str_contains($wire,'synthetic_marker')) $errors++;
+  $labels[json_encode($label,JSON_THROW_ON_ERROR)]=true;
+  if ($o===O::Unknown && $n===0) $unknownZero[$k->value.':'.$c->value]=true;
+ } catch(InvalidArgumentException $x) {
+  $denied++; if($expected || $x->getMessage()!=='invalid_operational_event') $errors++;
+ }
+}
+$result=['php'=>PHP_VERSION,'cases'=>$cases,'expected_accept'=>count($allowed),'accepted'=>$accepted,'denied'=>$denied,'label_tuples'=>count($labels),'errors'=>$errors,'unknown_with_zero_count_tuples'=>array_keys($unknownZero)];
+echo json_encode($result,JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),"\n";
+exit($errors===0 && $accepted===count($allowed) && $cases===25920 && count($labels)===58 ? 0 : 1);
