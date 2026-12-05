@@ -71,6 +71,7 @@ try {
         && $database['username'] === $database['database']
         && preg_match('/\A[1-9][0-9]{0,9}\z/D', (string) getenv('VAULTFLOW_PROJECTION_DB_OID')) === 1
         && preg_match('/\A[1-9][0-9]{0,9}\z/D', (string) getenv('VAULTFLOW_PROJECTION_DB_ROLE_OID')) === 1
+        && preg_match('/\A[1-9][0-9]{0,9}\z/D', (string) getenv('VAULTFLOW_PROJECTION_DB_OWNER_OID')) === 1
         && preg_match('/\A[a-f0-9]{64}\z/D', (string) getenv('VAULTFLOW_PROJECTION_DB_SERVER_PIN')) === 1;
     if (! $valid) {
         $response = new \App\Responses\ErrorResponse('Projection temporarily unavailable.', 503);
@@ -91,6 +92,7 @@ try {
             $identity = $pdo->query("SELECT current_database() AS db, current_user AS role, current_schema() AS schema, current_setting('server_version_num') AS version,
                 (SELECT oid::text FROM pg_database WHERE datname=current_database()) AS oid,
                 (SELECT oid::text FROM pg_roles WHERE rolname=current_user) AS role_oid,
+                (SELECT datdba::text FROM pg_database WHERE datname=current_database()) AS owner_oid,
                 concat_ws('|',inet_server_addr()::text,inet_server_port()::text,extract(epoch from pg_postmaster_start_time())::text,current_setting('server_version_num')) AS server_identity,
                 (SELECT CASE WHEN rolcanlogin AND NOT rolinherit AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolbypassrls AND rolconnlimit=1
                     AND NOT EXISTS(SELECT 1 FROM pg_auth_members WHERE member=pg_roles.oid OR roleid=pg_roles.oid)
@@ -108,6 +110,8 @@ try {
                 || $identity['role'] !== $database['username'] || $identity['schema'] !== 'public'
                 || (string) $identity['oid'] !== getenv('VAULTFLOW_PROJECTION_DB_OID')
                 || (string) $identity['role_oid'] !== getenv('VAULTFLOW_PROJECTION_DB_ROLE_OID')
+                || (string) $identity['owner_oid'] !== getenv('VAULTFLOW_PROJECTION_DB_OWNER_OID')
+                || $identity['owner_oid'] === $identity['role_oid']
                 || (int) $identity['direct_login'] !== 1
                 || !hash_equals((string)getenv('VAULTFLOW_PROJECTION_DB_SERVER_PIN'), hash('sha256',(string)$identity['server_identity']))
                 || (int) $identity['restricted'] !== 1 || (int) $identity['grants_ok'] !== 1

@@ -26,6 +26,7 @@ final class ProjectionSyntheticRole
     private readonly string $password;
     private readonly string $serverPin;
     private readonly string $databaseOid;
+    private readonly string $databaseMarker;
     private readonly string $adminPid;
     private readonly string $adminRoleOid;
     private readonly string $adminRole;
@@ -55,6 +56,7 @@ final class ProjectionSyntheticRole
         $this->adminRoleOid = $identity['role_oid'];
         $this->adminRole = $identity['role'];
         $this->databaseOid = $identity['db_oid'];
+        $this->databaseMarker = 'vaultflow-int01:'.hash('sha256',SyntheticPostgresDatabase::workerEnvironment()['VAULTFLOW_TEST_SCENARIO_PROOF']);
         $this->serverPin = hash('sha256',$identity['server']);
         $this->marker = 'vaultflow-b01:'.bin2hex(random_bytes(32));
         $this->password = bin2hex(random_bytes(24));
@@ -83,11 +85,13 @@ final class ProjectionSyntheticRole
         }
         $actual = $this->row("SELECT current_database() AS db,current_user AS role,pg_backend_pid()::text AS pid,
             (SELECT oid::text FROM pg_database WHERE datname=current_database() AND datdba=(SELECT oid FROM pg_roles WHERE rolname=current_user)) AS db_oid,
+            (SELECT shobj_description(oid,'pg_database') FROM pg_database WHERE datname=current_database()) AS db_marker,
             (SELECT oid::text FROM pg_roles WHERE rolname=current_user AND rolsuper) AS role_oid,
             ".self::SERVER." AS server");
         if ($actual['db'] !== $this->lease || $actual['role'] !== $this->adminRole
             || $actual['pid'] !== $this->adminPid || $actual['role_oid'] !== $this->adminRoleOid
-            || $actual['db_oid'] !== $this->databaseOid || !hash_equals($this->serverPin,hash('sha256',$actual['server']))) {
+            || $actual['db_oid'] !== $this->databaseOid || $actual['db_marker'] !== $this->databaseMarker
+            || !hash_equals($this->serverPin,hash('sha256',$actual['server']))) {
             throw new RuntimeException('Projection administrative identity changed; retain lease.');
         }
     }
@@ -99,8 +103,8 @@ final class ProjectionSyntheticRole
             to_json(user_name)::text AS users,address,auth_method FROM pg_hba_file_rules
             WHERE rule_number IS NOT NULL ORDER BY rule_number LIMIT 5")->fetchAll(PDO::FETCH_ASSOC);
         $expected = [];
-        foreach ([['host','sameuser','all','scram-sha-256'],['host','all','all','reject'],
-            ['host','replication','all','reject'],['local','all',null,'reject'],['local','replication',null,'reject']] as [$type,$database,$address,$method]) {
+        foreach ([['local','all',null,'reject'],['local','replication',null,'reject'],['host','replication','all','reject'],
+            ['host','sameuser','all','scram-sha-256'],['host','all','all','reject']] as [$type,$database,$address,$method]) {
             $expected[] = ['type'=>$type,'databases'=>json_encode([$database],JSON_THROW_ON_ERROR),
                 'users'=>json_encode([self::NAMESPACE],JSON_THROW_ON_ERROR),'address'=>$address,'auth_method'=>$method];
         }
@@ -147,6 +151,7 @@ final class ProjectionSyntheticRole
         }
         // No destructive cleanup on ambiguous ownership or commit.
         $guard->assertRole(true);
+        $guard->assertDependencies();
         return $guard;
     }
 
@@ -167,6 +172,20 @@ final class ProjectionSyntheticRole
         }
     }
 
+    private function assertDependencies(): void
+    {
+        $this->assertAdmin();
+        $row = $this->row("SELECT count(*) AS n FROM pg_shdepend
+            WHERE refclassid='pg_authid'::regclass AND refobjid::text=?
+            AND NOT (deptype='a' AND (
+                (dbid=0 AND classid='pg_database'::regclass AND objid::text=?)
+                OR (dbid::text=? AND classid='pg_namespace'::regclass AND objid='public'::regnamespace)
+                OR (dbid::text=? AND classid='pg_class'::regclass AND objid IN
+                    ('public.financial_goals'::regclass,'public.goal_scenarios'::regclass,'public.vaultflow_projection_capacity'::regclass))
+            ))",[$this->roleOid,$this->databaseOid,$this->databaseOid,$this->databaseOid]);
+        Assert::assertSame('0',(string)$row['n'],'Projection role has unexpected shared dependencies.');
+    }
+
     public function environment(): array
     {
         $this->assertRole(true);
@@ -179,6 +198,7 @@ final class ProjectionSyntheticRole
             'VAULTFLOW_PROJECTION_DB_SSLMODE'=>'disable',
             'VAULTFLOW_PROJECTION_DB_OID'=>$this->databaseOid,
             'VAULTFLOW_PROJECTION_DB_ROLE_OID'=>$this->roleOid,
+            'VAULTFLOW_PROJECTION_DB_OWNER_OID'=>$this->adminRoleOid,
             'VAULTFLOW_PROJECTION_DB_SERVER_PIN'=>$this->serverPin,
         ];
     }
@@ -228,6 +248,13 @@ final class ProjectionSyntheticRole
         Assert::assertContains($this->lease,$names);
         foreach ($names as $name) {
             if ($name === $this->lease) continue;
+            $control = $this->connect($name,true);
+            try {
+                Assert::assertSame($name,$control->query('SELECT current_database()')->fetchColumn());
+                Assert::assertSame($this->serverPin,hash('sha256',$control->query('SELECT '.self::SERVER)->fetchColumn()));
+            } finally {
+                unset($control);
+            }
             try {
                 $unexpected = $this->connect($name);
                 unset($unexpected);
@@ -307,12 +334,14 @@ final class ProjectionSyntheticRole
     public function destroy(): void
     {
         $this->assertRole(true);
+        $this->assertDependencies();
         $this->assertSessionsReleased();
         $role = '"'.$this->lease.'"';
         // Freeze login before draining again. Never DROP OWNED, CASCADE,
         // pg_terminate_backend, or touch a shared/root ACL.
         $this->exec("ALTER ROLE $role NOLOGIN");
         $this->assertRole(false);
+        $this->assertDependencies();
         $this->assertSessionsReleased();
         $this->pdo->beginTransaction();
         try {

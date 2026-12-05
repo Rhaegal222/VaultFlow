@@ -32,7 +32,7 @@ final class ProjectionRouteRuntime
             'VAULTFLOW_PROJECTION_DB_PORT', 'VAULTFLOW_PROJECTION_DB_DATABASE',
             'VAULTFLOW_PROJECTION_DB_USERNAME', 'VAULTFLOW_PROJECTION_DB_PASSWORD',
             'VAULTFLOW_PROJECTION_DB_SSLMODE', 'VAULTFLOW_PROJECTION_DB_OID',
-            'VAULTFLOW_PROJECTION_DB_ROLE_OID', 'VAULTFLOW_PROJECTION_DB_SERVER_PIN',
+            'VAULTFLOW_PROJECTION_DB_ROLE_OID', 'VAULTFLOW_PROJECTION_DB_OWNER_OID', 'VAULTFLOW_PROJECTION_DB_SERVER_PIN',
         ];
         if (array_diff(array_keys($this->workerEnvironment), $allowed)
             || array_diff($allowed, array_keys($this->workerEnvironment))) {
@@ -49,6 +49,7 @@ final class ProjectionRouteRuntime
             || ! preg_match('/\Avaultflow_test_int01_[0-9a-f]{24}\z/D', $this->workerEnvironment['VAULTFLOW_PROJECTION_DB_DATABASE'])
             || $this->workerEnvironment['VAULTFLOW_PROJECTION_DB_USERNAME'] !== $this->workerEnvironment['VAULTFLOW_PROJECTION_DB_DATABASE']
             || ! preg_match('/\A[1-9][0-9]{0,9}\z/D', $this->workerEnvironment['VAULTFLOW_PROJECTION_DB_ROLE_OID'])
+            || ! preg_match('/\A[1-9][0-9]{0,9}\z/D', $this->workerEnvironment['VAULTFLOW_PROJECTION_DB_OWNER_OID'])
             || ! preg_match('/\A[a-f0-9]{64}\z/D', $this->workerEnvironment['VAULTFLOW_PROJECTION_DB_SERVER_PIN'])) {
             throw new RuntimeException('Invalid projection worker environment.');
         }

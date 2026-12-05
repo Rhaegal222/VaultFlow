@@ -611,6 +611,8 @@ final class GoalProjectionBoundaryTest extends TestCase
                 $this->realBearer($url,$bearer)->assertOk();
                 foreach ([
                     ['VAULTFLOW_PROJECTION_DB_ROLE_OID'=>(string)((int)$env['VAULTFLOW_PROJECTION_DB_ROLE_OID']+1)],
+                    ['VAULTFLOW_PROJECTION_DB_OID'=>(string)((int)$env['VAULTFLOW_PROJECTION_DB_OID']+1)],
+                    ['VAULTFLOW_PROJECTION_DB_OWNER_OID'=>(string)((int)$env['VAULTFLOW_PROJECTION_DB_OWNER_OID']+1)],
                     ['VAULTFLOW_PROJECTION_DB_SERVER_PIN'=>str_repeat('0',64)],
                 ] as $override) {
                     $this->app->instance($runtime,$make(PHP_BINARY,20000,4194304,$override));
