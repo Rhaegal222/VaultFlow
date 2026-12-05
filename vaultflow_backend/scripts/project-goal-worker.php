@@ -68,8 +68,10 @@ try {
         && is_string($database['password'] ?? null)
         && $database['host'] === '127.0.0.1' && $database['sslmode'] === 'disable'
         && preg_match('/\Avaultflow_test_int01_[0-9a-f]{24}\z/D', $database['database']) === 1
-        && preg_match('/\Avf_projection_[0-9a-f]{24}\z/D', $database['username']) === 1
-        && preg_match('/\A[1-9][0-9]{0,9}\z/D', (string) getenv('VAULTFLOW_PROJECTION_DB_OID')) === 1;
+        && $database['username'] === $database['database']
+        && preg_match('/\A[1-9][0-9]{0,9}\z/D', (string) getenv('VAULTFLOW_PROJECTION_DB_OID')) === 1
+        && preg_match('/\A[1-9][0-9]{0,9}\z/D', (string) getenv('VAULTFLOW_PROJECTION_DB_ROLE_OID')) === 1
+        && preg_match('/\A[a-f0-9]{64}\z/D', (string) getenv('VAULTFLOW_PROJECTION_DB_SERVER_PIN')) === 1;
     if (! $valid) {
         $response = new \App\Responses\ErrorResponse('Projection temporarily unavailable.', 503);
     } else {
@@ -88,7 +90,12 @@ try {
             $pdo = $db->getPdo();
             $identity = $pdo->query("SELECT current_database() AS db, current_user AS role, current_schema() AS schema, current_setting('server_version_num') AS version,
                 (SELECT oid::text FROM pg_database WHERE datname=current_database()) AS oid,
-                (SELECT CASE WHEN NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolbypassrls AND rolconnlimit=1 THEN 1 ELSE 0 END FROM pg_roles WHERE rolname=current_user) AS restricted,
+                (SELECT oid::text FROM pg_roles WHERE rolname=current_user) AS role_oid,
+                concat_ws('|',inet_server_addr()::text,inet_server_port()::text,extract(epoch from pg_postmaster_start_time())::text,current_setting('server_version_num')) AS server_identity,
+                (SELECT CASE WHEN rolcanlogin AND NOT rolinherit AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolbypassrls AND rolconnlimit=1
+                    AND NOT EXISTS(SELECT 1 FROM pg_auth_members WHERE member=pg_roles.oid OR roleid=pg_roles.oid)
+                    THEN 1 ELSE 0 END FROM pg_roles WHERE rolname=current_user) AS restricted,
+                CASE WHEN current_user=session_user THEN 1 ELSE 0 END AS direct_login,
                 CASE WHEN current_setting('default_transaction_read_only')='on'
                     AND has_table_privilege(current_user,'public.financial_goals','SELECT')
                     AND has_table_privilege(current_user,'public.goal_scenarios','SELECT')
@@ -100,6 +107,9 @@ try {
             if ($identity === false || $identity['db'] !== $database['database']
                 || $identity['role'] !== $database['username'] || $identity['schema'] !== 'public'
                 || (string) $identity['oid'] !== getenv('VAULTFLOW_PROJECTION_DB_OID')
+                || (string) $identity['role_oid'] !== getenv('VAULTFLOW_PROJECTION_DB_ROLE_OID')
+                || (int) $identity['direct_login'] !== 1
+                || !hash_equals((string)getenv('VAULTFLOW_PROJECTION_DB_SERVER_PIN'), hash('sha256',(string)$identity['server_identity']))
                 || (int) $identity['restricted'] !== 1 || (int) $identity['grants_ok'] !== 1
                 || (int) $identity['version'] < 170000 || (int) $identity['version'] >= 180000
                 || $db->getPdo() !== $pdo || $db->getReadPdo() !== $pdo || $pdo->inTransaction()) {

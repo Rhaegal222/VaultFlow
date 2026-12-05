@@ -24,11 +24,17 @@ final readonly class ProjectionReadCredential
         $db = DB::connection();
         if (!$current instanceof PersonalAccessToken || $bearer === null || $bearer === ''
             || strlen($bearer) > 512 || $db->getDriverName() !== 'pgsql'
-            || $owner->getConnection() !== $db || (new PersonalAccessToken())->getConnection() !== $db
+            || $owner->getConnection() !== $db || $current->getConnection() !== $db
+            || $owner->tokens()->getRelated()->getConnection() !== $db || (new PersonalAccessToken())->getConnection() !== $db
             || !empty(config('database.connections.'.$db->getName().'.read'))
             || !empty(config('database.connections.'.$db->getName().'.write'))) {
             $this->deny();
         }
+        // Pin both actual PDO handles: config alone cannot detect an injected
+        // read handle. The family verifier uses this same default connection.
+        $pdo = $db->getPdo();
+        if ($db->getReadPdo() !== $pdo) $this->deny();
+        $pid = $pdo->query('SELECT pg_backend_pid()')->fetchColumn();
         // Classify a bound credential before the fresh token read. No legacy
         // fallback on a failed family verification.
         if ($db->table('device_session_credentials')->useWritePdo()->where('token_id',$current->getKey())->exists()) {
@@ -51,6 +57,10 @@ final readonly class ProjectionReadCredential
         if (!hash_equals($token->token,hash('sha256',$secret))
             || ($token->expires_at !== null && $token->expires_at->lte($now))
             || ($expiry && ($token->created_at === null || $token->created_at->lte($now->copy()->subMinutes((int)$expiry))))) {
+            $this->deny();
+        }
+        if (DB::connection() !== $db || $db->getPdo() !== $pdo || $db->getReadPdo() !== $pdo
+            || $pdo->query('SELECT pg_backend_pid()')->fetchColumn() !== $pid) {
             $this->deny();
         }
     }

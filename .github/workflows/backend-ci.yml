@@ -72,12 +72,17 @@ jobs:
           sudo gcc -O2 -Wall -Wextra -Werror tests/Support/document-resource-probe.c -o /usr/local/bin/vaultflow-document-resource-probe
           sudo gcc -O2 -Wall -Wextra -Werror tests/Support/projection-test-launcher.c -o /usr/local/bin/vaultflow-projection-test-launcher
           /usr/local/bin/vaultflow-document-sandbox /usr/bin/true
+      - name: Install job-local projection role isolation
+        env:
+          PROJECTION_TEST_SERVICE: ${{ job.services.postgres.id }}
+        run: bash tests/Support/install-projection-test-hba.sh "$PROJECTION_TEST_SERVICE"
       - name: Tests
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'
           DB_CONNECTION: pgsql
           DB_DATABASE: vaultflow_test
+          VAULTFLOW_TEST_PROJECTION_HBA: 'sameuser-v1'
           VAULTFLOW_TEST_DATABASE_LEASE_ROOT: '{"host":"127.0.0.1","port":"5432","database":"vaultflow_test","username":"vaultflow_test"}'
           DB_HOST: 127.0.0.1
           DB_PORT: 5432
