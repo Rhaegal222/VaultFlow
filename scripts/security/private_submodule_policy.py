@@ -71,35 +71,40 @@ def repository_is_private():
 class PrivateSubmodulePolicy:
     def __init__(self, read_tree):
         self.read_tree = read_tree
-        self.entries = None
-        self.private = None
+        self.origins = None
 
-    def admitted(self, path, entry, modules):
+    def matches_approved_context(self, path, entry, modules):
         if path != b"personal" or entry[:2] != (b"160000", b"commit") or modules != APPROVED_MODULES:
             return False
-        if self.entries is None:
+        if self.origins is None:
             try:
-                entries = set()
+                origins = {}
                 for origin in APPROVED_ORIGINS:
                     tree = self.read_tree(origin)
                     link = tree.get(b"personal")
                     if tree.get(b".gitmodules") != APPROVED_MODULES or not link or link[:2] != (b"160000", b"commit"):
                         return False
-                    entries.add(link)
-                if len(entries) != len(APPROVED_ORIGINS):
+                    origins[origin] = link
+                if len(set(origins.values())) != len(APPROVED_ORIGINS):
                     return False
-                self.entries = entries
+                self.origins = origins
             except Exception:
                 return False
-        if entry not in self.entries:
-            return False
-        # A fresh authenticated check per scan, shared only across occurrences
-        # of this one repository in the same scan. No persistent cache.
-        if self.private is None:
-            self.private = repository_is_private()
-        return self.private is True
+        return entry in self.origins.values()
+
+    def approved_origin(self, commit, path, entry, modules):
+        # Approval is attached to the exact public occurrence, not a reusable
+        # pointer value. A later commit needs its own reviewed origin.
+        return (
+            self.matches_approved_context(path, entry, modules)
+            and self.origins.get(commit) == entry
+        )
+
+    def admitted(self, path, entry, modules):
+        # The range scanner deduplicates identical binding/pointer contexts.
+        # Each distinct authorized context needs a fresh authenticated result.
+        return self.matches_approved_context(path, entry, modules) and repository_is_private() is True
 
     def revalidate(self):
-        # Also check at scan completion, so a long scan cannot rely on its
-        # initial positive observation if the repository becomes public.
-        return self.private is not True or repository_is_private()
+        # Called at completion when at least one context was admitted.
+        return repository_is_private() is True

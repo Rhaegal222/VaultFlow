@@ -196,6 +196,105 @@ class PreventionRangeTest(unittest.TestCase):
             self.assertEqual(1, coverage["admitted_private_gitlink_versions"])
 
 
+    def synthetic_commit_tree(self, source, parents, message):
+        # Construct actual Git DAG edges without fetching any submodule.
+        tree = self.git("rev-parse", source + "^{tree}").strip().decode()
+        args = ["commit-tree", tree, "-m", message]
+        for parent in parents:
+            args.extend(["-p", parent])
+        return self.git(*args).strip().decode()
+
+    def test_distinct_approved_contexts_each_require_fresh_visibility(self):
+        first, modules = self.private_fixture()
+        second = self.gitlink_commit("2" * 40, "synthetic second approved origin")
+        with patch.object(private_policy, "APPROVED_ORIGINS", (first, second)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True) as verify:
+            counts, coverage = gate.inspect_range(self.base, second)
+            self.assertFalse(counts)
+            self.assertEqual(2, coverage["admitted_private_gitlink_versions"])
+            self.assertEqual(3, verify.call_count)
+        # Both encounter orders and a final transition to public must fail.
+        for outcomes in ([True, False, True], [False, True, True], [True, True, False]):
+            with self.subTest(outcomes=outcomes), patch.object(private_policy, "APPROVED_ORIGINS", (first, second)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", side_effect=outcomes) as verify:
+                counts, coverage = gate.inspect_range(self.base, second)
+                self.assertTrue(counts)
+                self.assertEqual(3, verify.call_count)
+                if outcomes[-1]:
+                    self.assertEqual(1, counts["personal_gitlink"])
+                    self.assertEqual(1, coverage["admitted_private_gitlink_versions"])
+                else:
+                    self.assertEqual(2, counts["private_gitlink_visibility_unconfirmed"])
+                    self.assertEqual(0, coverage["admitted_private_gitlink_versions"])
+
+    def test_reintroduced_approved_pointer_denied_even_if_seen_earlier(self):
+        origin, modules = self.private_fixture()
+        removed = self.synthetic_commit_tree(self.base, [origin], "synthetic removal")
+        restored = self.synthetic_commit_tree(origin, [removed], "synthetic unauthorized restoration")
+        removed_again = self.synthetic_commit_tree(self.base, [restored], "synthetic second removal")
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True):
+            for base, head in ((self.base, removed_again), (removed, restored), (restored, restored)):
+                with self.subTest(base=base, head=head):
+                    counts, coverage = gate.inspect_range(base, head)
+                    self.assertEqual(1, counts["private_gitlink_unapproved_introduction"])
+                    self.assertEqual(0, coverage["admitted_private_gitlink_versions"])
+
+    def test_reuse_of_older_approved_pointer_after_update_is_denied(self):
+        first, modules = self.private_fixture()
+        second = self.gitlink_commit("2" * 40, "synthetic second approved origin")
+        restored = self.synthetic_commit_tree(first, [second], "synthetic old version reuse")
+        with patch.object(private_policy, "APPROVED_ORIGINS", (first, second)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True):
+            counts, _ = gate.inspect_range(second, restored)
+            self.assertEqual(1, counts["private_gitlink_unapproved_introduction"])
+
+    def test_merge_second_parent_link_is_an_unapproved_introduction(self):
+        origin, modules = self.private_fixture()
+        removed = self.synthetic_commit_tree(self.base, [origin], "synthetic removal on target")
+        side = self.synthetic_commit_tree(origin, [origin], "synthetic side inherits link")
+        merged = self.synthetic_commit_tree(origin, [removed, side], "synthetic merge restores link")
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True):
+            counts, coverage = gate.inspect_range(removed, merged)
+            self.assertEqual(1, counts["private_gitlink_unapproved_introduction"])
+            self.assertEqual(0, coverage["admitted_private_gitlink_versions"])
+            self.assertEqual(2, coverage["introduced_commits_checked"])
+
+    def test_merge_preserves_unchanged_first_parent_reference(self):
+        origin, modules = self.private_fixture()
+        target = self.synthetic_commit_tree(origin, [origin], "synthetic target inherits link")
+        side = self.synthetic_commit_tree(self.base, [origin], "synthetic side removes link")
+        merged = self.synthetic_commit_tree(origin, [target, side], "synthetic merge keeps target link")
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True) as verify:
+            counts, coverage = gate.inspect_range(target, merged)
+            self.assertFalse(counts)
+            self.assertEqual(1, coverage["admitted_private_gitlink_versions"])
+            self.assertEqual(2, verify.call_count)
+
+    def test_merge_created_reference_absent_from_all_parents_is_denied(self):
+        origin, modules = self.private_fixture()
+        left = self.synthetic_commit_tree(self.base, [origin], "synthetic left removal")
+        right = self.synthetic_commit_tree(self.base, [origin], "synthetic right removal")
+        merged = self.synthetic_commit_tree(origin, [left, right], "synthetic merge invents restoration")
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True):
+            counts, coverage = gate.inspect_range(left, merged)
+            self.assertEqual(1, counts["private_gitlink_unapproved_introduction"])
+            self.assertEqual(0, coverage["admitted_private_gitlink_versions"])
+
+    def test_snapshot_checks_real_head_edge_not_empty_tree_provenance(self):
+        origin, modules = self.private_fixture()
+        inherited = self.synthetic_commit_tree(origin, [origin], "synthetic inheritance")
+        removed = self.synthetic_commit_tree(self.base, [origin], "synthetic removal")
+        restored = self.synthetic_commit_tree(origin, [removed], "synthetic restoration")
+        empty = subprocess.check_output(
+            ["git", "hash-object", "-t", "tree", "-w", "--stdin"],
+            cwd=self.root, input=b"",
+        ).strip().decode()
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True):
+            counts, coverage = gate.inspect_range(empty, inherited)
+            self.assertFalse(counts)
+            self.assertEqual(0, coverage["intermediate_history_checked"])
+            counts, coverage = gate.inspect_range(empty, restored)
+            self.assertEqual(1, counts["private_gitlink_unapproved_introduction"])
+            self.assertEqual(0, coverage["admitted_private_gitlink_versions"])
+
+
 class RepositoryMetadataTest(unittest.TestCase):
     def response(self, obj, status=200, url=None):
         response = MagicMock()
