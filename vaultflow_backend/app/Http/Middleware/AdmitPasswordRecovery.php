@@ -19,14 +19,18 @@ final readonly class AdmitPasswordRecovery
     public function handle(Request $request, Closure $next, string $action): Response
     {
         try {
-            // A trust-all proxy configuration makes the origin bucket
-            // attacker-controlled. Do not silently fall back to such a topology.
-            foreach (Request::getTrustedProxies() as $proxy) {
-                if (in_array($proxy, ['*', '**', '0.0.0.0/0', '::/0'], true)) {
-                    throw new \RuntimeException('Recovery origin unavailable.');
-                }
+            // Recovery is peer-only. Laravel may already have expanded
+            // REMOTE_ADDR or a wildcard to an effective trusted address.
+            // Reject ALL nonempty trusted proxy lists, including fixed CIDRs:
+            // a reverse-proxy topology needs a separately reviewed contract.
+            if (Request::getTrustedProxies() !== []) {
+                throw new \RuntimeException('Recovery origin unavailable.');
             }
-            $allowed = $this->admission->admit($action, $request->input('email'), $request->ip());
+            // Never use ip()/ips(), Forwarded, X-Forwarded-For or a
+            // dynamically trusted calling address as the quota identity.
+            $peer = $request->server->get('REMOTE_ADDR');
+            $allowed = $this->admission->admit($action, $request->input('email'),
+                is_string($peer) ? $peer : null);
         } catch (Throwable) {
             // No local fallback, retry or broker invocation; no exception data.
             return PrivateDocumentResponse::protect(AuthFailureResponse::unavailable());

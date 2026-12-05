@@ -185,6 +185,49 @@ final class PasswordRecoveryMailContractTest extends TestCase
         });
     }
 
+    public function test_dynamic_and_explicit_proxy_topologies_are_denied_for_both_recovery_actions(): void
+    {
+        $this->isolated(function (): void {
+            $this->setupMail();
+            $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10']);
+            $topologies = [
+                ['REMOTE_ADDR'], ['192.0.2.10'], ['192.0.2.0/24'],
+                ['0.0.0.0/0'], ['::/0'], ['0.0.0.0/1', '128.0.0.0/1'], '**',
+            ];
+            try {
+                foreach ($topologies as $proxies) {
+                    \Illuminate\Http\Middleware\TrustProxies::at($proxies);
+                    foreach (['forgot-password', 'reset-password'] as $action) {
+                        $this->postJson('/api/v1/auth/'.$action, ['email' => 'synthetic@example.test'],
+                            ['X-Forwarded-For' => '198.51.100.10', 'Forwarded' => 'for=198.51.100.11'])
+                            ->assertStatus(500)->assertJsonPath('errors.code', 'AUTH_UNAVAILABLE');
+                    }
+                    $this->assertDatabaseCount('jobs', 0);
+                    $this->assertDatabaseCount('password_recovery_rate_buckets', 0);
+                }
+                // Also exercise the configuration-driven REMOTE_ADDR expansion.
+                \Illuminate\Http\Middleware\TrustProxies::flushState();
+                config(['trustedproxy.proxies' => ['REMOTE_ADDR']]);
+                $this->postJson('/api/v1/auth/forgot-password', ['email' => 'synthetic@example.test'],
+                    ['X-Forwarded-For' => '198.51.100.12'])->assertStatus(500)
+                    ->assertJsonPath('errors.code', 'AUTH_UNAVAILABLE');
+                $this->assertDatabaseCount('jobs', 0);
+                $this->assertDatabaseCount('password_recovery_rate_buckets', 0);
+            } finally {
+                config(['trustedproxy.proxies' => null]);
+                \Illuminate\Http\Middleware\TrustProxies::flushState();
+                \Illuminate\Http\Request::setTrustedProxies([], 0);
+            }
+            // Direct peer admission remains available; headers are ignored.
+            $this->postJson('/api/v1/auth/forgot-password', ['email' => 'synthetic@example.test'],
+                ['X-Forwarded-For' => '198.51.100.13'])->assertOk();
+            $bucket = hash_hmac('sha256', 'recovery:origin:'.bin2hex(inet_pton('192.0.2.10')), config('app.key'));
+            $this->assertDatabaseHas('password_recovery_rate_buckets', ['bucket' => $bucket, 'attempts' => 1]);
+            $this->assertDatabaseCount('jobs', 1);
+            $this->assertDatabaseCount('password_reset_tokens', 0);
+        });
+    }
+
     public function test_synthetic_key_and_database_clock_bound_recovery_admission(): void
     {
         $this->isolated(function (): void {
