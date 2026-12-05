@@ -80,8 +80,19 @@ def request(container, method, target, marker, body=b""):
            f"Content-Type: application/x-www-form-urlencoded\r\n"
            f"Content-Length: {len(body)}\r\n"
            "Connection: close\r\n\r\n").encode() + body
-    return json.loads(command(["docker", "exec", "-i", container, "php", "-r", CLIENT],
-                              raw, timeout=15))
+    result = json.loads(command(["docker", "exec", "-i", container, "php", "-r", CLIENT],
+                                raw, timeout=15))
+    if (type(result) is not dict or set(result) != {"status", "form"}
+            or type(result["status"]) is not int or not 100 <= result["status"] <= 599
+            or type(result["form"]) is not bool):
+        raise RuntimeError("invalid synthetic response envelope")
+    return result
+
+
+# Only fixed stage identifiers, bounded counters and validated HTTP status
+# leave this process. Never include exception messages or captured bytes.
+def witness(stage, **fields):
+    print(json.dumps({"stage": stage, **fields}, sort_keys=True), flush=True)
 
 
 def main():
@@ -92,9 +103,18 @@ def main():
     container = "vf-recovery-" + secrets.token_hex(8)
     key = "base64:" + base64.b64encode(secrets.token_bytes(32)).decode()
     created = False
-    if command(["docker", "image", "inspect", "--format", "{{.Id}}", image]).strip() != image.encode():
-        raise RuntimeError("local image mismatch")
+    stage = "image_identity"
+    case_number = 0
+    observed_status = 0
+    form_present = False
+    startup_attempt = 0
+    startup_status = 0
+    failed = False
+    cleanup_ok = False
     try:
+        if command(["docker", "image", "inspect", "--format", "{{.Id}}", image]).strip() != image.encode():
+            raise RuntimeError("local image mismatch")
+        stage = "container_create"
         # Use the shipped default supervisor, Nginx and FPM configurations.
         # Database deliberately unreachable: API requests exercise fail-closed
         # HTTP errors; full real PostgreSQL recovery is separately tested.
@@ -110,10 +130,13 @@ def main():
                  "-e", "CACHE_STORE=array", "-e", "SESSION_DRIVER=array",
                  "-e", "MAIL_MAILER=array", "-e", "QUEUE_CONNECTION=sync", image])
         created = True
+        stage = "startup"
         ready = False
-        for _ in range(20):
+        for startup_attempt in range(1, 21):
+            startup_status = 0
             try:
-                if request(container, "GET", "/", marker)["status"] == 200:
+                startup_status = request(container, "GET", "/", marker)["status"]
+                if startup_status == 200:
                     ready = True
                     break
             except Exception:
@@ -121,6 +144,8 @@ def main():
             time.sleep(0.5)
         if not ready:
             raise RuntimeError("startup")
+        witness("startup_pass", attempts=startup_attempt, status=200)
+        stage = "probe_setup"
         command(["docker", "exec", container, "mkdir", "-p", "/var/www/html/public/vf-probe-dir"])
         command(["docker", "exec", "-i", container, "sh", "-c",
                  "umask 022; cat > /var/www/html/public/vf-probe.php"], PROBE.encode())
@@ -151,41 +176,73 @@ def main():
             ("GET", "/reset-password/" + marker + "x" * 20000, b"", {414}, False),
         ]
         statuses = []
-        for method, target, body, expected, form in cases:
+        for case_number, (method, target, body, expected, form) in enumerate(cases, 1):
+            stage = "http_transport"
+            observed_status = 0
+            form_present = False
             result = request(container, method, target, marker, body)
-            if result["status"] not in expected or (form and not result["form"]):
+            observed_status = result["status"]
+            form_present = result["form"]
+            stage = "http_status"
+            if observed_status not in expected:
                 raise RuntimeError("HTTP witness")
-            statuses.append(result["status"])
+            stage = "http_form"
+            if form and not form_present:
+                raise RuntimeError("HTTP witness")
+            statuses.append(observed_status)
+            witness("http_pass", case=case_number, status=observed_status, form=form_present)
+        stage = "file_sink"
         # Stop first so all log buffers are flushed. Inspect only in runner
         # memory. The subprocess helper never emits the captured bytes.
         if command(["docker", "exec", "-i", container, "php", "-r", SCAN_FILES],
                    marker.encode()) != b"ok":
             raise RuntimeError("file sink")
+        stage = "container_stop"
         command(["docker", "stop", "-t", "5", container], timeout=15)
+        stage = "log_capture"
         result = subprocess.run(["docker", "logs", container], stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, timeout=15, check=False)
         if result.returncode or len(result.stdout) > 4194304:
             raise RuntimeError("log witness")
         logs = result.stdout
+        stage = "log_sanitization"
         if marker.encode() in logs or quote(marker).encode() in logs:
             raise RuntimeError("raw request material")
         # A silent logger is NOT a successful redaction test.
         access = re.findall(rb"^vf_access id=[0-9a-f]{32} status=([0-9]{3}) bytes=[0-9]+ request_bytes=[0-9]+ duration=[0-9.]+ upstream_status=[0-9, :\-]+ upstream_time=[0-9., :\-]+$", logs, re.M)
         php = re.findall(rb"^vf_php status=([0-9]{3}) duration=[0-9.]+ memory=[0-9]+ pid=[0-9]+$", logs, re.M)
-        if len(access) < len(cases) or not php:
+        witness("diagnostic_counts", access_records=len(access), php_records=len(php))
+        stage = "access_diagnostics"
+        if len(access) < len(cases):
             raise RuntimeError("missing diagnostics")
+        stage = "php_diagnostics"
+        if not php:
+            raise RuntimeError("missing diagnostics")
+        stage = "status_diagnostics"
         if not set(statuses).issubset({int(x) for x in access}):
             raise RuntimeError("missing status witness")
         summary = {"result": "pass", "http_cases": len(cases),
                    "access_records": len(access), "php_records": len(php)}
+    except Exception:
+        failed = True
+        witness(stage, result="fail", case=case_number,
+                status=observed_status, form=form_present,
+                startup_attempt=startup_attempt, startup_status=startup_status)
     finally:
         if created:
-            # Always remove only the container created by this invocation.
-            result = subprocess.run(["docker", "rm", "-f", container],
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                    timeout=15, check=False)
-            if result.returncode:
-                raise RuntimeError("cleanup")
+            # Report cleanup separately; never mask the original failure.
+            try:
+                result = subprocess.run(["docker", "rm", "-f", container],
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                        timeout=15, check=False)
+                cleanup_ok = result.returncode == 0
+            except Exception:
+                cleanup_ok = False
+            witness("cleanup", result="pass" if cleanup_ok else "fail")
+        else:
+            witness("cleanup", result="not_created")
+    if failed or not cleanup_ok:
+        raise RuntimeError("ingress qualification failed")
     return summary
 
 
@@ -193,5 +250,5 @@ if __name__ == "__main__":
     try:
         print(json.dumps(main()))
     except Exception:
-        print('{"result":"fail","detail":"synthetic ingress witness or cleanup failed"}')
+        print('{"result":"fail","detail":"see fixed ingress stage witness"}', flush=True)
         sys.exit(1)
