@@ -1195,3 +1195,37 @@ Intake shared c0abd36610a079cf91a710066dd8c07e685c51c6; protocol/AGENTS/progress
 ## P2-C06 cycle 049 — retained override eligibility and finite acceptance (2026-12-05)
 
 Intake shared e8e941cb2d9f108199311295fe51c8f5476d4897; protocol/AGENTS/progress, 32 open issues, #30/#40/#47/#29/#6 recent comments; secondary intake not exhaustive. P011 C148 exact C48 static comparator/conflict review acknowledged. C48 CI [{"id":47502145216,"name":"Prevent new historical privacy exposures","status":"completed","conclusion":"success"},{"id":47502145275,"name":"Backend CI","status":"completed","conclusion":"success"}]. C49 16da5615663a24b3690ed5e86cea90cf573bc647 receipt blob2fa0f7480e9b14676b9e5aad4d3269560fd0d842 validates canonical pin identity, bounded version, inclusive Gregorian interval and selected effective date <= pin start. Test 0afe7ef938ef757fa072cbf9d39ee9f67a095a5d blob56b0d58f337321a6714341f5a6bfe94e378ccb12 actual lower-rank equal-value pin positive and five matching-digest negatives, original replay/no ledger writes. Sequential commits, no local execution; C49 CI [{"id":47502375335,"name":"Backend CI","status":"in_progress","conclusion":null},{"id":47502375303,"name":"Prevent new historical privacy exposures","status":"completed","conclusion":"success"}]. #30 7435383417 independent review requested. Finite remaining acceptance: exact CI and peer review; historical proof/legacy disposition for missing pin known_at, source completeness and acknowledgement authenticity (v1 does not prove these; no current lookup/backfill); aggregate SQL/serialization/memory/concurrency qualification. S2 review only. No new/closed issues, DDL/routes/policy/real data/merge/activation. Next verify C48/C49 and inspect bounded historical proof feasibility before any format change. Six packages OPEN.
+
+
+## P2-C06 cycle 050 — historical proof design (2026-12-05)
+
+Intake shared c3f562ed; protocol/AGENTS/progress, 32 open issues, P2 search 24 matches, primary recent threads; secondary intake not exhaustive. C49 job log unavailable (404 at query), metadata [[47502375303,"completed","success"],[47502375335,"completed","success"]]. #30 7435418454; #47 7435418785. No code, tests, new/closed issues, DDL, real data, merge or activation. Next verify exact C49 and request peer review of finite gates before version changes. Six packages OPEN.
+
+# P2-C06 — Historical evidence proof and bounded acceptance proposal
+
+Status: C050 design only; not a new receipt format or activation authorization.
+Baseline: shared c3f562edd64389300bba9f69f27f8feddfafaeef; issues #30/#47. C48 exact 99968efd Backend47502145275/job145618336728 actual 582/12636 PASS, named selection method 0.07s, audit clean. C49 exact candidate separately gated.
+
+## Existing evidence and limits
+
+- ValuationEvidenceReceipt v1 encrypts original result, request, evidence and row identity; digests bind retained bytes and request. C41–C49 validators address internal semantics; they cannot establish original registry completeness, independent source truth or current eligibility.
+- ObservationReview::activePin returns id, revision, version and interval, not known_at, original review digest or same-instant witness. Its current selection logic checks later and same-instant revisions. The valuation receipt cannot recreate these checks from its retained subset.
+- ObservationReview::markAcknowledged returns exact pair acknowledgement ID and flag; no review clock, digest or captured proof. ObservationReviewEvidence has independently retained encrypted pre-command snapshot and row-bound command, scope and clock; older rows may explicitly have neither ciphertext nor digest. Null/null means not captured; malformed or oversized evidence is failure, never legacy absence.
+- FX authenticated revision binding differs from legacy command digest; neither is independent market verification. Reviewed closing v1 is current-document snapshot, not historical point-in-time authority.
+
+## Proposed path (review before implementation)
+
+Keep v1 immutable, original read/replay and authority flags unchanged. Missing historical proof remains unknown/not captured. Do not query today's registry on replay, rehash old data as a new proof, infer missing source clocks, or upgrade a legacy digest. Consider a separately versioned future capture only after contract review. Under the existing owner serialization transaction, capture explicit scope, exact selected revision/policy, source and recorded clocks where actually available, review kind/identity/command digest/snapshot digest, relevant cutoff and same-instant selection witness; distinguish absent, captured, legacy missing, and invalid evidence. For acknowledged pairs bind both exact revision IDs and review scope; for pin bind validity interval and selection witness. Source truth and complete historical admission remain separate. Existing review snapshot references are not sufficient by themselves: verify exact authorized row and retained bytes at capture; digest is not a signature or source authentication. No recursive expansion, no unbounded per-conflict decrypt, no automatic qualification. If an aggregate proof cannot fit, fail closed for proposed stronger capture; preserve original v1 audit under existing authorization. No policy change to v1.
+
+## Finite acceptance matrix
+
+| Gate | Required evidence | Owner/reviewer |
+|---|---|---|
+| A internal semantics | exact C49 CI and peer review of pin and winner controls, prior C48 evidence reused | P2 / P0.11 or Guardian |
+| B historical contract | reviewed version/legacy distinction, explicit missing vs malformed, capture-time witness and trust boundary; no fabricated clocks or completeness | P2 / P4 / P0.11 / Guardian |
+| C bounded producer | measure actual SQL returned bytes/rows/fetch counts, crypto/plain/JSON/output peak memory and process RSS, latency and concurrent owner locks; synthetic exact limits and limit+1, no partial write/disclosure | P2 / P6 / security reviewer |
+| D authorization/integration | current visibility before disclosure, retained auth/transport boundary and exact candidate integration gates; no D30-A/B or D47 activation | P5 / P6 / P4 / Guardian |
+
+Resource qualification plan: existing 10,000 candidates per metric, 9,999 discrepancy star and 16,000,000 plaintext/28,444,644 ciphertext per receipt are ceilings, not measured safe joint workload. Position has two metric lists. At 9,999 review snapshots, theoretical ciphertext sum is 284417995356 bytes; avoid fetching them all. Prefer bounded metadata projection and staged admission with cumulative counters before full evidence materialization, exact proof strategy to be reviewed. Do not select new numeric budgets from S2 metadata caps. Test small complete, max permitted input, first aggregate rejection, malformed/oversize vs legacy null, equivalent value wrong source, expired/replaced pin, same-instant correction, acknowledgement pair mismatch, foreign scope, concurrent capture, replay unchanged, no ledger writes. Measure PostgreSQL17/PHP8.4 exact candidate with independent review; no local or CI resource experiment executed here.
+
+S2 v0.9 compatibility: P4 corrects decimal 16MB versus 16MiB, separates absent/unknown/withdrawn and exact registry mapping; no full producer snapshot transfer. C112 1022/1026 modeled refs is a topology limit, not actual heap/SQL or exact +1 validation. Require typed quantity response and bounded producer completeness proof. P3 sole persistence owner; S2 review only, S3 open S4/S5 held.
