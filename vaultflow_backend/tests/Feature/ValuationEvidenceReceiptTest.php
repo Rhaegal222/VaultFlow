@@ -344,13 +344,40 @@ final class ValuationEvidenceReceiptTest extends TestCase
             function (array &$p): void { $p['result']['fx']['age_days'] = 0; },
             function (array &$p): void { $p['result']['fx']['known_at'] = '2057-03-02T10:00:01+00:00'; },
             function (array &$p): void { $p['result']['fx']['known_at'] = '2057-03-02T10:00:00+01:60'; },
+            function (array &$p): void { $p['result']['fx']['state'] = 'withdrawn'; $p['result']['fx']['version'] = 2; },
+            function (array &$p): void { $p['result']['fx']['provenance'] = 'provider'; },
+            function (array &$p): void { $p['result']['fx']['source_id'] = 'invalid-source'; },
+            function (array &$p): void { $p['result']['fx']['evidence_integrity'] = 'verified'; },
+            function (array &$p): void {
+                $p['evidence']['cash_balance']['selection']['candidates'][0]['state'] = 'withdrawn';
+                $p['evidence']['cash_balance']['selection']['candidates'][0]['version'] = 2;
+                $p['evidence']['cash_balance']['selection']['selected'] = $p['evidence']['cash_balance']['selection']['candidates'][0];
+            },
+            function (array &$p): void {
+                $p['evidence']['cash_balance']['selection']['candidates'][0]['provenance'] = 'provider';
+                $p['evidence']['cash_balance']['selection']['selected'] = $p['evidence']['cash_balance']['selection']['candidates'][0];
+            },
+            function (array &$p): void {
+                $p['evidence']['cash_balance']['selection']['candidates'][0]['unit'] = 'units';
+                $p['evidence']['cash_balance']['selection']['selected'] = $p['evidence']['cash_balance']['selection']['candidates'][0];
+            },
+            function (array &$p): void {
+                $p['evidence']['cash_balance']['selection']['candidates'][0]['rank'] = 99;
+                $p['evidence']['cash_balance']['selection']['selected'] = $p['evidence']['cash_balance']['selection']['candidates'][0];
+            },
+            function (array &$p): void {
+                $duplicate = $p['evidence']['cash_balance']['selection']['candidates'][0];
+                $duplicate['revision_id'] = (string) Str::uuid();
+                $duplicate['stream_id'] = (string) Str::uuid();
+                $p['evidence']['cash_balance']['selection']['candidates'][] = $duplicate;
+            },
             function (array &$p): void {
                 $p['evidence']['cash_balance']['selection']['candidates'][0]['age_days'] = 0;
                 $p['evidence']['cash_balance']['selection']['selected']['age_days'] = 0;
             },
         ];
         foreach ($mutations as $index => $mutate) {
-            if ($index === 9) {
+            if ($index > 0 && $index % 9 === 0) {
                 $this->travel(61)->seconds();
             }
             $bad = $payload;
@@ -370,7 +397,7 @@ final class ValuationEvidenceReceiptTest extends TestCase
         $this->travel(61)->seconds();
         $this->assertSame($original, $this->getJson($base.'/'.$id)->assertOk()->json('data'));
         $this->assertSame($original + ['replayed' => true], $this->postJson($base, $input)->assertOk()->json('data'));
-        $this->assertDatabaseCount('valuation_evidence_receipts', 16);
+        $this->assertDatabaseCount('valuation_evidence_receipts', 25);
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
