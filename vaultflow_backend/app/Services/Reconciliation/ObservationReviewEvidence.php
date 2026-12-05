@@ -144,6 +144,7 @@ final class ObservationReviewEvidence
         // A retained review must contain the evidence that made its own command admissible.
         // Never reconstruct this proof from today's observations.
         $this->validateSelectionScope($scope, $payload['policy'], $selection);
+        $this->validateCandidateClocksAndOrder($selection, $payload['policy'], $known);
         $this->validateReviewWitness($kind, $command, $selection, $payload['same_instant_revision_ids']);
         return $payload;
     }
@@ -197,6 +198,64 @@ final class ObservationReviewEvidence
             $this->fail();
         }
         if ($pin === null && $selected !== ($selection['candidates'][0] ?? null)) {
+            $this->fail();
+        }
+    }
+
+    /** Reproduce the producer's calendar, knowledge and ranking rules in linear time. */
+    private function validateCandidateClocksAndOrder(array $selection, array $policy, DateTimeImmutable $known): void
+    {
+        $asOf = $this->snapshotDate($selection['effective_cutoff']);
+        $previous = null;
+        $previousKnown = null;
+        foreach ($selection['candidates'] as $candidate) {
+            $effective = $this->snapshotDate($candidate['effective_on'] ?? null);
+            $recorded = $this->snapshotInstant($candidate['known_at'] ?? null);
+            $age = $effective->diff($asOf)->days;
+            if ($effective > $asOf || $recorded > $known || ($candidate['age_days'] ?? null) !== $age
+                || ($candidate['freshness'] ?? null) !== ($age <= $policy['max_age_days'] ? 'fresh' : 'stale')) {
+                $this->fail();
+            }
+            if ($previous !== null) {
+                $order = $policy['fresh_first'] && $previous['freshness'] !== $candidate['freshness']
+                    ? ($previous['freshness'] === 'fresh' ? -1 : 1)
+                    : (($candidate['rank'] <=> $previous['rank'])
+                        ?: strcmp($candidate['effective_on'], $previous['effective_on'])
+                        ?: ($recorded <=> $previousKnown)
+                        ?: strcmp($previous['revision_id'], $candidate['revision_id']));
+                if ($order > 0) {
+                    $this->fail();
+                }
+            }
+            $previous = $candidate;
+            $previousKnown = $recorded;
+        }
+    }
+
+    private function snapshotDate(mixed $value): DateTimeImmutable
+    {
+        if (! is_string($value)) {
+            $this->fail();
+        }
+        try {
+            return \App\Data\Reconciliation\DateRange::date($value);
+        } catch (\InvalidArgumentException|\ValueError) {
+            $this->fail();
+        }
+    }
+
+    private function snapshotInstant(mixed $value): DateTimeImmutable
+    {
+        // Accept PostgreSQL timestamptz text with optional microseconds and explicit offset.
+        if (! is_string($value) || ! preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})[ T]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:[.][0-9]{1,6})?(?:Z|[+-]([0-9]{2})(?::([0-9]{2}))?)$/D', $value, $parts)
+            || (int) $parts[2] > 23 || (int) $parts[3] > 59 || (int) $parts[4] > 59
+            || (int) ($parts[5] ?? 0) > 15 || (int) ($parts[6] ?? 0) > 59) {
+            $this->fail();
+        }
+        $this->snapshotDate($parts[1]);
+        try {
+            return new DateTimeImmutable($value);
+        } catch (\Exception) {
             $this->fail();
         }
     }
