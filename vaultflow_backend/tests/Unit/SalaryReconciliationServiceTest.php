@@ -115,6 +115,69 @@ final class SalaryReconciliationServiceTest extends TestCase
         (new SalaryReconciliationService())->evaluate(1, '2045-06-30', [$this->obligation()], [$this->receipt('x', 12300, owner: 2)]);
     }
 
+    public function test_receipt_eligibility_rejects_malformed_scope_without_coercion(): void
+    {
+        $limit = array_map(fn (int $i): string => 'obligation-'.$i, range(1, 100));
+        $valid = $this->receipt('valid', 7, $limit, 'obligation-100');
+        self::assertSame($limit, $valid->eligibleObligationIds);
+        self::assertSame('obligation-100', $valid->explicitObligationId);
+        self::assertSame([], $this->receipt('unrelated', 7, [])->eligibleObligationIds);
+
+        foreach ([
+            [['a', ['nested']], null],
+            [['a', new \\stdClass()], null],
+            [['a', null], null],
+            [['a', 1], null],
+            [['a', true], null],
+            [['a', ''], null],
+            [['a', ' '], null],
+            [['a', 'a'], null],
+            [['key' => 'a'], null],
+            [[...$limit, 'obligation-101'], null],
+            [['a'], 'b'],
+            [[], 'a'],
+        ] as [$eligible, $explicit]) {
+            // Escalate PHP warnings to prove rejection is typed, not coercion.
+            set_error_handler(static function (int $severity, string $message): never {
+                throw new \\ErrorException($message, 0, $severity);
+            });
+            try {
+                $this->receipt('invalid', 7, $eligible, $explicit);
+                self::fail('Malformed receipt eligibility accepted.');
+            } catch (InvalidArgumentException $error) {
+                self::assertNotSame('', $error->getMessage());
+            } finally {
+                restore_error_handler();
+            }
+        }
+        // Numeric-looking identifiers are strings, not interchangeable evidence.
+        self::assertSame(['1', '01'], $this->receipt('distinct', 7, ['1', '01'])->eligibleObligationIds);
+    }
+
+    public function test_salary_proposal_rejects_incomplete_eligibility_scope_before_matching(): void
+    {
+        $service = new SalaryReconciliationService();
+        foreach ([
+            $this->receipt('current', 7, ['a', 'missing']),
+            $this->receipt('future', 7, ['a', 'missing'], date: '2045-07-01'),
+            $this->receipt('linked', 7, ['a', 'missing'], 'a'),
+        ] as $receipt) {
+            try {
+                $service->evaluate(1, '2045-06-30', [$this->obligation(payroll: 7)], [$receipt]);
+                self::fail('Incomplete obligation scope accepted.');
+            } catch (InvalidArgumentException $error) {
+                self::assertSame('Incomplete obligation scope.', $error->getMessage());
+            }
+        }
+        $complete = $service->evaluate(1, '2045-06-30',
+            [$this->obligation(payroll: 7), $this->obligation('b', payroll: 7)],
+            [$this->receipt('shared', 7, ['a', 'b'])]);
+        self::assertSame('ambiguous', $complete['a']['matching_status']);
+        self::assertSame('ambiguous', $complete['b']['matching_status']);
+        self::assertSame([], $complete['a']['allocations_minor']);
+        self::assertSame([], $complete['b']['allocations_minor']);
+    }
+
     public function test_bounded_subset_proposals_match_independent_mask_oracle(): void
     {
         $service = new SalaryReconciliationService();
