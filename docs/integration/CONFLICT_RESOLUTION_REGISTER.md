@@ -1,0 +1,5 @@
+# INT-01 — 2026-12-05
+
+Owner directed convergence into develop and suspended other sessions. Final refs: develop, staging, main after reviewed retirement. #40 comment 7436648486. No release authorization or gate waiver.
+
+Static comparison, not textual merge simulation. P3/P4/P5/P6 changed paths 167/143/144/81 relative to own merge bases with shared. Shared vs P5: one differing overlap vaultflow_backend/tests/Feature/ReviewedPayslipImportTest.php. P3/P5 share 56 paths from d89d8ccf4459936d3b47998274a1bf90a101e876, 50 equal tips and six differing: docs/backend/P5_DEVICE_SESSION_AUTHORIZATION_CONTRACT.md; docs/backend/P5_PROGRESS.md; vaultflow_backend/app/Services/Auth/DeviceSessionService.php; vaultflow_backend/app/Services/AuthService.php; vaultflow_backend/tests/Feature/DeviceSessionConcurrencyTest.php; vaultflow_backend/tests/Support/concurrent_device_session.php. Three-way review required; no confirmed conflict count. Next: nontruncated tree comparison against main 344 additions exclusively vaultflow_next/, no deletions or overlap with current develop; no gitlinks in source tree. No #50 textual conflict.

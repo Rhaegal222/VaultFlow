@@ -1,0 +1,11 @@
+# INT-01 — 2026-12-05
+
+Owner directed convergence into develop and suspended other sessions. Final refs: develop, staging, main after reviewed retirement. #40 comment 7436648486. No release authorization or gate waiver.
+
+1. Shared backend completed #50.
+2. Next #51 exact PR, lint/typecheck/build qualification; re-pin after base movement.
+3. P3 and P5 joint path reconciliation, P3 sole persistence owner, P5 auth owner; #19/#18 retain evidence.
+4. P4/P6 after applicable gate/independent reviews; B01 held, no shortcut.
+5. Coordination/Guardian/Recovery documents reconcile without overwrite.
+6. Account for historical, verification and security refs via reviewed eligible content or safe disposition, no blind merge (#15/#16).
+7. Verify final common develop baseline before administrative lock/retirement, establish staging under separate gates. No deployment.
