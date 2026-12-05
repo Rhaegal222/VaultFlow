@@ -664,6 +664,54 @@ final class ObservationReviewTest extends TestCase
                 $this->assertArrayHasKey('evidence', $error->errors());
             }
         }
+        // Preserve the command's own pair while corrupting the remaining conflict star.
+        foreach (['omit_other', 'duplicate', 'reorder', 'foreign_endpoint', 'ack_without_id',
+            'id_without_ack', 'invalid_ack_id', 'duplicate_ack_id', 'non_boolean_ack'] as $mutation) {
+            $payload = $retained;
+            $conflicts = &$payload['selection_before_review']['discrepancies'];
+            if ($mutation === 'omit_other') {
+                $conflicts = array_values(array_filter($conflicts,
+                    fn (array $conflict): bool => $conflict['other_revision_id'] === $equivalent));
+            } elseif ($mutation === 'duplicate') {
+                $conflicts[] = $conflicts[0];
+            } elseif ($mutation === 'reorder') {
+                $conflicts = array_reverse($conflicts);
+            } elseif ($mutation === 'foreign_endpoint') {
+                foreach ($conflicts as &$conflict) {
+                    if ($conflict['other_revision_id'] !== $equivalent) {
+                        $conflict['other_revision_id'] = (string) Str::uuid();
+                    }
+                }
+                unset($conflict);
+            } elseif ($mutation === 'ack_without_id') {
+                $conflicts[0]['acknowledged'] = true;
+            } elseif ($mutation === 'id_without_ack') {
+                $conflicts[0]['acknowledgement_id'] = (string) Str::uuid();
+            } elseif ($mutation === 'invalid_ack_id') {
+                $conflicts[0]['acknowledged'] = true;
+                $conflicts[0]['acknowledgement_id'] = 'invalid';
+            } elseif ($mutation === 'duplicate_ack_id') {
+                $id = (string) Str::uuid();
+                foreach ($conflicts as &$conflict) {
+                    $conflict['acknowledged'] = true;
+                    $conflict['acknowledgement_id'] = $id;
+                }
+                unset($conflict);
+            } else {
+                $conflicts[0]['acknowledged'] = 0;
+            }
+            unset($conflicts);
+            $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+            $invalid = clone $stored;
+            $invalid->evidence_snapshot = Crypt::encryptString($plain);
+            $invalid->evidence_snapshot_digest = hash('sha256', $plain);
+            try {
+                $evidence->decode($invalid, 'discrepancy');
+                $this->fail('Invalid retained conflict star accepted.');
+            } catch (ValidationException $error) {
+                $this->assertArrayHasKey('evidence', $error->errors());
+            }
+        }
         $this->assertSame($retained, $evidence->decode($stored, 'discrepancy'));
         $pair = [$a, $equivalent];
         sort($pair, SORT_STRING);
