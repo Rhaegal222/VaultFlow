@@ -16,22 +16,55 @@ jobs:
         with:
           submodules: false
           persist-credentials: false
-      - name: Synthetic broker, scope, Git DAG and policy tests
+      - name: Exact checkout and synthetic tests
         run: |
-          python3 -B -m unittest -v test_verifier
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -B -m unittest -v test_verifier test_v2
           (cd policy && python3 -B -m unittest -v test_prevent_private_paths)
-          python3 -B worker.py package
-      - name: Compose configuration (no service startup)
-        env:
-          VERIFIER_IMAGE: vaultflow-verifier:synthetic
-          STATE_DIR: /tmp/synthetic-state
-          OBJECTS_DIR: /tmp/synthetic-objects
-          CHANNEL_DIR: /tmp/synthetic-channel
-          SECRETS_DIR: /tmp/synthetic-secrets
-          EXPECTED_MAIN_SHA: '1111111111111111111111111111111111111111'
-          EXPECTED_PACKAGE_SHA256: '1111111111111111111111111111111111111111111111111111111111111111'
-          PUBLISH_CHECKS: '0'
+          python3 -B -m v2.manifest digest
+      - name: Compose topology (no service startup)
         run: |
-          mkdir -p /tmp/synthetic-{state,objects,channel,secrets}
-          touch /tmp/synthetic-secrets/{webhook-secret,metadata-app.pem,checks-app.pem}
-          docker compose config --quiet
+          export VERIFIER_IMAGE=example/verifier@sha256:1111111111111111111111111111111111111111111111111111111111111111
+          export PUBLISH_CHECKS=0
+          for name in RELEASE_DIR INTAKE_STATE REPLAY_STATE METADATA_STATE PUBLISHER_STATE SCANNER_OBJECTS IPC_INTAKE IPC_SCANNER IPC_METADATA IPC_PUBLISHER INGRESS_SECRET_DIR SCANNER_SECRET_DIR METADATA_SECRET_DIR CHECKS_SECRET_DIR; do
+            export "$name=/tmp/vf-$name"
+            mkdir -p "/tmp/vf-$name"
+          done
+          touch "$INGRESS_SECRET_DIR/webhook-secret" "$SCANNER_SECRET_DIR/attestation.pem" "$METADATA_SECRET_DIR/app.pem" "$CHECKS_SECRET_DIR/app.pem"
+          docker compose config --format json > /tmp/vf-compose.json
+          python3 - <<'PY'
+          import json
+          s=json.load(open('/tmp/vf-compose.json'))['services']
+          expected={'broker':set(),'intake':{'webhook_secret'},'scanner':{'scanner_key'},'metadata':{'metadata_app_key'},'publisher':{'checks_app_key'},'watchdog':set()}
+          assert set(s)==set(expected)
+          for name,service in s.items():
+              assert {x['source'] for x in service.get('secrets',[])}==expected[name]
+              assert service['read_only'] and 'ALL' in service['cap_drop']
+          assert s['intake']['network_mode']==s['watchdog']['network_mode']=='none'
+          assert not any(m['target']=='/state' for m in s['broker'].get('volumes',[]))
+          assert not any(m['target']=='/state' for m in s['scanner'].get('volumes',[]))
+          print('compose_secret_domain_assertions=6')
+          PY
+  container-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ops/trusted-privacy-verifier
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Build synthetic image (not approved production supply chain)
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          docker pull python:3.13-slim-bookworm
+          BASE=$(docker image inspect python:3.13-slim-bookworm --format '{{index .RepoDigests 0}}')
+          test -n "$BASE"
+          VERSIONS=$(docker run --rm "$BASE" sh -ec 'apt-get update -qq >&2; for p in git openssl ca-certificates; do apt-cache policy "$p" | sed -n "s/ *Candidate: //p"; done')
+          mapfile -t VERSION <<< "$VERSIONS"
+          test "${#VERSION[@]}" -eq 3
+          docker build --build-arg "PYTHON_IMAGE=$BASE" --build-arg "GIT_VERSION=${VERSION[0]}" --build-arg "OPENSSL_VERSION=${VERSION[1]}" --build-arg "CA_CERTIFICATES_VERSION=${VERSION[2]}" -t vf-synthetic .
+      - name: Actual synthetic container UID and IPC isolation
+        run: bash test_container.sh

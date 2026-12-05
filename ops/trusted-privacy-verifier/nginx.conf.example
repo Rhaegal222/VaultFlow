@@ -1,5 +1,4 @@
-# Install only after owner authorizes ingress. Replace placeholders.
-# http context (once):
+# Owner-managed isolated virtual host; do not activate before authorization.
 limit_req_zone $binary_remote_addr zone=vf_webhook:10m rate=2r/s;
 limit_conn_zone $binary_remote_addr zone=vf_conn:10m;
 server {
@@ -9,17 +8,20 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/verifier.example.invalid/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
     server_tokens off;
+    client_header_timeout 5s;
+    client_body_timeout 5s;
     client_max_body_size 2m;
-    client_body_timeout 10s;
+    keepalive_timeout 5s;
+    send_timeout 5s;
     location = /github/webhook {
         limit_req zone=vf_webhook burst=15 nodelay;
         limit_conn vf_conn 10;
         limit_except POST { deny all; }
         access_log off;
-        proxy_request_buffering on;
+        proxy_request_buffering off;
         proxy_connect_timeout 3s;
         proxy_read_timeout 15s;
-        proxy_send_timeout 15s;
+        proxy_send_timeout 10s;
         proxy_pass http://127.0.0.1:18080;
         proxy_set_header Host localhost;
         proxy_set_header Connection "";
