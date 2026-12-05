@@ -133,7 +133,9 @@ def main():
             ("GET", "/reset-password" + query, b"", {200}, True),
             ("GET", "/reset-password/" + query, b"", {200}, True),
             ("GET", "/%72eset-password" + query, b"", {200}, True),
-            ("GET", "/reset-password%2F" + query, b"", {200}, True),
+            # Encoded slash may be rejected by Laravel's raw URI matcher;
+            # either accepted or rejected outcome must remain sanitized.
+            ("GET", "/reset-password%2F" + query, b"", {200, 400, 404}, False),
             ("GET", "//reset-password/" + query, b"", {200, 404}, False),
             ("GET", "/vf-probe-dir/../reset-password" + query, b"", {200, 404}, False),
             ("GET", "/index.php" + query, b"", {200, 404}, False),
