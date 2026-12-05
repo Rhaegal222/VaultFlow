@@ -74,6 +74,27 @@ final class BoundedOperationalHandoffTest extends TestCase
         self::assertSame(['queued' => 0, 'dropped' => 2, 'drop_count_inexact' => true], $handoff->status());
     }
 
+    public function test_clone_cannot_share_queue_with_independent_counters(): void
+    {
+        $handoff = new H(1, 1, 2);
+        self::assertTrue($handoff->offer($this->event(1), 0));
+        try {
+            clone $handoff;
+            self::fail('Expected clone rejection');
+        } catch (\Error $exception) {
+            self::assertSame(['queued' => 1, 'dropped' => 0, 'drop_count_inexact' => false], $handoff->status());
+        }
+        self::assertSame(['state' => 'empty', 'event' => null], $handoff->take(2));
+        self::assertSame(1, $handoff->status()['dropped']);
+    }
+
+    public function test_serialization_is_disabled(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('handoff_not_serializable');
+        serialize(new H(1, 1));
+    }
+
     public function test_configuration_is_strict_and_bounded(): void
     {
         foreach ([[0, 10, 1], [1025, 10, 1], [true, 10, 1], [1, 0, 1], [1, '10', 1], [1, 10, 0], [1, 10, 2147483648]] as $args) {
