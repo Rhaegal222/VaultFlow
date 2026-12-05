@@ -491,6 +491,22 @@ final class ObservationReviewTest extends TestCase
             $invalid->evidence_snapshot_digest = hash('sha256', $plain);
             $reject($invalid);
         }
+        // A matching encrypted digest cannot replace the original command witness.
+        foreach ([
+            ['value' => null],
+            ['state' => 'withdrawn'],
+            ['revision_id' => (string) Str::uuid()],
+            ['value' => '1e3'],
+        ] as $changes) {
+            $payload = $original;
+            $payload['selection_before_review']['candidates'][0] = array_replace(
+                $payload['selection_before_review']['candidates'][0], $changes);
+            $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+            $invalid = clone $row;
+            $invalid->evidence_snapshot = Crypt::encryptString($plain);
+            $invalid->evidence_snapshot_digest = hash('sha256', $plain);
+            $reject($invalid);
+        }
         // Verify the exact Laravel encryption envelope at the existing plaintext limit.
         $maximum = Crypt::encryptString(str_repeat('x', 16000000));
         $this->assertSame(28444644, strlen($maximum));
@@ -574,6 +590,37 @@ final class ObservationReviewTest extends TestCase
             '2055-07-04', 'Synthetic exact distinct pair');
         $this->assertFalse($ack['replayed']);
         $stored = DB::table('observation_discrepancy_reviews')->where('id', $ack['id'])->first();
+        $retained = $evidence->decode($stored, 'discrepancy');
+        foreach (['missing_pair', 'equal_value', 'wrong_winner', 'unexpected_same_instant'] as $mutation) {
+            $payload = $retained;
+            $selection = &$payload['selection_before_review'];
+            if ($mutation === 'missing_pair') {
+                $selection['discrepancies'] = [];
+            } elseif ($mutation === 'equal_value') {
+                foreach ($selection['candidates'] as &$candidate) {
+                    if ($candidate['revision_id'] === $different) {
+                        $candidate['value'] = '17';
+                    }
+                }
+                unset($candidate);
+            } elseif ($mutation === 'wrong_winner') {
+                $selection['selected']['revision_id'] = $a;
+            } else {
+                $payload['same_instant_revision_ids'] = [$different];
+            }
+            unset($selection);
+            $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+            $invalid = clone $stored;
+            $invalid->evidence_snapshot = Crypt::encryptString($plain);
+            $invalid->evidence_snapshot_digest = hash('sha256', $plain);
+            try {
+                $evidence->decode($invalid, 'discrepancy');
+                $this->fail('Invalid original discrepancy witness accepted.');
+            } catch (ValidationException $error) {
+                $this->assertArrayHasKey('evidence', $error->errors());
+            }
+        }
+        $this->assertSame($retained, $evidence->decode($stored, 'discrepancy'));
         $pair = [$a, $equivalent];
         sort($pair, SORT_STRING);
         // Keep all other SQL guards satisfied; equal numeric values must fail the pair guard.
