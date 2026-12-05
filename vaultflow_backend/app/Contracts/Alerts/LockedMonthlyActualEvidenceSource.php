@@ -8,7 +8,7 @@ use App\Models\User;
 use Closure;
 
 /**
- * Future P3 integration contract, not implemented or bound on P5.
+ * P3 integration contract, implemented by an internal unbound QA adapter.
  * Acquire the canonical document -> owner -> account locks, evaluate fresh
  * evidence and invoke the callback once inside that same transaction.
  * Propagate failure and return only after successful commit.
