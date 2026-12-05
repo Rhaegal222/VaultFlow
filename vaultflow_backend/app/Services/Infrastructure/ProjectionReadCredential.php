@@ -35,7 +35,7 @@ final readonly class ProjectionReadCredential
             $this->families->verify($owner,$bearer,'access');
         }
         $token = $owner->tokens()->useWritePdo()->whereKey($current->getKey())->first();
-        if ($token === null || $token->abilities !== ['*']
+        if ($token === null || ! $token->can('*')
             || $token->tokenable_type !== $owner->getMorphClass()
             || (string)$token->tokenable_id !== (string)$owner->getKey()
             || !hash_equals($token->token,$current->token)) {

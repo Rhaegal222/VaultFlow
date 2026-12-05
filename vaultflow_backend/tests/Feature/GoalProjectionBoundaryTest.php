@@ -520,6 +520,8 @@ final class GoalProjectionBoundaryTest extends TestCase
             $this->getJson($url)->assertStatus(503);
             $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
             $this->app->instance($runtime, $make('/nonexistent/vaultflow-synthetic-php'));
+            $invalid = $this->getJson('/api/v1/goals/'.$goal->id.'/projection?months=601')->assertUnprocessable();
+            self::assertTrue($invalid->baseResponse->headers->hasCacheControlDirective('no-store'));
             // Saturation is checked before executable validation or spawn.
             $heldSlot = $slots->tryAcquire();
             self::assertIsResource($heldSlot);
@@ -557,6 +559,9 @@ final class GoalProjectionBoundaryTest extends TestCase
             } finally {
                 $this->travelBack();
             }
+            $expiredAccess = \Laravel\Sanctum\PersonalAccessToken::findToken($expiredFamily['access_token']);
+            self::assertNotNull($expiredAccess);
+            self::assertTrue($expiredAccess->expires_at->isPast());
             $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
             $this->app->forgetInstance($runtime);
             $resolutions = 0;
@@ -572,6 +577,7 @@ final class GoalProjectionBoundaryTest extends TestCase
                 $this->realBearer($url,$foreignToken->plainTextToken)->assertForbidden();
                 $this->realBearer($url,$family['refresh_token'])->assertForbidden();
                 $this->realBearer($url,$expiredFamily['access_token'])->assertUnauthorized();
+                $this->realBearer('/api/v1/goals/11111111-2222-4333-8444-555555555555/projection',$legacy->plainTextToken)->assertNotFound();
                 self::assertSame(0,$resolutions);
                 foreach ([$legacy->plainTextToken,$family['access_token']] as $token) {
                     $response = $this->realBearer($url,$token)->assertOk();
