@@ -79,6 +79,8 @@ final class GoalProjectionBoundaryTest extends TestCase
                 $dsn = 'pgsql:host=127.0.0.1;port='.$db['port'].';dbname='.$lease.';sslmode=disable';
                 $probe = new \PDO($dsn, $role, $password, [\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION]);
                 try {
+                    $probePid = (int)$probe->query('SELECT pg_backend_pid()')->fetchColumn();
+                    self::assertSame($env['VAULTFLOW_PROJECTION_DB_ROLE_OID'],$probe->query('SELECT oid::text FROM pg_roles WHERE rolname=current_user')->fetchColumn());
                     self::assertSame('on', $probe->query('SHOW default_transaction_read_only')->fetchColumn());
                     try {
                         new \PDO($dsn, $role, $password, [\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION]);
@@ -87,6 +89,9 @@ final class GoalProjectionBoundaryTest extends TestCase
                         // PDO constructor may map the server error to 08006;
                         // independently observe the role's actual session count.
                         self::assertSame(1, (int) DB::table('pg_stat_activity')->where('usename',$role)->count());
+                        self::assertTrue(str_contains($error->getMessage(),'too many connections for role'),'Expected explicit role connection-limit denial.');
+                        $sessions = DB::table('pg_stat_activity')->where('usesysid',$env['VAULTFLOW_PROJECTION_DB_ROLE_OID'])->pluck('pid')->map(static fn ($pid)=>(int)$pid)->all();
+                        self::assertSame([$probePid],$sessions);
                     }
                     try {
                         $probe->query('SELECT id FROM public.users LIMIT 1');
@@ -680,6 +685,7 @@ final class GoalProjectionBoundaryTest extends TestCase
                     ['VAULTFLOW_PROJECTION_DB_OWNER_OID'=>(string)((int)$env['VAULTFLOW_PROJECTION_DB_OWNER_OID']+1)],
                     ['VAULTFLOW_PROJECTION_DB_SERVER_PIN'=>str_repeat('0',64)],
                     ['VAULTFLOW_PROJECTION_DB_USERNAME'=>'vaultflow_test'],
+                    ['VAULTFLOW_PROJECTION_DB_ROLE_OID'=>''],
                 ] as $override) {
                     $this->app->instance($runtime,$make(PHP_BINARY,20000,4194304,$override));
                     $response = $this->realBearer($url,$bearer)->assertStatus(500);
