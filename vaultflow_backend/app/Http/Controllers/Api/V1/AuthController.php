@@ -209,12 +209,10 @@ class AuthController extends Controller
     public function forgotPassword(ForgotPasswordRequest $request)
     {
         try {
-            $status = $this->authService->forgotPassword($request->validated());
-            if (in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER, Password::RESET_THROTTLED], true)) {
-                return new ResultResponse([], __('auth.recovery_request_received'));
-            }
-
-            return AuthFailureResponse::unavailable();
+            // Receipt acknowledges durable admission, not account existence
+            // or actual mail delivery. Every valid admitted address is queued.
+            app(\App\Services\Auth\PasswordRecoveryDelivery::class)->enqueue($request->validated('email'));
+            return new ResultResponse([], __('auth.recovery_request_received'));
         } catch (Throwable $e) {
             return AuthFailureResponse::fromThrowable($e);
         }

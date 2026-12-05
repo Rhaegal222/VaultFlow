@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Services\Asset\AssetCryptoPriceService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class AssetCryptoPriceServiceTest extends TestCase
@@ -101,5 +102,40 @@ class AssetCryptoPriceServiceTest extends TestCase
 
         $service = new AssetCryptoPriceService();
         $this->assertSame([], $service->searchCoins('bitcoin'));
+    }
+
+    public function test_failed_price_and_search_requests_log_only_status_and_fixed_message(): void
+    {
+        Http::fake([
+            'api.coingecko.com/api/v3/simple/price*' => Http::response('synthetic-response-marker', 429),
+            'api.coingecko.com/api/v3/search*' => Http::response('synthetic-response-marker', 503),
+        ]);
+        Log::shouldReceive('warning')->once()
+            ->with('crypto-prices: CoinGecko request failed', ['status' => 429]);
+        Log::shouldReceive('warning')->once()
+            ->with('crypto-search: CoinGecko request failed', ['status' => 503]);
+
+        $service = new AssetCryptoPriceService();
+        $this->assertSame(
+            ['synthetic-coin' => ['price' => null, 'updated_at' => null, 'stale' => true]],
+            $service->getPrices(['synthetic-coin']),
+        );
+        $this->assertSame([], $service->searchCoins('synthetic search marker'));
+    }
+
+    public function test_provider_exceptions_do_not_log_raw_message_or_input_and_remain_retryable(): void
+    {
+        Http::fake(fn () => throw new \RuntimeException('synthetic exception marker'));
+        Log::shouldReceive('warning')->twice()->with('crypto-prices: provider operation failed');
+        Log::shouldReceive('warning')->twice()->with('crypto-search: provider operation failed');
+
+        $service = new AssetCryptoPriceService();
+        for ($i = 0; $i < 2; $i++) {
+            $this->assertSame(
+                ['synthetic-coin' => ['price' => null, 'updated_at' => null, 'stale' => true]],
+                $service->getPrices(['synthetic-coin']),
+            );
+            $this->assertSame([], $service->searchCoins('synthetic search marker'));
+        }
     }
 }

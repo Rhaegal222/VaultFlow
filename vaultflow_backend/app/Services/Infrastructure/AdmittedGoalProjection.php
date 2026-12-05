@@ -28,22 +28,39 @@ final class AdmittedGoalProjection
         Connection $connection, int $ownerId, string $goalId,
         int $ownerSlots, int $globalSlots, array $query
     ): ?ResultResponse {
-        return $this->run($connection, $ownerId, $goalId, $ownerSlots, $globalSlots,
-            static function (FinancialGoal $goal) use ($query): array {
-                // Older integration bases lack the bounded P4 contract. Never
-                // invoke their legacy engine or silently coerce input.
-                if (! is_callable([GoalProjectionService::class, 'parseHorizon'])
-                    || ! is_callable([GoalProjectionService::class, 'parseDirection'])) {
-                    throw new RuntimeException('Bounded projection engine unavailable.');
-                }
+        return $this->run($connection, $ownerId, $goalId, $ownerSlots, $globalSlots, self::projectionWork($query));
+    }
 
-                $months = GoalProjectionService::parseHorizon(array_key_exists('months', $query)
-                    ? $query['months'] : GoalProjectionService::DEFAULT_HORIZON_MONTHS);
-                $direction = array_key_exists('target_direction', $query)
-                    ? GoalProjectionService::parseDirection($query['target_direction']) : null;
+    private static function projectionWork(array $query): Closure
+    {
+        return static function (FinancialGoal $goal) use ($query): array {
+            if (! is_callable([GoalProjectionService::class, 'parseHorizon'])
+                || ! is_callable([GoalProjectionService::class, 'parseDirection'])) {
+                throw new RuntimeException('Bounded projection engine unavailable.');
+            }
 
-                return (new GoalProjectionService())->projectGoal($goal, $months, $direction);
-            });
+            $months = GoalProjectionService::parseHorizon(array_key_exists('months', $query)
+                ? $query['months'] : GoalProjectionService::DEFAULT_HORIZON_MONTHS);
+            $direction = array_key_exists('target_direction', $query)
+                ? GoalProjectionService::parseDirection($query['target_direction']) : null;
+
+            return (new GoalProjectionService())->projectGoal($goal, $months, $direction);
+        };
+    }
+
+    /** Worker entrypoint only; never use the generation-free test adapter for an HTTP route. */
+    public function projectGenerationHttp(
+        Connection $connection, int $ownerId, string $goalId, int $generation,
+        int $ownerSlots, int $globalSlots, array $query
+    ): JsonResponse {
+        $response = $this->run($connection, $ownerId, $goalId, $ownerSlots, $globalSlots,
+            self::projectionWork($query), $generation);
+        if ($response === null) {
+            $response = new ErrorResponse('Projection temporarily unavailable.', 503);
+        }
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
 
@@ -72,13 +89,11 @@ final class AdmittedGoalProjection
      */
     public function run(
         Connection $connection, int $ownerId, string $goalId,
-        int $ownerSlots, int $globalSlots, Closure $project
+        int $ownerSlots, int $globalSlots, Closure $project, ?int $generation = null
     ): ?ResultResponse {
         $response = null;
-        $admission = new ProjectionAdmission($connection->getPdo());
 
-        $body = $admission->tryRunLaravel($connection, $ownerId, $ownerSlots, $globalSlots,
-            static function (Connection $db) use ($ownerId, $goalId, $project, &$response): string {
+        $work = static function (Connection $db) use ($ownerId, $goalId, $project, &$response): string {
                 $name = $db->getName();
                 if (! is_string($name) || $name === '') {
                     throw new RuntimeException('Projection connection must be named.');
@@ -117,7 +132,11 @@ final class AdmittedGoalProjection
                 }
 
                 return $content;
-            });
+            };
+
+        $body = $generation === null
+            ? (new ProjectionAdmission($connection->getPdo()))->tryRunLaravel($connection, $ownerId, $ownerSlots, $globalSlots, $work)
+            : (new ProjectionCapacityGeneration())->runLaravel($connection, $ownerId, $generation, $ownerSlots, $globalSlots, $work);
 
         if ($body === null) {
             return null;

@@ -106,7 +106,6 @@ readonly class AssetCryptoPriceService
             if (! $response->successful()) {
                 Log::warning('crypto-prices: CoinGecko request failed', [
                     'status' => $response->status(),
-                    'coin_ids' => $coinIds,
                 ]);
 
                 return [];
@@ -136,8 +135,8 @@ readonly class AssetCryptoPriceService
             }
 
             return $result;
-        } catch (\Throwable $e) {
-            Log::warning('crypto-prices: exception fetching from CoinGecko: '.$e->getMessage());
+        } catch (\Throwable) {
+            Log::warning('crypto-prices: provider operation failed');
 
             return [];
         }
@@ -179,7 +178,6 @@ readonly class AssetCryptoPriceService
             if (! $response->successful()) {
                 Log::warning('crypto-search: CoinGecko request failed', [
                     'status' => $response->status(),
-                    'query' => $query,
                 ]);
 
                 return [];
@@ -196,8 +194,8 @@ readonly class AssetCryptoPriceService
             Cache::put($cacheKey, $results, self::SEARCH_CACHE_TTL_SECONDS);
 
             return $results;
-        } catch (\Throwable $e) {
-            Log::warning('crypto-search: exception searching CoinGecko: '.$e->getMessage());
+        } catch (\Throwable) {
+            Log::warning('crypto-search: provider operation failed');
 
             return [];
         }

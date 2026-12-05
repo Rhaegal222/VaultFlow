@@ -21,13 +21,13 @@ final class P6AdmittedGoalProjectionTest extends TestCase
     private const GOAL = '11111111-2222-4333-8444-555555555555';
     private const ABSENT = '11111111-2222-4333-8444-555555555556';
 
-    private function fixture(): Connection
+    private function fixture(?string $expectedDatabase = null): Connection
     {
         $name = 'projection_orm_fixture';
         config(['database.connections.'.$name => config('database.connections.pgsql')]);
         $this->beforeApplicationDestroyed(static fn () => DB::purge($name));
         $db = DB::connection($name);
-        self::assertSame('vaultflow_test', $db->getPdo()->query('SELECT current_database()')->fetchColumn());
+        self::assertSame($expectedDatabase ?? 'vaultflow_test', $db->getPdo()->query('SELECT current_database()')->fetchColumn());
 
         // Session-local synthetic tables shadow the normal tables only on this
         // dedicated connection. No migration reset or production table writes.
@@ -124,6 +124,43 @@ final class P6AdmittedGoalProjectionTest extends TestCase
         self::assertSame(0, $db->transactionLevel());
     }
 
+    public function test_joint_bounded_engine_has_literal_minor_unit_http_oracle(): void
+    {
+        $db = $this->fixture();
+        $adapter = new AdmittedGoalProjection();
+        self::assertTrue(is_callable([GoalProjectionService::class, 'parseHorizon']));
+        self::assertTrue(is_callable([GoalProjectionService::class, 'parseDirection']));
+        foreach (['at_least', null] as $direction) {
+            $query = $direction === null ? ['months'=>'1'] : ['months'=>'1', 'target_direction'=>$direction];
+            $response = $adapter->projectHttp($db, 701, self::GOAL, 1, 1, $query);
+            self::assertSame(200, $response->getStatusCode());
+            self::assertTrue($response->headers->hasCacheControlDirective('private'));
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            $body = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+            self::assertTrue($body['success']);
+            self::assertSame('nominal_declared_flows', $body['data']['goal']['basis']);
+            self::assertCount(1, $body['data']['scenarios']);
+            $scenario = $body['data']['scenarios'][0];
+            self::assertSame([0, 1], array_column($scenario['months'], 'month'));
+            self::assertSame(['1000', '1200'], array_column($scenario['months'], 'balance_minor'));
+            self::assertSame($direction === null ? null : 1, $scenario['target_crossing_month']);
+            self::assertSame($direction === null ? null : true, $scenario['reaches_target']);
+            self::assertSame(0, $db->transactionLevel());
+            self::assertFalse($db->getPdo()->inTransaction());
+        }
+        foreach ([['months'=>'601'], ['months'=>'1', 'target_direction'=>'invalid']] as $query) {
+            try {
+                $adapter->projectHttp($db, 701, self::GOAL, 1, 1, $query);
+                self::fail('Invalid projection admitted.');
+            } catch (\Illuminate\Validation\ValidationException) {
+                self::assertSame(0, $db->transactionLevel());
+                self::assertFalse($db->getPdo()->inTransaction());
+            }
+            $peer = new ProjectionAdmission(DB::connection()->getPdo());
+            self::assertSame('released', $peer->tryRun(702, 1, 1, static fn () => 'released'));
+        }
+    }
+
     public function test_http_capacity_denial_uses_generic_503_without_retry_or_cache(): void
     {
         $db = $this->fixture();
@@ -143,6 +180,34 @@ final class P6AdmittedGoalProjectionTest extends TestCase
         });
         self::assertSame('held', $held);
         self::assertSame('released', $peer->tryRun(702, 1, 1, static fn () => 'released'));
+    }
+
+    public function test_generation_aware_adapter_denies_empty_and_stale_configuration(): void
+    {
+        \Tests\Support\SyntheticPostgresDatabase::run(function (): void {
+            $db = $this->fixture(\Tests\Support\SyntheticPostgresDatabase::current());
+            $admin = DB::connection()->getPdo();
+            $migration = require database_path('migrations/2026_11_30_235900_create_projection_capacity_generation.php');
+            $migration->up();
+            $adapter = new AdmittedGoalProjection();
+            $query = ['months'=>'1', 'target_direction'=>'at_least'];
+            $run = fn (int $generation) => $adapter->projectGenerationHttp($db, 701, self::GOAL, $generation, 1, 1, $query);
+            self::assertSame(503, $run(1)->getStatusCode());
+            $admin->exec('INSERT INTO public.vaultflow_projection_capacity VALUES (1, 1, 1, 1, true)');
+            $response = $run(1);
+            self::assertSame(200, $response->getStatusCode());
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            $body = json_decode($response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+            self::assertSame(['1000','1200'], array_column($body['data']['scenarios'][0]['months'], 'balance_minor'));
+            self::assertSame(1, $body['data']['scenarios'][0]['target_crossing_month']);
+            $admin->exec('UPDATE public.vaultflow_projection_capacity SET generation = 2');
+            self::assertSame(503, $run(1)->getStatusCode());
+            self::assertSame(200, $run(2)->getStatusCode());
+            $admin->exec('UPDATE public.vaultflow_projection_capacity SET generation = 3, enabled = false');
+            self::assertSame(503, $run(3)->getStatusCode());
+            self::assertSame(0, $db->transactionLevel());
+            self::assertFalse($db->getPdo()->inTransaction());
+        });
     }
 
     public function test_http_boundary_does_not_convert_owner_or_infrastructure_failure_to_capacity_denial(): void

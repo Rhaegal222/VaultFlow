@@ -10,7 +10,8 @@ use App\Http\Requests\Goals\UpdateFinancialGoalRequest;
 use App\Models\FinancialGoal;
 use App\Responses\ResultResponse;
 use App\Services\FinancialGoalService;
-use App\Services\GoalProjectionService;
+use App\Services\Infrastructure\ProjectionRouteRuntime;
+use App\Services\Infrastructure\ProjectionReadCredential;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -23,8 +24,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 class FinancialGoalController extends Controller
 {
     public function __construct(
-        protected FinancialGoalService $goalService,
-        protected GoalProjectionService $projectionService
+        protected FinancialGoalService $goalService
     ) {}
 
     /**
@@ -134,19 +134,27 @@ class FinancialGoalController extends Controller
      *     tags={"Financial Goals"},
      *     summary="Month-by-month projected balance per scenario, with the target crossing month",
      *     security={{"sanctum":{}}},
-     *     @OA\Parameter(name="months", in="query", @OA\Schema(type="integer"), description="Projection horizon in months, defaults to 12"),
+     *     @OA\Parameter(name="months", in="query", @OA\Schema(type="integer", minimum=1, maximum=600), description="Projection horizon in months, defaults to 12"),
+     *     @OA\Parameter(name="target_direction", in="query", @OA\Schema(type="string", enum={"at_least","at_most"}), description="Explicit attainment direction; omitted leaves attainment unknown"),
      *     @OA\Response(response=200, description="Projection table")
      * )
      */
     public function projection(Request $request, FinancialGoal $goal)
     {
+        app(ProjectionReadCredential::class)->authorize($request->user(), $request->bearerToken());
         $this->authorizeOwner($request, $goal);
 
-        $months = (int) $request->query('months', GoalProjectionService::DEFAULT_HORIZON_MONTHS);
+        // No default binding: unqualified deployment must deny, not use the legacy engine.
+        if (! app()->runningUnitTests() || ! app()->bound(ProjectionRouteRuntime::class)) {
+            return \App\Http\Middleware\PrivateDocumentResponse::protect(
+                new \App\Responses\ErrorResponse('Projection temporarily unavailable.', 503)
+            );
+        }
 
-        $projection = $this->projectionService->projectGoal($goal->load('scenarios'), $months);
-
-        return new ResultResponse($projection, 'Goal projection computed successfully');
+        // The worker rereads this identity and owner under its own admitted transaction.
+        return app(ProjectionRouteRuntime::class)->projectHttp(
+            $request->user()->id, (string) $goal->getKey(), $request->query()
+        );
     }
 
     private function authorizeOwner(Request $request, FinancialGoal $goal): void

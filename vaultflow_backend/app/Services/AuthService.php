@@ -3,6 +3,10 @@
 namespace App\Services;
 
 use App\Data\Auth\LoginData;
+use App\Services\Auth\DeviceSessionService;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Auth\Passwords\PasswordBrokerManager;
+use Illuminate\Support\Timebox;
 use App\Data\Auth\LoginResponseData;
 use App\Models\User;
 use App\Repositories\UserRepository;
@@ -10,7 +14,6 @@ use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
-use Illuminate\Support\Str;
 
 class AuthService
 {
@@ -32,19 +35,17 @@ class AuthService
      */
     public function login(LoginData $data): LoginResponseData
     {
-        $user = $this->userRepository->findByEmail($data->email);
+        return DB::transaction(function () use ($data): LoginResponseData {
+            $user = $this->userRepository->findByEmailForUpdate($data->email);
+            if (! $user || ! Hash::check($data->password, $user->password)) {
+                throw new AuthenticationException(__('auth.login_failed'));
+            }
+            if ($this->twoFactorService->isEnabled($user)) {
+                return $this->initiateTwoFactorFlow($user, $data->device_name);
+            }
 
-        if (!$user || !Hash::check($data->password, $user->password)) {
-            throw new AuthenticationException(__('auth.login_failed'));
-        }
-
-        // Check if 2FA is enabled for this user
-        if ($this->twoFactorService->isEnabled($user)) {
-            return $this->initiateTwoFactorFlow($user, $data->device_name);
-        }
-
-        // Direct login (no 2FA)
-        return $this->createFullTokens($user, $data->device_name);
+            return $this->createFullTokens($user, $data->device_name);
+        });
     }
 
     /**
@@ -74,23 +75,13 @@ class AuthService
      */
     public function verifyTwoFactor(User $user, string $code): LoginResponseData
     {
-        if (!$user->tokenCan('issue:2fa') || $user->tokenCan('*')) {
-            throw new AuthenticationException(__('auth.token_invalid'));
-        }
+        return DB::transaction(function () use ($user, $code): LoginResponseData {
+            $token = $this->lockLegacyCredential($user, ['issue:2fa']);
+            $this->twoFactorService->verifyCode($user, $code, (string) $token->id);
+            $token->delete();
 
-        // Get current token ID for cache key
-        $tokenId = $user->currentAccessToken()?->id;
-
-        // Verify the code (throws exception if invalid)
-        $this->twoFactorService->verifyCode($user, $code, $tokenId);
-
-        // Revoke the temporary 2FA token
-        /** @var \Laravel\Sanctum\PersonalAccessToken|null $token */
-        $token = $user->currentAccessToken();
-        $token?->delete();
-
-        // Create full tokens
-        return $this->createFullTokens($user);
+            return $this->createFullTokens($user);
+        });
     }
 
     /**
@@ -140,14 +131,13 @@ class AuthService
      */
     public function resendTwoFactorCode(User $user): string
     {
-        if (!$user->tokenCan('issue:2fa') || $user->tokenCan('*')) {
-            throw new AuthenticationException(__('auth.token_invalid'));
-        }
-        $tokenId = $user->currentAccessToken()?->id;
-        $code = $this->twoFactorService->generateCode($user, $tokenId);
-        $this->twoFactorService->sendCode($user, $code);
+        return DB::transaction(function () use ($user): string {
+            $token = $this->lockLegacyCredential($user, ['issue:2fa']);
+            $code = $this->twoFactorService->generateCode($user, (string) $token->id);
+            $this->twoFactorService->sendCode($user, $code);
 
-        return $code;
+            return $code;
+        });
     }
 
     /**
@@ -155,10 +145,43 @@ class AuthService
      */
     public function forgotPassword(array $credentials): string
     {
-        // We'll use the standard Laravel Password Broker
-        $status = \Illuminate\Support\Facades\Password::sendResetLink($credentials);
+        // requested_at is trusted queue metadata, never HTTP request data.
+        $requestedAt = $credentials['requested_at'] ?? null;
+        $db = DB::connection();
+        if (!is_int($requestedAt) || $db->getDriverName() !== 'pgsql'
+            || $db->transactionLevel() !== 0 || $db->getPdo()->inTransaction()
+            || $db->getReadPdo() !== $db->getPdo()
+            || (new User())->getConnection() !== $db
+            || config('auth.defaults.passwords') !== 'users'
+            || config('auth.passwords.users.provider') !== 'users'
+            || config('auth.providers.users.model') !== User::class
+            || config('auth.providers.users.driver') !== 'eloquent'
+            || config('auth.passwords.users.driver', 'database') !== 'database'
+            || (config('auth.passwords.users.connection') ?? $db->getName()) !== $db->getName()
+            || config('auth.passwords.users.table') !== 'password_reset_tokens') {
+            throw new \RuntimeException('Recovery issuance unavailable.');
+        }
 
-        return $status;
+        return (new Timebox)->call(fn () => $db->transaction(function () use ($credentials, $requestedAt, $db): string {
+            $db->statement("SET LOCAL lock_timeout = '15s'");
+            $db->statement("SET LOCAL statement_timeout = '20s'");
+            // Share the owner lock with reset; a stale queued request must
+            // not issue a fresh proof after waiting for this lock.
+            $user = $this->userRepository->findByEmailForUpdate($credentials['email']);
+            if ($user === null) {
+                return Password::INVALID_USER;
+            }
+            $broker = (new PasswordBrokerManager(app()))->broker('users');
+            if (!$broker->getRepository() instanceof \Illuminate\Auth\Passwords\DatabaseTokenRepository) {
+                throw new \RuntimeException('Recovery issuance unavailable.');
+            }
+            $now = (int) $db->selectOne('SELECT floor(extract(epoch from clock_timestamp()))::bigint AS epoch')->epoch;
+            if ($requestedAt > $now || $now - $requestedAt >= 60) {
+                return Password::RESET_THROTTLED;
+            }
+
+            return $broker->sendResetLink(['email' => $user->email]);
+        }, 1), 200000);
     }
 
     /**
@@ -166,20 +189,9 @@ class AuthService
      */
     public function resetPassword(array $credentials): string
     {
-        $status = \Illuminate\Support\Facades\Password::reset(
-            $credentials,
-            function ($user, $password) {
-                $user->forceFill([
-                    'password' => Hash::make($password)
-                ])->setRememberToken(Str::random(60));
-
-                $user->save();
-
-                event(new \Illuminate\Auth\Events\PasswordReset($user));
-            }
-        );
-
-        return $status;
+        // Candidate D26-B wiring; publication/activation remains gated by
+        // independent review and coordinated integration.
+        return app(DeviceSessionService::class)->recoverPassword($credentials);
     }
 
     /**
@@ -202,6 +214,10 @@ class AuthService
     {
         $current = $user->currentAccessToken();
         if (! $current instanceof PersonalAccessToken) {
+            throw new AuthenticationException(__('auth.token_invalid'));
+        }
+        // Common owner -> credential ordering with candidate recovery.
+        if (User::query()->whereKey($user->getKey())->lockForUpdate()->first(['id']) === null) {
             throw new AuthenticationException(__('auth.token_invalid'));
         }
         $token = $user->tokens()->whereKey($current->getKey())->lockForUpdate()->first();
