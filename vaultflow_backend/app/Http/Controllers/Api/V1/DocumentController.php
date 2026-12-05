@@ -132,6 +132,8 @@ final class DocumentController extends Controller
 
     public function importPayslip(Request $request, string $id, \App\Services\Payslips\ReviewedPayslipImportService $service): ResultResponse|ErrorResponse
     {
+        // PostgreSQL UUID equality ignores case; receipt identity uses canonical UUID text.
+        $id = strtolower($id);
         $this->show($request, $id);
         $input = $request->validate(['revision' => ['required', 'integer', 'min:1', 'max:2147483647']]);
         $revision = (int) $input['revision'];

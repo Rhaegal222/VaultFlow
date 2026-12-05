@@ -17,6 +17,16 @@ final class ReviewedPayslipImportTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Payroll evidence alone never enrolls an account or posts canonical cash. */
+    private function assertNoCanonicalCash(): void
+    {
+        foreach (['ledger_accounts', 'ledger_postings', 'ledger_posting_sources',
+            'salary_receipt_decisions', 'salary_receipt_allocations', 'salary_receipt_active',
+            'p2_active_movement_reservations'] as $table) {
+            $this->assertDatabaseCount($table, 0);
+        }
+    }
+
     public function test_explicit_import_requires_confirmed_revision_and_is_idempotent(): void
     {
         $owner = User::factory()->create();
@@ -47,10 +57,28 @@ final class ReviewedPayslipImportTest extends TestCase
             ->assertJsonPath('data.id', $receipt['id'])
             ->assertJsonPath('data.document_extraction_id', $receipt['document_extraction_id'])
             ->assertJsonPath('data.revision', 1)->assertJsonPath('data.posting_authority', false);
+        $uppercaseUrl = '/api/v1/documents/'.strtoupper($id);
+        $this->postJson($uppercaseUrl.'/import-payslip', ['revision' => 1])->assertOk()
+            ->assertJsonPath('data.id', $receipt['id'])
+            ->assertJsonPath('data.financial_document_id', $id)
+            ->assertJsonPath('data.document_extraction_id', $receipt['document_extraction_id'])
+            ->assertJsonPath('data.revision', 1)
+            ->assertJsonPath('data.posting_authority', false);
+        $this->getJson($uppercaseUrl.'/import-payslip?revision=1')->assertOk()
+            ->assertJsonPath('data.financial_document_id', $id)
+            ->assertJsonPath('data.payslip_id', $receipt['id'])
+            ->assertJsonPath('data.document_extraction_id', $receipt['document_extraction_id'])
+            ->assertJsonPath('data.posting_authority', false)
+            ->assertJsonPath('data.retry_authority', false);
         $this->assertDatabaseCount('payslips', 1);
         $this->assertDatabaseCount('transactions', 0);
+        $this->assertNoCanonicalCash();
         Sanctum::actingAs(User::factory()->create(), ['*']);
         $this->postJson($url.'/import-payslip', ['revision' => 1])->assertNotFound();
+        $this->postJson($uppercaseUrl.'/import-payslip', ['revision' => 1])->assertNotFound();
+        $this->getJson($uppercaseUrl.'/import-payslip?revision=1')->assertNotFound();
+        $this->assertDatabaseCount('payslips', 1);
+        $this->assertNoCanonicalCash();
     }
 
     public function test_unsupported_upload_receipt_is_not_a_completed_payslip(): void
@@ -81,6 +109,7 @@ final class ReviewedPayslipImportTest extends TestCase
         $this->assertDatabaseCount('document_reviews', 1);
         $this->assertDatabaseCount('payslips', 0);
         $this->assertDatabaseCount('transactions', 0);
+        $this->assertNoCanonicalCash();
         $this->assertDatabaseCount('salary_receipt_allocations', 0);
     }
 
@@ -111,6 +140,7 @@ final class ReviewedPayslipImportTest extends TestCase
         $this->assertDatabaseCount('payslips', 1);
         $this->assertDatabaseCount('document_reviews', 1);
         $this->assertDatabaseCount('transactions', 0);
+        $this->assertNoCanonicalCash();
         $this->assertDatabaseCount('salary_receipt_allocations', 0);
 
         Sanctum::actingAs(User::factory()->create(), ['*']);
@@ -124,6 +154,7 @@ final class ReviewedPayslipImportTest extends TestCase
         $this->assertDatabaseCount('financial_documents', 2);
         $this->assertDatabaseCount('payslips', 1);
         $this->assertDatabaseCount('transactions', 0);
+        $this->assertNoCanonicalCash();
     }
 
     public function test_failed_pdf_submission_remains_recoverable_without_automatic_retry_or_import(): void
@@ -153,6 +184,7 @@ final class ReviewedPayslipImportTest extends TestCase
         $this->assertDatabaseCount('payslips', 0);
         $this->assertDatabaseCount('salary_receipt_allocations', 0);
         $this->assertDatabaseCount('transactions', 0);
+        $this->assertNoCanonicalCash();
     }
 
     public function test_expired_payslip_attempt_resumes_explicitly_on_new_revision(): void
@@ -198,6 +230,7 @@ final class ReviewedPayslipImportTest extends TestCase
         $this->assertDatabaseCount('payslips', 1);
         $this->assertDatabaseCount('salary_receipt_allocations', 0);
         $this->assertDatabaseCount('transactions', 0);
+        $this->assertNoCanonicalCash();
     }
 
     public function test_lost_import_response_can_be_reconciled_without_reissuing_mutation(): void
@@ -259,5 +292,6 @@ final class ReviewedPayslipImportTest extends TestCase
             ->assertJsonPath('data.document_extraction_id', null);
         $this->assertDatabaseCount('payslips', 1);
         $this->assertDatabaseCount('transactions', 0);
+        $this->assertNoCanonicalCash();
     }
 }
