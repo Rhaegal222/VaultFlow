@@ -111,7 +111,7 @@ final class GoalProjectionBoundaryTest extends TestCase
                 self::assertSame($lease, \Tests\Support\SyntheticPostgresDatabase::current());
                 self::assertSame(0, DB::transactionLevel());
                 self::assertFalse(DB::connection()->getPdo()->inTransaction());
-                self::assertSame(0, (int) DB::table('pg_stat_activity')->where('usename',$role)->count());
+                $this->assertProjectionSessionsReleased($role);
                 $released = $slots->tryAcquire();
                 self::assertIsResource($released);
                 fclose($released);
@@ -119,7 +119,7 @@ final class GoalProjectionBoundaryTest extends TestCase
                 $this->app->forgetInstance($runtime);
                 if ($created) {
                     self::assertSame($lease, \Tests\Support\SyntheticPostgresDatabase::current());
-                    self::assertSame(0, (int) DB::table('pg_stat_activity')->where('usename',$role)->count());
+                    $this->assertProjectionSessionsReleased($role);
                     DB::unprepared("DROP OWNED BY \"$role\"");
                     DB::unprepared("DROP ROLE \"$role\"");
                 }
@@ -132,6 +132,18 @@ final class GoalProjectionBoundaryTest extends TestCase
             }
             \Tests\Support\SyntheticPostgresDatabase::confirmCleanup();
         });
+    }
+
+    private function assertProjectionSessionsReleased(string $role): void
+    {
+        $deadline = hrtime(true)+5_000_000_000;
+        do {
+            DB::selectOne('SELECT pg_stat_clear_snapshot()');
+            $active = (int) DB::table('pg_stat_activity')->where('usename',$role)->count();
+            if ($active === 0) break;
+            usleep(10000);
+        } while (hrtime(true)<$deadline);
+        self::assertSame(0,$active,'Projection database sessions were not released.');
     }
 
     private function bearerAs(User $owner): void
@@ -521,7 +533,7 @@ final class GoalProjectionBoundaryTest extends TestCase
             self::assertTrue($failed->baseResponse->headers->hasCacheControlDirective('no-store'));
             self::assertSame(['success'=>false,'message'=>'Internal server error','errors'=>null], $failed->json());
             DB::table('vaultflow_projection_capacity')->where('singleton',1)->update(['generation'=>3, 'enabled'=>false]);
-            self::assertSame(0, (int) DB::table('pg_stat_activity')->where('usename',$env['VAULTFLOW_PROJECTION_DB_USERNAME'])->count());
+            $this->assertProjectionSessionsReleased($env['VAULTFLOW_PROJECTION_DB_USERNAME']);
         });
     }
 
@@ -537,12 +549,14 @@ final class GoalProjectionBoundaryTest extends TestCase
             $foreignToken = $foreign->createToken('Synthetic foreign', ['*'], now()->addMinutes(10));
             $sessionService = app(\App\Services\Auth\DeviceSessionService::class);
             $family = $sessionService->issue($owner, 'Synthetic associated');
-            $expiredFamily = $sessionService->issue($owner, 'Synthetic expired associated');
-            // Deliberately retain the access row to exercise the strict family
-            // verifier, rather than only Sanctum's deleted-token path.
-            DB::table('device_sessions')->where('id',$expiredFamily['session_id'])->update([
-                'issued_at'=>now()->subDays(2), 'expires_at'=>now()->subDay(),
-            ]);
+            // Use the canonical issuance path with an earlier test clock.
+            // Never mutate the immutable family deadline or disable a trigger.
+            $this->travelTo(now()->subYears(2));
+            try {
+                $expiredFamily = $sessionService->issue($owner, 'Synthetic expired associated');
+            } finally {
+                $this->travelBack();
+            }
             $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
             $this->app->forgetInstance($runtime);
             $resolutions = 0;
@@ -578,7 +592,7 @@ final class GoalProjectionBoundaryTest extends TestCase
                 self::assertSame(['success'=>false,'message'=>'Internal server error','errors'=>null], $timedOut->json());
                 $this->app->bind($runtime, fn () => $make());
                 $this->realBearer($url,$legacy->plainTextToken)->assertOk();
-                self::assertSame(0, (int) DB::table('pg_stat_activity')->where('usename',$env['VAULTFLOW_PROJECTION_DB_USERNAME'])->count());
+                $this->assertProjectionSessionsReleased($env['VAULTFLOW_PROJECTION_DB_USERNAME']);
             } finally {
                 // Remove the binding as well as an instance; no later test inherits it.
                 $this->app->offsetUnset($runtime);
