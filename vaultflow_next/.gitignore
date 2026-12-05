@@ -1,0 +1,15 @@
+# deps
+/node_modules
+# next
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+# env (never commit real secrets)
+.env
+.env*.local
+# misc
+.DS_Store
+npm-debug.log*
+/test-results/

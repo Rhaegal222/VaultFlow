@@ -35,6 +35,18 @@ try {
                 return new \App\Data\Reconciliation\PostingReceipt($result['id'], $result['replayed']);
             })(),
             'reverse' => $journal->reverse($owner, $args[0], $args[1], '2025-01-03', 'Synthetic race correction'),
+            'classify', 'refund-link', 'refund-reaffirm' => (function () use ($owner, $command, $args) {
+                $result = match ($command) {
+                    'classify' => app(\App\Services\Accounting\EconomicClassificationRegistry::class)->manual(
+                        $owner, $args[0], $args[1], $args[2], $args[3], 'Synthetic race classification'),
+                    'refund-link' => app(\App\Services\Accounting\RefundLinkRegistry::class)->link(
+                        $owner, $args[0], $args[1], $args[2], $args[3], $args[4], 'Synthetic race link'),
+                    'refund-reaffirm' => app(\App\Services\Accounting\RefundLinkRegistry::class)->reaffirm(
+                        $owner, $args[0], $args[1], $args[2], $args[3], $args[4], 'Synthetic race reaffirmation'),
+                };
+
+                return new \App\Data\Reconciliation\PostingReceipt($result['id'], $result['replayed']);
+            })(),
             default => throw new LogicException('Unsupported test command.'),
         };
         $output = ['outcome' => 'ok', 'id' => $receipt->postingId, 'replayed' => $receipt->replayed];

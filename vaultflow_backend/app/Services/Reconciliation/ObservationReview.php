@@ -31,7 +31,7 @@ final class ObservationReview
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $pins = DB::table('observation_selection_pins')->where($scope);
             $version = $expectedVersion + 1;
-            $prior = (clone $pins)->where('version', $version)->first();
+            $prior = (new ObservationReviewEvidence())->boundedRow((clone $pins)->where('version', $version), 'pin');
             if ($prior !== null) {
                 if (! hash_equals($prior->payload_digest, $digest)) {
                     $this->fail();
@@ -78,7 +78,7 @@ final class ObservationReview
         return DB::transaction(function () use ($owner, $scope, $currency, $a, $b, $effectiveCutoff, $reason, $digest): array {
             User::query()->whereKey($owner->getKey())->lockForUpdate()->firstOrFail();
             $key = $scope + ['revision_a' => $a, 'revision_b' => $b];
-            $prior = DB::table('observation_discrepancy_reviews')->where($key)->first();
+            $prior = (new ObservationReviewEvidence())->boundedRow(DB::table('observation_discrepancy_reviews')->where($key), 'discrepancy');
             if ($prior !== null) {
                 if (! hash_equals($prior->payload_digest, $digest)) {
                     $this->fail();
@@ -115,7 +115,8 @@ final class ObservationReview
     {
         $scope = $this->scope($owner, $assetId, $metric, $currency, $policyId);
         $cutoff = $knowledgeCutoff->format('Y-m-d H:i:s.uP');
-        $pin = DB::table('observation_selection_pins')->where($scope)->where('known_at', '<=', $cutoff)->orderByDesc('version')->first();
+        $pin = (new ObservationReviewEvidence())->boundedRow(
+            DB::table('observation_selection_pins')->where($scope)->where('known_at', '<=', $cutoff)->orderByDesc('version'), 'pin');
         if ($pin === null || $effectiveCutoff < $pin->valid_from || $effectiveCutoff > $pin->valid_through) {
             return null;
         }
@@ -152,9 +153,30 @@ final class ObservationReview
             return [];
         }
         $scope = $this->scope($owner, $assetId, $metric, $currency, $policyId);
-        $ids = array_unique(array_merge(array_column($conflicts, 'selected_revision_id'), array_column($conflicts, 'other_revision_id')));
+        // Selection produces a star of exact pairs around one selected revision.
+        // Querying both endpoints from the union of IDs also retrieves unrelated
+        // historical pairs between the other candidates, exhausting the row cap.
+        if (count($conflicts) > 9999) {
+            $this->fail();
+        }
+        $selected = $this->uuid($conflicts[0]['selected_revision_id']);
+        $lower = $higher = [];
+        foreach ($conflicts as $conflict) {
+            if ($this->uuid($conflict['selected_revision_id']) !== $selected) {
+                $this->fail();
+            }
+            [$a, $b] = $this->pair($selected, $conflict['other_revision_id']);
+            if ($a === $selected) {
+                $higher[$b] = $b;
+            } else {
+                $lower[$a] = $a;
+            }
+        }
         $rows = DB::table('observation_discrepancy_reviews')->where($scope)
-            ->whereIn('revision_a', $ids)->whereIn('revision_b', $ids)
+            ->where(function ($query) use ($selected, $lower, $higher): void {
+                $query->where(fn ($pair) => $pair->where('revision_a', $selected)->whereIn('revision_b', array_values($higher)))
+                    ->orWhere(fn ($pair) => $pair->where('revision_b', $selected)->whereIn('revision_a', array_values($lower)));
+            })
             ->where('known_at', '<=', $knowledgeCutoff->format('Y-m-d H:i:s.uP'))->limit(10001)->get(['id', 'revision_a', 'revision_b']);
         if ($rows->count() > 10000) {
             $this->fail();

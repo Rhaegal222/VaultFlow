@@ -1,0 +1,286 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { X, CheckCircle2, Trash2, Car } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { ConfigurationCard } from "@/core/ui/ConfigurationCard";
+import { Vehicle } from "../../domain/types";
+import type { Frequency } from "@/core/domain/base";
+import { formatCurrency, normalizeToMonthly } from "@services/financeService";
+import ModalFooter from "@/core/ui/ModalFooter";
+import { Button, Input, InputCurrency, SelectFrequency } from "@/core/ui";
+
+interface VehicleModalProps {
+  isOpen: boolean;
+  vehicle: Vehicle | null;
+  onClose: () => void;
+  onSave: (vehicle: Vehicle) => void;
+  onDelete?: (vehicleId: string) => void;
+}
+
+const FREQUENCY_OPTIONS: {
+  value: Frequency;
+  label: string;
+  labelEn: string;
+}[] = [
+  { value: "MONTHLY", label: "Mensile", labelEn: "Monthly" },
+  { value: "BIANNUAL", label: "Semestrale", labelEn: "Semi-annual" },
+  { value: "ANNUAL", label: "Annuale", labelEn: "Annual" },
+];
+
+const VehicleModal: React.FC<VehicleModalProps> = ({
+  isOpen,
+  vehicle,
+  onClose,
+  onSave,
+  onDelete,
+}) => {
+  const { t, i18n } = useTranslation();
+  const isEditing = !!vehicle;
+
+  const [name, setName] = useState("");
+  const [tax, setTax] = useState<number>(0);
+  const [insurance, setInsurance] = useState<number>(0);
+  const [insuranceFreq, setInsuranceFreq] = useState<Frequency>("ANNUAL");
+  const [inspection, setInspection] = useState<number>(0);
+  const [maintenance, setMaintenance] = useState<number>(0);
+  const [maintenanceFreq, setMaintenanceFreq] = useState<Frequency>("ANNUAL");
+
+  useEffect(() => {
+    if (isOpen) {
+      if (vehicle) {
+        setName(vehicle.name);
+        setTax(vehicle.costs.tax);
+        setInsurance(vehicle.costs.insurance);
+        setInsuranceFreq(vehicle.costs.insuranceFreq || "ANNUAL");
+        setInspection(vehicle.costs.inspection);
+        setMaintenance(vehicle.costs.maintenance);
+        setMaintenanceFreq(vehicle.costs.maintenanceFreq || "ANNUAL");
+      } else {
+        setName("");
+        setTax(0);
+        setInsurance(0);
+        setInsuranceFreq("ANNUAL");
+        setInspection(0);
+        setMaintenance(0);
+        setMaintenanceFreq("ANNUAL");
+      }
+    }
+  }, [isOpen, vehicle]);
+
+  if (!isOpen) return null;
+
+  // Calculate monthly allocations
+  const insuranceMonthly = normalizeToMonthly(insurance, insuranceFreq);
+  const taxMonthly = normalizeToMonthly(tax, "ANNUAL"); // Tax is always annual
+  const inspectionMonthly = normalizeToMonthly(inspection, "BIENNIAL"); // Inspection every 2 years
+  const maintenanceMonthly = normalizeToMonthly(maintenance, maintenanceFreq);
+
+  const totalMonthly =
+    Math.round(
+      (insuranceMonthly + taxMonthly + inspectionMonthly + maintenanceMonthly) *
+        100
+    ) / 100;
+  const totalAnnual = Math.round(totalMonthly * 12 * 100) / 100;
+
+  const handleSave = () => {
+    if (!name.trim()) return;
+
+    const savedVehicle: Vehicle = {
+      id: vehicle?.id || crypto.randomUUID(),
+      name: name.trim(),
+      costs: {
+        tax,
+        insurance,
+        insuranceFreq,
+        inspection,
+        maintenance,
+        maintenanceFreq,
+      },
+    };
+
+    onSave(savedVehicle);
+    onClose();
+  };
+
+  const handleDelete = () => {
+    if (vehicle && onDelete && confirm(t("vehicleModal.confirm_delete"))) {
+      onDelete(vehicle.id);
+      onClose();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        {/* Header */}
+        <div className="bg-slate-50 dark:bg-slate-950 p-5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-purple-500/10 rounded-lg">
+              <Car className="text-purple-500" size={20} />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                {isEditing
+                  ? t("vehicleModal.edit_title")
+                  : t("vehicleModal.add_title")}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {t("vehicleModal.subtitle")}
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={onClose}
+            variant="ghost"
+            icon={<X size={24} />}
+            className="text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors w-auto h-auto p-0"
+          />
+        </div>
+
+        {/* Body */}
+        <div className="p-5 overflow-y-auto custom-scrollbar flex-1 space-y-4">
+          {/* Vehicle Name */}
+          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+            <Input
+              label={t("vehicleModal.name")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t("vehicleModal.name_placeholder")}
+            />
+          </div>
+
+          {/* Costs Section */}
+          <div className="space-y-3">
+            {/* Bollo (Tax) - Always Annual */}
+            <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="flex justify-between items-center mb-2">
+                <label className="text-sm font-bold text-slate-600 dark:text-slate-300">
+                  {t("garage.costs.tax")}
+                </label>
+                <span className="text-[10px] bg-amber-100 dark:bg-amber-900/30 text-amber-600 px-2 py-0.5 rounded font-medium">
+                  {t("vehicleModal.annual")}
+                </span>
+              </div>
+              <InputCurrency
+                value={tax}
+                onChange={setTax}
+                focusColor="purple"
+              />
+            </div>
+
+            {/* Insurance with Frequency */}
+            <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+              <label className="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">
+                {t("garage.costs.insurance")}
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <InputCurrency
+                  value={insurance}
+                  onChange={setInsurance}
+                  focusColor="purple"
+                />
+                <SelectFrequency
+                  value={insuranceFreq}
+                  onChange={setInsuranceFreq}
+                  focusColor="purple"
+                />
+              </div>
+              {insurance > 0 && insuranceFreq !== "MONTHLY" && (
+                <p className="text-xs text-slate-400 text-right mt-1">
+                  ={" "}
+                  <span className="font-mono text-purple-500">
+                    {formatCurrency(insuranceMonthly, i18n.language)}
+                  </span>
+                  /mese
+                </p>
+              )}
+              {insurance > 0 && insuranceFreq === "MONTHLY" && (
+                <p className="text-xs text-slate-400 text-right mt-1">
+                  ={" "}
+                  <span className="font-mono text-purple-500">
+                    {formatCurrency(insurance * 12, i18n.language)}
+                  </span>
+                  /anno
+                </p>
+              )}
+            </div>
+
+            {/* Inspection - Always Biennial */}
+            <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+              <div className="flex justify-between items-center mb-2">
+                <label className="text-sm font-bold text-slate-600 dark:text-slate-300">
+                  {t("garage.costs.inspection")}
+                </label>
+                <span className="text-[10px] bg-blue-100 dark:bg-blue-900/30 text-blue-600 px-2 py-0.5 rounded font-medium">
+                  {t("vehicleModal.biennial")}
+                </span>
+              </div>
+              <InputCurrency
+                value={inspection}
+                onChange={setInspection}
+                focusColor="purple"
+              />
+            </div>
+
+            {/* Maintenance with Frequency */}
+            <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+              <label className="text-sm font-bold text-slate-600 dark:text-slate-300 mb-2 block">
+                {t("garage.costs.maintenance")}
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <InputCurrency
+                  value={maintenance}
+                  onChange={setMaintenance}
+                  focusColor="purple"
+                />
+                <SelectFrequency
+                  value={maintenanceFreq}
+                  onChange={setMaintenanceFreq}
+                  focusColor="purple"
+                />
+              </div>
+              {maintenance > 0 && maintenanceFreq !== "MONTHLY" && (
+                <p className="text-xs text-slate-400 text-right mt-1">
+                  ={" "}
+                  <span className="font-mono text-purple-500">
+                    {formatCurrency(maintenanceMonthly, i18n.language)}
+                  </span>
+                  /mese
+                </p>
+              )}
+              {maintenance > 0 && maintenanceFreq === "MONTHLY" && (
+                <p className="text-xs text-slate-400 text-right mt-1">
+                  ={" "}
+                  <span className="font-mono text-purple-500">
+                    {formatCurrency(maintenance * 12, i18n.language)}
+                  </span>
+                  /anno
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Summary & Footer */}
+        <ModalFooter
+          onSave={handleSave}
+          onCancel={onClose}
+          onDelete={onDelete ? handleDelete : undefined}
+          isEditing={isEditing}
+          isSaveDisabled={!name.trim()}
+          themeColor="purple"
+          saveLabel={isEditing ? t("vehicleModal.save") : t("vehicleModal.add")}
+          summary={{
+            leftLabel: t("vehicleModal.annual_cost"),
+            leftValue: formatCurrency(totalAnnual, i18n.language),
+            rightLabel: t("vehicleModal.monthly_impact"),
+            rightValue: formatCurrency(totalMonthly, i18n.language),
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default VehicleModal;

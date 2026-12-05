@@ -50,4 +50,45 @@ final class StatementCoverageServiceTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         new DateRange('2041-02-29', '2041-03-01');
     }
+
+    public function test_civil_intervals_are_independent_of_process_timezone(): void
+    {
+        $original = date_default_timezone_get();
+        try {
+            foreach (['UTC', 'Europe/Rome', 'Pacific/Apia'] as $timezone) {
+                date_default_timezone_set($timezone);
+                $range = new DateRange('2011-12-29', '2011-12-31');
+                $gap = new DateRange('2011-12-30', '2011-12-30');
+                self::assertSame('2011-12-30', DateRange::date($gap->start)->format('Y-m-d'));
+                self::assertSame('2011-12-30', DateRange::date($range->start)->modify('+1 day')->format('Y-m-d'));
+                $service = new StatementCoverageService();
+                $edges = [
+                    new DateRange('2011-12-29', '2011-12-29'),
+                    new DateRange('2011-12-31', '2011-12-31'),
+                ];
+                $partial = $service->calculate($range, $edges);
+                self::assertSame('partial', $partial['status']);
+                self::assertEquals($edges, $partial['covered']);
+                self::assertEquals([$gap], $partial['missing']);
+                $complete = $service->calculate($range, [...$edges, $gap]);
+                self::assertSame('complete', $complete['status']);
+                self::assertEquals([$range], $complete['covered']);
+                self::assertSame([], $complete['missing']);
+            }
+        } finally {
+            date_default_timezone_set($original);
+        }
+    }
+
+    public function test_impossible_civil_date_remains_invalid_in_non_utc_timezone(): void
+    {
+        $original = date_default_timezone_get();
+        try {
+            date_default_timezone_set('Pacific/Apia');
+            $this->expectException(InvalidArgumentException::class);
+            new DateRange('2011-12-32', '2012-01-01');
+        } finally {
+            date_default_timezone_set($original);
+        }
+    }
 }

@@ -22,14 +22,17 @@ final readonly class SalaryReceiptCandidate
         DateRange::date($bookingDate);
         if ($ownerId < 1 || trim($movementId) === '' || $amount->minor <= 0
             || $amount->minor > ExactMoney::MAX_MINOR || ! array_is_list($eligibleObligationIds)
-            || count($eligibleObligationIds) > 100
-            || count(array_unique($eligibleObligationIds, SORT_STRING)) !== count($eligibleObligationIds)) {
+            || count($eligibleObligationIds) > 100) {
             throw new InvalidArgumentException('Invalid qualified salary receipt.');
         }
+        $seen = [];
         foreach ($eligibleObligationIds as $id) {
-            if (! is_string($id) || trim($id) === '') {
+            // Validate before indexing: array_unique(SORT_STRING) would coerce
+            // malformed arrays/objects and can raise warnings or PHP errors.
+            if (! is_string($id) || trim($id) === '' || isset($seen[$id])) {
                 throw new InvalidArgumentException('Invalid salary obligation scope.');
             }
+            $seen[$id] = true;
         }
         if ($explicitObligationId !== null && ! in_array($explicitObligationId, $eligibleObligationIds, true)) {
             throw new InvalidArgumentException('Explicit linkage must be within qualified scope.');

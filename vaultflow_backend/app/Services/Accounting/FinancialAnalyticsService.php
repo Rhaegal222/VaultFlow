@@ -9,6 +9,7 @@ use App\Data\Reconciliation\MinorAmount;
 use App\Models\Asset;
 use App\Models\FinancialDocument;
 use App\Models\User;
+use App\Services\Reconciliation\StatementCoverageService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -69,9 +70,17 @@ final class FinancialAnalyticsService
                             $observedExpense = bcadd($observedExpense, $bucket['debits_minor'], 0);
                             $observedCount += $bucket['count'];
                             $accountBlockers[] = 'manual_economic_evidence_not_verified';
+                        } elseif ($kind === 'accepted_documentary_salary_income') {
+                            $acceptedIncome = bcadd($acceptedIncome, $bucket['credits_minor'], 0);
+                            $observedIncome = bcadd($observedIncome, $bucket['credits_minor'], 0);
+                            $observedCount += $bucket['count'];
                         } elseif ($kind === 'accepted_documentary_cash_expense') {
                             $acceptedExpense = bcadd($acceptedExpense, $bucket['debits_minor'], 0);
                             $observedExpense = bcadd($observedExpense, $bucket['debits_minor'], 0);
+                            $observedCount += $bucket['count'];
+                        } elseif ($kind === 'accepted_documentary_refund') {
+                            $acceptedExpense = bcsub($acceptedExpense, $bucket['credits_minor'], 0);
+                            $observedExpense = bcsub($observedExpense, $bucket['credits_minor'], 0);
                             $observedCount += $bucket['count'];
                         } elseif ($kind !== 'confirmed_internal_transfer') {
                             // Fail closed on any unknown future bucket, corrections, pending refunds or manual transfer.
@@ -80,8 +89,15 @@ final class FinancialAnalyticsService
                     }
                 }
                 $accountBlockers = array_values(array_unique($accountBlockers));
+                $coverage = $flow['coverage'];
+                // Only an exact, currently revalidated monthly attestation proves posted coverage.
+                // This is distinct from economic qualification and never fills an unobserved month.
+                if ($receipt !== null && $receipt['current_validity'] === 'current'
+                    && $receipt['evidence']['currency'] === $money->currency && $receipt['evidence']['scale'] === $money->scale) {
+                    $coverage['posted'] = (new StatementCoverageService())->calculate($range, [$range]);
+                }
                 $accounts[] = [
-                    'asset_id' => $assetId, 'coverage' => $flow['coverage'],
+                    'asset_id' => $assetId, 'coverage' => $coverage,
                     'attestation_id' => $receipt['id'] ?? null,
                     'attestation_digest' => $receipt['evidence_digest'] ?? null,
                     'attestation_current' => $receipt['current_validity'] ?? 'unknown',
@@ -135,8 +151,7 @@ final class FinancialAnalyticsService
     /** Hold the same document/owner scope for all accounts and months of a single read. */
     public function withScope(User $owner, array $assetIds, callable $read): mixed
     {
-        if (! array_is_list($assetIds) || $assetIds === [] || count($assetIds) > 50
-            || count(array_unique($assetIds, SORT_REGULAR)) !== count($assetIds)) {
+        if (! array_is_list($assetIds) || $assetIds === [] || count($assetIds) > 50) {
             throw ValidationException::withMessages(['accounts' => 'Unique explicit account scope required.']);
         }
         foreach ($assetIds as $id) {
@@ -144,11 +159,16 @@ final class FinancialAnalyticsService
                 throw ValidationException::withMessages(['accounts' => 'Invalid account identity.']);
             }
         }
+        if (count(array_unique($assetIds, SORT_STRING)) !== count($assetIds)) {
+            throw ValidationException::withMessages(['accounts' => 'Unique explicit account scope required.']);
+        }
         sort($assetIds, SORT_STRING);
 
         return DB::transaction(function () use ($owner, $assetIds, $read): mixed {
             $ownerId = (int) $owner->getKey();
-            $scope = DB::table('statement_imports')->where('user_id', $ownerId)->distinct()->orderBy('financial_document_id');
+            $bank = DB::table('statement_imports')->where('user_id', $ownerId)->select('financial_document_id');
+        $payroll = DB::table('salary_payroll_links')->where('user_id', $ownerId)->select('financial_document_id');
+        $scope = DB::query()->fromSub($bank->union($payroll), 'sources')->orderBy('financial_document_id');
             $docs = (clone $scope)->limit(10001)->pluck('financial_document_id')->all();
             if (count($docs) > 10000) {
                 throw ValidationException::withMessages(['accounts' => 'Evidence scope exceeds supported limit.']);

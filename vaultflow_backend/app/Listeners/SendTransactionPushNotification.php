@@ -1,44 +1,21 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Listeners;
 
 use App\Contracts\NotificationProviderInterface;
 use App\Events\TransactionCreatedEvent;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
-/**
- * Send FCM push notification when a transaction is created via SmartCapture.
- */
+/** Old queued events must not bypass the notification review boundary (#34). */
 class SendTransactionPushNotification implements ShouldQueue
 {
-    public function __construct(
-        protected NotificationProviderInterface $notificationProvider
-    ) {}
+    public function __construct(protected NotificationProviderInterface $notificationProvider) {}
 
-    public function handle(TransactionCreatedEvent $event): void
+    public function handle(#[\SensitiveParameter] TransactionCreatedEvent $event): void
     {
-        // Only send push for SmartCapture transactions
-        if ($event->source !== 'smart_capture') {
-            return;
-        }
-
-        $user = \App\Models\User::find($event->userId);
-
-        if (!$user || !$user->fcm_token) {
-            return;
-        }
-
-        $amount = number_format($event->transaction['amount'] ?? 0, 2, ',', '.');
-        $category = $event->transaction['category'] ?? 'N/A';
-
-        $this->notificationProvider->sendPush(
-            title: '✅ Transazione Registrata',
-            body: "€{$amount} - {$category}",
-            token: $user->fcm_token,
-            data: [
-                'type' => 'transaction_created',
-                'transaction_id' => (string) ($event->transaction['id'] ?? ''),
-            ]
-        );
+        // The single user-level FCM token is not an authorized device registration.
+        // Do not read financial fields, resolve recipients, log or invoke the transport.
     }
 }

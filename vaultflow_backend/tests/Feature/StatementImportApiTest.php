@@ -55,9 +55,15 @@ final class StatementImportApiTest extends TestCase
             ->assertJsonPath('data.review_required.status', 'unobserved')
             ->assertJsonPath('data.posted', null);
         $this->assertStringContainsString('no-store', $coverage->headers->get('Cache-Control'));
+        $upperQuery = str_replace($asset->id, strtoupper($asset->id), $query);
+        $upperCoverage = $this->getJson($upperQuery)->assertOk();
+        $this->assertSame($coverage->json('data'), $upperCoverage->json('data'));
+        $this->assertStringContainsString('no-store', $upperCoverage->headers->get('Cache-Control'));
         // Simulate source invalidation at the database boundary without deleting its immutable evidence.
         DB::table('financial_documents')->where('id', $id)->update(['status' => 'pending', 'validation_status' => 'unvalidated']);
         $this->getJson($query)->assertOk()->assertJsonPath('data.source.status', 'unobserved');
+        $this->getJson($upperQuery)->assertOk()->assertJsonPath('data.source.status', 'unobserved')
+            ->assertJsonPath('data.posted', null);
         $this->postJson($url, ['revision' => 1, 'asset_id' => $asset->id])->assertUnprocessable();
         $this->assertDatabaseCount('statement_imports', 1);
         $this->assertDatabaseCount('transactions', 0);
@@ -76,6 +82,8 @@ final class StatementImportApiTest extends TestCase
         $this->assertStringContainsString('no-store', $failure->headers->get('Cache-Control'));
         Sanctum::actingAs($foreignOwner, ['*']);
         $this->getJson($query)->assertNotFound();
+        $foreignCoverage = $this->getJson(str_replace($asset->id, strtoupper($asset->id), $query))->assertNotFound();
+        $this->assertStringContainsString('no-store', $foreignCoverage->headers->get('Cache-Control'));
         $this->postJson($url, ['revision' => 1, 'asset_id' => $foreignAsset->id])->assertNotFound();
         Sanctum::actingAs($owner, ['issue:2fa']);
         $this->getJson($query)->assertForbidden();

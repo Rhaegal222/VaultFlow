@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Auth;
+
+use App\Models\User;
+use App\Services\AuthService;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+use Laravel\Sanctum\PersonalAccessToken;
+
+/**
+ * Internal candidate only. Issue requires a trusted completed login; never call
+ * from a client-supplied user id or a pending challenge. No HTTP binding yet.
+ */
+final class DeviceSessionService
+{
+    /** @return array{session_id:string,access_token:string,refresh_token:string,generation:int,access_expires_at:string,refresh_expires_at:string} */
+    public function issue(User $user, string $deviceLabel): array
+    {
+        if (trim($deviceLabel) === '' || mb_strlen($deviceLabel) > 255) {
+            throw new InvalidArgumentException('Invalid device label.');
+        }
+
+        return DB::transaction(function () use ($user, $deviceLabel): array {
+            $id = (string) Str::uuid();
+            $now = CarbonImmutable::now();
+            $until = $now->addMinutes(AuthService::REFRESH_TOKEN_EXPIRY);
+            DB::table('device_sessions')->insert([
+                'id' => $id, 'user_id' => $user->getKey(), 'device_label' => $deviceLabel,
+                'issued_at' => $now, 'expires_at' => $until, 'generation' => 1,
+            ]);
+
+            return $this->mint($user, $id, $now, $until, 1);
+        });
+    }
+
+    /** Rotate both credentials, preserving the original family deadline. */
+    public function rotate(User $user): array
+    {
+        return DB::transaction(function () use ($user): array {
+            [$session, $now] = $this->lockCurrent($user, 'refresh');
+            $this->removeCredentials($session->id, $now, 'rotated');
+            DB::table('device_sessions')->where('id', $session->id)->increment('generation');
+
+            return $this->mint($user, $session->id, $now, CarbonImmutable::parse($session->expires_at), (int) $session->generation + 1);
+        });
+    }
+
+    /** Explicit single-family command, not a choice of public logout/reset policy. */
+    public function revokeCurrentFamily(User $user): void
+    {
+        DB::transaction(function () use ($user): void {
+            [$session, $now] = $this->lockCurrent($user, 'access');
+            $this->removeCredentials($session->id, $now, 'revoked');
+            DB::table('device_sessions')->where('id', $session->id)->update(['revoked_at' => $now]);
+        });
+    }
+
+    /** The caller must be authenticated; re-read the credential under the family lock. */
+    private function lockCurrent(User $user, string $role): array
+    {
+        $current = $user->currentAccessToken();
+        if (! $current instanceof PersonalAccessToken) {
+            $this->deny();
+        }
+        $link = DB::table('device_session_credentials')->where('token_id', $current->getKey())->first();
+        if ($link === null) {
+            $this->deny();
+        }
+        $session = DB::table('device_sessions')->where('id', $link->session_id)
+            ->where('user_id', $user->getKey())->lockForUpdate()->first();
+        $now = CarbonImmutable::now();
+        if ($session === null || $session->revoked_at !== null || CarbonImmutable::parse($session->expires_at) <= $now) {
+            $this->deny();
+        }
+        $link = DB::table('device_session_credentials')->where('session_id', $session->id)
+            ->where('token_id', $current->getKey())->where('role', $role)->first();
+        $token = $user->tokens()->whereKey($current->getKey())->lockForUpdate()->first();
+        $ability = $role === 'refresh' ? 'issue-access-token' : '*';
+        if ($link === null || $token === null || $token->abilities !== [$ability]
+            || ! hash_equals($token->token, $current->token)
+            || $token->expires_at === null || $token->expires_at <= $now
+            || $token->expires_at > CarbonImmutable::parse($session->expires_at)) {
+            $this->deny();
+        }
+
+        return [$session, $now];
+    }
+
+    private function mint(User $user, string $id, CarbonImmutable $now, CarbonImmutable $until, int $generation): array
+    {
+        $accessUntil = $now->addMinutes(AuthService::ACCESS_TOKEN_EXPIRY);
+        if ($accessUntil > $until) {
+            $accessUntil = $until;
+        }
+        $access = $user->createToken('device_access', ['*'], $accessUntil);
+        $refresh = $user->createToken('device_refresh', ['issue-access-token'], $until);
+        DB::table('device_session_credentials')->insert([
+            ['session_id' => $id, 'token_id' => $access->accessToken->getKey(), 'role' => 'access',
+                'user_id' => $user->getKey(), 'generation' => $generation, 'tokenable_type' => $user->getMorphClass(),
+                'token_abilities' => $access->accessToken->getRawOriginal('abilities')],
+            ['session_id' => $id, 'token_id' => $refresh->accessToken->getKey(), 'role' => 'refresh',
+                'user_id' => $user->getKey(), 'generation' => $generation, 'tokenable_type' => $user->getMorphClass(),
+                'token_abilities' => $refresh->accessToken->getRawOriginal('abilities')],
+        ]);
+
+        // Derive deadlines from the token models' stored precision, not a nominal TTL.
+        return [
+            'session_id' => $id,
+            'access_token' => $access->plainTextToken,
+            'refresh_token' => $refresh->plainTextToken,
+            'generation' => $generation,
+            'access_expires_at' => CarbonImmutable::instance($access->accessToken->expires_at)->utc()->toIso8601String(),
+            'refresh_expires_at' => CarbonImmutable::instance($refresh->accessToken->expires_at)->utc()->toIso8601String(),
+        ];
+    }
+
+    private function removeCredentials(string $id, CarbonImmutable $now, string $reason): void
+    {
+        $rows = DB::table('device_session_credentials as c')
+            ->join('personal_access_tokens as t', 't.id', '=', 'c.token_id')
+            ->where('c.session_id', $id)->orderBy('c.token_id')
+            ->select('c.token_id', 'c.generation', 'c.role', 't.token', 't.expires_at')
+            ->lockForUpdate()->get();
+        foreach ($rows as $row) {
+            DB::table('device_credential_consumptions')->insert([
+                'token_id' => $row->token_id, 'session_id' => $id,
+                'generation' => $row->generation, 'role' => $row->role,
+                'proof_digest' => ConsumedDeviceCredential::digest($row->token),
+                'consumed_at' => $now, 'original_expires_at' => $row->expires_at,
+                'reason' => $reason,
+            ]);
+        }
+        DB::table('personal_access_tokens')->whereIn('id', $rows->pluck('token_id'))->delete();
+    }
+
+    private function deny(): never
+    {
+        throw new AuthenticationException(__('auth.token_invalid'));
+    }
+}
