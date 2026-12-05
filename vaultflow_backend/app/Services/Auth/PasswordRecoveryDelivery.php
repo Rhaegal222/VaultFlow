@@ -25,6 +25,9 @@ final class PasswordRecoveryDelivery
             || !app()->bound(\Illuminate\Contracts\Encryption\Encrypter::class)) {
             throw new RuntimeException('Recovery delivery unavailable.');
         }
+        // Reject unavailable/unsafe mail configuration before durable receipt,
+        // equally for existing and absent accounts; the worker rechecks it.
+        app(PasswordRecoveryMailContext::class)->validate();
         $queue = Queue::connection('database');
         if (!$queue instanceof DatabaseQueue || $queue->getDatabase() !== $db) {
             throw new RuntimeException('Recovery delivery unavailable.');

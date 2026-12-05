@@ -679,3 +679,8 @@ Status: BASE_ALIGNED; RECONCILIATION_COMPLETE and CI_VERIFIED (exact payroll pin
 ## INT-01 D26-B F01–F03 corrective candidate (2026-12-05)
 
 P3 independent review #26 comment 7440877681 acquired. F01: retained import matcher now runs at outer level one with the same bounded candidate universe, revalidating after historical locks and before reciprocal writes; trusted matcher retains prior retry semantics. F02: T1/T2 added to existing P6-leased concurrency suite, including both legacy and family, real persisted expiry, historical pair and exact financial/receipt fingerprints, unrelated journal fixture and independent owner/row lock witnesses. F03: exact successor pending focused/full PG17 CI and non-author P0/P3 review; no runtime claim. Recovery/limiter/browser and 56 payroll checks unchanged. Existing delivery URL/client contract still requires qualification. No new refs, no merge, no ordinary development.
+
+
+## INT-01 D26-B recovery delivery residual — INFRA-01 (2026-12-05)
+
+ACK #40 7441548568: GitHub-native Free only; no external host, secrets, paid runner, activation or ordinary work. Preserve F01/F02 exact 9f32a08f. Named GET browser reset route, no second mutation endpoint or client-specific callback; trusted configured APP_URL origin, nonlogging mail transport, real synthetic MIME test and proxy/header/clock/key negative probes. Nginx candidate exact recovery locations exclude access logs and bound API bodies; not evidence of deployed proxy, error-log suppression or load capacity. Production origin, TLS, transport, ingress custody, actual worker lifecycle and clock/key consistency remain deployment qualification, no values approved or invented. Exact hosted PG17 CI and independent P0/P3 review required. No gate/workflow change.

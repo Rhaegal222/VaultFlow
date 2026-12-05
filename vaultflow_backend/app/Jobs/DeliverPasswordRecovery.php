@@ -44,7 +44,9 @@ final class DeliverPasswordRecovery implements ShouldQueue, ShouldBeEncrypted
                 Log::warning('Password recovery delivery expired.');
                 return;
             }
-            $auth->forgotPassword(['email' => $this->email]);
+            app(\App\Services\Auth\PasswordRecoveryMailContext::class)->deliver(
+                fn () => $auth->forgotPassword(['email' => $this->email])
+            );
         } catch (Throwable) {
             // Fixed diagnostic: no exception, identifier, link or credential.
             try {
