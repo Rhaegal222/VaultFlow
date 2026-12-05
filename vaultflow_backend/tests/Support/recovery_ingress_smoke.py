@@ -95,6 +95,81 @@ def witness(stage, **fields):
     print(json.dumps({"stage": stage, **fields}, sort_keys=True), flush=True)
 
 
+# Fixed categories only: never emit daemon text or command arguments.
+def lifecycle(args, stage, timeout=30):
+    try:
+        result = subprocess.run(args, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, timeout=timeout, check=False)
+    except subprocess.TimeoutExpired:
+        witness(stage, result="fail", kind="timeout")
+        raise RuntimeError("docker lifecycle failed") from None
+    except OSError as error:
+        witness(stage, result="fail", kind="os_error",
+                errno=error.errno if type(error.errno) is int and 0 <= error.errno <= 4096 else 0)
+        raise RuntimeError("docker lifecycle failed") from None
+    if result.returncode:
+        data = result.stderr[:16384].lower()
+        patterns = (
+            ("log_option", (b"unknown log opt", b"invalid log opt", b"invalid max-size", b"invalid max-file")),
+            ("image_missing", (b"no such image", b"unable to find image")),
+            ("name_conflict", (b"already in use",)),
+            ("daemon_unavailable", (b"cannot connect to the docker daemon", b"error during connect")),
+            ("permission", (b"permission denied", b"operation not permitted")),
+            ("resource", (b"memory limit", b"pids limit", b"cgroup", b"no space left")),
+            ("runtime_start", (b"oci runtime", b"failed to create task", b"failed to start container")),
+            ("network", (b"network sandbox", b"network endpoint", b"failed to setup network")),
+            ("invalid_option", (b"unknown flag", b"invalid argument", b"invalid reference format")),
+        )
+        category = next((name for name, needles in patterns
+                         if any(needle in data for needle in needles)), "unclassified")
+        witness(stage, result="fail", kind="docker_exit",
+                returncode=result.returncode, category=category)
+        raise RuntimeError("docker lifecycle failed")
+    if len(result.stdout) > 16384:
+        witness(stage, result="fail", kind="output_limit")
+        raise RuntimeError("docker lifecycle failed")
+    return result.stdout
+
+
+def named_ids(name, stage):
+    raw = lifecycle(["docker", "container", "ls", "-aq", "--no-trunc",
+                     "--filter", "name=^/" + name + "$"], stage)
+    ids = raw.decode("ascii").splitlines()
+    if len(ids) > 1 or any(not re.fullmatch(r"[0-9a-f]{64}", i) for i in ids):
+        raise RuntimeError("unexpected container inventory")
+    return ids
+
+
+def inspect_fields(cid, fields, stage):
+    fmt = "\n".join("{{json " + field + "}}" for field in fields)
+    raw = lifecycle(["docker", "container", "inspect", "--format", fmt, cid], stage)
+    values = [json.loads(line) for line in raw.splitlines()]
+    if len(values) != len(fields):
+        raise RuntimeError("unexpected inspection envelope")
+    return values
+
+
+def inspect_owned(cid, name, lease, stage):
+    fields = [".Id", ".Name", '(index .Config.Labels "org.vaultflow.ingress-lease")']
+    if inspect_fields(cid, fields, stage) != [cid, "/" + name, lease]:
+        raise RuntimeError("container ownership mismatch")
+
+
+def inspect_topology(cid, image):
+    fields = [".Image", ".HostConfig.NetworkMode", ".HostConfig.PortBindings",
+              ".HostConfig.Binds", ".Mounts", ".HostConfig.Memory",
+              ".HostConfig.PidsLimit", ".HostConfig.LogConfig.Type",
+              ".HostConfig.LogConfig.Config", ".HostConfig.Privileged",
+              ".HostConfig.PublishAllPorts"]
+    actual_image, network, ports, binds, mounts, memory, pids, driver, options, privileged, publish = inspect_fields(
+        cid, fields, "container_topology")
+    if (actual_image != image or network != "none" or ports or binds or mounts
+            or memory != 768 * 1024 * 1024 or pids != 128 or driver != "local"
+            or options.get("max-size") != "4m" or options.get("max-file") != "1"
+            or privileged is not False or publish is not False):
+        raise RuntimeError("container topology mismatch")
+
+
 def main():
     if len(sys.argv) != 2 or not re.fullmatch(r"sha256:[0-9a-f]{64}", sys.argv[1]):
         raise RuntimeError("exact local image ID required")
@@ -102,7 +177,11 @@ def main():
     marker = "vfprobe" + secrets.token_hex(16)
     container = "vf-recovery-" + secrets.token_hex(8)
     key = "base64:" + base64.b64encode(secrets.token_bytes(32)).decode()
-    created = False
+    lease = secrets.token_hex(24)
+    cid = None
+    create_attempted = False
+    create_acknowledged = False
+    container_name = container
     stage = "image_identity"
     case_number = 0
     observed_status = 0
@@ -114,12 +193,17 @@ def main():
     try:
         if command(["docker", "image", "inspect", "--format", "{{.Id}}", image]).strip() != image.encode():
             raise RuntimeError("local image mismatch")
+        stage = "container_preflight"
+        if named_ids(container, stage):
+            raise RuntimeError("container name already occupied")
         stage = "container_create"
+        create_attempted = True
         # Use the shipped default supervisor, Nginx and FPM configurations.
         # Database deliberately unreachable: API requests exercise fail-closed
         # HTTP errors; full real PostgreSQL recovery is separately tested.
         # No external network, no host port, no bind mount, no existing volume.
-        command(["docker", "run", "-d", "--pull", "never", "--name", container, "--network", "none",
+        raw_id = lifecycle(["docker", "create", "--pull", "never", "--name", container,
+                 "--label", "org.vaultflow.ingress-lease=" + lease, "--network", "none",
                  "--log-driver", "local", "--log-opt", "max-size=4m", "--log-opt", "max-file=1",
                  "--memory", "768m", "--pids-limit", "128",
                  "-e", "APP_ENV=testing", "-e", "APP_DEBUG=false",
@@ -129,7 +213,21 @@ def main():
                  "-e", "DB_USERNAME=vaultflow_test", "-e", "DB_PASSWORD=" + marker,
                  "-e", "CACHE_STORE=array", "-e", "SESSION_DRIVER=array",
                  "-e", "MAIL_MAILER=array", "-e", "QUEUE_CONNECTION=sync", image])
-        created = True
+        candidate_id = raw_id.decode("ascii").strip()
+        if not re.fullmatch(r"[0-9a-f]{64}", candidate_id):
+            raise RuntimeError("invalid container identity")
+        stage = "container_ownership"
+        inspect_owned(candidate_id, container, lease, stage)
+        cid = candidate_id
+        create_acknowledged = True
+        witness("container_create", result="pass")
+        stage = "container_topology"
+        inspect_topology(cid, image)
+        witness(stage, result="pass")
+        stage = "container_start"
+        lifecycle(["docker", "start", cid], stage)
+        witness(stage, result="pass")
+        container = cid
         stage = "startup"
         ready = False
         for startup_attempt in range(1, 21):
@@ -229,18 +327,28 @@ def main():
                 status=observed_status, form=form_present,
                 startup_attempt=startup_attempt, startup_status=startup_status)
     finally:
-        if created:
-            # Report cleanup separately; never mask the original failure.
+        if create_attempted:
+            # A failed acknowledgment can leave an object. Prove ownership
+            # before removal by immutable ID; never adopt an existing name.
             try:
-                result = subprocess.run(["docker", "rm", "-f", container],
-                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                        timeout=15, check=False)
-                cleanup_ok = result.returncode == 0
+                ids = named_ids(container_name, "cleanup_inventory")
+                if ids:
+                    if cid is not None and ids != [cid]:
+                        raise RuntimeError("cleanup identity mismatch")
+                    inspect_owned(ids[0], container_name, lease, "cleanup_ownership")
+                    lifecycle(["docker", "rm", "-f", ids[0]], "cleanup_remove", timeout=15)
+                remaining = named_ids(container_name, "cleanup_verify")
+                # Absence after an unacknowledged create is only an observation:
+                # a timed-out daemon request might still arrive late.
+                cleanup_ok = not remaining and create_acknowledged and ids == [cid]
+                witness("cleanup", result="pass" if cleanup_ok else "uncertain",
+                        owned_removed=bool(ids) and not remaining,
+                        absent_observed=not remaining)
             except Exception:
                 cleanup_ok = False
-            witness("cleanup", result="pass" if cleanup_ok else "fail")
+                witness("cleanup", result="fail")
         else:
-            witness("cleanup", result="not_created")
+            witness("cleanup", result="not_attempted")
     if failed or not cleanup_ok:
         raise RuntimeError("ingress qualification failed")
     return summary
