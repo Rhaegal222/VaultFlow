@@ -25,6 +25,8 @@ final class GoalProjectionBoundaryTest extends TestCase
         'test_escaped_aggregate_projection_in_isolated_process',
         'test_supervised_route_capacity_denial_recovery_and_stale_generation',
         'test_real_bearer_denials_never_resolve_worker_and_authorized_families_succeed',
+        'test_projection_role_denies_public_readable_peer_and_worker_identity_drift',
+        'test_projection_read_credential_rejects_distinct_read_pdo',
     ];
 
     public function refreshDatabase(): void
@@ -50,9 +52,8 @@ final class GoalProjectionBoundaryTest extends TestCase
 
             $db = config('database.connections.pgsql');
             self::assertSame('127.0.0.1', (string) $db['host']);
-            $role = 'vf_projection_'.substr($lease, -24);
-            $password = bin2hex(random_bytes(24));
-            $oid = (string) DB::selectOne('SELECT oid::text AS oid FROM pg_database WHERE datname=current_database()')->oid;
+            $role = $lease;
+            $roleGuard = null;
             $directory = sys_get_temp_dir().'/vf-projection-'.bin2hex(random_bytes(12));
             self::assertTrue(mkdir($directory, 0700));
             self::assertSame(0, file_put_contents($directory.'/slot-0', ''));
@@ -60,29 +61,16 @@ final class GoalProjectionBoundaryTest extends TestCase
             $slots = new \App\Services\Infrastructure\ProjectionSpawnSlots($directory, 1);
             $launcher = '/usr/local/bin/vaultflow-projection-test-launcher';
             $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
-            $created = false;
             try {
-                // Unique role and owned lease only. No adoption or alteration of existing roles.
-                DB::unprepared("CREATE ROLE \"$role\" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 1 PASSWORD '$password'");
-                $created = true;
-                DB::unprepared("ALTER ROLE \"$role\" SET default_transaction_read_only TO on");
-                DB::unprepared("REVOKE CONNECT, TEMPORARY ON DATABASE \"$lease\" FROM PUBLIC");
-                DB::unprepared("GRANT CONNECT ON DATABASE \"$lease\" TO \"$role\"");
-                DB::unprepared("GRANT USAGE ON SCHEMA public TO \"$role\"");
-                DB::unprepared("GRANT SELECT ON public.financial_goals, public.goal_scenarios, public.vaultflow_projection_capacity TO \"$role\"");
+                $roleGuard = \Tests\Support\ProjectionSyntheticRole::create($lease,$db);
+                $roleGuard->assertNoOtherDatabaseConnections();
                 $env = [
                     'APP_ENV'=>'testing', 'VAULTFLOW_PROJECTION_GENERATION'=>'1',
                     'VAULTFLOW_PROJECTION_OWNER_SLOTS'=>'1', 'VAULTFLOW_PROJECTION_GLOBAL_SLOTS'=>'1',
-                    'VAULTFLOW_PROJECTION_DB_HOST'=>'127.0.0.1',
-                    'VAULTFLOW_PROJECTION_DB_PORT'=>(string) $db['port'],
-                    'VAULTFLOW_PROJECTION_DB_DATABASE'=>$lease,
-                    'VAULTFLOW_PROJECTION_DB_USERNAME'=>$role,
-                    'VAULTFLOW_PROJECTION_DB_PASSWORD'=>$password,
-                    'VAULTFLOW_PROJECTION_DB_SSLMODE'=>'disable',
-                    'VAULTFLOW_PROJECTION_DB_OID'=>$oid,
-                ];
-                $make = static fn (string $php = PHP_BINARY, int $timeout = 20000, int $output = 4194304)
-                    => new $runtime($php, $timeout, $output, $env, $slots, $launcher);
+                ] + $roleGuard->environment();
+                $password = $env['VAULTFLOW_PROJECTION_DB_PASSWORD'];
+                $make = static fn (string $php = PHP_BINARY, int $timeout = 20000, int $output = 4194304, array $overrides = [])
+                    => new $runtime($php, $timeout, $output, array_replace($env,$overrides), $slots, $launcher);
                 $this->app->instance($runtime, $make());
 
                 // Actual role connection limit, privilege denial and read-only state.
@@ -107,7 +95,7 @@ final class GoalProjectionBoundaryTest extends TestCase
                 } finally {
                     unset($probe);
                 }
-                $scenario($env, $slots, $make);
+                $scenario($env, $slots, $make, $roleGuard);
                 self::assertSame($lease, \Tests\Support\SyntheticPostgresDatabase::current());
                 self::assertSame(0, DB::transactionLevel());
                 self::assertFalse(DB::connection()->getPdo()->inTransaction());
@@ -117,18 +105,20 @@ final class GoalProjectionBoundaryTest extends TestCase
                 fclose($released);
             } finally {
                 $this->app->forgetInstance($runtime);
-                if ($created) {
-                    self::assertSame($lease, \Tests\Support\SyntheticPostgresDatabase::current());
-                    $this->assertProjectionSessionsReleased($role);
-                    DB::unprepared("DROP OWNED BY \"$role\"");
-                    DB::unprepared("DROP ROLE \"$role\"");
-                }
                 $released = $slots->tryAcquire();
                 self::assertIsResource($released);
-                // Only this test owns these inodes and no worker can remain.
-                unlink($directory.'/slot-0');
-                fclose($released);
-                rmdir($directory);
+                try {
+                    if ($roleGuard !== null) {
+                        self::assertSame($lease, \Tests\Support\SyntheticPostgresDatabase::current());
+                        $this->assertProjectionSessionsReleased($role);
+                        $roleGuard->destroy();
+                    }
+                    // Only this test owns these inodes and no worker can remain.
+                    unlink($directory.'/slot-0');
+                    rmdir($directory);
+                } finally {
+                    fclose($released);
+                }
             }
             \Tests\Support\SyntheticPostgresDatabase::confirmCleanup();
         });
@@ -487,6 +477,10 @@ final class GoalProjectionBoundaryTest extends TestCase
         try {
             $this->getJson($url)->assertStatus(503);
             self::assertSame(0,$calls);
+            $response = $this->getJson($url)->assertStatus(503);
+            self::assertTrue($response->baseResponse->headers->hasCacheControlDirective('private'));
+            self::assertTrue($response->baseResponse->headers->hasCacheControlDirective('no-store'));
+            self::assertSame(0,$calls);
         } finally {
             $this->app->instance('env','testing');
             $this->app->offsetUnset($runtime);
@@ -603,6 +597,67 @@ final class GoalProjectionBoundaryTest extends TestCase
                 // Remove the binding as well as an instance; no later test inherits it.
                 $this->app->offsetUnset($runtime);
             }
+        });
+    }
+
+    public function test_projection_role_denies_public_readable_peer_and_worker_identity_drift(): void
+    {
+        $this->withAdmittedProjectionLease(function (array $env, $slots, \Closure $make, \Tests\Support\ProjectionSyntheticRole $role): void {
+            $role->withPublicCanaryDatabase(function () use ($env,$make,$role): void {
+                [$owner,$goal] = $this->fixture([], '10.00','12.00','2.00','0.00');
+                $bearer = $owner->createToken('Synthetic B01 identity', ['*'], now()->addMinutes(10))->plainTextToken;
+                $url = '/api/v1/goals/'.$goal->id.'/projection?months=1&target_direction=at_least';
+                $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
+                $this->realBearer($url,$bearer)->assertOk();
+                foreach ([
+                    ['VAULTFLOW_PROJECTION_DB_ROLE_OID'=>(string)((int)$env['VAULTFLOW_PROJECTION_DB_ROLE_OID']+1)],
+                    ['VAULTFLOW_PROJECTION_DB_SERVER_PIN'=>str_repeat('0',64)],
+                ] as $override) {
+                    $this->app->instance($runtime,$make(PHP_BINARY,20000,4194304,$override));
+                    $response = $this->realBearer($url,$bearer)->assertStatus(500);
+                    self::assertSame(['success'=>false,'message'=>'Internal server error','errors'=>null],$response->json());
+                    $role->assertSessionsReleased();
+                }
+                $this->app->instance($runtime,$make());
+                $response = $this->realBearer($url,$bearer)->assertOk();
+                self::assertSame(['1000','1200'],array_column($response->json('data.scenarios.0.months'),'balance_minor'));
+                $role->assertSessionsReleased();
+            });
+        });
+    }
+
+    public function test_projection_read_credential_rejects_distinct_read_pdo(): void
+    {
+        $this->withAdmittedProjectionLease(function (): void {
+            [$owner,$goal] = $this->fixture();
+            $issued = $owner->createToken('Synthetic primary proof', ['*'], now()->addMinutes(10));
+            $owner->withAccessToken($issued->accessToken);
+            $credential = app(\App\Services\Infrastructure\ProjectionReadCredential::class);
+            $db = DB::connection();
+            $pdo = $db->getPdo();
+            self::assertSame($pdo,$db->getReadPdo());
+            $credential->authorize($owner,$issued->plainTextToken);
+            $cfg = config('database.connections.pgsql');
+            $peer = new \PDO('pgsql:host=127.0.0.1;port='.$cfg['port'].';dbname='.$cfg['database'].';sslmode=disable',
+                $cfg['username'],$cfg['password'],[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,\PDO::ATTR_PERSISTENT=>false]);
+            self::assertNotSame($pdo,$peer);
+            self::assertNotSame($pdo->query('SELECT pg_backend_pid()')->fetchColumn(),$peer->query('SELECT pg_backend_pid()')->fetchColumn());
+            try {
+                $db->setReadPdo($peer);
+                self::assertSame($peer,$db->getReadPdo());
+                try {
+                    $credential->authorize($owner,$issued->plainTextToken);
+                    self::fail('Distinct read PDO admitted.');
+                } catch (\Illuminate\Auth\AuthenticationException) {
+                    self::assertSame($pdo,$db->getPdo());
+                }
+            } finally {
+                $db->setReadPdo(null);
+                unset($peer);
+            }
+            self::assertSame($pdo,$db->getReadPdo());
+            $credential->authorize($owner,$issued->plainTextToken);
+            $this->realBearer('/api/v1/goals/'.$goal->id.'/projection',$issued->plainTextToken)->assertOk();
         });
     }
 
