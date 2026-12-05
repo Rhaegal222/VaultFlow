@@ -162,4 +162,119 @@ final class DeviceSessionRecoveryTest extends TestCase
         $this->assertDatabaseCount('device_credential_consumptions', 0);
         $this->assertDatabaseHas('password_reset_tokens', ['email' => $owner->email]);
     }
+
+    public function test_real_http_invalid_recovery_responses_are_uniform_and_do_not_mutate(): void
+    {
+        [$owner, $other, $service, $a, $b, $foreign, $legacy, $pending, $credentials] = $this->fixture();
+        $withoutProof = User::factory()->create();
+        $unknown = 'absent-'.\Illuminate\Support\Str::uuid().'@example.test';
+        $originalHash = $owner->fresh()->password;
+        $first = null;
+        foreach ([
+            array_replace($credentials, ['email' => $unknown]),
+            array_replace($credentials, ['email' => $withoutProof->email]),
+            array_replace($credentials, ['token' => 'synthetic-invalid-proof']),
+            array_replace($credentials, ['email' => $other->email]),
+        ] as $input) {
+            $response = $this->postJson('/api/v1/auth/reset-password', $input)->assertStatus(400)
+                ->assertJsonPath('errors.code', 'AUTH_RECOVERY_INVALID')
+                ->assertHeader('Pragma', 'no-cache');
+            self::assertTrue($response->headers->hasCacheControlDirective('private'));
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            $first ??= $response->json();
+            self::assertSame($first, $response->json());
+        }
+        DB::table('password_reset_tokens')->where('email', $owner->email)
+            ->update(['created_at' => now()->subMinutes((int) config('auth.passwords.users.expire') + 1)]);
+        $expired = $this->postJson('/api/v1/auth/reset-password', $credentials)->assertStatus(400);
+        self::assertSame($first, $expired->json());
+        self::assertTrue($expired->headers->hasCacheControlDirective('no-store'));
+        config(['session.driver' => 'array']);
+        $unavailable = $this->postJson('/api/v1/auth/reset-password', $credentials)->assertStatus(500)
+            ->assertJsonPath('errors.code', 'AUTH_UNAVAILABLE')
+            ->assertJsonPath('message', __('auth.service_unavailable'))
+            ->assertDontSee('Unsupported atomic recovery storage.');
+        self::assertTrue($unavailable->headers->hasCacheControlDirective('no-store'));
+        self::assertSame($originalHash, $owner->fresh()->password);
+        self::assertSame('synthetic-remember', $owner->fresh()->getRememberToken());
+        self::assertSame(6, $owner->tokens()->count());
+        self::assertNotNull(PersonalAccessToken::findToken($foreign['access_token']));
+        $this->assertDatabaseCount('device_credential_consumptions', 0);
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => $owner->email]);
+        $this->assertDatabaseHas('sessions', ['user_id' => $owner->id]);
+    }
+
+    public function test_old_remember_proof_is_rejected_by_fresh_framework_provider(): void
+    {
+        [$owner, $other, $service, $a, $b, $foreign, $legacy, $pending, $credentials] = $this->fixture();
+        $provider = app('auth')->createUserProvider('users');
+        $old = $owner->fresh()->getRememberToken();
+        $foreignRemember = $other->fresh()->getRememberToken();
+        self::assertSame($owner->id, $provider->retrieveByToken($owner->id, $old)->id);
+        $store = new \Illuminate\Session\Store('synthetic-recaller', new \Illuminate\Session\ArraySessionHandler(120));
+        $guard = new \App\Services\Auth\RecoveryBoundSessionGuard('web', $provider, $store,
+            hashKey: config('app.key'));
+        $recaller = $owner->id.'|'.$old.'|'.$guard->hashPasswordForCookie($owner->password);
+        self::assertSame(Password::PASSWORD_RESET, $service->recoverPassword($credentials));
+        self::assertNull($provider->retrieveByToken($owner->id, $old));
+        $guard->setRequest(\Illuminate\Http\Request::create('/', 'GET', [], [$guard->getRecallerName() => $recaller]));
+        self::assertNull($guard->user());
+        self::assertNotSame($old, $owner->fresh()->getRememberToken());
+        self::assertSame($foreignRemember, $other->fresh()->getRememberToken());
+    }
+
+    public function test_preloaded_browser_session_cannot_regain_identity_via_regenerated_id_after_recovery(): void
+    {
+        [$owner, $other, $service, $a, $b, $foreign, $legacy, $pending, $credentials] = $this->fixture();
+        $provider = app('auth')->createUserProvider('users');
+        $id = \Illuminate\Support\Str::random(40);
+        $handler = new \Illuminate\Session\DatabaseSessionHandler(DB::connection(), 'sessions', 120, app());
+        $store = new \Illuminate\Session\Store('synthetic-browser', $handler, $id);
+        $guard = new \App\Services\Auth\RecoveryBoundSessionGuard('web', $provider, $store,
+            hashKey: config('app.key'));
+        DB::table('sessions')->insert(['id' => $id, 'user_id' => $owner->id,
+            'payload' => base64_encode(serialize([$guard->getName() => $owner->id,
+                'password_hash_web' => $guard->hashPasswordForCookie($owner->password)])),
+            'last_activity' => now()->timestamp]);
+        $store->start();
+        self::assertSame($owner->id, $guard->user()->id);
+
+        self::assertSame(Password::PASSWORD_RESET, $service->recoverPassword($credentials));
+        $this->assertDatabaseMissing('sessions', ['id' => $id]);
+        $store->save();
+        $this->assertDatabaseMissing('sessions', ['id' => $id]);
+
+        // Preserve the stale request's loaded payload; a new ID alone is not
+        // proof of authentication. Denial must work even without the old row.
+        $store->migrate(true);
+        $regenerated = $store->getId();
+        self::assertNotSame($id, $regenerated);
+        $store->save();
+        $fresh = new \Illuminate\Session\Store('synthetic-browser',
+            new \Illuminate\Session\DatabaseSessionHandler(DB::connection(), 'sessions', 120, app()), $regenerated);
+        $fresh->start();
+        $freshGuard = new \App\Services\Auth\RecoveryBoundSessionGuard('web', $provider, $fresh,
+            hashKey: config('app.key'));
+        self::assertNull($freshGuard->user(), 'A previously loaded identity must not regain authorization.');
+        self::assertNull($guard->user(), 'A cached identity must also be rejected after reset.');
+        self::assertNull($fresh->get($freshGuard->getName()));
+        self::assertNull($fresh->get('password_hash_web'));
+
+        // New password-bound browser authentication remains possible.
+        $freshGuard->login($owner->fresh());
+        self::assertSame($owner->id, $freshGuard->user()->id);
+    }
+
+    public function test_unbound_browser_identity_is_not_upgraded_and_api_requires_bearer(): void
+    {
+        [$owner] = $this->fixture();
+        $guard = app('auth')->guard('web');
+        self::assertInstanceOf(\App\Services\Auth\RecoveryBoundSessionGuard::class, $guard);
+        $guard->getSession()->put($guard->getName(), $owner->id);
+        self::assertNull($guard->user());
+        $guard->login($owner);
+        self::assertSame($owner->id, $guard->user()->id);
+        self::assertSame([], config('sanctum.guard'));
+        $this->getJson('/api/v1/auth/me')->assertUnauthorized();
+    }
 }
