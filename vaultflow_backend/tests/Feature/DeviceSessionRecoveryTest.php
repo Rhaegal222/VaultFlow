@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Data\Auth\LoginData;
+use App\Services\AuthService;
+use Illuminate\Auth\AuthenticationException;
+use App\Services\Auth\DeviceSessionAuthentication;
+use App\Services\Auth\DeviceSessionService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Laravel\Sanctum\PersonalAccessToken;
+use Tests\TestCase;
+
+final class DeviceSessionRecoveryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function fixture(): array
+    {
+        config(['session.driver' => 'database', 'session.connection' => null, 'session.table' => 'sessions']);
+        $owner = User::factory()->create(['password' => 'Synthetic-old-2026!', 'remember_token' => 'synthetic-remember']);
+        $other = User::factory()->create();
+        $service = app(DeviceSessionService::class);
+        $a = $service->issue($owner, 'Synthetic A');
+        $b = $service->issue($owner, 'Synthetic B');
+        $foreign = $service->issue($other, 'Synthetic foreign');
+        $legacy = $owner->createToken('Synthetic legacy', ['*'], now()->addMinutes(10));
+        $pending = $owner->createToken('Synthetic pending', [DeviceSessionAuthentication::CHALLENGE_ABILITY], now()->addMinutes(5));
+        foreach ([$owner, $other] as $user) {
+            DB::table('sessions')->insert(['id' => 'synthetic-browser-'.$user->id, 'user_id' => $user->id,
+                'payload' => '', 'last_activity' => 1]);
+        }
+        $token = Password::broker('users')->createToken($owner);
+        $credentials = ['email' => $owner->email, 'token' => $token,
+            'password' => 'Synthetic-new-2026!', 'password_confirmation' => 'Synthetic-new-2026!'];
+        return [$owner, $other, $service, $a, $b, $foreign, $legacy, $pending, $credentials];
+    }
+
+    public function test_verified_recovery_changes_password_and_revokes_owner_only_with_history(): void
+    {
+        [$owner, $other, $service, $a, $b, $foreign, $legacy, $pending, $credentials] = $this->fixture();
+        self::assertSame(Password::PASSWORD_RESET, $service->recoverPassword($credentials));
+        self::assertTrue(Hash::check($credentials['password'], $owner->fresh()->password));
+        self::assertNotSame('synthetic-remember', $owner->fresh()->getRememberToken());
+        self::assertSame(0, $owner->tokens()->count());
+        foreach ([$a, $b] as $family) {
+            self::assertNotNull(DB::table('device_sessions')->where('id', $family['session_id'])->value('revoked_at'));
+            self::assertSame(2, DB::table('device_credential_consumptions')->where('session_id', $family['session_id'])
+                ->where('reason', 'revoked')->count());
+            self::assertNull(PersonalAccessToken::findToken($family['refresh_token']));
+        }
+        self::assertNull(PersonalAccessToken::findToken($legacy->plainTextToken));
+        self::assertNull(PersonalAccessToken::findToken($pending->plainTextToken));
+        self::assertNotNull(PersonalAccessToken::findToken($foreign['access_token']));
+        self::assertNotNull(PersonalAccessToken::findToken($foreign['refresh_token']));
+        $this->assertDatabaseMissing('sessions', ['user_id' => $owner->id]);
+        $this->assertDatabaseHas('sessions', ['user_id' => $other->id]);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $owner->email]);
+        self::assertSame(Password::INVALID_TOKEN, $service->recoverPassword($credentials));
+        $this->assertDatabaseCount('device_credential_consumptions', 4);
+    }
+
+    public function test_invalid_proof_and_rollback_preserve_credentials_and_password(): void
+    {
+        [$owner, $other, $service, $a, $b, $foreign, $legacy, $pending, $credentials] = $this->fixture();
+        self::assertSame(Password::INVALID_TOKEN, $service->recoverPassword(array_replace($credentials, ['token' => 'synthetic-invalid'])));
+        try {
+            DB::transaction(function () use ($service, $credentials): void {
+                self::assertSame(Password::PASSWORD_RESET, $service->recoverPassword($credentials));
+                throw new \RuntimeException('Synthetic rollback.');
+            });
+            self::fail('Expected rollback.');
+        } catch (\RuntimeException $error) {
+            self::assertSame('Synthetic rollback.', $error->getMessage());
+        }
+        self::assertTrue(Hash::check('Synthetic-old-2026!', $owner->fresh()->password));
+        self::assertSame('synthetic-remember', $owner->fresh()->getRememberToken());
+        self::assertSame(6, $owner->tokens()->count());
+        $this->assertDatabaseCount('device_credential_consumptions', 0);
+        $this->assertDatabaseHas('sessions', ['user_id' => $owner->id]);
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => $owner->email]);
+        self::assertNotNull(PersonalAccessToken::findToken($a['refresh_token']));
+        self::assertSame(Password::PASSWORD_RESET, $service->recoverPassword($credentials));
+    }
+
+    public function test_logout_revokes_only_the_current_family(): void
+    {
+        [$owner, $other, $service, $a, $b, $foreign, $legacy, $pending, $credentials] = $this->fixture();
+        app(DeviceSessionAuthentication::class)->revoke(
+            $owner->withAccessToken(PersonalAccessToken::findToken($a['access_token'])), $a['access_token']);
+        self::assertNull(PersonalAccessToken::findToken($a['access_token']));
+        self::assertNull(PersonalAccessToken::findToken($a['refresh_token']));
+        self::assertNotNull(PersonalAccessToken::findToken($b['access_token']));
+        self::assertNotNull(PersonalAccessToken::findToken($b['refresh_token']));
+        self::assertNotNull(PersonalAccessToken::findToken($foreign['access_token']));
+        self::assertNotNull(PersonalAccessToken::findToken($legacy->plainTextToken));
+        self::assertNotNull(PersonalAccessToken::findToken($pending->plainTextToken));
+        $this->assertDatabaseCount('device_credential_consumptions', 2);
+    }
+
+    public function test_reset_http_contract_and_stale_authenticated_legacy_credentials(): void
+    {
+        [$owner, $other, $service, $a, $b, $foreign, $legacy, $pending, $credentials] = $this->fixture();
+        $old = $owner->fresh();
+        $refresh = $owner->createToken('Synthetic legacy refresh', ['issue-access-token'], now()->addMinutes(10));
+        $challenge = $owner->createToken('Synthetic legacy challenge', ['issue:2fa'], now()->addMinutes(5));
+        $refreshModel = $refresh->accessToken;
+        $challengeModel = $challenge->accessToken;
+        $this->postJson('/api/v1/auth/reset-password', $credentials)->assertOk()
+            ->assertHeader('Pragma', 'no-cache');
+        $this->postJson('/api/v1/auth/reset-password', $credentials)->assertStatus(400)
+            ->assertJsonPath('errors.code', 'AUTH_RECOVERY_INVALID');
+        $auth = app(AuthService::class);
+        foreach ([
+            fn () => $auth->refresh($old->withAccessToken($refreshModel)),
+            fn () => $auth->verifyTwoFactor($old->withAccessToken($challengeModel), 'synthetic-invalid'),
+            fn () => $auth->resendTwoFactorCode($old->withAccessToken($challengeModel)),
+            fn () => $service->issue($old, 'Synthetic stale caller'),
+            fn () => $auth->login(new LoginData($owner->email, 'Synthetic-old-2026!', 'Synthetic old login')),
+        ] as $attempt) {
+            try {
+                $attempt();
+                self::fail('Stale authorization admitted after reset.');
+            } catch (AuthenticationException) {
+                self::assertSame(0, $owner->tokens()->count());
+            }
+        }
+        $auth->login(new LoginData($owner->email, $credentials['password'], 'Synthetic fresh login'));
+        self::assertSame(2, $owner->tokens()->count());
+        self::assertNotNull(PersonalAccessToken::findToken($foreign['access_token']));
+    }
+
+    public function test_expired_proof_does_not_mutate_owner(): void
+    {
+        [$owner, $other, $service, $a, $b, $foreign, $legacy, $pending, $credentials] = $this->fixture();
+        DB::table('password_reset_tokens')->where('email', $owner->email)
+            ->update(['created_at' => now()->subMinutes((int) config('auth.passwords.users.expire') + 1)]);
+        self::assertSame(Password::INVALID_TOKEN, $service->recoverPassword($credentials));
+        self::assertTrue(Hash::check('Synthetic-old-2026!', $owner->fresh()->password));
+        self::assertSame(6, $owner->tokens()->count());
+        $this->assertDatabaseCount('device_credential_consumptions', 0);
+    }
+
+    public function test_unsupported_session_store_fails_before_mutation(): void
+    {
+        [$owner, $other, $service, $a, $b, $foreign, $legacy, $pending, $credentials] = $this->fixture();
+        config(['session.driver' => 'array']);
+        try {
+            $service->recoverPassword($credentials);
+            self::fail('Unsupported storage admitted.');
+        } catch (\RuntimeException $error) {
+            self::assertSame('Unsupported atomic recovery storage.', $error->getMessage());
+        }
+        self::assertSame(6, $owner->tokens()->count());
+        self::assertTrue(Hash::check('Synthetic-old-2026!', $owner->fresh()->password));
+        $this->assertDatabaseCount('device_credential_consumptions', 0);
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => $owner->email]);
+    }
+}

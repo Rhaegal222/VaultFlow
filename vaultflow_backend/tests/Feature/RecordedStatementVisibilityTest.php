@@ -18,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
+use Tests\Support\SyntheticPostgresDatabase;
 
 /** Actual independent PostgreSQL sessions; no RefreshDatabase ambient transaction. */
 final class RecordedStatementVisibilityTest extends TestCase
@@ -39,6 +40,10 @@ final class RecordedStatementVisibilityTest extends TestCase
         self::assertSame('pgsql', DB::getDefaultConnection());
         self::assertSame(0, $observer->transactionLevel());
         self::assertFalse($observer->getPdo()->inTransaction());
+        $pdo = $observer->getPdo();
+        $identity = $observer->selectOne('SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid');
+        self::assertSame(config('database.connections.pgsql.database'), $identity->db);
+        self::assertSame(config('database.connections.pgsql.search_path'), $identity->schema);
         DB::setDefaultConnection(self::OBSERVER);
         try {
             $observer->beginTransaction();
@@ -48,6 +53,8 @@ final class RecordedStatementVisibilityTest extends TestCase
             self::assertSame('on', DB::selectOne("SELECT current_setting('transaction_read_only') AS mode")->mode);
             $result = (new RecordedStatementIntervals())->forAccount($owner, $assetId, $range, $cutoff);
             self::assertSame($pid, (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid);
+            self::assertEquals($identity, $observer->selectOne('SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid'));
+            self::assertSame($pdo, $observer->getPdo());
             foreach (['source_validity_as_of', 'source_coverage_as_of', 'resolved_coverage_as_of', 'posted_coverage_as_of'] as $axis) {
                 self::assertNull($result[$axis]);
             }
@@ -136,12 +143,17 @@ final class RecordedStatementVisibilityTest extends TestCase
 
     public function test_same_recorded_cutoff_does_not_attest_delayed_commit_or_rollback_visibility(): void
     {
+        SyntheticPostgresDatabase::run(fn () => $this->inSyntheticDatabase());
+    }
+
+    private function inSyntheticDatabase(): void
+    {
         self::assertSame('testing', app()->environment());
         self::assertSame('pgsql', DB::getDefaultConnection());
-        self::assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        self::assertSame(SyntheticPostgresDatabase::current(), config('database.connections.pgsql.database'));
         self::assertEmpty(config('database.connections.pgsql.url'));
         self::assertSame('public', config('database.connections.pgsql.search_path'));
-        self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        self::assertSame(SyntheticPostgresDatabase::current(), DB::selectOne('SELECT current_database() AS name')->name);
         self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
         self::assertSame(0, DB::transactionLevel());
         self::assertFalse(DB::connection()->getPdo()->inTransaction());
@@ -152,6 +164,7 @@ final class RecordedStatementVisibilityTest extends TestCase
         $schema = 'p2_recorded_visibility_'.bin2hex(random_bytes(12));
         $pids = [];
         DB::statement('CREATE SCHEMA "'.$schema.'"');
+        SyntheticPostgresDatabase::requireCleanupConfirmation();
         try {
             DB::purge('pgsql');
             config(['database.connections.pgsql.search_path' => $schema]);
@@ -172,6 +185,9 @@ final class RecordedStatementVisibilityTest extends TestCase
             self::assertNotSame($writer->getPdo(), $observer->getPdo());
             self::assertSame($schema, $observer->selectOne('SELECT current_schema() AS name')->name);
 
+            $writerPdo = $writer->getPdo();
+            $observerPdo = $observer->getPdo();
+            self::assertSame(SyntheticPostgresDatabase::current(), $observer->selectOne('SELECT current_database() AS db')->db);
             $owner = User::factory()->create();
             $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic visibility account', 'type' => 'LIQUIDITY']);
             $firstDoc = $this->reviewedDocument($owner, '01/04/2046', '15/04/2046', '03/04/2046', 'Synthetic commit');
@@ -230,6 +246,17 @@ final class RecordedStatementVisibilityTest extends TestCase
             // Separate HC04 diagnostic: allocation order is not commit order.
             $this->assertEventPublicationOrder($owner, $writerPid, $observerPid);
             self::assertEquals($committed, $this->observe($owner, $asset->id, $range, $cutoff, $observerPid));
+            foreach ([[$writer, $writerPdo, $writerPid], [$observer, $observerPdo, $observerPid]] as [$connection, $pdo, $pid]) {
+                $end = $connection->selectOne('SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid');
+                self::assertSame(SyntheticPostgresDatabase::current(), $end->db);
+                self::assertSame($schema, $end->schema);
+                self::assertSame($pid, (int) $end->pid);
+                self::assertSame($pdo, $connection->getPdo());
+                self::assertSame(0, $connection->transactionLevel());
+                self::assertFalse($pdo->inTransaction());
+            }
+            // Do not retain PDO references across the explicit backend-disconnect witness.
+            unset($writerPdo, $observerPdo, $pdo);
         } finally {
             $this->travelBack();
             DB::setDefaultConnection('pgsql');
@@ -246,7 +273,7 @@ final class RecordedStatementVisibilityTest extends TestCase
                 DB::purge('pgsql');
                 config(['database.connections.pgsql' => $original, 'database.connections.'.self::OBSERVER => $originalObserver]);
             }
-            self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+            self::assertSame(SyntheticPostgresDatabase::current(), DB::selectOne('SELECT current_database() AS name')->name);
             self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
             foreach ($pids as $pid) {
                 self::assertSame(0, (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE pid = ?', [$pid])->n,
@@ -260,6 +287,7 @@ final class RecordedStatementVisibilityTest extends TestCase
                 DB::statement('RESET lock_timeout');
                 DB::statement('RESET statement_timeout');
             }
+            SyntheticPostgresDatabase::confirmCleanup();
         }
     }
 }

@@ -1,0 +1,413 @@
+# COORD23 Q2 — INERT REVIEW TEMPLATE, deliberately incomplete and fail-closed.
+# Not in .github/workflows. Do not activate or execute.
+# Q1 must generate a genuine, independently reviewed candidate first. Exact
+# candidate and image identities and actual worker harness are still unresolved.
+name: COORD23 Q2 synthetic runtime qualification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/features/backend-p6-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      Q1_CANDIDATE_SHA: REVIEW_REQUIRED
+      Q1_ROOT_SHA256: REVIEW_REQUIRED
+      Q1_LOCK_SHA256: REVIEW_REQUIRED
+      SERVING_IMAGE: REVIEW_REQUIRED
+      WORKER_IMAGE: REVIEW_REQUIRED
+      WORKER_HARNESS_SHA256: REVIEW_REQUIRED
+      NO_BCMATH_IMAGE: REVIEW_REQUIRED
+      PHP32_IMAGE: REVIEW_REQUIRED
+      Q2_COMPOSER_PHAR_SHA256: REVIEW_REQUIRED
+    steps:
+      - name: Refuse unresolved reviewed identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$Q1_CANDIDATE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          for value in "$Q1_ROOT_SHA256" "$Q1_LOCK_SHA256" "$WORKER_HARNESS_SHA256" "$Q2_COMPOSER_PHAR_SHA256"; do
+            [[ "$value" =~ ^[a-f0-9]{64}$ ]]
+          done
+          for image in "$SERVING_IMAGE" "$WORKER_IMAGE" "$NO_BCMATH_IMAGE" "$PHP32_IMAGE"; do
+            [[ "$image" =~ ^(docker\.io|ghcr\.io)/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$ ]]
+          done
+      - name: Checkout approved Q1 metadata only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.Q1_CANDIDATE_SHA }}
+          fetch-depth: 1
+          submodules: false
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /vaultflow_backend/composer.json
+            /vaultflow_backend/composer.lock
+      - name: Isolated real runtime controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          scratch=''
+          label=''
+          cleanup() {
+            # Separate budget; never extend the operation deadline to clean up.
+            timeout --kill-after=5s 115s bash -s -- "$scratch" "$label" <<'Q2_CLEANUP'
+            set -euo pipefail
+            scratch="$1"
+            label="$2"
+            test -n "$scratch" && test -n "$label"
+            export DOCKER_CONFIG="$scratch/docker-config"
+            # Only containers created with this unique synthetic test label.
+            # Read at most four full container IDs plus one overflow byte.
+            # Validate the entire successful listing before allowing any removal.
+            inventory() {
+              python3 -I - "$label" 2>/dev/null <<'Q2_INVENTORY'
+          import re, subprocess, sys
+          
+          limit = 4 * 65
+          try:
+              label = sys.argv[1]
+              if not re.fullmatch(r'vf-q2-vf-q2\.[A-Za-z0-9]{8}', label):
+                  raise ValueError()
+              proc = subprocess.Popen([
+                  'timeout', '--foreground', '--kill-after=2s', '10s',
+                  'docker', 'ps', '-aq', '--no-trunc', '--filter',
+                  'label=org.vaultflow.coord23=' + label,
+              ], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+              with proc.stdout as stream:
+                  data = stream.read(limit + 1)
+              if proc.wait(timeout=12) != 0 or len(data) > limit:
+                  raise ValueError()
+              if data:
+                  if not re.fullmatch(rb'(?:[a-f0-9]{64}\n){1,4}', data):
+                      raise ValueError()
+                  ids = data.splitlines()
+                  if len(set(ids)) != len(ids):
+                      raise ValueError()
+              sys.stdout.buffer.write(data)
+          except (OSError, ValueError, subprocess.SubprocessError, IndexError):
+              sys.exit(1)
+          Q2_INVENTORY
+            }
+            ids="$(inventory)" || exit 1
+            failed=0
+            while IFS= read -r id; do
+              if [ -n "$id" ]; then timeout --foreground --kill-after=2s 15s docker rm -f "$id" >/dev/null 2>&1 || failed=1; fi
+            done <<<"$ids"
+            remaining="$(inventory)" || exit 1
+            test "$failed" -eq 0 && test -z "$remaining" || exit 1
+            rm -rf -- "$scratch"
+            test ! -e "$scratch"
+          Q2_CLEANUP
+          }
+          finish() {
+            local work_status=$? cleanup_status=0
+            trap - EXIT
+            if [ -n "$scratch" ]; then cleanup || cleanup_status=$?; fi
+            if [ "$cleanup_status" -ne 0 ]; then
+              echo 'Q2 cleanup not verified' >&2
+              exit 1
+            fi
+            if [ "$work_status" -ne 0 ]; then exit "$work_status"; fi
+            echo 'Q2 CLI, FPM and reviewed synthetic worker controls completed'
+            echo 'Q2 isolated runtime and Composer refusals: ext-bcmath, php-64bit'
+            echo 'Q2 verified labeled-container and scratch teardown; no deployment or release authority'
+          }
+          trap finish EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          scratch="$(mktemp -d "$RUNNER_TEMP/vf-q2.XXXXXXXX")"
+          label="vf-q2-${scratch##*/}"
+          # GNU timeout's outer process group bounds the operation shell. Inner
+          # timeouts use --foreground so they do not establish another group.
+          # Docker daemon descendants and hosted cancellation still need qualification.
+          timeout --kill-after=5s 840s bash -s -- "$scratch" "$label" <<'Q2_WORK'
+          set -euo pipefail
+          umask 077
+          scratch="$1"
+          label="$2"
+          # Host regular-file cap; no raw child output in runner logs.
+          # This is not a Docker-daemon storage/pipe/host quota.
+          exec >/dev/null 2>&1
+          ulimit -f 2048
+          test "$(git rev-parse HEAD)" = "$Q1_CANDIDATE_SHA"
+          test "$(sha256sum vaultflow_backend/composer.json | cut -d' ' -f1)" = "$Q1_ROOT_SHA256"
+          test "$(sha256sum vaultflow_backend/composer.lock | cut -d' ' -f1)" = "$Q1_LOCK_SHA256"
+          # Require successful status and exactly zero bytes; never capture raw paths.
+          (ulimit -f 1; timeout --foreground --kill-after=2s 10s git status --porcelain --untracked-files=all -z >"$scratch/git-status" 2>/dev/null)
+          test ! -s "$scratch/git-status"
+          http_name="$label-http"
+          export DOCKER_CONFIG="$scratch/docker-config"
+          mkdir -p "$DOCKER_CONFIG" "$scratch/candidate" "$scratch/public"
+          cp vaultflow_backend/composer.{json,lock} "$scratch/candidate/"
+          chmod 755 "$scratch/candidate"
+          chmod 644 "$scratch/candidate/"composer.{json,lock}
+          cat >"$scratch/check-scratch.py" <<'Q2_RESOURCE_PY'
+          import os, stat, sys
+          
+          # Bounded checkpoint, not a filesystem quota. No paths in diagnostics.
+          try:
+              root = sys.argv[1]
+              base = os.lstat(root)
+              if not stat.S_ISDIR(base.st_mode):
+                  raise ValueError()
+              count = total = 0
+              pending = [(root, 0)]
+              while pending:
+                  directory, depth = pending.pop()
+                  with os.scandir(directory) as entries:
+                      for entry in entries:
+                          count += 1
+                          if count > 32:
+                              raise ValueError()
+                          item = entry.stat(follow_symlinks=False)
+                          if item.st_dev != base.st_dev:
+                              raise ValueError()
+                          if stat.S_ISDIR(item.st_mode):
+                              if depth >= 3:
+                                  raise ValueError()
+                              pending.append((entry.path, depth + 1))
+                          elif stat.S_ISREG(item.st_mode) and item.st_nlink == 1:
+                              if item.st_size > 2097152:
+                                  raise ValueError()
+                              total += item.st_size
+                              if total > 16777216:
+                                  raise ValueError()
+                          else:
+                              raise ValueError()
+          except (OSError, ValueError, IndexError):
+              sys.exit(1)
+          Q2_RESOURCE_PY
+          scratch_check() {
+            python3 -I "$scratch/check-scratch.py" "$scratch"
+          }
+          scratch_check
+          # No image pull, tag, build, remove or prune: provisioning owns images.
+          # Require all four approved digest references to resolve locally.
+          verify_images() {
+            local image
+            for image in "$SERVING_IMAGE" "$WORKER_IMAGE" "$NO_BCMATH_IMAGE" "$PHP32_IMAGE"; do
+              timeout --foreground --kill-after=2s 10s docker image inspect --format '{{.Id}}' "$image" >"$scratch/image-id" 2>/dev/null || return 1
+              grep -Exq 'sha256:[a-f0-9]{64}' "$scratch/image-id" || return 1
+              test "$(wc -c <"$scratch/image-id")" -eq 72 || return 1
+              cat "$scratch/image-id" || return 1
+            done
+          }
+          verify_images >"$scratch/image-before"
+          scratch_check
+          # Actual serving image must be built from reviewed candidate and contain
+          # exact approved metadata, no private input, .env, data or credentials.
+          # The reviewed worker image must include a separately reviewed harness
+          # that runs a real queue worker with a synthetic job, no live queue.
+          cat >"$scratch/public/__coord23_probe.php" <<'PHP'
+          <?php
+          declare(strict_types=1);
+          $ok = PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500
+              && PHP_INT_SIZE === 8 && PHP_INT_MAX === 9223372036854775807
+              && extension_loaded('bcmath');
+          if (!$ok) {
+              if (PHP_SAPI !== 'cli') { http_response_code(503); }
+              exit(1);
+          }
+          if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'fpm-fcgi') {
+              http_response_code(503); exit(1);
+          }
+          echo 'Q2_OK:'.PHP_SAPI;
+          PHP
+          chmod 755 "$scratch/public"
+          chmod 644 "$scratch/public/__coord23_probe.php"
+          # Exact metadata identity for both runtime images, not host CLI.
+          for image in "$SERVING_IMAGE" "$WORKER_IMAGE"; do
+            timeout --foreground --kill-after=5s 20s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+              --entrypoint php "$image" -r '
+                $root="/var/www/html/composer.json"; $lock="/var/www/html/composer.lock";
+                exit(is_file($root) && is_file($lock) &&
+                  hash_file("sha256",$root)===$argv[1] && hash_file("sha256",$lock)===$argv[2] ? 0 : 1);
+              ' "$Q1_ROOT_SHA256" "$Q1_LOCK_SHA256"
+          done
+          # CLI probe using the actual serving image PHP binary.
+          timeout --foreground --kill-after=5s 20s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+            --mount "type=bind,src=$scratch/public,dst=/coord23/public,readonly" \
+            --entrypoint php "$SERVING_IMAGE" /coord23/public/__coord23_probe.php >"$scratch/cli-out"
+          printf '%s' 'Q2_OK:cli' >"$scratch/cli-expected"
+          cmp -s "$scratch/cli-out" "$scratch/cli-expected"
+          scratch_check
+          # Actual Nginx/FPM via internal loopback HTTP; mount only synthetic
+          # public directory, no port publishing, no application entrypoint.
+          timeout --foreground --kill-after=5s 20s docker run --pull never -d --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+            --name "$http_name" --mount "type=bind,src=$scratch/public,dst=/var/www/html/public,readonly" \
+            "$SERVING_IMAGE" >"$scratch/http-id"
+          # A body alone is not evidence: require exit zero and exact bytes
+          # from the same attempt, including no extra newline or NUL.
+          printf '%s' 'Q2_OK:fpm-fcgi' >"$scratch/http-expected"
+          http_ready=0
+          for attempt in $(seq 1 20); do
+            if (ulimit -f 1 && timeout --foreground --kill-after=1s 2s docker exec "$http_name" wget -q -O - http://127.0.0.1/__coord23_probe.php >"$scratch/http-response" 2>/dev/null) &&
+              cmp -s "$scratch/http-expected" "$scratch/http-response"; then
+              http_ready=1
+              break
+            fi
+            sleep 1
+          done
+          test "$http_ready" -eq 1
+          scratch_check
+          timeout --foreground --kill-after=5s 15s docker rm -f "$http_name" >/dev/null
+          # Worker contract is unresolved until actual reviewed image/harness
+          # exists. It must attest actual job execution in the intended
+          # queue:work process, not merely a PHP CLI probe. Its bytes and
+          # container command require separate review before activation.
+          timeout --foreground --kill-after=5s 20s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+            --entrypoint php "$WORKER_IMAGE" -r '
+              $p="/coord23/run-worker-probe";
+              exit(is_file($p) && hash_file("sha256",$p)===$argv[1] ? 0 : 1);
+            ' "$WORKER_HARNESS_SHA256"
+          timeout --foreground --kill-after=5s 60s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+            --entrypoint /coord23/run-worker-probe "$WORKER_IMAGE" >"$scratch/worker-out"
+          printf '%s' 'Q2_OK:actual_synthetic_worker' >"$scratch/worker-expected"
+          cmp -s "$scratch/worker-out" "$scratch/worker-expected"
+          scratch_check
+          # Parser contract from Composer 2.11.3 CheckPlatformReqsCommand
+          # e2521007576fe81567496c94d4c77fb13a3e4530 and PlatformRepository
+          # 830a55e4b8a0072a73970ed3d6cffb09cbb49a69. Source inspection only.
+          # Actual reviewed PHAR bytes and genuine complete positive output
+          # must precede every negative. No guessed fixture as runtime oracle.
+          cat >"$scratch/check-platform.py" <<'PY'
+          import json, pathlib, re, sys
+          
+          def unique(pairs):
+              result = {}
+              for key, value in pairs:
+                  assert key not in result
+                  result[key] = value
+              return result
+          
+          def load(path):
+              p = pathlib.Path(path)
+              assert 0 < p.stat().st_size <= 2097152
+              return json.loads(p.read_bytes(), object_pairs_hook=unique)
+          
+          root, lock = load(sys.argv[1]), load(sys.argv[2])
+          platform = re.compile(r'(?:php(?:-64bit|-ipv6|-zts|-debug)?|hhvm|(?:ext|lib)-[a-z0-9](?:[_.-]?[a-z0-9]+)*|composer(?:-(?:plugin|runtime)-api)?)', re.I)
+          required = {k.lower() for p in [root, *lock['packages'], *lock['packages-dev']]
+                      for k in p.get('require', {}) if platform.fullmatch(k)}
+          required.update(k.lower() for k in root.get('require-dev', {}) if platform.fullmatch(k))
+          assert len(lock['packages']) == 105 and len(lock['packages-dev']) == 36
+          targets = {'ext-bcmath', 'php-64bit'}
+          assert targets <= required
+          assert all(root['require'][k] == lock['platform'][k] == '*' for k in targets)
+          assert not any(targets & set(p.get(key, {})) for p in lock['packages'] + lock['packages-dev']
+                         for key in ('provide', 'replace'))
+          
+          def rows(path):
+              data = load(path)
+              assert isinstance(data, list) and len(data) == len(required)
+              by_name = {}
+              for row in data:
+                  assert isinstance(row, dict)
+                  assert set(row) == {'name', 'version', 'status', 'failed_requirement', 'provider'}
+                  name = row['name']
+                  assert isinstance(name, str) and name in required and name not in by_name
+                  assert isinstance(row['version'], str) and row['version']
+                  assert isinstance(row['status'], str) and row['status'] in {'success', 'failed', 'missing'}
+                  assert row['provider'] is None or (isinstance(row['provider'], str) and row['provider'])
+                  if row['status'] == 'success':
+                      assert row['failed_requirement'] is None and row['version'] != 'n/a'
+                  else:
+                      failure = row['failed_requirement']
+                      assert isinstance(failure, dict)
+                      assert set(failure) == {'source', 'type', 'target', 'constraint'}
+                      assert all(isinstance(v, str) and v for v in failure.values())
+                      assert failure['target'] == name
+                  by_name[name] = row
+              assert set(by_name) == required
+              return by_name
+          
+          positive = rows(sys.argv[3])
+          assert all(row['status'] == 'success' for row in positive.values())
+          assert all(positive[k]['provider'] is None for k in targets)
+          if len(sys.argv) == 6:
+              expected = sys.argv[4]
+              assert expected in targets
+              negative = rows(sys.argv[5])
+              assert negative[expected]['status'] == 'missing'
+              assert negative[expected]['version'] == 'n/a' and negative[expected]['provider'] is None
+              assert negative[expected]['failed_requirement'] == {
+                  'source': root['name'], 'type': 'requires', 'target': expected, 'constraint': '*'}
+              assert all(negative[k]['status'] == 'success' and negative[k]['provider'] == positive[k]['provider']
+                         for k in required - {expected})
+          else:
+              assert len(sys.argv) == 4
+          PY
+          # Same PHP process loads the hash-verified PHAR in each image; no
+          # PATH-based Composer wrapper. Image/toolchain provenance still open.
+          platform_check() (
+            ulimit -f 2048
+            timeout --foreground --kill-after=5s 30s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+              --mount "type=bind,src=$scratch/candidate,dst=/coord23/candidate,readonly" \
+              --entrypoint php "$1" -r '
+                $phar="/coord23/composer.phar";
+                if (PHP_VERSION !== "8.4.28" || PHP_INT_SIZE !== (int)$argv[2]
+                    || (int)extension_loaded("bcmath") !== (int)$argv[3]
+                    || !is_file($phar) || hash_file("sha256",$phar)!==$argv[1]) {exit(90);}
+                $argv=[$phar,"--no-plugins","--no-interaction","--working-dir=/coord23/candidate","check-platform-reqs","--lock","--format=json"];
+                $_SERVER["argv"]=$argv; $_SERVER["argc"]=count($argv); $argc=count($argv);
+                require $phar;
+              ' "$Q2_COMPOSER_PHAR_SHA256" "$2" "$3"
+          )
+          platform_check "$SERVING_IMAGE" 8 1 >"$scratch/positive.json" 2>"$scratch/positive.err"
+          python3 -I "$scratch/check-platform.py" "$scratch/candidate/composer.json" "$scratch/candidate/composer.lock" "$scratch/positive.json"
+          # Distinct real single-variable negative controls. Check actual PHP
+          # values first; then actual Composer platform result, no simulation.
+          for kind in ext-bcmath php-64bit; do
+            if [ "$kind" = ext-bcmath ]; then
+              image="$NO_BCMATH_IMAGE"; size=8; bcmath=0
+            else
+              image="$PHP32_IMAGE"; size=4; bcmath=1
+            fi
+            timeout --foreground --kill-after=5s 20s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+              --entrypoint php "$image" -r '
+                exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 &&
+                  PHP_INT_SIZE === (int)$argv[1] &&
+                  (int)extension_loaded("bcmath") === (int)$argv[2] ? 0 : 1);
+              ' "$size" "$bcmath"
+            # The same fixed financial runtime probe must refuse before service.
+            if timeout --foreground --kill-after=5s 20s docker run --pull never --rm --network none --pids-limit 128 --memory 512m --cpus 1 --security-opt no-new-privileges --label "org.vaultflow.coord23=$label" \
+                --mount "type=bind,src=$scratch/public,dst=/coord23/public,readonly" \
+                --entrypoint php "$image" /coord23/public/__coord23_probe.php \
+                >"$scratch/probe-negative.out" 2>"$scratch/probe-negative.err"; then
+              echo 'Q2 runtime negative unexpectedly passed'; exit 1
+            else
+              test "$?" -eq 1
+            fi
+            test ! -s "$scratch/probe-negative.out"
+            test ! -s "$scratch/probe-negative.err"
+            if platform_check "$image" "$size" "$bcmath" >"$scratch/negative.json" 2>"$scratch/negative.err"; then
+              echo 'Q2 negative unexpectedly passed'; exit 1
+            else
+              test "$?" -eq 2
+            fi
+            python3 -I "$scratch/check-platform.py" "$scratch/candidate/composer.json" "$scratch/candidate/composer.lock" "$scratch/positive.json" "$kind" "$scratch/negative.json"
+          done
+          scratch_check
+          verify_images >"$scratch/image-after"
+          cmp -s "$scratch/image-before" "$scratch/image-after"
+          scratch_check
+          # Require successful status and exactly zero bytes; never capture raw paths.
+          (ulimit -f 1; timeout --foreground --kill-after=2s 10s git status --porcelain --untracked-files=all -z >"$scratch/git-status" 2>/dev/null)
+          test ! -s "$scratch/git-status"
+          Q2_WORK
+# Required before review completion: genuine same PHAR bytes at /coord23/composer.phar
+# in each control image, real positive baseline and exact Composer process checks;
+# actual Q1 candidate pin, public image
+# digest/provenance incl native 32-bit support (unavailable => OPEN), exact
+# worker harness bytes and genuine queue lifecycle, and security/containment
+# review. Images must be provisioned and disposed by a separately reviewed
+# disposable environment owner; Q2 never pulls or removes images. Before any
+# activation, require exclusive daemon/runner lifecycle, external aggregate
+# filesystem/daemon/log quota and cancellation/teardown attestation. The local
+# scratch checkpoint and file limit alone do not satisfy these conditions.
+# No automatic success if a control is unavailable.
+# No active workflow, no secret, no private registry or source write.

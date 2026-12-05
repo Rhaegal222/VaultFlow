@@ -24,17 +24,23 @@ use Illuminate\Support\Facades\DB;
 use LogicException;
 use RuntimeException;
 use Tests\TestCase;
+use Tests\Support\SyntheticPostgresDatabase;
 
 /** Real independent PostgreSQL connection, disposable synthetic schema only. */
 final class LockedFinancialAlertEvidenceTest extends TestCase
 {
     private function inSyntheticSchema(\Closure $scenario): void
     {
+        SyntheticPostgresDatabase::run(fn () => $this->inSyntheticDatabaseSchema($scenario));
+    }
+
+    private function inSyntheticDatabaseSchema(\Closure $scenario): void
+    {
         self::assertSame('testing', app()->environment());
         self::assertSame('pgsql', config('database.default'));
-        self::assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        self::assertSame(SyntheticPostgresDatabase::current(), config('database.connections.pgsql.database'));
         self::assertEmpty(config('database.connections.pgsql.url'));
-        self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        self::assertSame(SyntheticPostgresDatabase::current(), DB::selectOne('SELECT current_database() AS name')->name);
         self::assertSame(0, DB::transactionLevel());
         $original = config('database.connections.pgsql.search_path');
         self::assertSame('public', $original);
@@ -59,7 +65,7 @@ final class LockedFinancialAlertEvidenceTest extends TestCase
             // public, an existing schema or a production database.
             DB::purge('pgsql');
             config(['database.connections.pgsql.search_path' => $original]);
-            self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+            self::assertSame(SyntheticPostgresDatabase::current(), DB::selectOne('SELECT current_database() AS name')->name);
             self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
             DB::statement('DROP SCHEMA "'.$schema.'" CASCADE');
         }

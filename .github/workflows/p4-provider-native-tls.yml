@@ -1,0 +1,34 @@
+name: P4 Native Provider TLS Verification
+on:
+  push:
+    branches: ['features/backend-p4-financial-intelligence']
+    paths:
+      - '.github/workflows/p4-provider-native-tls.yml'
+      - 'vaultflow_backend/scripts/verify-provider-native-tls.sh'
+      - 'vaultflow_backend/app/Services/FinancialPlanning/MarketData/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-tls:
+    if: github.ref == 'refs/heads/features/backend-p4-financial-intelligence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Prepare disposable test image (no repository build context)
+        run: |
+          docker build --tag vaultflow-native-tls-test:local - <<'DOCKERFILE'
+          FROM php:8.4.27-cli-alpine
+          RUN apk add --no-cache bash python3 openssl iproute2 nftables \
+              && php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 && extension_loaded("curl") ? 0 : 1);'
+          DOCKERFILE
+          docker image inspect --format '{{.Id}}' vaultflow-native-tls-test:local
+      - name: Execute native transport without network access
+        working-directory: vaultflow_backend
+        env:
+          VAULTFLOW_TLS_TEST_IMAGE: vaultflow-native-tls-test:local
+        run: bash scripts/verify-provider-native-tls.sh

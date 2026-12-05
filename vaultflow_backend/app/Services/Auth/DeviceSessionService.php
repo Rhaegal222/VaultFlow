@@ -8,8 +8,15 @@ use App\Models\User;
 use App\Services\AuthService;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Auth\Passwords\PasswordBrokerManager;
+use Illuminate\Auth\Passwords\DatabaseTokenRepository;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules;
 use Illuminate\Support\Str;
+use Illuminate\Support\Timebox;
 use InvalidArgumentException;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -27,6 +34,13 @@ final class DeviceSessionService
         }
 
         return DB::transaction(function () use ($user, $deviceLabel): array {
+            $locked = $this->lockOwner($user);
+            // Reject a previously authenticated model crossing a password reset.
+            // Callers must still prove a completed login under this lock.
+            if (! hash_equals($locked->getAuthPassword(), $user->getAuthPassword())
+                || (bool) $locked->two_factor_enabled !== (bool) $user->two_factor_enabled) {
+                $this->deny();
+            }
             $id = (string) Str::uuid();
             $now = CarbonImmutable::now();
             $until = $now->addMinutes(AuthService::REFRESH_TOKEN_EXPIRY);
@@ -61,6 +75,98 @@ final class DeviceSessionService
         });
     }
 
+    /**
+     * D26-B internal recovery candidate. The database password broker verifies
+     * and consumes the proof inside the owner-locked transaction.
+     * Not wired to HTTP: legacy issuance, browser in-flight writes and all
+     * mutation guards still require coordinated transition review.
+     */
+    public function recoverPassword(#[\SensitiveParameter] array $credentials): string
+    {
+        $validated = Validator::make($credentials, [
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'token' => ['required', 'string', 'max:512'],
+            'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
+            'password_confirmation' => ['required', 'string'],
+        ])->validate();
+
+        $connection = DB::connection();
+        $name = $connection->getName();
+        if ($connection->getDriverName() !== 'pgsql'
+            || config('auth.defaults.passwords') !== 'users'
+            || config('auth.passwords.users.provider') !== 'users'
+            || config('auth.providers.users.model') !== User::class
+            || config('auth.providers.users.driver') !== 'eloquent'
+            || config('auth.passwords.users.driver', 'database') !== 'database'
+            || (config('auth.passwords.users.connection') ?? $name) !== $name
+            || config('auth.passwords.users.table') !== 'password_reset_tokens'
+            || config('session.driver') !== 'database'
+            || (config('session.connection') ?? $name) !== $name
+            || config('session.table') !== 'sessions'
+            || (new User)->getConnection() !== $connection
+            || (new User)->tokens()->getRelated()->getConnection() !== $connection) {
+            throw new \RuntimeException('Unsupported atomic recovery storage.');
+        }
+
+        // Retain a common minimum duration for early invalid-user/token exits.
+        // Lock contention and delivery still require separate timing review.
+        return (new Timebox)->call(fn () => $connection->transaction(function () use ($validated, $connection): string {
+            // Lock before broker verification, not only inside its callback:
+            // a competing recovery must recheck the already consumed proof.
+            $owner = User::query()->where('email', $validated['email'])->lockForUpdate()->first();
+            if ($owner === null) {
+                return Password::INVALID_USER;
+            }
+            // The token row is locked before checking its proof. A fresh framework
+            // broker resolves its database repository on the current connection,
+            // not a cached instance created under another connection/configuration.
+            if ($connection->table('password_reset_tokens')->where('email', $owner->getEmailForPasswordReset())
+                ->lockForUpdate()->first(['email']) === null) {
+                return Password::INVALID_TOKEN;
+            }
+            $broker = (new PasswordBrokerManager(app()))->broker('users');
+            if (! $broker->getRepository() instanceof DatabaseTokenRepository) {
+                throw new \RuntimeException('Unsupported atomic recovery storage.');
+            }
+
+            return $broker->reset($validated, function (User $verified, string $password) use ($owner, $connection): void {
+                if ($verified->getKey() !== $owner->getKey() || $verified->getConnection() !== $connection) {
+                    $this->deny();
+                }
+                $now = CarbonImmutable::now();
+                $families = DB::table('device_sessions')->where('user_id', $owner->getKey())
+                    ->whereNull('revoked_at')->orderBy('id')->lockForUpdate()->get(['id']);
+                foreach ($families as $family) {
+                    // Preserve history, including for expired but not yet revoked families.
+                    $this->removeCredentials($family->id, $now, 'revoked');
+                    DB::table('device_sessions')->where('id', $family->id)->update(['revoked_at' => $now]);
+                }
+                // Remaining owner tokens are legacy or pending challenges.
+                // A cached OTP without its deleted token cannot complete the candidate exchange.
+                $owner->tokens()->delete();
+                DB::table('sessions')->where('user_id', $owner->getKey())->delete();
+                $owner->forceFill(['password' => Hash::make($password)])
+                    ->setRememberToken(Str::random(60));
+                if (! $owner->saveOrFail()) {
+                    throw new \RuntimeException('Password recovery persistence rejected.');
+                }
+                $connection->afterCommit(static function () use ($owner): void {
+                    // A post-commit listener failure cannot undo the recovery or
+                    // misrepresent a committed password reset as a retryable failure.
+                    try {
+                        event(new \Illuminate\Auth\Events\PasswordReset($owner));
+                    } catch (\Throwable) {
+                        try {
+                            \Illuminate\Support\Facades\Log::warning('Post-commit password reset notification failed.');
+                        } catch (\Throwable) {
+                            // No secrets or user identifiers in this diagnostic.
+                        }
+                    }
+                });
+            });
+        }), 200000);
+    }
+
     /** The caller must be authenticated; re-read the credential under the family lock. */
     private function lockCurrent(User $user, string $role): array
     {
@@ -68,6 +174,7 @@ final class DeviceSessionService
         if (! $current instanceof PersonalAccessToken) {
             $this->deny();
         }
+        $this->lockOwner($user);
         $link = DB::table('device_session_credentials')->where('token_id', $current->getKey())->first();
         if ($link === null) {
             $this->deny();
@@ -90,6 +197,22 @@ final class DeviceSessionService
         }
 
         return [$session, $now];
+    }
+
+    /**
+     * Owner -> family -> credential is the common mutation order. Retain the
+     * owner row lock until the outer transaction commits, so a future verified
+     * recovery command can serialize against issuance and rotation.
+     * This is not a recovery authorization or revocation policy.
+     */
+    private function lockOwner(User $user): User
+    {
+        $locked = User::query()->whereKey($user->getKey())->lockForUpdate()->first();
+        if ($locked === null) {
+            $this->deny();
+        }
+
+        return $locked;
     }
 
     private function mint(User $user, string $id, CarbonImmutable $now, CarbonImmutable $until, int $generation): array

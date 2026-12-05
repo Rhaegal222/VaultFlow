@@ -54,10 +54,58 @@ final class PayslipUploadTest extends TestCase
         $this->assertDatabaseCount('payslips', 0);
     }
 
+    public function test_versioned_submission_receipt_preserves_review_state_without_implying_import(): void
+    {
+        $this->forbidAi();
+        $owner = User::factory()->create();
+        Sanctum::actingAs($owner, ['*']);
+        $response = $this->postJson('/api/v1/payslips', ['text' => $this->text()])
+            ->assertStatus(202)->assertJsonPath('success', true)->assertHeader('Pragma', 'no-cache');
+        $id = $response->json('data.id');
+        self::assertSame([
+            'contract' => 'payslip_submission_receipt_v1',
+            'id' => $id,
+            'type' => 'unknown',
+            'status' => 'received',
+            'revision' => 0,
+            'validation_status' => 'unvalidated',
+            'submission_status' => 'accepted',
+            'import_status' => 'not_reported',
+            'posting_authority' => false,
+        ], $response->json('data'));
+        $url = '/api/v1/documents/'.$id;
+        $this->postJson($url.'/process')->assertOk()->assertJsonPath('data.status', 'requires_review');
+        $this->postJson('/api/v1/payslips', ['text' => $this->text()])
+            ->assertStatus(202)->assertJsonPath('data.id', $id)->assertJsonPath('data.revision', 1)
+            ->assertJsonPath('data.status', 'requires_review')->assertJsonPath('data.type', 'payslip')
+            ->assertJsonPath('data.import_status', 'not_reported');
+        $this->postJson($url.'/review', ['revision' => 1, 'decision' => 'confirm'])->assertOk();
+        $reviewed = $this->postJson('/api/v1/payslips', ['text' => $this->text()])
+            ->assertStatus(202)->assertJsonPath('data.status', 'validated')
+            ->assertJsonPath('data.validation_status', 'validated')->assertJsonPath('data.import_status', 'not_reported')
+            ->assertJsonPath('data.posting_authority', false);
+        $this->assertDatabaseCount('payslips', 0);
+        $this->assertDatabaseCount('transactions', 0);
+
+        $this->postJson($url.'/import-payslip', ['revision' => 1])->assertOk();
+        $this->postJson('/api/v1/payslips', ['text' => $this->text()])->assertStatus(202)
+            ->assertJsonPath('data.id', $id)->assertJsonPath('data.import_status', 'not_reported')
+            ->assertJsonPath('data.posting_authority', false);
+        $this->assertDatabaseCount('payslips', 1);
+        $this->assertDatabaseCount('transactions', 0);
+        self::assertSame(array_keys($response->json('data')), array_keys($reviewed->json('data')));
+
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $foreign = $this->postJson('/api/v1/payslips', ['text' => $this->text()])->assertStatus(202);
+        self::assertNotSame($id, $foreign->json('data.id'));
+        $this->getJson($url)->assertNotFound();
+        $this->assertDatabaseCount('financial_documents', 2);
+    }
+
     public function test_missing_or_ambiguous_input_is_rejected(): void
     {
         Sanctum::actingAs(User::factory()->create(), ['*']);
-        $this->postJson('/api/v1/payslips', [])->assertUnprocessable();
+        $this->postJson('/api/v1/payslips', [])->assertUnprocessable()->assertJsonPath('success', false)->assertHeader('Pragma', 'no-cache');
         $pdf = new \Dompdf\Dompdf();
         $pdf->loadHtml('<p>Synthetic</p>');
         $pdf->render();

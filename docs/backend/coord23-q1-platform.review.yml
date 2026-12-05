@@ -1,0 +1,557 @@
+# COORD23 Q1 — REVIEW ONLY. This file is intentionally outside .github/workflows.
+# Preparation authorized 2026-12-01; activation/execution NOT authorized.
+# Before promotion: independent review of exact bytes and separate execution disposition.
+name: COORD23 Q1 synthetic Composer qualification
+on:
+  push:
+    branches: [features/backend-p6-integration]
+    paths: ['.github/workflows/coord23-q1-platform.yml']
+# This branch/path trigger would launch at promotion. Publication is execution,
+# not preparation; require independent exact-byte review and owner disposition.
+concurrency:
+  group: coord23-q1-p6
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/features/backend-p6-integration' && github.run_attempt == 1 && github.event.created == false && github.event.deleted == false && github.event.forced == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check single existing-branch activation event
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - "$GITHUB_EVENT_PATH" <<'PY'
+          import json, math
+          from decimal import Decimal, InvalidOperation
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          import os, re, sys
+          _, e = strict_json(sys.argv[1], 1048576)
+          assert os.environ['GITHUB_EVENT_NAME'] == 'push'
+          assert os.environ['GITHUB_RUN_ATTEMPT'] == '1'
+          assert e['ref'] == 'refs/heads/features/backend-p6-integration'
+          assert all(e[k] is False for k in ('created', 'deleted', 'forced'))
+          before, after = e['before'], e['after']
+          assert type(before) is str and type(after) is str
+          assert re.fullmatch('[a-f0-9]{40}', before) and before != '0'*40
+          assert re.fullmatch('[a-f0-9]{40}', after) and after != before and after != '0'*40
+          assert after == os.environ['GITHUB_SHA']
+          assert type(e['commits']) is list and len(e['commits']) == 1
+          assert type(e['commits'][0]) is dict and type(e['head_commit']) is dict
+          assert e['commits'][0]['id'] == after and e['head_commit']['id'] == after
+          approved_parent = 'REVIEW_REQUIRED_APPROVED_PARENT'
+          assert re.fullmatch('[a-f0-9]{40}', approved_parent)
+          assert approved_parent != '0'*40 and before == approved_parent
+          active_path = '.github/workflows/coord23-q1-platform.yml'
+          for commit in (e['commits'][0], e['head_commit']):
+              assert commit['added'] == [active_path]
+              assert commit['modified'] == []
+              assert commit['removed'] == []
+          PY
+      - name: Supported CLI toolchain
+        timeout-minutes: 5
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+        with:
+          php-version: '8.4.28'
+          extensions: bcmath, mbstring, dom, curl, zip, pdo_pgsql
+          tools: composer:2.11.3
+          coverage: none
+      - name: Generate lock in disposable metadata-only scratch
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          # Work deadline starts here, before acquisition; 600 seconds total
+          # with 120 seconds of step margin for failure handling and cleanup.
+          # Per-command kill grace is charged to the remaining work budget.
+          SECONDS=0
+          budget=600
+          within_budget() {
+            local cap="$1" remaining duration
+            shift
+            remaining=$((budget - SECONDS - 5))
+            if (( remaining <= 0 )); then
+              echo 'Q1 work budget exhausted' >&2
+              return 1
+            fi
+            duration="$cap"
+            if (( duration > remaining )); then duration="$remaining"; fi
+            timeout --kill-after=5s "$duration" "$@"
+          }
+          assert_empty_workspace() {
+            local entry
+            test -d "$GITHUB_WORKSPACE" && test ! -L "$GITHUB_WORKSPACE" || return 1
+            entry="$(within_budget 10 find "$GITHUB_WORKSPACE" -mindepth 1 -maxdepth 1 -print -quit)" || return 1
+            test -z "$entry"
+          }
+          # No checkout, Git fetch, repository history or checkout token.
+          assert_empty_workspace
+          test "$(id -u)" -ne 0
+          php_bin="$(command -v php)"
+          composer_bin="$(command -v composer)"
+          scratch="$(mktemp -d "$RUNNER_TEMP/vf-q1.XXXXXXXX")"
+          cleanup() {
+            timeout --kill-after=5s 20s rm -rf -- "$scratch" || return 1
+            test ! -e "$scratch"
+          }
+          trap cleanup EXIT
+          trap 'exit 1' INT TERM
+          mkdir -p "$scratch/base" "$scratch/candidate" "$scratch/home" "$scratch/cache" "$scratch/tmp"
+          clean_path="$(dirname "$php_bin"):/usr/bin:/bin"
+          # Fixed URL, no redirects, no inherited curlrc/proxy/auth configuration.
+          acquire() {
+            within_budget 35 env -i PATH=/usr/bin:/bin HOME="$scratch/home" LC_ALL=C \
+              curl -q --proto '=https' --tlsv1.2 --fail --silent \
+              --connect-timeout 10 --max-time 30 --max-filesize "$3" \
+              "https://raw.githubusercontent.com/Rhaegal222/VaultFlow/50860f96ddc4fd47ec9e1430e90b632ee2304f6f/vaultflow_backend/$1" \
+              -o "$scratch/base/$1"
+            test "$(git hash-object --no-filters "$scratch/base/$1")" = "$2"
+          }
+          acquire composer.json 9d4605d9e49c5bbe6073a4d3f210b835b1f67330 65536
+          acquire composer.lock 3438a2ff3f2fe0fac098fd8883ff67b24ad51100 2097152
+          cp "$scratch/base/"composer.{json,lock} "$scratch/candidate/"
+          # Start every Composer process with a positive environment allowlist.
+          # Public resolver traffic is needed; metadata provenance checks below
+          # are not a network-egress firewall or binary-provenance attestation.
+          composer_clean() {
+            within_budget 90 env -i \
+              PATH="$clean_path" HOME="$scratch/home" TMPDIR="$scratch/tmp" LC_ALL=C TZ=UTC \
+              COMPOSER_HOME="$scratch/home" COMPOSER_CACHE_DIR="$scratch/cache" \
+              COMPOSER_NO_INTERACTION=1 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+              GIT_TERMINAL_PROMPT=0 GIT_ALLOW_PROTOCOL=https \
+              "$composer_bin" --no-plugins "$@"
+          }
+          within_budget 10 env -i PATH="$clean_path" HOME="$scratch/home" LC_ALL=C "$php_bin" \
+            -r 'exit(PHP_VERSION === "8.4.28" && PHP_INT_SIZE === 8 && PHP_INT_MAX === 9223372036854775807 && extension_loaded("bcmath") ? 0 : 1);'
+          composer_banner="$(composer_clean --version --no-ansi 2>/dev/null | head -c 1024)"
+          [[ "$composer_banner" =~ ^Composer\ version\ 2\.11\.3([[:space:]]|$) ]]
+          # Validate every locked origin before any dependency resolution or install.
+          within_budget 20 python3 -I - "$scratch/base/composer.lock" <<'PY'
+          import json, math
+          from decimal import Decimal, InvalidOperation
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          import re, sys
+          _, lock = strict_json(sys.argv[1], 2097152)
+          assert len(lock['packages']) == 105 and len(lock['packages-dev']) == 36
+          for p in lock['packages'] + lock['packages-dev']:
+              source, dist = p['source'], p['dist']
+              assert source['type'] == 'git' and dist['type'] == 'zip'
+              repo = re.fullmatch(r'https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)\.git', source['url'])
+              archive = re.fullmatch(r'https://api\.github\.com/repos/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/zipball/([a-f0-9]{40})', dist['url'])
+              assert repo and archive
+              assert repo[1].lower() == archive[1].lower()
+              assert source['reference'] == dist['reference'] == archive[2]
+          PY
+          cd "$scratch/candidate"
+          # No application code, application scripts, external auth or plugin execution.
+          # Discard raw resolver/install output rather than retaining unbounded logs.
+          # Failures emit fixed stage markers only.
+          composer_clean validate --strict --no-check-publish >/dev/null 2>&1 || { echo 'Q1 baseline validation failed'; exit 1; }
+          within_budget 20 python3 -I - <<'PY'
+          import json, math
+          from decimal import Decimal, InvalidOperation
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          import pathlib
+          p = pathlib.Path('composer.json')
+          raw_bytes, root = strict_json(p, 65536)
+          raw = raw_bytes.decode('utf-8')
+          assert 'platform' not in root.get('config', {})
+          assert 'repositories' not in root
+          assert root['require']['php'] == '>=8.4.27 <8.5'
+          assert not {'ext-bcmath', 'php-64bit'} & root['require'].keys()
+          needle = '        "php": ">=8.4.27 <8.5",\n'
+          assert raw.count(needle) == 1
+          p.write_text(raw.replace(needle, needle + '        "ext-bcmath": "*",\n        "php-64bit": "*",\n', 1))
+          PY
+          composer_clean update --lock --no-install --no-scripts --no-interaction --no-progress >/dev/null 2>&1 || { echo 'Q1 genuine lock generation failed'; exit 1; }
+          # Reject every unrelated semantic change, including complete package arrays,
+          # source/dist references, package ordering and other lock metadata.
+          within_budget 20 python3 -I - <<'PY'
+          import json, math
+          from decimal import Decimal, InvalidOperation
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          # Compare every value recursively with its decoded type, not Python's
+          # coercive equality (True == 1 == 1.0). Decimal tuples preserve precision,
+          # scale and signed decimal zero without context-dependent arithmetic.
+          def same_json(left, right):
+              if type(left) is not type(right):
+                  return False
+              if type(left) is dict:
+                  return left.keys() == right.keys() and all(same_json(left[k], right[k]) for k in left)
+              if type(left) is list:
+                  return len(left) == len(right) and all(same_json(a, b) for a, b in zip(left, right))
+              if type(left) is Decimal:
+                  return left.as_tuple() == right.as_tuple()
+              return left == right
+          
+          import re
+          load = lambda path, limit: strict_json(path, limit)[1]
+          old, new = load('../base/composer.json', 65536), load('composer.json', 65536)
+          assert new['require'].pop('ext-bcmath') == '*'
+          assert new['require'].pop('php-64bit') == '*'
+          assert same_json(new, old)
+          old, new = load('../base/composer.lock', 2097152), load('composer.lock', 2097152)
+          assert len(old['packages']) == 105 and len(old['packages-dev']) == 36
+          assert same_json(new['packages'], old['packages'])
+          assert same_json(new['packages-dev'], old['packages-dev'])
+          assert new['platform'].pop('ext-bcmath') == '*'
+          assert new['platform'].pop('php-64bit') == '*'
+          assert re.fullmatch('[a-f0-9]{32}', new['content-hash'])
+          assert new['content-hash'] != old['content-hash']
+          new['content-hash'] = old['content-hash']
+          assert same_json(new, old)
+          PY
+          # Freeze verified bytes before validation/install; no later mutation may be published.
+          sha256sum composer.json composer.lock >"$scratch/verified.sha256"
+          composer_clean validate --strict --no-check-publish >/dev/null 2>&1 || { echo 'Q1 candidate validation failed'; exit 1; }
+          composer_clean check-platform-reqs --lock >/dev/null 2>&1 || { echo 'Q1 locked platform requirements failed'; exit 1; }
+          composer_clean install --no-scripts --no-autoloader --no-interaction --prefer-dist --no-progress >/dev/null 2>&1 || { echo 'Q1 isolated locked install failed'; exit 1; }
+          composer_clean check-platform-reqs >/dev/null 2>&1 || { echo 'Q1 installed platform requirements failed'; exit 1; }
+          composer_clean audit --locked >/dev/null 2>&1 || { echo 'Q1 audit failed'; exit 1; }
+          sha256sum --check --status "$scratch/verified.sha256"
+          # Only fixed positive facts, tool versions, allowed metadata and file digests.
+          # A zero-context diff makes the genuine generated bytes reproducible without
+          # exposing unrelated dependency metadata. Reject unexpected textual changes,
+          # even if the JSON is semantically equal; never hand-edit the generated lock.
+          diff_evidence="$(within_budget 20 python3 -I - <<'PY'
+          import json, math
+          from decimal import Decimal, InvalidOperation
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          import difflib, pathlib, re
+          patches = []
+          allowed = re.compile(r'\s*(?:"(?:php|ext-bcmath|php-64bit)"\s*:\s*"[^"\r\n]+",?|"content-hash"\s*:\s*"[a-f0-9]{32}",?)\s*')
+          for name in ('composer.json', 'composer.lock'):
+              limit = 65536 if name == 'composer.json' else 2097152
+              old = strict_json(pathlib.Path('../base', name), limit)[0].decode('utf-8').splitlines(keepends=True)
+              new = strict_json(pathlib.Path(name), limit)[0].decode('utf-8').splitlines(keepends=True)
+              patch = list(difflib.unified_diff(old, new, fromfile='a/'+name, tofile='b/'+name, n=0))
+              if not patch or any(line[:1] in ('+', '-') and not line.startswith(('+++ ', '--- '))
+                                  and not allowed.fullmatch(line[1:].rstrip('\n')) for line in patch):
+                  raise SystemExit('Q1 generated textual diff outside reviewed metadata')
+              patches.extend(patch)
+          print('Q1 generated zero-context metadata diff:')
+          print(''.join(patches), end='')
+          PY
+          )"
+          summary_evidence="$(within_budget 20 python3 -I - <<'PY'
+          import json, math
+          from decimal import Decimal, InvalidOperation
+          
+          def strict_json(path, limit):
+              def unique(pairs):
+                  result = {}
+                  for key, value in pairs:
+                      # JSON escapes can decode to isolated UTF-16 surrogates.
+                      key.encode('utf-8', errors='strict')
+                      if key in result:
+                          raise ValueError()
+                      result[key] = value
+                  return result
+          
+              def reject_constant(_):
+                  raise ValueError()
+          
+              def finite_float(token):
+                  if len(token) > 1024:
+                      raise ValueError()
+                  value = Decimal(token)
+                  if not value.is_finite() or not math.isfinite(float(value)):
+                      raise ValueError()
+                  return value
+          
+              try:
+                  with open(path, 'rb') as stream:
+                      raw = stream.read(limit + 1)
+                  if not 0 < len(raw) <= limit:
+                      raise ValueError()
+                  value = json.loads(raw.decode('utf-8'), object_pairs_hook=unique,
+                                     parse_constant=reject_constant, parse_float=finite_float)
+                  if type(value) is not dict:
+                      raise ValueError()
+                  pending = [(value, 0)]
+                  nodes = 0
+                  while pending:
+                      item, depth = pending.pop()
+                      nodes += 1
+                      if nodes > 100000 or depth > 32:
+                          raise ValueError()
+                      if isinstance(item, dict):
+                          pending.extend((child, depth + 1) for child in item.values())
+                      elif isinstance(item, list):
+                          pending.extend((child, depth + 1) for child in item)
+                      elif isinstance(item, str):
+                          item.encode('utf-8', errors='strict')
+                  return raw, value
+              except (OSError, ValueError, RecursionError, OverflowError, InvalidOperation):
+                  raise SystemExit('Q1 invalid or oversized JSON') from None
+          import hashlib
+          root, _ = strict_json('composer.json', 65536)
+          lock, data = strict_json('composer.lock', 2097152)
+          print(json.dumps({'scope':'Q1_CLI_ONLY', 'require_added':{'ext-bcmath':'*','php-64bit':'*'},
+              'lock_platform_added':{'ext-bcmath':data['platform']['ext-bcmath'],'php-64bit':data['platform']['php-64bit']},
+              'content_hash':data['content-hash'], 'root_sha256':hashlib.sha256(root).hexdigest(),
+              'lock_sha256':hashlib.sha256(lock).hexdigest(), 'packages':105, 'packages_dev':36,
+              'package_arrays_unchanged':True, 'strict_validate':True, 'locked_install':True,
+              'platform_checks':True, 'audit':True, 'runtime_acceptance':False, 'release_authorized':False}, sort_keys=True))
+          PY
+          )"
+          cd "$GITHUB_WORKSPACE"
+          assert_empty_workspace
+          test "$SECONDS" -le "$budget"
+          cleanup
+          trap - EXIT INT TERM
+          printf '%s\n' 'Q1 PHP 8.4.28 native64 BCMath present; Composer 2.11.3'
+          printf '%s\n' "$diff_evidence" "$summary_evidence"
+          echo 'Q1 verified scratch teardown complete'
+# No artifact upload, source write, application bootstrap, secret, release or workflow chaining.
+# Q1 intentionally does not claim FPM/worker/negative runtime or full application CI.
+
+# Activation protocol: the parent placeholder intentionally refuses all runs.
+# Once the existing branch parent is final, prepare exact active bytes with that
+# parent literal outside the branch (review by hash, no intervening branch write).
+# Review and owner execution disposition must cover those exact bytes and parent.
+# Authorized maintainer must verify the exact reviewed inert
+# blob, current parent, single addition to the active path, no unrelated changes,
+# and owner execution disposition before any push. No repeat/re-add or rerun is
+# authorized by this draft. Branch/path filters and concurrency are not an
+# exactly-once mechanism or a substitute for review. Cancel/runner loss remains
+# an external containment prerequisite. Do not edit required checks/default ref.

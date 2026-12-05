@@ -1,0 +1,75 @@
+# Inert synthetic model, not an application parser or admission validator.
+# Run: python3 -I P4_C115_TYPED_COUNTER.py.txt
+import json
+from hashlib import sha256
+
+CAP = 1024
+def ident(kind, n):
+    return {"namespace":"synthetic.c115","kind":kind,"version":1,"id":str(n),"revision":1,
+            "digest":sha256(f"{kind}:{n}".encode()).hexdigest()}
+def ref(n, owned):
+    return {"identity":ident("owned" if owned else "generic",n),
+            "binding":{"association":ident("association",1),"position":ident("position",2),
+                       "custody":ident("custody",3)} if owned else None}
+def envelope(tag, refs):
+    return {"schema":tag,"refs":refs}
+# Closed fixture-only schema: explicit slot types; no key-search heuristic.
+REG = {"synthetic.owned":True,"synthetic.generic":False,"synthetic.failure":None}
+def inspect(envs):
+    seen = {}; count = 0; errors = []
+    def leaf(x, scope):
+        nonlocal count
+        assert set(x)=={"namespace","kind","version","id","revision","digest"}
+        count += 1
+        key=tuple(x[k] for k in ("namespace","kind","version","id","revision"))
+        val=(x["digest"],scope)
+        if key in seen and seen[key]!=val: errors.append("identity_conflict")
+        seen[key]=val
+    for e in envs:
+        assert set(e)=={"schema","refs"} and e["schema"] in REG
+        owned=REG[e["schema"]]
+        assert len(e["refs"])<=256 and (owned is not None or not e["refs"])
+        for x in e["refs"]:
+            assert set(x)=={"identity","binding"}
+            b=x["binding"]
+            if owned:
+                assert set(b)=={"association","position","custody"}
+                scope=json.dumps(b,sort_keys=True,separators=(",",":"))
+                leaf(x["identity"],scope)
+                for k in ("association","position","custody"): leaf(b[k],"fixture-owned")
+            else:
+                assert b is None
+                leaf(x["identity"],"fixture-generic")
+    return count,errors
+def metrics(envs):
+    def tree(x,d=0):
+        children=list(x.values()) if isinstance(x,dict) else x if isinstance(x,list) else []
+        sub=[tree(v,d+1) for v in children]
+        return 1+sum(v[0] for v in sub),max([d]+[v[1] for v in sub])
+    sizes=[len(json.dumps(e,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()) for e in envs]
+    ts=[tree(e) for e in envs]
+    return {"bytes":sum(sizes),"max_bytes":max(sizes),"nodes":sum(v[0] for v in ts),
+            "depth":max(v[1] for v in ts),"envelopes":len(envs)}
+def run(n, g):
+    e=[envelope("synthetic.owned",[ref(i,True) for i in range(n)]),
+       envelope("synthetic.generic",[ref(i,False) for i in range(g)])]
+    reserve=envelope("synthetic.failure",[])
+    count,err=inspect(e)
+    m=metrics(e+[reserve])
+    ok=count<=CAP and not err and m["bytes"]<=4194304 and m["max_bytes"]<=1048576 and m["nodes"]<=50000 and m["depth"]<=32 and m["envelopes"]<=16
+    # Model staging only: rejected candidate discarded, attempted count retained.
+    emitted=e if ok else [reserve]
+    return {"attempted_refs":count,"accepted":ok,"emitted_refs":inspect(emitted)[0],
+            "failure_only":not ok and emitted==[reserve],**m}
+def main():
+    for n,g,expected in [(1,1,True),(255,3,True),(255,4,True),(255,5,False)]:
+        result=run(n,g)
+        assert result["attempted_refs"]==4*n+g and result["accepted"]==expected
+        assert result["emitted_refs"]==(4*n+g if expected else 0)
+        print(json.dumps(result,sort_keys=True))
+    a=ref(1,False); b=ref(1,False); b["identity"]["digest"]="0"*64
+    assert inspect([envelope("synthetic.generic",[a]),envelope("synthetic.generic",[b])])[1]==["identity_conflict"]
+    assert inspect([envelope("synthetic.generic",[a,a])])==(2,[])
+    print("6/6 fixture checks passed")
+if __name__=="__main__":
+    main()
