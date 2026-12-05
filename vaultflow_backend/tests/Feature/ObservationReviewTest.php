@@ -790,6 +790,73 @@ final class ObservationReviewTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_retained_prior_pin_and_same_instant_witness_preserve_original_scope(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $registry = new ObservationRegistry();
+        $review = new ObservationReview();
+        $service = new ObservationReviewEvidence();
+        $this->travelTo(new DateTimeImmutable('2058-03-01T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 5, 2, 30, true, 0,
+            'Synthetic witness policy')['id'];
+        $older = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'estimate', null,
+            '2058-02-28', '23', 0, 'Synthetic earlier observation')['revision_id'];
+        $this->travelTo(new DateTimeImmutable('2058-03-02T10:00:00Z'));
+        $current = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null,
+            '2058-03-01', '29', 0, 'Synthetic current observation')['revision_id'];
+        $laterEffective = $registry->record($owner, $asset->id, (string) Str::uuid(), 'quantity', 'manual', null,
+            '2058-03-05', '31', 0, 'Synthetic later effective observation')['revision_id'];
+        $first = $review->pin($owner, $asset->id, 'quantity', null, $policy, $older,
+            '2058-03-02', '2058-03-08', 0, 'Synthetic original override')['id'];
+        $second = $review->pin($owner, $asset->id, 'quantity', null, $policy, $current,
+            '2058-03-02', '2058-03-08', 1, 'Synthetic replacement override')['id'];
+        $row = DB::table('observation_selection_pins')->where('id', $second)->first();
+        $original = $service->decode($row, 'pin');
+        $this->assertSame($first, $original['selection_before_review']['pin']['id']);
+        $this->assertSame($older, $original['selection_before_review']['selected']['revision_id']);
+        $expected = [$current, $laterEffective];
+        sort($expected, SORT_STRING);
+        $this->assertSame($expected, $original['same_instant_revision_ids']);
+        $this->assertNotContains($laterEffective, array_column($original['selection_before_review']['candidates'], 'revision_id'));
+        $reject = function (array $payload) use ($row, $service): void {
+            $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+            $invalid = clone $row;
+            $invalid->evidence_snapshot = Crypt::encryptString($plain);
+            $invalid->evidence_snapshot_digest = hash('sha256', $plain);
+            try {
+                $service->decode($invalid, 'pin');
+                $this->fail('Invalid retained prior pin or same-instant witness accepted.');
+            } catch (ValidationException $error) {
+                $this->assertArrayHasKey('evidence', $error->errors());
+            }
+        };
+        foreach ([
+            ['id' => 'invalid'], ['id' => $second], ['version' => 0], ['version' => 2],
+            ['version' => '1'], ['valid_from' => '2058-02-30'],
+            ['valid_from' => '2058-03-03'], ['valid_through' => '2058-03-01'],
+            ['valid_from' => '2058-02-27'],
+        ] as $changes) {
+            $payload = $original;
+            $payload['selection_before_review']['pin'] = array_replace(
+                $payload['selection_before_review']['pin'], $changes);
+            $reject($payload);
+        }
+        $wrongInstant = [$current, $laterEffective, $older];
+        sort($wrongInstant, SORT_STRING);
+        foreach ([[$laterEffective], $wrongInstant, array_reverse($expected)] as $ids) {
+            $payload = $original;
+            $payload['same_instant_revision_ids'] = $ids;
+            $reject($payload);
+        }
+        $this->assertSame($original, $service->read($owner, 'pin', $second)['snapshot']);
+        $this->assertTrue($review->pin($owner, $asset->id, 'quantity', null, $policy, $current,
+            '2058-03-02', '2058-03-08', 1, 'Synthetic replacement override')['replayed']);
+        $this->assertDatabaseCount('observation_selection_pins', 2);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
+
     public function test_capture_rejects_encrypted_envelope_over_bound_before_persisting_review(): void
     {
         $owner = User::factory()->create();
