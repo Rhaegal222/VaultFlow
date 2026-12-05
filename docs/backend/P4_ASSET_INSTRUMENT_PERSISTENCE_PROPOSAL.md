@@ -549,3 +549,26 @@ C116 interruption left progress and issue publication incomplete. Exact remote s
 C116 scalar placeholders and synthetic slot names do not supersede v0.6–v0.10. Registry entry inverse mapping must bind exact tuple, tag, allowed purpose, digest format, verifier revision and reviewed deployment pin. Reference leaf kinds must match the specific slot, not only generic/owned family. Reject incompatible identity/digest/scope anywhere in assembly, including nested leaves. Exact joins across requests and responses require complete scope, catalog, cutoffs, policy and receipt equality, not just absence of identity conflicts. No synthetic registry entries admitted to real contract. Unknown request tag fixed invalid; unsupported authorized producer evidence held, uncertain visibility denied. Actual full field fixture and negative public response proof remain open. No schema freeze.
 
 P011 C153 #40 7436365367 reports C054 scoped 583/12685 and official global rubric 141/292, not P4 advancement. Coordination register recovered on owning features/cross-session-coordination, shared ref unsynchronized per P011; no overwrite. P2/P3 exact mapping and producer registry response not established in sampled #47; avoid repetitive draft revisions until material evidence. Next C118 independently verify exact C116 executable source and correct unsupported evidence if needed; then choose bounded independent P4 work if producer gates remain. S2 IN REVIEW S3 OPEN S4/S5 HELD. No runtime/DDL/CI/merge/activation or issue closure.
+
+
+## Cycle 118 — actual exact-source C116 verification (2026-12-05)
+
+C117 provenance correction resolved by actual local execution in C118, not by inference from earlier documentation. Retrieved exact source at 886fae0a94c71bb5d5f82cf77bd305efbd0c1b26; reconstructed temporary JS file, 7513 bytes; git hash-object (Git 2.47.3) verified blob439689a1cab77e0fb98d8a603eb3017e44f8baab before execution. Node22.16.0, timeout10s, actual exit0; temp file removed by shell trap. No application/DB/network execution. Observed stdout:
+
+{"small":{"requestRefs":110,"outputRefs":160,"request":{"bytes":25499,"nodes":1135,"depth":7,"maxBytes":9509,"envelopes":6},"output":{"bytes":36333,"nodes":1610,"depth":7,"maxBytes":15559,"envelopes":7},"accepted":true,"emittedRefs":160,"failureOnly":false}}
+{"boundary":-1,"requestRefs":110,"outputRefs":1023,"request":{"bytes":25499,"nodes":1135,"depth":7,"maxBytes":9509,"envelopes":6},"output":{"bytes":216186,"nodes":9386,"depth":7,"maxBytes":194654,"envelopes":7},"accepted":true,"emittedRefs":1023,"failureOnly":false}
+{"boundary":0,"requestRefs":110,"outputRefs":1024,"request":{"bytes":25499,"nodes":1135,"depth":7,"maxBytes":9509,"envelopes":6},"output":{"bytes":216261,"nodes":9386,"depth":7,"maxBytes":195487,"envelopes":7},"accepted":true,"emittedRefs":1024,"failureOnly":false}
+{"boundary":1,"requestRefs":110,"outputRefs":1025,"request":{"bytes":25499,"nodes":1135,"depth":7,"maxBytes":9509,"envelopes":6},"output":{"bytes":216513,"nodes":9398,"depth":7,"maxBytes":195487,"envelopes":7},"accepted":false,"emittedRefs":0,"failureOnly":true}
+{"rejected":"registry_collision"}
+{"rejected":"registry_collision"}
+{"rejected":"registry"}
+{"rejected":"registry"}
+{"rejected":"registry"}
+{"rejected":"registry"}
+{"rejected":"identity_conflict"}
+{"rejected":"identity_conflict"}
+{"rejected":"generic_scope"}
+{"rejected":"closed_shape"}
+{"checks":14,"passed":14}
+
+All fourteen expected fixture outcomes now actually observed, numerically matching C116 table. This verifies author-side execution now, not the previously unsupported historical execution claim, nor independent QA. P011 C153 independent C115 6/6 reused without repetition. No additive production test count. Simplified topology only; ASCII bytes, post-allocation counts, synthetic digest and scope, modeled failure flag, no actual authorization or emission, no production schema/policy/SQL/heap qualification. P011/P6 exact-source independent review requested once; no further duplicate author run absent material change. P2/P3 producer registry/native custody and position mappings unresolved, P5/P006 final auth/resource review pending. S2 IN REVIEW, S3 OPEN, S4/S5 HELD. C119 select bounded independent P4 deliverable from canonical milestone backlog and current source, subject to existing authorized contracts; avoid further repetitive S2 draft revisions pending material producer evidence. No runtime/DDL/CI/merge/activation or issue closure.
