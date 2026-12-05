@@ -34,3 +34,6 @@ Develop 0abd42e5c7f2ac805311814a096a523667b85072. P3 defd1bc12d50872e9d972328ad3
 
 ## Current overlay — REA merged; specialist refs moving
 REA source6585510c92222b649493ae9d2707fa872cbac97b INTEGRATED #55; develop c5d5f57164afc8cc4198d091ed0f831396160c9d. Observed P4 ca0a6517b0252d185d6237350fee59bb7875ef27, P5 ec07d771d2687e4ba36054665b8939b0aa05241d, P6 686e41416b0a1db4c5a0ea84ee44aea295696d2e each contains prior develop, behind8 after #55. Guardian e216617f256bb4ae6f64470371c851b5385f9c10 #57 draft. Pins are observations, not a freeze.
+
+## Cycle 05 — Guardian integrated
+Guardian e216617f256bb4ae6f64470371c851b5385f9c10 INTEGRATED #57; develop af32980a69665df4fde5c3445733ee14fa347773. P3 historical branch unchanged and suspended, handoff #40 comment7438801297. P4/P6 heads moving; no final specialist pin yet.
