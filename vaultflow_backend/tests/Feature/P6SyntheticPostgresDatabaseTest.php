@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\QueryException;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 use Tests\Support\SyntheticPostgresDatabase as Lease;
 use Tests\TestCase;
 
@@ -47,6 +48,53 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
             self::assertSame(0, (int) DB::selectOne('SELECT count(*) AS n FROM pg_database WHERE datname = ?', [end($names)])->n);
         }
         self::assertNotSame($names[0], $names[1]);
+    }
+
+    public function test_overlapping_database_scenarios_do_not_share_capacity_or_advisory_locks(): void
+    {
+        $original = config('database.connections.pgsql');
+        $before = $this->globalFingerprint();
+        $roleBefore = DB::selectOne('SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user');
+        $childDatabase = null;
+        Lease::run(function () use ($original, &$childDatabase): void {
+            $migration = require database_path('migrations/2026_11_30_235900_create_projection_capacity_generation.php');
+            $migration->up();
+            DB::statement('INSERT INTO public.vaultflow_projection_capacity VALUES (1, 1, 1, 1, true)');
+            DB::beginTransaction();
+            $worker = null;
+            try {
+                // Hold exactly the configuration writer's global advisory key.
+                DB::select('SELECT pg_advisory_xact_lock(173420601, 256)');
+                $worker = new Process([PHP_BINARY, base_path('tests/Support/synthetic_database_isolation_worker.php')],
+                    base_path(), [
+                        'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
+                        'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) $original['host'],
+                        'DB_PORT' => (string) $original['port'], 'DB_USERNAME' => (string) $original['username'],
+                        'DB_PASSWORD' => (string) $original['password'], 'DB_URL' => false,
+                        'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
+                    ]);
+                $worker->setTimeout(25);
+                $worker->run();
+                self::assertTrue($worker->isSuccessful(), 'Independent database scenario failed.');
+                $result = json_decode($worker->getOutput(), true, 8, JSON_THROW_ON_ERROR);
+                self::assertTrue(Lease::isScenarioName($result['database']));
+                $childDatabase = $result['database'];
+                self::assertNotSame(Lease::current(), $childDatabase);
+                self::assertSame(0, $result['empty']);
+                self::assertSame(3, $result['generation']);
+                self::assertSame(1, (int) DB::table('public.vaultflow_projection_capacity')->value('generation'));
+                self::assertSame(1, DB::transactionLevel());
+            } finally {
+                if ($worker !== null) {
+                    $worker->stop(1);
+                    self::assertFalse($worker->isRunning());
+                }
+                DB::rollBack();
+            }
+        });
+        self::assertSame(0, (int) DB::selectOne('SELECT count(*) AS n FROM pg_database WHERE datname = ?', [$childDatabase])->n);
+        self::assertEquals($before, $this->globalFingerprint());
+        self::assertEquals($roleBefore, DB::selectOne('SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user'));
     }
 
     public function test_exception_restores_configuration_and_only_owned_database_is_removed(): void

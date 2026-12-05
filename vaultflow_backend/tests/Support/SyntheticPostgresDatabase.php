@@ -16,6 +16,8 @@ final class SyntheticPostgresDatabase
 {
     private const ROOT = 'vaultflow_test';
     private const ADMIN = 'p6_int01_database_admin';
+    private const IDENTITY_SQL = "SELECT current_database() AS db, current_user AS role, inet_server_addr()::text AS address, inet_server_port() AS port, pg_postmaster_start_time()::text AS started, current_setting('server_version_num') AS version";
+    private static ?array $leaseIdentity = null;
 
     public static function isScenarioName(mixed $name): bool
     {
@@ -32,14 +34,42 @@ final class SyntheticPostgresDatabase
             || config('database.connections.pgsql.database') !== $name) {
             return null;
         }
+        $expected = getenv('VAULTFLOW_TEST_SCENARIO_IDENTITY');
+        if (!is_string($expected) || preg_match('/\A[0-9a-f]{64}\z/D', $expected) !== 1
+            || !hash_equals($expected, self::identityDigest(self::identity()))) {
+            return null;
+        }
         return $name;
+    }
+
+    private static function identity(): array
+    {
+        $server = DB::selectOne(self::IDENTITY_SQL);
+        $oid = DB::selectOne('SELECT oid::text AS oid FROM pg_database WHERE datname = current_database()')->oid;
+        return [$server->db, $server->role, $server->address, $server->port, $server->started, $server->version, $oid];
+    }
+
+    private static function identityDigest(array $identity): string
+    {
+        // Synthetic server/database identity only, not a financial or user identifier.
+        return hash('sha256', json_encode($identity, JSON_THROW_ON_ERROR));
+    }
+
+    public static function workerEnvironment(): array
+    {
+        $name = self::current();
+        return [
+            'DB_DATABASE' => $name,
+            'VAULTFLOW_TEST_SCENARIO_DATABASE' => $name,
+            'VAULTFLOW_TEST_SCENARIO_IDENTITY' => self::identityDigest(self::$leaseIdentity),
+        ];
     }
 
     public static function current(): string
     {
         $name = config('database.connections.pgsql.database');
         if (!self::isScenarioName($name) || !app()->environment('testing')
-            || DB::selectOne('SELECT current_database() AS name')->name !== $name) {
+            || self::$leaseIdentity === null || self::identity() !== self::$leaseIdentity) {
             throw new RuntimeException('Unexpected synthetic scenario database.');
         }
         return $name;
@@ -53,7 +83,7 @@ final class SyntheticPostgresDatabase
             || ($original['database'] ?? null) !== self::ROOT || !empty($original['url'])
             || ($original['search_path'] ?? null) !== 'public'
             || !empty($original['read']) || !empty($original['write'])
-            || isset($connections[self::ADMIN]) || DB::transactionLevel() !== 0
+            || self::$leaseIdentity !== null || isset($connections[self::ADMIN]) || DB::transactionLevel() !== 0
             || DB::connection()->getPdo()->inTransaction()
             || DB::selectOne('SELECT current_database() AS name')->name !== self::ROOT) {
             throw new RuntimeException('Synthetic database lease requires the isolated root test database.');
@@ -63,12 +93,12 @@ final class SyntheticPostgresDatabase
         $created = false;
         $oid = null;
         config(['database.connections.'.self::ADMIN => $original]);
-        $admin = DB::connection(self::ADMIN);
         try {
-            $identitySql = "SELECT current_database() AS db, current_user AS role, inet_server_addr()::text AS address, inet_server_port() AS port, pg_postmaster_start_time()::text AS started, current_setting('server_version_num') AS version";
-            $root = $admin->selectOne($identitySql);
+            $admin = DB::connection(self::ADMIN);
+            $root = $admin->selectOne(self::IDENTITY_SQL);
+            $rootConnection = DB::selectOne(self::IDENTITY_SQL);
             $privilege = $admin->selectOne('SELECT (rolcreatedb OR rolsuper) AS permitted FROM pg_roles WHERE rolname = current_user');
-            if ($root->db !== self::ROOT || $root->role !== ($original['username'] ?? null)
+            if ((array) $root !== (array) $rootConnection || $root->db !== self::ROOT || $root->role !== ($original['username'] ?? null)
                 || (int) $root->version < 170000 || (int) $root->version >= 180000
                 || !in_array($privilege?->permitted, [true, 1, '1', 't'], true)
                 || $admin->getPdo()->inTransaction()) {
@@ -83,15 +113,17 @@ final class SyntheticPostgresDatabase
             }
             DB::purge('pgsql');
             config(['database.connections.pgsql.database' => $name]);
-            $target = DB::selectOne($identitySql);
+            $target = DB::selectOne(self::IDENTITY_SQL);
             $actualOid = DB::selectOne('SELECT oid::text AS oid FROM pg_database WHERE datname = current_database()')->oid;
             if ($target->db !== $name || $actualOid !== $oid || $target->role !== $root->role
                 || $target->address !== $root->address || $target->port !== $root->port
                 || $target->started !== $root->started || $target->version !== $root->version) {
                 throw new RuntimeException('Synthetic database server identity mismatch.');
             }
+            self::$leaseIdentity = self::identity();
             $scenario();
         } finally {
+            self::$leaseIdentity = null;
             try {
                 // All scenario-owned Laravel connections, including named peers.
                 foreach (DB::getConnections() as $key => $connection) {

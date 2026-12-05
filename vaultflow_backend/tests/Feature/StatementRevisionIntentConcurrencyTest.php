@@ -63,7 +63,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
         $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_revision_intent_v2.php'), $schema],
             base_path(), [
                 'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
-                'DB_DATABASE' => SyntheticPostgresDatabase::current(), 'VAULTFLOW_TEST_SCENARIO_DATABASE' => SyntheticPostgresDatabase::current(), 'DB_HOST' => (string) config('database.connections.pgsql.host'),
+                ...SyntheticPostgresDatabase::workerEnvironment(), 'DB_HOST' => (string) config('database.connections.pgsql.host'),
                 'DB_PORT' => (string) config('database.connections.pgsql.port'),
                 'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
                 'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,

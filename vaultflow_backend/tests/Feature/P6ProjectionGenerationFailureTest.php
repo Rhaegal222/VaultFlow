@@ -56,8 +56,7 @@ final class P6ProjectionGenerationFailureTest extends TestCase
             '921', (string) $generation, '1', '1',
         ], base_path(), [
             'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'),
-            'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => SyntheticPostgresDatabase::current(),
-            'VAULTFLOW_TEST_SCENARIO_DATABASE' => SyntheticPostgresDatabase::current(),
+            'DB_CONNECTION' => 'pgsql', ...SyntheticPostgresDatabase::workerEnvironment(),
             'DB_HOST' => (string) config('database.connections.pgsql.host'),
             'DB_PORT' => (string) config('database.connections.pgsql.port'),
             'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
