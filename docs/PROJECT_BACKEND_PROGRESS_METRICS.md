@@ -191,3 +191,10 @@ Both runs directly verified exact checkout and PHP8.4.28/PG17.12/audit-clean, on
 | Total | 73 | 47 | 47 | 28 | 15 | 46.92% |
 
 137/292 points (+4; +1.37 percentage points before rounding), 47/73 tested, 28/73 scoped QA or closure, 15/73 formal closure, 26 without qualifying evidence located. All other phases unchanged in this audit. Evidence maturity is not product completeness or release readiness. #14/#16/B01, R06, RA/MA, HC and Q1–Q3 remain gated.
+
+
+## GUARD-20261205-01 — distinct tested debt and profile foundations (2026-12-05)
+
+[Updated companion JSON](https://github.com/Rhaegal222/VaultFlow/blob/96683c6d03191b306dd85dd6287a00afaff33f70/docs/backend-progress-baseline.json). P3-C08 0→2: PrincipalPaymentPreview 3f16012383ff87cd9a81504579acb90f52afe13b/blob259e910d1981c0ca6cd945963aadbaa146d5da58 and test fa69957087d4aaa8ce2072da4a376b19fb6290b1/blob4d506ea17f35926333c45239070b3ef4649a82ab, direct Backend47503879814/job145623703321 643/7133 PASS, three named methods. Exact declared principal/interest/fee preview only, no ledger, ownership, accrual or settlement. P5-C11 0→2: ProfileNameChange da5907dec659a77190e18183ea0e51de6ee88782/blob768351eb5913248f5ef6ed6b2dd471a323bb9be3 and test b8271605edfd872f8a453bf81c3518e3b6dff8c1/blobc124bc0695a7b00578bbfd5cb8fe6dc5ccd2a508; direct Backend47504017908/job145624130134 and 47504048187/job145624225301 both 635/6703 PASS, same scope not counted twice. Name-only inert validator, no persistence, auth, avatar or support. All three CI logs one notice each; no local application execution or formal independent QA promotion.
+
+141/292 = 48.29%, +4 points (+1.37 percentage points before rounding). 49/73 tested, 28/73 QA or closed, 15/73 formal closure, 24 zero. P3 22/56 = 39.29%; P5 18/52 = 34.62%; other phases unchanged. No new denominator, policy, whole package closure or release readiness. P6 C70 planning only, C15 next. #14/#16/B01/R06 held; no shared branch write or merge. Shared coordination register 404; Guardian register recovered on own branch. Prioritize C10/C04/C15 bounded independent deliverables.
