@@ -6,3 +6,6 @@ NOT ADMITTED. Scoped development merge #50 is not final P7/P8 baseline. All 19 r
 
 ## Current disposition
 NOT ADMITTED despite #50 and #51 merged and qualified for scoped source consolidation. All remaining specialist, semantic, historical/security, final combined test and independent review requirements retained. 251 frontend lint warnings and runtime smoke/API mapping remain. No staging, no release.
+
+## Current gate
+NOT ADMITTED. Four actual scoped merges #50–#53. Remaining specialist and legacy verification, B01/#16 disposition, final integrated checks and independent reviews required. No branch protection or deletion available through current connector; no staging, no release.

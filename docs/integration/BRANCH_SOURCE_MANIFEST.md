@@ -28,3 +28,6 @@ Owner directed convergence into develop and suspended other sessions. Final refs
 
 ## Overlay after #51
 Current develop 19c7ecb3753bedd3b9598ea23668b3d70ad48210. Next source b8450b7395399d600e5b696bb321bdf8ed6b7f59 INTEGRATED (#51). P3 defd1bc12d50872e9d972328ad307f7945f9a80a SNAPSHOT_PINNED / draft #52. Temporary register advanced for evidence and isolated qualification; no source branch retirement.
+
+## Overlay: behind-first cycle
+Develop 0abd42e5c7f2ac805311814a096a523667b85072. P3 defd1bc12d50872e9d972328ad307f7945f9a80a INTEGRATED #52; coordinator 4f97e08a84b790ed21975cac9840992b7f6c90f5 INTEGRATED #53. P6 590321690484865993d43560803e428f15c4e9d7 #54 draft, B01 gate retained. REA 6585510c92222b649493ae9d2707fa872cbac97b #55 draft. No other source ref moved or locked.
