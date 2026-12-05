@@ -1,0 +1,40 @@
+<?php
+declare(strict_types=1);
+foreach (['OperationalComponent','OperationalEventKind','OperationalOutcome','OperationalEvent','BoundedOperationalHandoff'] as $name) require __DIR__."/$name.php";
+use App\Services\Observability\BoundedOperationalHandoff as H;
+use App\Services\Observability\OperationalComponent as C;
+use App\Services\Observability\OperationalEventKind as K;
+use App\Services\Observability\OperationalOutcome as O;
+use App\Services\Observability\OperationalEvent as E;
+function event(int $id): E { return E::create(K::HttpCompleted,C::Http,O::Ok,$id); }
+function check(bool $ok): void { if (!$ok) throw new RuntimeException('oracle_mismatch'); }
+// Independent reference: absolute loss count, list of accepted event identities with deadlines.
+$ops=[['offer',0],['offer',1],['offer',3],['offer',-1],['take',0],['take',1],['take',3],['take','3']];
+$traces=$steps=0;
+foreach ([1,2] as $cap) foreach ([1,2] as $age) foreach ([1,2] as $limit) {
+ for($code=0;$code<8**5;$code++) {
+  $h=new H($cap,$age,$limit); $list=[];$last=null;$loss=0;$n=$code;
+  for($i=0;$i<5;$i++) {
+   [$op,$tick]=$ops[$n%8];$n=intdiv($n,8);$e=event($i+1);
+   $valid=is_int($tick)&&$tick>=0&&($last===null||$tick>=$last);
+   if(!$valid){$want=$op==='offer'?false:['state'=>'unknown','event'=>null];if($op==='offer')$loss++;}
+   else {
+    $last=$tick;$before=count($list);
+    $list=array_values(array_filter($list,fn($item)=>$item[1]>=$tick));$loss+=$before-count($list);
+    if($op==='offer') { $want=count($list)<$cap;if($want)$list[]=[$e,$tick+$age];else $loss++; }
+    else {$want=$list?['state'=>'available','event'=>array_shift($list)[0]]:['state'=>'empty','event'=>null];}
+   }
+   $got=$op==='offer'?$h->offer($e,$tick):$h->take($tick);
+   check($got===$want);check($h->status()===['queued'=>count($list),'dropped'=>min($loss,$limit),'drop_count_inexact'=>$loss>$limit]);$steps++;
+  }
+  $traces++;
+ }
+}
+// Copying mutable queue handle aliases storage while scalar counters/clocks diverge.
+$a=new H(1,1,2);check($a->offer(event(1),0));
+$cloneRejected=false;$aliased=false;$lossDiverges=false;
+try {$b=clone $a;} catch(Error $ex) {$cloneRejected=true;}
+if(!$cloneRejected){check($b->take(2)===['state'=>'empty','event'=>null]);$aliased=$a->status()['queued']===0;$lossDiverges=$a->status()['dropped']===0&&$b->status()['dropped']===1;}
+$result=['php'=>PHP_VERSION,'traces'=>$traces,'steps'=>$steps,'oracle_mismatches'=>0,'clone_rejected'=>$cloneRejected,'clone_aliases_queue'=>$aliased,'clone_loss_counters_diverge'=>$lossDiverges];
+echo json_encode($result,JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT),"\n";
+exit($cloneRejected?0:($aliased&&$lossDiverges?2:1));
