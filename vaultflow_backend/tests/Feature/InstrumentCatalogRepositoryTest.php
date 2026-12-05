@@ -143,19 +143,20 @@ final class InstrumentCatalogRepositoryTest extends TestCase
         }
         $this->rejectSql(fn () => DB::table('instrument_catalog_versions')->update(['ticker' => 'CHANGED']));
         $this->rejectSql(fn () => DB::table('instrument_catalog_versions')->delete());
-        $this->rejectSql(fn () => DB::statement('TRUNCATE instrument_catalog_versions'));
+        $this->rejectSql(fn () => DB::statement('TRUNCATE instrument_catalog_versions'), '0A000');
+        $this->rejectSql(fn () => DB::statement('TRUNCATE instrument_catalog_versions CASCADE'));
         $this->assertDatabaseCount('instrument_catalog_versions', 1);
         self::assertSame('OLD', DB::table('instrument_catalog_versions')->value('ticker'));
     }
 
-    private function rejectSql(callable $operation): void
+    private function rejectSql(callable $operation, string $sqlState = '23514'): void
     {
         try {
             // Nested transaction provides a savepoint after PostgreSQL rejects a statement.
             DB::transaction($operation);
             self::fail('Invalid direct catalog mutation accepted.');
         } catch (QueryException $error) {
-            self::assertSame('23514', $error->errorInfo[0]);
+            self::assertSame($sqlState, $error->errorInfo[0]);
         }
     }
 }
