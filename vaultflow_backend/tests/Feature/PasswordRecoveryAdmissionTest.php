@@ -129,4 +129,54 @@ final class PasswordRecoveryAdmissionTest extends TestCase
         (new \App\Jobs\DeliverPasswordRecovery('synthetic@example.test', $epoch - 60))->handle($auth);
         $this->assertDatabaseCount('password_reset_tokens', 0);
     }
+
+    public function test_pruning_removes_only_expired_pseudonyms_without_resetting_global_budget(): void
+    {
+        $admission = app(PasswordRecoveryAdmission::class);
+        self::assertTrue($admission->admit('reset', 'synthetic@example.test', '192.0.2.1'));
+        DB::table(self::TABLE)->where('bucket', '<>', 'global')->update(['expires_at' => 0]);
+        self::assertSame(2, $admission->pruneExpired());
+        self::assertSame(1, DB::table(self::TABLE)->count());
+        self::assertSame(1, (int) DB::table(self::TABLE)->where('bucket', 'global')->value('attempts'));
+    }
+
+    public function test_durable_delivery_invokes_real_broker_and_reset_consumes_proof_once(): void
+    {
+        config(['session.driver' => 'database', 'session.connection' => null, 'session.table' => 'sessions']);
+        \Illuminate\Support\Facades\Notification::fake();
+        $owner = User::factory()->create(['password' => 'Synthetic-old-2026!']);
+        $token = $owner->createToken('Synthetic legacy access', ['*'], now()->addHour());
+        $known = $this->postJson('/api/v1/auth/forgot-password', ['email' => $owner->email])->assertOk();
+        $unknown = $this->postJson('/api/v1/auth/forgot-password', ['email' => 'absent@example.test'])->assertOk();
+        self::assertSame($known->json(), $unknown->json());
+        $this->assertDatabaseCount('jobs', 2);
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+        foreach (DB::table('jobs')->pluck('payload') as $payload) {
+            $data = json_decode($payload, true, 16, JSON_THROW_ON_ERROR);
+            self::assertFalse(str_starts_with($data['data']['command'], 'O:'));
+            self::assertStringNotContainsString($owner->email, $payload);
+        }
+        for ($i = 0; $i < 2; $i++) {
+            $job = \Illuminate\Support\Facades\Queue::connection('database')->pop();
+            self::assertNotNull($job);
+            $job->fire();
+        }
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('password_reset_tokens', 1);
+        $proof = null;
+        \Illuminate\Support\Facades\Notification::assertSentTo($owner,
+            \Illuminate\Auth\Notifications\ResetPassword::class, function ($notification) use (&$proof): bool {
+                $proof = $notification->token;
+                return is_string($proof) && $proof !== '';
+            });
+        self::assertIsString($proof);
+        $input = ['email' => $owner->email, 'token' => $proof,
+            'password' => 'Synthetic-new-2026!', 'password_confirmation' => 'Synthetic-new-2026!'];
+        $this->postJson('/api/v1/auth/reset-password', $input)->assertOk();
+        $this->postJson('/api/v1/auth/reset-password', $input)->assertStatus(400)
+            ->assertJsonPath('errors.code', 'AUTH_RECOVERY_INVALID');
+        self::assertTrue(\Illuminate\Support\Facades\Hash::check($input['password'], $owner->fresh()->password));
+        self::assertNull(\Laravel\Sanctum\PersonalAccessToken::findToken($token->plainTextToken));
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+    }
 }

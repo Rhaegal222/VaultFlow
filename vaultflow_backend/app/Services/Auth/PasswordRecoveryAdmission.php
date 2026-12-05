@@ -70,6 +70,25 @@ final class PasswordRecoveryAdmission
         }, 1);
     }
 
+    /** Physical retention is bounded by the scheduler in addition to logical expiry. */
+    public function pruneExpired(): int
+    {
+        $db = DB::connection();
+        if ($db->getDriverName() !== 'pgsql') {
+            throw new RuntimeException('Recovery admission unavailable.');
+        }
+        return $db->transaction(function () use ($db): int {
+            $db->statement("SET LOCAL lock_timeout = '2s'");
+            $db->statement("SET LOCAL statement_timeout = '3s'");
+            if ($db->table(self::TABLE)->where('bucket', self::GLOBAL)->lockForUpdate()->first() === null) {
+                return 0;
+            }
+            $now = (int) $db->selectOne('SELECT floor(extract(epoch from clock_timestamp()))::bigint AS epoch')->epoch;
+            return $db->table(self::TABLE)->where('bucket', '<>', self::GLOBAL)
+                ->where('expires_at', '<=', $now)->delete();
+        }, 1);
+    }
+
     private function consume(Connection $db, string $bucket, int $now, int $limit, int $window): bool
     {
         $row = $db->table(self::TABLE)->where('bucket', $bucket)->first();

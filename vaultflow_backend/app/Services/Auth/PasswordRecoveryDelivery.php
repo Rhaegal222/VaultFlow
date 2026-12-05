@@ -21,11 +21,12 @@ final class PasswordRecoveryDelivery
             || (config('queue.connections.database.connection') ?? $db->getName()) !== $db->getName()
             || config('queue.connections.database.table') !== 'jobs'
             || (int) config('queue.connections.database.retry_after') <= 30
-            || !is_string(config('app.key')) || config('app.key') === '') {
+            || !is_string(config('app.key')) || config('app.key') === ''
+            || !app()->bound(\Illuminate\Contracts\Encryption\Encrypter::class)) {
             throw new RuntimeException('Recovery delivery unavailable.');
         }
         $queue = Queue::connection('database');
-        if (!$queue instanceof DatabaseQueue) {
+        if (!$queue instanceof DatabaseQueue || $queue->getDatabase() !== $db) {
             throw new RuntimeException('Recovery delivery unavailable.');
         }
         $epoch = (int) $db->selectOne('SELECT floor(extract(epoch from clock_timestamp()))::bigint AS epoch')->epoch;

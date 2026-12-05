@@ -24,6 +24,7 @@ final class DeliverPasswordRecovery implements ShouldQueue, ShouldBeEncrypted
 
     public int $tries = 1;
     public int $timeout = 30;
+    public bool $failOnTimeout = true;
 
     public function __construct(
         #[\SensitiveParameter] private readonly string $email,
