@@ -38,3 +38,7 @@ Generic product code, docs and entirely synthetic test cases only in VaultFlow. 
 5. Market/contract provider integrations and source-supported assessments.
 
 This file is an architectural contract, not proof that these capabilities are already implemented.
+
+
+## Commercial independence overlay (2026-12-05)
+See [IND-01–IND-08](PRODUCT_COMMERCIAL_STRATEGY.md#4-indipendenza-commerciale-ind-01ind-08). Opportunity discovery, coverage, evaluation, comparison, qualification and alerting must not depend on affiliate remuneration, commercial relationship or conversion goals. Attach any qualified commercial metadata only after the independently explainable result; do not reorder or suppress. Disclose coverage and conflicts; preserve non-affiliated alternatives. This is a design requirement, not evidence of implemented isolation or approval of affiliation, cashback or regulated services. Existing risk, evidence, approval and execution boundaries remain unchanged.

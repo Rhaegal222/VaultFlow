@@ -10,6 +10,8 @@ GUARD-03 initial navigational index, 2026-11-30. Baseline shared commit 44a44fe9
 
 ## Product and architecture
 
+- [Product commercial strategy — B2C/B2B, value proposition and independence](PRODUCT_COMMERCIAL_STRATEGY.md) — 2026-12-05 strategic direction; pricing, affiliations and architecture choices pending validation; no gate or release override.
+
 - [docs/OPPORTUNITY_FIRST_ARCHITECTURE.md](https://github.com/Rhaegal222/VaultFlow/blob/44a44fe91c7a2b2637d0531596e35624db90d570/docs/OPPORTUNITY_FIRST_ARCHITECTURE.md)
 - [docs/UNIVERSAL_OPPORTUNITY_MODEL.md](https://github.com/Rhaegal222/VaultFlow/blob/44a44fe91c7a2b2637d0531596e35624db90d570/docs/UNIVERSAL_OPPORTUNITY_MODEL.md)
 - [docs/backend/BACKEND_STANDARDS.md](https://github.com/Rhaegal222/VaultFlow/blob/44a44fe91c7a2b2637d0531596e35624db90d570/docs/backend/BACKEND_STANDARDS.md)
