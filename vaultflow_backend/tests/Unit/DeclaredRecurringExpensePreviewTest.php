@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Data\Accounting\RationalMinorAmount;
 use App\Data\Reconciliation\MinorAmount;
+use App\Enums\RecurrenceFrequency;
 use App\Services\Accounting\DeclaredRecurringExpensePreview;
+use App\Services\Accounting\RecurrenceNormalizer;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -89,6 +92,55 @@ final class DeclaredRecurringExpensePreviewTest extends TestCase
                 self::fail('Invalid policy accepted.');
             } catch (InvalidArgumentException $exception) {
                 self::assertSame('Invalid recurring expense preview scope.', $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_declared_frequency_annualizes_unrounded_mean_without_authority(): void
+    {
+        $service = new DeclaredRecurringExpensePreview();
+        $rows = [$this->row('a', '2044-01-01', 71), $this->row('b', '2044-01-29', 73),
+            $this->row('c', '2044-03-01', 71)];
+        foreach ([
+            [RecurrenceFrequency::Weekly, '11180', 3],
+            [RecurrenceFrequency::Biweekly, '5590', 3],
+            [RecurrenceFrequency::Monthly, '2580', 3],
+            [RecurrenceFrequency::Quarterly, '860', 3],
+            [RecurrenceFrequency::Semiannual, '430', 3],
+            [RecurrenceFrequency::Annual, '215', 3],
+            [RecurrenceFrequency::Biennial, '215', 6],
+        ] as [$frequency, $numerator, $denominator]) {
+            $result = $service->preview('merchant-a', '2044-12-31', 'EUR', 2, 30, 2, 2, 3, $rows, $frequency);
+            self::assertSame($frequency->value, $result['declared_planning_frequency']);
+            self::assertSame(['numerator' => $numerator, 'denominator' => $denominator], $result['candidate_annual_planning_minor']);
+            self::assertSame(['numerator' => $numerator, 'denominator' => $denominator * 12], $result['candidate_monthly_planning_minor']);
+            self::assertNull($result['annual_equivalent_minor']);
+            self::assertNull($result['possibly_ceased']);
+            self::assertFalse($result['posting_authority']);
+        }
+        $sparse = $service->preview('merchant-a', '2044-12-31', 'EUR', 2, 30, 2, 2, 3, [$rows[0]], RecurrenceFrequency::Monthly);
+        self::assertNull($sparse['candidate_annual_planning_minor']);
+        self::assertNull($this->preview($rows)['candidate_annual_planning_minor']);
+    }
+
+    public function test_rational_normalizer_large_values_and_denominator_bounds(): void
+    {
+        $normalizer = new RecurrenceNormalizer();
+        $amount = new RationalMinorAmount('27670116110564327421', 3, 'EUR', 2);
+        $annual = $normalizer->normalizeRational($amount, RecurrenceFrequency::Weekly)['annual'];
+        self::assertSame('1438846037749345025892', $annual->numerator);
+        self::assertSame(3, $annual->denominator);
+        $negative = new RationalMinorAmount('-7', 3, 'EUR', 2);
+        self::assertSame('-84', $normalizer->normalizeRational($negative, RecurrenceFrequency::Monthly, true)['annual']->numerator);
+        foreach ([
+            $negative,
+            new RationalMinorAmount('1', intdiv(PHP_INT_MAX, 12) + 1, 'EUR', 2),
+        ] as $invalid) {
+            try {
+                $normalizer->normalizeRational($invalid, RecurrenceFrequency::Monthly);
+                self::fail('Invalid rational recurrence accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertNotSame('', $exception->getMessage());
             }
         }
     }
