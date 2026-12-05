@@ -1,0 +1,19 @@
+# P6 C69 — finite environment qualification plan (#16, Q2, R06)
+
+2026-12-05 Europe/Rome. Preparation only. Owner disposition recorded #16 7435322142: role distribution and environment preparation approved, C4 actual inspection expressly not authorized. #14 7435321739 approves support strategy only; owner/authorized maintainer submits case. No actual historical objects, source contents, private data, credentials, privilege changes or production access.
+
+## Observed local capability, read-only
+Actual Python 3.13.5 Linux capability inventory: cgroup v2 controllers cpuset/cpu/io/memory/hugetlb/pids; mount not writable for current process, subtree_control empty, current enclosing memory.max 4294967296, cpu.max 400000 100000, pids.max max. These are enclosing values, not dedicated lease or measured enforcement. RLIMIT_AS/CPU/FSIZE/CORE/NPROC available. git/php/unshare/systemd-run/timeout present on PATH; bwrap/psql absent. Presence is not executable qualification. No namespace or privilege operation attempted. P5 C98 077fd1993ee14ebb604d176f26c35ed691af00ff/blob4fbc52fdea7137fdd8dddf7ea54858799fdbbea3 peer-reported 5/5 process-local observations, no independent rerun, no aggregate/network/spill proof. Current environment not qualified.
+
+## Finite exit matrix (existing C0–C5, no new gate count)
+| Gate | Exact missing evidence and responsible role | State |
+|---|---|---|
+| C0 | Owner identifies restricted custodian and exact scope, P6 technical preflight, P5 independent review under D16-A, P0.06 specialist security disposition. Record authorization, provisioner identity and environment lease without secrets. Role distribution approved, custodian designation not evidenced. | PARTIAL |
+| C1 | On invented graph only, pin exact executable/config/object format and expected identity/correlation matrix. Actual original identity access not permitted. | OPEN |
+| C2 | Independent synthetic equivalence on exact scanner/helper and fixtures: complete positive and negative observations, multiplicity/correlation, failure -> UNKNOWN/HOLD. Prior pure classifier proof not actual adapter equivalence. | PARTIAL |
+| C3 | Approved external provisioner supplies isolated synthetic lease, aggregate descendant memory/CPU/PID/output/filesystem/network limits, bounded wall clock including startup/teardown, externally observable cancellation and disposal. Test ordinary and over-limit, child/descendant, observer failure and cleanup negatives with invented inputs; no privilege escalation or live evidence. | PARTIAL / NOT QUALIFIED |
+| C5 preflight | P5 independent exact synthetic harness/runtime/lease/contract review and P0.06 specialist review, prior to any C4 authorization. Record fixed sanitized outcome, evidence pins, limits and failure history. | OPEN |
+| C4 | Separate explicit owner authorization after qualification, restricted custodian only; no actual inspection permitted in current scope. | NOT AUTHORIZED |
+| C5 post-C4 | Only after separately authorized C4, independent sanitized outcome review and separate incident disposition. | HELD |
+
+C3 external proof must establish dedicated resource accounting, child-tree exit/zero remaining tasks, no network/credential/source access, no partial output or unsafe spill, immutable input and controlled disposal. Process-local rlimits, tool presence and parent cgroup caps do not prove these. No production limit selection. Use the same reviewed external infrastructure criteria for Q2 and R06 where applicable, but independent domain-specific evidence; no transfer or actual PDF generation. Next action: owner/provisioner supply qualified synthetic environment and custodian designation, P5/P0.06 independent review of existing contract. No automatic retries or fallback to an unqualified environment. Actual origin/exposure UNKNOWN; R02/R04 blocked, B01 ineligible, R06 open.

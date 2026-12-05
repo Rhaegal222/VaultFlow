@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
+use Tests\Support\SyntheticPostgresDatabase;
 
 /** Internal producer only: synthetic validator, no P5 authorization or P3 ledger authority. */
 final class StatementRevisionIntentConcurrencyTest extends TestCase
@@ -62,7 +63,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
         $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_revision_intent_v2.php'), $schema],
             base_path(), [
                 'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
-                'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
+                ...SyntheticPostgresDatabase::workerEnvironment(), 'DB_HOST' => (string) config('database.connections.pgsql.host'),
                 'DB_PORT' => (string) config('database.connections.pgsql.port'),
                 'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
                 'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
@@ -71,6 +72,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
         $worker->setInput(json_encode(['owner_id' => $owner->id, 'scope' => $scope, 'args' => $args], JSON_THROW_ON_ERROR));
         $worker->setTimeout(25);
         $workers[] = $worker;
+        SyntheticPostgresDatabase::trackWorker($worker);
         $worker->start();
         $deadline = hrtime(true) + 5_000_000_000;
         do {
@@ -135,16 +137,22 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
 
     private function inSyntheticSchema(\Closure $scenario): void
     {
+        SyntheticPostgresDatabase::run(fn () => $this->inSyntheticDatabaseSchema($scenario));
+    }
+
+    private function inSyntheticDatabaseSchema(\Closure $scenario): void
+    {
         self::assertSame('testing', app()->environment());
         self::assertSame('pgsql', config('database.default'));
-        self::assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        self::assertSame(SyntheticPostgresDatabase::current(), config('database.connections.pgsql.database'));
         self::assertEmpty(config('database.connections.pgsql.url'));
-        self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        self::assertSame(SyntheticPostgresDatabase::current(), DB::selectOne('SELECT current_database() AS name')->name);
         self::assertSame('public', config('database.connections.pgsql.search_path'));
         self::assertSame(0, DB::transactionLevel());
         $schema = 'p2_intent_race_'.bin2hex(random_bytes(12));
         $workers = [];
         DB::statement('CREATE SCHEMA "'.$schema.'"');
+        SyntheticPostgresDatabase::requireCleanupConfirmation();
         try {
             config(['database.connections.pgsql.search_path' => $schema]);
             DB::purge('pgsql');
@@ -158,13 +166,24 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
             $observer = DB::connection('p2_intent_observer');
             $observer->statement("SET lock_timeout = '5s'");
             $observer->statement("SET statement_timeout = '10s'");
-            self::assertSame($schema, $observer->selectOne('SELECT current_schema() AS name')->name);
+            $observerPdo = $observer->getPdo();
+            $identitySql = 'SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid';
+            $observerIdentity = $observer->selectOne($identitySql);
+            self::assertSame(SyntheticPostgresDatabase::current(), $observerIdentity->db);
+            self::assertSame($schema, $observerIdentity->schema);
+            self::assertNotSame(DB::connection()->getPdo(), $observerPdo);
             self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid,
                 (int) $observer->selectOne('SELECT pg_backend_pid() AS pid')->pid);
             self::assertSame(0, $observer->transactionLevel());
             self::assertFalse($observer->getPdo()->inTransaction());
 
             $scenario($schema, $workers);
+            self::assertSame($observer, DB::connection('p2_intent_observer'));
+            self::assertSame($observerPdo, $observer->getPdo());
+            self::assertEquals($observerIdentity, $observer->selectOne($identitySql));
+            self::assertSame($observerPdo, $observer->getPdo());
+            self::assertSame(0, $observer->transactionLevel());
+            self::assertFalse($observerPdo->inTransaction());
         } finally {
             // Fail closed on uncertain worker or backend teardown; retain the synthetic schema.
             try {
@@ -199,12 +218,13 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                 self::assertSame(0, $active, 'Synthetic worker backend still present; schema retained.');
             } finally {
                 // Restore the test runner even when cleanup cannot be certified.
+                unset($observerPdo);
                 DB::purge('p2_intent_observer');
                 config(['database.connections.p2_intent_observer' => null]);
                 DB::purge('pgsql');
                 config(['database.connections.pgsql.search_path' => 'public']);
             }
-            self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+            self::assertSame(SyntheticPostgresDatabase::current(), DB::selectOne('SELECT current_database() AS name')->name);
             self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
             DB::statement("SET lock_timeout = '5s'");
             DB::statement("SET statement_timeout = '10s'");
@@ -214,6 +234,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                 DB::statement('RESET lock_timeout');
                 DB::statement('RESET statement_timeout');
             }
+            SyntheticPostgresDatabase::confirmCleanup();
         }
     }
 
