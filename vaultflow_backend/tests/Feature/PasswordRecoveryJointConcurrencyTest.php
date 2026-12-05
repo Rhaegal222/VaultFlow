@@ -62,7 +62,7 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
     private function finish(Process $worker): string
     {
         self::assertSame(0, $worker->wait(), 'Independent synthetic worker failed.');
-        self::assertSame(1, preg_match('/^READY [0-9]+\n(admitted|limited|created|replayed|recovered|denied|browser-denied|mail-delivered|mail-expired)\n$/D',
+        self::assertSame(1, preg_match('/^READY [0-9]+\n(admitted|limited|created|replayed|recovered|denied|browser-denied|mail-delivered|mail-expired|rotated|revoked)\n$/D',
             $worker->getOutput(), $matches));
         return $matches[1];
     }
@@ -683,6 +683,132 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
                 }
                 DB::purge($name);
                 config(['database.connections.'.$name => null]);
+            }
+        });
+    }
+
+    private function familyInvalidationFixture(): array
+    {
+        [$owner, $foreign, $asset, $import] = $this->fixture(false);
+        $family = app(DeviceSessionService::class)->issue($owner, 'Synthetic invalidation family');
+        $import['bearer'] = $family['access_token'];
+        return [$owner, $foreign, $asset, $import, $family];
+    }
+
+    private function invalidateFamily(User $owner, array $family, string $kind): ?array
+    {
+        $service = app(\App\Services\Auth\DeviceSessionAuthentication::class);
+        $bearer = $kind === 'rotate' ? $family['refresh_token'] : $family['access_token'];
+        $token = PersonalAccessToken::findToken($bearer);
+        self::assertNotNull($token);
+        $owner->withAccessToken($token);
+        if ($kind === 'rotate') {
+            return $service->refresh($owner, $bearer);
+        }
+        $service->revoke($owner, $bearer);
+        return null;
+    }
+
+    private function runImportWitness(array $import, string $expected): void
+    {
+        $worker = $this->start($import);
+        $this->ready($worker);
+        self::assertSame($expected, $this->finish($worker));
+    }
+
+    public function test_rotation_and_revocation_winning_owner_lock_deny_preloaded_fresh_import_and_replay(): void
+    {
+        $this->isolated(function (): void {
+            foreach (['rotate', 'revoke'] as $kind) {
+                foreach ([false, true] as $replay) {
+                    [$owner, $foreign, $asset, $import, $family] = $this->familyInvalidationFixture();
+                    if ($replay) {
+                        $this->runImportWitness($import, 'created');
+                    }
+                    $before = $this->financialFingerprint();
+                    $receipt = $replay ? $this->readReceipt($owner, $import['operation']) : null;
+                    $parentPid = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
+                    DB::beginTransaction();
+                    try {
+                        User::query()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
+                        $writer = $this->start($import);
+                        $pid = $this->ready($writer);
+                        self::assertNotSame($parentPid, $pid);
+                        $this->blockedBy($pid, $parentPid);
+                        $replacement = $this->invalidateFamily($owner, $family, $kind);
+                        DB::commit();
+                    } finally {
+                        if (DB::transactionLevel() > 0) {
+                            DB::rollBack();
+                        }
+                    }
+                    self::assertSame('denied', $this->finish($writer));
+                    self::assertNull(PersonalAccessToken::findToken($family['access_token']));
+                    self::assertNull(PersonalAccessToken::findToken($family['refresh_token']));
+                    self::assertNotNull(PersonalAccessToken::findToken($foreign));
+                    self::assertSame($before, $this->financialFingerprint());
+
+                    if ($kind === 'rotate') {
+                        self::assertSame($family['session_id'], $replacement['session_id']);
+                        self::assertSame(2, $replacement['generation']);
+                    } else {
+                        self::assertNotNull(DB::table('device_sessions')->where('id', $family['session_id'])->value('revoked_at'));
+                        $replacement = app(DeviceSessionService::class)->issue($owner->fresh(), 'Synthetic replacement');
+                    }
+                    $import['bearer'] = $replacement['access_token'];
+                    if (!$replay) {
+                        $this->runImportWitness($import, 'created');
+                        $before = $this->financialFingerprint();
+                        $receipt = $this->readReceipt($owner, $import['operation']);
+                    }
+                    $this->runImportWitness($import, 'replayed');
+                    self::assertSame($receipt, $this->readReceipt($owner, $import['operation']));
+                    self::assertSame($before, $this->financialFingerprint());
+                }
+            }
+        });
+    }
+
+    public function test_import_winning_owner_lock_commits_once_before_rotation_or_revocation(): void
+    {
+        $this->isolated(function (): void {
+            foreach (['rotate', 'revoke'] as $kind) {
+                [$owner, $foreign, $asset, $import, $family] = $this->familyInvalidationFixture();
+                $beforeRows = DB::table('transactions')->count();
+                $beforeReceipts = DB::table('legacy_transaction_import_receipts')->count();
+                $this->withAssetGate($asset, function (int $gatePid, $release) use ($owner, $import, $family, $kind): void {
+                    $writer = $this->start($import);
+                    $writerPid = $this->ready($writer);
+                    $this->blockedBy($writerPid, $gatePid);
+                    $invalidator = $this->start(['mode' => $kind, 'owner' => $owner->id,
+                        'bearer' => $kind === 'rotate' ? $family['refresh_token'] : $family['access_token']]);
+                    $invalidatorPid = $this->ready($invalidator);
+                    self::assertNotSame($writerPid, $invalidatorPid);
+                    $this->blockedBy($invalidatorPid, $writerPid);
+                    $release();
+                    self::assertSame('created', $this->finish($writer));
+                    self::assertSame($kind === 'rotate' ? 'rotated' : 'revoked', $this->finish($invalidator));
+                });
+                self::assertNull(PersonalAccessToken::findToken($family['access_token']));
+                self::assertNull(PersonalAccessToken::findToken($family['refresh_token']));
+                self::assertNotNull(PersonalAccessToken::findToken($foreign));
+                $state = DB::table('device_sessions')->where('id', $family['session_id'])->first();
+                if ($kind === 'rotate') {
+                    self::assertSame(2, (int) $state->generation);
+                    self::assertNull($state->revoked_at);
+                } else {
+                    self::assertNotNull($state->revoked_at);
+                }
+                $this->assertFinancialCounts($beforeRows + 1, $beforeReceipts + 1);
+                $before = $this->financialFingerprint();
+                $receipt = $this->readReceipt($owner, $import['operation']);
+                // Never export the rotation worker's new bearer; issue an
+                // independent valid test family for the reverse-order replay.
+                $replacement = app(DeviceSessionService::class)->issue($owner->fresh(), 'Synthetic replay family');
+                $import['bearer'] = $replacement['access_token'];
+                $this->runImportWitness($import, 'replayed');
+                self::assertSame($receipt, $this->readReceipt($owner, $import['operation']));
+                self::assertSame($before, $this->financialFingerprint());
             }
         });
     }

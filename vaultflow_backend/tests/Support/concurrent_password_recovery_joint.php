@@ -28,13 +28,13 @@ try {
     DB::statement("SET lock_timeout = '30s'");
     $input = json_decode(stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
     $mode = $input['mode'] ?? null;
-    if (!in_array($mode, ['admission', 'import', 'recover', 'browser', 'mail', 'mail-expired'], true)) {
+    if (!in_array($mode, ['admission', 'import', 'recover', 'browser', 'mail', 'mail-expired', 'rotate', 'revoke'], true)) {
         exit(2);
     }
     $owner = null;
     if ($mode !== 'admission') {
         $owner = User::findOrFail((int) $input['owner']);
-        if ($mode === 'import') {
+        if (in_array($mode, ['import', 'rotate', 'revoke'], true)) {
             $token = PersonalAccessToken::findToken($input['bearer']);
             if ($token === null || (string) $token->tokenable_id !== (string) $owner->id
                 || $token->tokenable_type !== $owner->getMorphClass()) {
@@ -88,6 +88,18 @@ try {
     if ($mode === 'admission') {
         $result = app(PasswordRecoveryAdmission::class)->admit('reset', $input['email'], $input['ip']);
         $status = $result ? 'admitted' : 'limited';
+    } elseif (in_array($mode, ['rotate', 'revoke'], true)) {
+        $service = app(\App\Services\Auth\DeviceSessionAuthentication::class);
+        if ($mode === 'rotate') {
+            $result = $service->refresh($owner, $input['bearer']);
+            if (($result['generation'] ?? null) !== 2) {
+                exit(2);
+            }
+            $status = 'rotated';
+        } else {
+            $service->revoke($owner, $input['bearer']);
+            $status = 'revoked';
+        }
     } elseif ($mode === 'recover') {
         $result = app(DeviceSessionService::class)->recoverPassword($input['proof']);
         $status = $result === Password::PASSWORD_RESET ? 'recovered' : 'invalid-proof';
