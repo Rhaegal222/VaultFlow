@@ -305,6 +305,72 @@ final class ValuationEvidenceReceiptTest extends TestCase
         }
     }
 
+    public function test_retained_selection_reproduces_order_winner_and_complete_exact_conflicts(): void
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic selection receipt', 'type' => 'LIQUIDITY']);
+        $this->travelTo(new DateTimeImmutable('2061-04-04T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'cash_balance', 8, 2, 5, true, 0,
+            'Synthetic selection policy')['id'];
+        $registry = new ObservationRegistry();
+        $registry->record($owner, $asset->id, (string) Str::uuid(), 'cash_balance', 'manual', 'CAD',
+            '2061-04-03', '19.000000000000000001', 0, 'Synthetic winner');
+        $this->travel(1)->seconds();
+        $winner = $registry->record($owner, $asset->id, (string) Str::uuid(), 'cash_balance', 'manual', 'CAD',
+            '2061-04-03', '19', 0, 'Synthetic latest winner');
+        $registry->record($owner, $asset->id, (string) Str::uuid(), 'cash_balance', 'estimate', 'CAD',
+            '2061-04-03', '19', 0, 'Synthetic lower rank');
+        $input = ['asset_id' => $asset->id, 'basis' => 'cash', 'source_currency' => 'CAD', 'report_currency' => 'CAD',
+            'currency_scale' => 2, 'effective_cutoff' => '2061-04-04', 'knowledge_cutoff' => '2061-04-04T10:00:01+00:00',
+            'cash_policy_id' => $policy, 'command_id' => (string) Str::uuid()];
+        Sanctum::actingAs($owner, ['*']);
+        $base = '/api/v1/documents/reconciliation/valuation-receipts';
+        $id = $this->postJson($base, $input)->assertOk()
+            ->assertJsonPath('data.inputs.cash_balance.selected.revision_id', $winner['revision_id'])
+            ->assertJsonCount(1, 'data.result.discrepancies')->json('data.id');
+        $original = $this->getJson($base.'/'.$id)->assertOk()->json('data');
+        $row = (array) DB::table('valuation_evidence_receipts')->where('id', $id)->first();
+        $payload = json_decode(Crypt::decryptString($row['encrypted_evidence']), true, 512, JSON_THROW_ON_ERROR);
+        $mutations = [
+            function (array &$p): void {
+                $p['evidence']['cash_balance']['selection']['candidates'] = array_reverse($p['evidence']['cash_balance']['selection']['candidates']);
+            },
+            function (array &$p): void {
+                $p['evidence']['cash_balance']['selection']['discrepancies'] = [];
+                $p['result']['discrepancies'] = [];
+            },
+            function (array &$p): void {
+                $selection = &$p['evidence']['cash_balance']['selection'];
+                $selection['discrepancies'][0]['acknowledged'] = true;
+                $p['result']['discrepancies'][0]['acknowledged'] = true;
+            },
+            function (array &$p): void {
+                $selection = &$p['evidence']['cash_balance']['selection'];
+                $selection['discrepancies'][0]['other_revision_id'] = $selection['candidates'][2]['revision_id'];
+                $p['result']['discrepancies'][0]['other_revision_id'] = $selection['candidates'][2]['revision_id'];
+            },
+        ];
+        foreach ($mutations as $mutate) {
+            $bad = $payload;
+            $bad['id'] = (string) Str::uuid();
+            $bad['command_id'] = (string) Str::uuid();
+            $mutate($bad);
+            $plain = json_encode($bad, JSON_THROW_ON_ERROR);
+            DB::table('valuation_evidence_receipts')->insert(array_replace($row, [
+                'id' => $bad['id'], 'command_id' => $bad['command_id'],
+                'encrypted_evidence' => Crypt::encryptString($plain), 'evidence_digest' => hash('sha256', $plain),
+            ]));
+            $this->getJson($base.'/'.$bad['id'])->assertUnprocessable()->assertJsonValidationErrors('valuation_receipt');
+            $this->postJson($base, array_replace($input, ['command_id' => $bad['command_id']]))
+                ->assertUnprocessable()->assertJsonValidationErrors('valuation_receipt');
+        }
+        $this->assertSame($original, $this->getJson($base.'/'.$id)->assertOk()->json('data'));
+        $this->assertSame($original + ['replayed' => true], $this->postJson($base, $input)->assertOk()->json('data'));
+        $this->assertDatabaseCount('valuation_evidence_receipts', 5);
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
+    }
+
     public function test_declared_receipt_rejects_semantic_mismatch_despite_matching_digests(): void
     {
         $owner = User::factory()->create();
