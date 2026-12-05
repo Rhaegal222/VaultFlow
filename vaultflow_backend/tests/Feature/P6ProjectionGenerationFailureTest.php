@@ -11,20 +11,24 @@ use PDOException;
 use Symfony\Component\Process\InputStream;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
+use Tests\Support\SyntheticPostgresDatabase;
 
 final class P6ProjectionGenerationFailureTest extends TestCase
 {
     private function fixture(\Closure $scenario): void
     {
+        SyntheticPostgresDatabase::run(fn () => $this->generationScenario($scenario));
+    }
+
+    private function generationScenario(\Closure $scenario): void
+    {
         $db = DB::connection();
         $pdo = $db->getPdo();
-        self::assertSame('vaultflow_test', $pdo->query('SELECT current_database()')->fetchColumn());
+        self::assertSame(SyntheticPostgresDatabase::current(), $pdo->query('SELECT current_database()')->fetchColumn());
         self::assertFalse($pdo->inTransaction());
         $migration = require database_path('migrations/2026_11_30_235900_create_projection_capacity_generation.php');
-        $exists = $pdo->query("SELECT to_regclass('public.vaultflow_projection_capacity') IS NOT NULL")->fetchColumn();
-        if (! $exists) {
-            $migration->up();
-        }
+        self::assertFalse((bool) $pdo->query("SELECT to_regclass('public.vaultflow_projection_capacity') IS NOT NULL")->fetchColumn());
+        $migration->up();
         // Never overwrite an existing configuration.
         self::assertSame(0, (int) $pdo->query('SELECT count(*) FROM public.vaultflow_projection_capacity')->fetchColumn());
         $workers = [];
@@ -40,12 +44,7 @@ final class P6ProjectionGenerationFailureTest extends TestCase
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            // Restore only the empty synthetic migration state in vaultflow_test.
-            $pdo->exec('DROP TABLE public.vaultflow_projection_capacity');
-            $pdo->exec('DROP FUNCTION public.vaultflow_projection_capacity_guard()');
-            if ($exists) {
-                $migration->up();
-            }
+            // The owned database lease performs cleanup after peer disconnects.
         }
     }
 
@@ -57,7 +56,8 @@ final class P6ProjectionGenerationFailureTest extends TestCase
             '921', (string) $generation, '1', '1',
         ], base_path(), [
             'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'),
-            'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => 'vaultflow_test',
+            'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => SyntheticPostgresDatabase::current(),
+            'VAULTFLOW_TEST_SCENARIO_DATABASE' => SyntheticPostgresDatabase::current(),
             'DB_HOST' => (string) config('database.connections.pgsql.host'),
             'DB_PORT' => (string) config('database.connections.pgsql.port'),
             'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
@@ -104,7 +104,7 @@ final class P6ProjectionGenerationFailureTest extends TestCase
 
             // Allow server-side disconnect processing, bounded without relying
             // on a fixed sleep or terminating any unrelated backend.
-            $probe = $pdo->prepare("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = CAST(? AS integer) AND datname = 'vaultflow_test')");
+            $probe = $pdo->prepare("SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pid = CAST(? AS integer) AND datname = current_database())");
             $deadline = hrtime(true) + 5_000_000_000;
             do {
                 $probe->execute([$pid]);
@@ -129,7 +129,7 @@ final class P6ProjectionGenerationFailureTest extends TestCase
             $pdo = $db->getPdo();
             $this->assertWriterDenied($db);
             // Only the PID supplied by this synthetic child; test DB only.
-            $terminate = $pdo->prepare("SELECT pg_terminate_backend(pid, 5000) FROM pg_stat_activity WHERE pid = CAST(? AS integer) AND datname = 'vaultflow_test' AND pid <> pg_backend_pid()");
+            $terminate = $pdo->prepare("SELECT pg_terminate_backend(pid, 5000) FROM pg_stat_activity WHERE pid = CAST(? AS integer) AND datname = current_database() AND pid <> pg_backend_pid()");
             $terminate->execute([$pid]);
             self::assertTrue($terminate->fetchColumn());
             $terminate->closeCursor();

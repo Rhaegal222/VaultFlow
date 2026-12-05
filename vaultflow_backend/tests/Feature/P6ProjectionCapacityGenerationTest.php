@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use PDOException;
 use RuntimeException;
 use Tests\TestCase;
+use Tests\Support\SyntheticPostgresDatabase;
 
 final class P6ProjectionCapacityGenerationTest extends TestCase
 {
@@ -22,15 +23,18 @@ final class P6ProjectionCapacityGenerationTest extends TestCase
 
     public function test_generation_fences_mixed_workers_and_configuration_changes(): void
     {
+        SyntheticPostgresDatabase::run(fn () => $this->generationScenario());
+    }
+
+    private function generationScenario(): void
+    {
         $admin = DB::connection();
         $pdo = $admin->getPdo();
-        self::assertSame('vaultflow_test', $pdo->query('SELECT current_database()')->fetchColumn());
+        self::assertSame(SyntheticPostgresDatabase::current(), $pdo->query('SELECT current_database()')->fetchColumn());
         self::assertFalse($pdo->inTransaction());
         $migration = require database_path('migrations/2026_11_30_235900_create_projection_capacity_generation.php');
-        $exists = $pdo->query("SELECT to_regclass('public.vaultflow_projection_capacity') IS NOT NULL")->fetchColumn();
-        if (! $exists) {
-            $migration->up();
-        }
+        self::assertFalse((bool) $pdo->query("SELECT to_regclass('public.vaultflow_projection_capacity') IS NOT NULL")->fetchColumn());
+        $migration->up();
         // This fixture must never overwrite preexisting configuration.
         self::assertSame(0, (int) $pdo->query('SELECT count(*) FROM public.vaultflow_projection_capacity')->fetchColumn());
         $first = $this->peer('projection_generation_first');
@@ -85,11 +89,9 @@ final class P6ProjectionCapacityGenerationTest extends TestCase
                 }
             }
         } finally {
-            // Dedicated synthetic table only. Restore its empty migration state.
-            $pdo->exec('DROP TABLE public.vaultflow_projection_capacity');
-            $pdo->exec('DROP FUNCTION public.vaultflow_projection_capacity_guard()');
-            if ($exists) {
-                $migration->up();
+            // The owned database lease performs cleanup after peer disconnects.
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
             }
         }
     }

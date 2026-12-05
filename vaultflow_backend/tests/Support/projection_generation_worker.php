@@ -6,8 +6,9 @@ declare(strict_types=1);
 require __DIR__.'/../../vendor/autoload.php';
 $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$database = \Tests\Support\SyntheticPostgresDatabase::workerDatabase();
 if (! $app->environment('testing') || config('database.default') !== 'pgsql'
-    || config('database.connections.pgsql.database') !== 'vaultflow_test'
+    || $database === null
     || config('database.connections.pgsql.url') || $argc !== 5) {
     exit(2);
 }
@@ -15,7 +16,7 @@ if (! $app->environment('testing') || config('database.default') !== 'pgsql'
 try {
     $db = \Illuminate\Support\Facades\DB::connection();
     $pdo = $db->getPdo();
-    if ($pdo->query('SELECT current_database()')->fetchColumn() !== 'vaultflow_test') {
+    if ($pdo->query('SELECT current_database()')->fetchColumn() !== $database) {
         exit(2);
     }
     $generation = new \App\Services\Infrastructure\ProjectionCapacityGeneration();
