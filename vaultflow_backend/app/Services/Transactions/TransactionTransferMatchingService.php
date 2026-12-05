@@ -30,7 +30,25 @@ readonly class TransactionTransferMatchingService
 
     public function matchForUser(User $user): int
     {
-        return DB::transaction(function () use ($user): int {
+        return $this->matchWithBoundary($user, null);
+    }
+
+    /** Retain the caller's root transaction; never authorize inside a savepoint. */
+    public function matchForAuthenticatedImport(User $user, \Closure $reauthorize): int
+    {
+        $db = DB::connection();
+        if ($db->getDriverName() !== 'pgsql' || $db->transactionLevel() !== 1
+            || !$db->getPdo()->inTransaction() || $user->getConnection() !== $db
+            || (new Transaction())->getConnection() !== $db || (new Asset())->getConnection() !== $db) {
+            throw new \LogicException('Retained import matching requires the owning transaction.');
+        }
+
+        return $this->matchWithBoundary($user, $reauthorize);
+    }
+
+    private function matchWithBoundary(User $user, ?\Closure $reauthorize): int
+    {
+        $match = function () use ($user, $reauthorize): int {
             $ownerId = (int) $user->getKey();
             User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
             $window = (new TransferWindowRegistry())->current($user)['window_days'];
@@ -61,6 +79,9 @@ readonly class TransactionTransferMatchingService
             $assetIds = $rows->flatMap(fn ($row) => [$row->from_asset_id, $row->to_asset_id])->filter()->unique()->values();
             $owned = Asset::query()->where('user_id', $ownerId)->whereIn('id', $assetIds)
                 ->orderBy('id')->lockForUpdate()->pluck('id')->flip();
+            // The historical row and account locks can outlast the first
+            // import authorization. Revalidate at the actual retained boundary.
+            $reauthorize?->__invoke();
             $legs = $unknown = $byId = $legById = [];
             foreach ($rows as $row) {
                 $out = $row->type === 'EXPENSE' && $row->from_asset_id !== null && $row->to_asset_id === null;
@@ -111,13 +132,21 @@ readonly class TransactionTransferMatchingService
                 if ($other === null || $this->uncertain($leg, $unknown, $window) || $this->uncertain($other, $unknown, $window)) {
                     continue;
                 }
+                // Recheck after the bounded policy evaluation, and between
+                // writes. Any denial propagates to the import's outer rollback.
+                $reauthorize?->__invoke();
                 $a->forceFill(['is_internal_transfer' => true, 'matched_transfer_id' => $b->id])->save();
+                $reauthorize?->__invoke();
                 $b->forceFill(['is_internal_transfer' => true, 'matched_transfer_id' => $a->id])->save();
                 $flagged += 2;
             }
 
             return $flagged;
-        }, 3);
+        };
+
+        // Preserve the original transaction/retry contract for trusted callers.
+        // Authenticated import already owns the transaction and cannot retry it.
+        return $reauthorize === null ? DB::transaction($match, 3) : $match();
     }
 
     /** Caller collection is a hint only; never use a subset to prove uniqueness. */

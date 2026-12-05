@@ -18,12 +18,18 @@ readonly class GoalScenarioService
 
     public function create(FinancialGoal $goal, GoalScenarioData $data): GoalScenario
     {
-        return DB::transaction(fn () => $this->repository->create($goal, $data->toArray()));
+        $attributes = $data->toArray();
+        GoalProjectionService::validateFlowsForPersistence($attributes['one_time_costs'] ?? null);
+
+        return DB::transaction(fn () => $this->repository->create($goal, $attributes));
     }
 
     public function update(GoalScenario $scenario, GoalScenarioData $data): GoalScenario
     {
-        return DB::transaction(fn () => $this->repository->update($scenario, $data->toArray()));
+        $attributes = $data->toArray();
+        GoalProjectionService::validateFlowsForPersistence($attributes['one_time_costs'] ?? null);
+
+        return DB::transaction(fn () => $this->repository->update($scenario, $attributes));
     }
 
     public function delete(GoalScenario $scenario): void

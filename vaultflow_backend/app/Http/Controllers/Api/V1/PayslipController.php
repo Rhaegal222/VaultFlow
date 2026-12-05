@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Data\Payslips\PayslipSubmissionReceipt;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Payslips\StorePayslipRequest;
 use App\Http\Requests\Payslips\UpdatePayslipSettingsRequest;
+use App\Responses\ErrorResponse;
 use App\Responses\ResultResponse;
+use Illuminate\Database\QueryException;
 use App\Services\Payslips\PayslipService;
 use Illuminate\Http\Request;
 
@@ -60,11 +63,17 @@ class PayslipController extends Controller
     {
         try {
             $document = $this->service->submit($request->user(), $request->file('file'), $request->validated('text'));
-        } catch (\RuntimeException $e) {
-            return new ResultResponse(null, 'Elaborazione documentale non riuscita', 422);
+        } catch (QueryException $error) {
+            // Infrastructure failures must not be presented as invalid documents.
+            throw $error;
+        } catch (\RuntimeException) {
+            return new ErrorResponse('Elaborazione documentale non riuscita', 422,
+                ['code' => 'PAYSLIP_INTAKE_FAILED']);
         }
 
-        return new ResultResponse($document->only(['id', 'type', 'status', 'revision', 'validation_status']), 'Documento acquisito per revisione', 202);
+        $receipt = PayslipSubmissionReceipt::fromDocument($request->user(), $document);
+
+        return new ResultResponse($receipt->toArray(), 'Documento acquisito per revisione', 202);
     }
 
     /**

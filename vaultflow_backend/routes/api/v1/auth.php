@@ -12,8 +12,10 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->middleware(\App\Http\Middleware\PrivateDocumentResponse::class)->group(function () {
     // Public login
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
-    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
-    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
+        ->middleware(\App\Http\Middleware\AdmitPasswordRecovery::class.':forgot');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])
+        ->middleware(\App\Http\Middleware\AdmitPasswordRecovery::class.':reset');
 
     // Authenticated Auth Routes
     Route::middleware('auth:sanctum')->group(function () {

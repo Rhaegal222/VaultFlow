@@ -1,0 +1,28 @@
+# P4 — FX source attestation contract proposal (#25 / #30)
+
+Status: proposed internal contract for review by P2/P5/P6 and independent security/semantic reviewer. Not an implemented registry, trust root, entitlement, data retention decision, activation or approval of D30-A/B. Existing public candidates, held receipts v1/v2 and their history remain unchanged.
+
+## 1. Separate evidence dimensions
+
+- Byte replay consistency: exact original bytes, digest, manifest, provider/version, directional pair, civil/instant date and exact decimal; missing original material remains unavailable. No claim about who provided the bytes.
+- Source authentication: establish trusted acquisition channel identity and the underlying publisher separately (intermediary is not publisher). Pin exact acquisition/deployment identity, request scope, response digest, reviewed source identity and versioned verification method. An HTTPS response, caller assertion, digest or matching values alone is insufficient. A provider without signed responses must use an independently reviewed evidence method or remain unknown.
+- Entitlement: independent evidence of the rights for exact source, product/version, use purpose, territory where relevant, storage/redistribution terms, validity and revocation. No presumption that public access permits storage or any downstream use. No terms are approved here.
+- Financial authority: a separate purpose-specific P2/P3/P5 contract and explicit owner decision; no authority derives automatically from any preceding dimension.
+
+## 2. Proposed immutable attestations
+
+Use separate versioned provenance and entitlement records, never a generic verified flag. Each record pins immutable attestation ID, schema/version, capture ID and digest, manifest fingerprint, exact provider/version and publisher identity, pair/delivery/granularity/reference date, verification method/version, evidence reference/digest, issuer and trusted authorizing actor, purpose scope (entitlement), asserted validity interval, asserted knowledge time and trusted server-recorded time. Do not persist credentials or raw response body in this registry. Evidence reference is opaque and must resolve through a separately authorized evidence store; no caller URL fetching. Raw bytes retention remains separately reviewed, subject to entitlement and data minimization. A missing digest or evidence reference cannot establish verified provenance. Store timestamp precision to microseconds and civil dates separately. No inferred publication timestamp. Identity and canonical payload digest recomputed on hydration; digest detects inconsistency, not authority. Require trusted server authentication and role checks, not caller-chosen issuer or statuses.
+
+Proposed persistence is append-only PostgreSQL 17 with unique versioned command identity and exact replay; conflicting payload reuse rejected, immutable prior records and explicit foreign keys to exact capture. Insert/revoke locked in one transaction at the relevant identity and scope; default deny on missing or conflicting evidence, expiry, revoked issuer/method, or unsupported purpose. No blanket admin override. New independent review must agree command identity, scope overlap/conflict semantics, trusted issuer lifecycle and retention before implementation. Terminal revocation references exact record and reason, effective/known/recorded timestamps, reviewer and evidence. Corrections append a new record; no silent replacement or fallback. Revoked source must not qualify new decisions.
+
+## 3. Historical replay versus current admissibility
+
+Historical decisions retain the exact attestation and revocation snapshot IDs and their cutoffs plus algorithm version. Select with independent effective/known/recorded cutoffs; a later-recorded revocation or correction may change current admissibility, never rewrite the historical receipt. Current status is independently evaluated and can be unknown. Exact expiry/revocation boundaries and retroactive claims must be specified with P2/P6 before a qualified path. Do not claim symmetric bitemporal ownership until P2 implements independent recorded time.
+
+## 4. Acceptance and responsibility
+
+P4 owns capture consistency and contract consumer; P6/security owner establishes trusted runtime acquisition and source/rights evidence under #25, P2 owns authorized binding and owned evidence, P3 controls definitive posting, P5 fiscal contracts. Required synthetic acceptance: exact scope and canonical digest, missing evidence, unsupported issuer/method, caller-forged claims, mismatched manifest/capture/pair/purpose, expiry/revocation boundary, late-recorded revocation, conflict, exact replay, foreign scope, concurrent duplicate and revoke/bind race, transaction rollback, immutable DB guards, bounded selection, privacy and cold start. Independent review, exact integrated PG17 CI, #14/#16 and #25 gates remain. No production cap, live provider, new financial policy or release authority.
+
+## 5. Immediate consistency fix
+
+Current ExactProviderJsonDecoder returns PHP arrays for both JSON root objects and lists; numeric object keys can produce array_is_list=true, and {} becomes []. Frankfurter acquisition previously could accept a numeric-root object or interpret {} as missing while FxCaptureReplayCheck rejects the root. The transport now accepts an optional expected-root constraint, Frankfurter explicitly requires a list, generic callers retain existing behavior. Exact original bytes still hashed, no normalization of raw content. No historical mutation: previously stored inconsistent captures remain diagnostic and fail byte replay, pending explicit reviewed disposition. This does not claim that existing captures were affected.
