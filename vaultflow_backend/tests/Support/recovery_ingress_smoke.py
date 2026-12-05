@@ -13,6 +13,7 @@ import subprocess
 import sys
 import time
 from urllib.parse import quote
+from recovery_bounded_capture import capture, CaptureLimit
 
 
 def command(args, data=None, timeout=30):
@@ -114,17 +115,26 @@ def oci_causes(data):
     return [name for name, needles in patterns if any(n in data for n in needles)] or ["unclassified"]
 
 
+class LifecycleFailure(RuntimeError):
+    def __init__(self, kind, causes=()):
+        super().__init__("docker lifecycle failed")
+        self.kind = kind
+        self.causes = tuple(causes)
+
+
 def lifecycle(args, stage, timeout=30):
     try:
-        result = subprocess.run(args, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, timeout=timeout, check=False)
+        result = capture(args, timeout=timeout)
+    except CaptureLimit:
+        witness(stage, result="fail", kind="output_limit")
+        raise LifecycleFailure("output_limit") from None
     except subprocess.TimeoutExpired:
         witness(stage, result="fail", kind="timeout")
-        raise RuntimeError("docker lifecycle failed") from None
+        raise LifecycleFailure("timeout") from None
     except OSError as error:
         witness(stage, result="fail", kind="os_error",
                 errno=error.errno if type(error.errno) is int and 0 <= error.errno <= 4096 else 0)
-        raise RuntimeError("docker lifecycle failed") from None
+        raise LifecycleFailure("os_error") from None
     if result.returncode:
         data = result.stderr[:16384].lower()
         patterns = (
@@ -143,10 +153,7 @@ def lifecycle(args, stage, timeout=30):
         witness(stage, result="fail", kind="docker_exit",
                 returncode=result.returncode, category=category,
                 oci_causes=oci_causes(data))
-        raise RuntimeError("docker lifecycle failed")
-    if len(result.stdout) > 16384:
-        witness(stage, result="fail", kind="output_limit")
-        raise RuntimeError("docker lifecycle failed")
+        raise LifecycleFailure("docker_exit", oci_causes(data))
     return result.stdout
 
 
@@ -174,7 +181,9 @@ def inspect_owned(cid, name, lease, stage):
         raise RuntimeError("container ownership mismatch")
 
 
-def inspect_topology(cid, image):
+def inspect_topology(cid, image, expected_driver="local"):
+    if expected_driver not in ("local", "json-file"):
+        raise RuntimeError("invalid driver")
     fields = [".Image", ".HostConfig.NetworkMode", ".HostConfig.PortBindings",
               ".HostConfig.Binds", ".Mounts", ".HostConfig.Memory",
               ".HostConfig.PidsLimit", ".HostConfig.LogConfig.Type",
@@ -183,19 +192,43 @@ def inspect_topology(cid, image):
     actual_image, network, ports, binds, mounts, memory, pids, driver, options, privileged, publish = inspect_fields(
         cid, fields, "container_topology")
     if (actual_image != image or network != "none" or ports or binds or mounts
-            or memory != 768 * 1024 * 1024 or pids != 128 or driver != "local"
-            or options.get("max-size") != "4m" or options.get("max-file") != "1"
+            or type(memory) is not int or memory != 768 * 1024 * 1024
+            or type(pids) is not int or pids != 128 or driver != expected_driver
+            or options != {"max-size": "4m", "max-file": "1"}
             or privileged is not False or publish is not False):
         raise RuntimeError("container topology mismatch")
 
 
-def main():
-    if len(sys.argv) != 2 or not re.fullmatch(r"sha256:[0-9a-f]{64}", sys.argv[1]):
-        raise RuntimeError("exact local image ID required")
-    image = sys.argv[1]
-    marker = "vfprobe" + secrets.token_hex(16)
+def create_args(image, container, lease, key, marker, driver):
+    if driver not in ("local", "json-file"):
+        raise RuntimeError("invalid driver")
+    return ["docker", "create", "--pull", "never", "--name", container,
+                 "--label", "org.vaultflow.ingress-lease=" + lease, "--network", "none",
+                 "--log-driver", driver, "--log-opt", "max-size=4m", "--log-opt", "max-file=1",
+                 "--memory", "768m", "--pids-limit", "128",
+                 "-e", "APP_ENV=testing", "-e", "APP_DEBUG=false",
+                 "-e", "APP_KEY=" + key, "-e", "APP_URL=https://recovery.example.test",
+                 "-e", "DB_CONNECTION=pgsql", "-e", "DB_HOST=127.0.0.1",
+                 "-e", "DB_PORT=1", "-e", "DB_DATABASE=vaultflow_test",
+                 "-e", "DB_USERNAME=vaultflow_test", "-e", "DB_PASSWORD=" + marker,
+                 "-e", "CACHE_STORE=array", "-e", "SESSION_DRIVER=array",
+                 "-e", "MAIL_MAILER=array", "-e", "QUEUE_CONNECTION=sync", image]
+
+
+def verify_log_streams(stdout, stderr, marker, positive):
+    if len(stdout) + len(stderr) > 4194304:
+        raise RuntimeError("log limit")
+    if marker.encode() in stdout + stderr or quote(marker).encode() in stdout + stderr:
+        raise RuntimeError("raw request material")
+    if positive and (stdout.splitlines().count(b"vf_oci_stdout") != 1
+                     or stderr.splitlines().count(b"vf_oci_stderr") != 1):
+        raise RuntimeError("missing stream witness")
+
+
+def run_ingress(image, driver, key, marker, diagnostic=False):
+    if driver not in ("local", "json-file") or (not diagnostic and driver != "local"):
+        raise RuntimeError("invalid ingress mode")
     container = "vf-recovery-" + secrets.token_hex(8)
-    key = "base64:" + base64.b64encode(secrets.token_bytes(32)).decode()
     lease = secrets.token_hex(24)
     cid = None
     create_attempted = False
@@ -208,9 +241,11 @@ def main():
     startup_attempt = 0
     startup_status = 0
     failed = False
+    start_logging_failure = False
+    uncertain = False
     cleanup_ok = False
     try:
-        if command(["docker", "image", "inspect", "--format", "{{.Id}}", image]).strip() != image.encode():
+        if lifecycle(["docker", "image", "inspect", "--format", "{{.Id}}", image], stage).strip() != image.encode():
             raise RuntimeError("local image mismatch")
         stage = "container_preflight"
         if named_ids(container, stage):
@@ -221,17 +256,7 @@ def main():
         # Database deliberately unreachable: API requests exercise fail-closed
         # HTTP errors; full real PostgreSQL recovery is separately tested.
         # No external network, no host port, no bind mount, no existing volume.
-        raw_id = lifecycle(["docker", "create", "--pull", "never", "--name", container,
-                 "--label", "org.vaultflow.ingress-lease=" + lease, "--network", "none",
-                 "--log-driver", "local", "--log-opt", "max-size=4m", "--log-opt", "max-file=1",
-                 "--memory", "768m", "--pids-limit", "128",
-                 "-e", "APP_ENV=testing", "-e", "APP_DEBUG=false",
-                 "-e", "APP_KEY=" + key, "-e", "APP_URL=https://recovery.example.test",
-                 "-e", "DB_CONNECTION=pgsql", "-e", "DB_HOST=127.0.0.1",
-                 "-e", "DB_PORT=1", "-e", "DB_DATABASE=vaultflow_test",
-                 "-e", "DB_USERNAME=vaultflow_test", "-e", "DB_PASSWORD=" + marker,
-                 "-e", "CACHE_STORE=array", "-e", "SESSION_DRIVER=array",
-                 "-e", "MAIL_MAILER=array", "-e", "QUEUE_CONNECTION=sync", image], stage=stage)
+        raw_id = lifecycle(create_args(image, container, lease, key, marker, driver), stage=stage)
         candidate_id = raw_id.decode("ascii").strip()
         if not re.fullmatch(r"[0-9a-f]{64}", candidate_id):
             raise RuntimeError("invalid container identity")
@@ -241,11 +266,30 @@ def main():
         create_acknowledged = True
         witness("container_create", result="pass")
         stage = "container_topology"
-        inspect_topology(cid, image)
+        inspect_topology(cid, image, driver)
         witness(stage, result="pass")
         stage = "container_start"
-        lifecycle(["docker", "start", cid], stage)
+        try:
+            lifecycle(["docker", "start", cid], stage)
+        except LifecycleFailure as error:
+            uncertain = error.kind != "docker_exit"
+            if diagnostic:
+                try:
+                    state_witness(cid, started=False)
+                    start_logging_failure = not uncertain and "logging" in error.causes
+                except Exception:
+                    uncertain = True
+                    start_logging_failure = False
+                    witness("container_state", result="fail", kind="unverified_state")
+            raise
         witness(stage, result="pass")
+        if diagnostic:
+            try:
+                state_witness(cid, started=True)
+            except Exception:
+                uncertain = True
+                witness("container_state", result="fail", kind="unverified_state")
+                raise RuntimeError("unverified container state") from None
         container = cid
         stage = "startup"
         ready = False
@@ -262,6 +306,11 @@ def main():
         if not ready:
             raise RuntimeError("startup")
         witness("startup_pass", attempts=startup_attempt, status=200)
+        if diagnostic:
+            stage = "stream_probe"
+            # Fixed synthetic lines only; never inject request material.
+            lifecycle(["docker", "exec", container, "/bin/sh", "-c",
+                       "printf 'vf_oci_stdout\\n' > /proc/1/fd/1 && printf 'vf_oci_stderr\\n' > /proc/1/fd/2"], stage)
         stage = "probe_setup"
         command(["docker", "exec", container, "mkdir", "-p", "/var/www/html/public/vf-probe-dir"])
         command(["docker", "exec", "-i", container, "sh", "-c",
@@ -317,11 +366,12 @@ def main():
         stage = "container_stop"
         command(["docker", "stop", "-t", "5", container], timeout=15)
         stage = "log_capture"
-        result = subprocess.run(["docker", "logs", container], stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, timeout=15, check=False)
-        if result.returncode or len(result.stdout) > 4194304:
+        result = capture(["docker", "logs", container], timeout=15,
+                         stdout_cap=4194304, stderr_cap=4194304, total_cap=4194304)
+        if result.returncode:
             raise RuntimeError("log witness")
-        logs = result.stdout
+        verify_log_streams(result.stdout, result.stderr, marker, diagnostic)
+        logs = result.stdout + b"\n" + result.stderr
         stage = "log_sanitization"
         if marker.encode() in logs or quote(marker).encode() in logs:
             raise RuntimeError("raw request material")
@@ -340,8 +390,11 @@ def main():
             raise RuntimeError("missing status witness")
         summary = {"result": "pass", "http_cases": len(cases),
                    "access_records": len(access), "php_records": len(php)}
-    except Exception:
+    except Exception as error:
         failed = True
+        if isinstance(error, (CaptureLimit, subprocess.TimeoutExpired, OSError)) or (
+                isinstance(error, LifecycleFailure) and error.kind != "docker_exit"):
+            uncertain = True
         witness(stage, result="fail", case=case_number,
                 status=observed_status, form=form_present,
                 startup_attempt=startup_attempt, startup_status=startup_status)
@@ -359,7 +412,7 @@ def main():
                 remaining = named_ids(container_name, "cleanup_verify")
                 # Absence after an unacknowledged create is only an observation:
                 # a timed-out daemon request might still arrive late.
-                cleanup_ok = not remaining and create_acknowledged and ids == [cid]
+                cleanup_ok = not remaining and create_acknowledged and ids == [cid] and not uncertain
                 witness("cleanup", result="pass" if cleanup_ok else "uncertain",
                         owned_removed=bool(ids) and not remaining,
                         absent_observed=not remaining)
@@ -368,9 +421,42 @@ def main():
                 witness("cleanup", result="fail")
         else:
             witness("cleanup", result="not_attempted")
+    if diagnostic:
+        return not failed and cleanup_ok, cleanup_ok, start_logging_failure
     if failed or not cleanup_ok:
         raise RuntimeError("ingress qualification failed")
     return summary
+
+
+def state_witness(cid, started):
+    values = inspect_fields(
+        cid, [".State.Error", ".State.Status", ".State.ExitCode", ".State.OOMKilled", ".State.Running"],
+        "container_state")
+    if type(values) is not list or len(values) != 5:
+        raise RuntimeError("invalid container state")
+    error, status, code, oom, running = values
+    if (type(error) is not str or type(status) is not str
+            or status not in ("created", "running", "exited")
+            or type(code) is not int or not 0 <= code <= 255
+            or type(oom) is not bool or type(running) is not bool
+            or type(started) is not bool):
+        raise RuntimeError("invalid container state")
+    if (oom or running != (status == "running")
+            or (started and (not running or code != 0 or error != ""))
+            or (not started and (running or status not in ("created", "exited")))):
+        raise RuntimeError("contradictory container state")
+    result = dict(causes=oci_causes(error.encode()), status=status,
+                  exit_code=code, oom=oom, running=running)
+    witness("container_state", **result)
+    return result
+
+
+def main():
+    if len(sys.argv) != 2 or not re.fullmatch(r"sha256:[0-9a-f]{64}", sys.argv[1]):
+        raise RuntimeError("exact local image ID required")
+    return run_ingress(sys.argv[1], "local", "base64:" + base64.b64encode(secrets.token_bytes(32)).decode(),
+                       "vfprobe" + secrets.token_hex(16))
+
 
 
 if __name__ == "__main__":

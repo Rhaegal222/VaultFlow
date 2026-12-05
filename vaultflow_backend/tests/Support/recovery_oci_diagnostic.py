@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Finite startup diagnosis only. Not an ingress or merge qualification."""
+import base64
+import math
+import os
 import json
 import re
 import secrets
@@ -9,18 +12,64 @@ import time
 
 from recovery_ingress_smoke import (lifecycle, named_ids, inspect_owned,
                                     inspect_topology, inspect_fields, witness,
-                                    oci_causes)
+                                    oci_causes, run_ingress)
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON field")
+        result[key] = value
+    return result
+
+
+def reject_constant(_value):
+    raise ValueError("invalid JSON constant")
+
+
+def finite_float(value):
+    result = float(value)
+    if not math.isfinite(result):
+        raise ValueError("nonfinite JSON number")
+    return result
+
+
+def parse_image(raw, image):
+    # The Docker JSON array is private; never return or print metadata.
+    if type(raw) is not bytes or not 0 < len(raw) <= 16384:
+        raise ValueError("invalid image envelope")
+    try:
+        records = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                             parse_constant=reject_constant, parse_float=finite_float)
+        if type(records) is not list or len(records) != 1 or type(records[0]) is not dict:
+            raise ValueError("invalid image envelope")
+        record = records[0]
+        config = record["Config"]
+        if type(config) is not dict:
+            raise ValueError("invalid image config")
+        identity = record["Id"]
+        entry, cmd = config["Entrypoint"], config["Cmd"]
+        workdir, user = config["WorkingDir"], config["User"]
+        if (type(identity) is not str or type(entry) is not list or type(cmd) is not list
+                or any(type(v) is not str for v in entry + cmd)
+                or type(workdir) is not str or type(user) is not str):
+            raise ValueError("invalid image field types")
+    except (ValueError, KeyError, TypeError, RecursionError):
+        raise RuntimeError("invalid image inspection") from None
+    return dict(image_exact=identity == image,
+                entrypoint_expected=entry == ["docker-php-entrypoint"],
+                cmd_expected=cmd == ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"],
+                workdir_expected=workdir == "/var/www/html",
+                root_default=user in ("", "0", "root"))
+
 
 def check_image(image):
-    fields = [".Id", ".Config.Entrypoint", ".Config.Cmd", ".Config.WorkingDir", ".Config.User"]
-    fmt = "\n".join("{{json " + field + "}}" for field in fields)
-    raw = lifecycle(["docker", "image", "inspect", "--format", fmt, image], "image_config")
-    identity, entry, cmd, workdir, user = [json.loads(line) for line in raw.splitlines()]
-    result = dict(image_exact=identity == image,
-                  entrypoint_expected=entry == ["docker-php-entrypoint"],
-                  cmd_expected=cmd == ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"],
-                  workdir_expected=workdir == "/var/www/html",
-                  root_default=user in ("", "0", "root"))
+    raw = lifecycle(["docker", "image", "inspect", image], "image_config")
+    try:
+        result = parse_image(raw, image)
+    except (RuntimeError, ValueError):
+        witness("image_config", result="fail", kind="invalid_json_envelope")
+        raise RuntimeError("image inspection failed") from None
     witness("image_config", **result)
     if not all(result.values()):
         raise RuntimeError("image config mismatch")
@@ -127,21 +176,44 @@ def probe(image, mode):
     return ok, clean
 
 
+def runner_metadata():
+    # Allowlisted values only, no raw daemon metadata.
+    version = lifecycle(["docker", "version", "--format", "{{.Server.Version}}"], "docker_version").decode("ascii").strip()
+    runtime = lifecycle(["docker", "info", "--format", "{{.DefaultRuntime}}"], "docker_runtime").decode("ascii").strip()
+    driver = lifecycle(["docker", "info", "--format", "{{.LoggingDriver}}"], "docker_driver").decode("ascii").strip()
+    runner = os.environ.get("ImageVersion", "")
+    runtime_version = lifecycle(["runc", "--version"], "runtime_version").decode("ascii").splitlines()[0]
+    match = re.fullmatch(r"runc version ([0-9]+(?:\.[0-9]+){1,3}(?:[-+][A-Za-z0-9.-]{1,32})?)", runtime_version)
+    if (not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,3}(?:[-+][A-Za-z0-9.-]{1,32})?", version)
+            or not re.fullmatch(r"[0-9.]{1,32}", runner)
+            or runtime not in ("runc", "io.containerd.runc.v2")
+            or driver not in ("local", "json-file") or not match):
+        raise RuntimeError("runner metadata mismatch")
+    witness("runner_metadata", docker_version=version, runtime=runtime,
+            runtime_version=match.group(1), default_driver=driver, runner_version=runner)
+
+
 def main():
     if len(sys.argv) != 2 or not re.fullmatch(r"sha256:[0-9a-f]{64}", sys.argv[1]):
         raise RuntimeError("image pin")
     image = sys.argv[1]
     check_image(image)
-    # First reproduce original default; then isolate shell and inherited entrypoint.
-    # No additional containers if cleanup becomes uncertain.
+    runner_metadata()
+    key = "base64:" + base64.b64encode(secrets.token_bytes(32)).decode()
+    marker = "vfprobe" + secrets.token_hex(16)
     results = []
-    for mode in ("default", "shell", "entrypoint"):
-        ok, clean = probe(image, mode)
-        results.append(ok)
+    for driver in ("local", "json-file"):
+        witness("driver_arm", driver=driver)
+        ok, clean, logging_failure = run_ingress(image, driver, key, marker, diagnostic=True)
+        witness("driver_result", driver=driver, full_ingress=ok, cleanup=clean, logging_failure=logging_failure)
         if not clean:
             raise RuntimeError("cleanup uncertain")
-    witness("diagnostic_only", default=results[0], shell=results[1], entrypoint=results[2])
-    return 0 if all(results) else 1
+        results.append((ok, logging_failure))
+    supported = results == [(False, True), (True, False)]
+    witness("diagnostic_only", differential_supported=supported, local_full_ingress=results[0][0],
+            json_file_full_ingress=results[1][0])
+    # Diagnostic result only, never automatic driver selection or admission.
+    return 0 if supported else 1
 
 
 if __name__ == "__main__":

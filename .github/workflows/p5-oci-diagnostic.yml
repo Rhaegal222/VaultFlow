@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   diagnose:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/features/int01-joint-p4-p5-p6' && github.repository == 'Rhaegal222/VaultFlow' && github.event.before == 'c8e74cc815a70d700b53b535c09372c42eb8ae43' && github.event.forced == false && github.event.created == false && github.event.deleted == false
+    if: github.event_name == 'push' && github.ref == 'refs/heads/features/int01-joint-p4-p5-p6' && github.repository == 'Rhaegal222/VaultFlow' && github.event.before == '2c7a6b2461339754ff00300d59debf3f6a76a7b1' && github.event.forced == false && github.event.created == false && github.event.deleted == false
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -24,10 +24,18 @@ jobs:
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$(git rev-parse HEAD)" = "$CHECKOUT_SHA"
-          test "$PUSH_BEFORE" = c8e74cc815a70d700b53b535c09372c42eb8ae43
+          test "$PUSH_BEFORE" = 2c7a6b2461339754ff00300d59debf3f6a76a7b1
           test "$PUSH_AFTER" = "$CHECKOUT_SHA"
-          test "$(git rev-parse HEAD^)" = f3425a899d70e4ba1c194eb458768a359b3a3da3
+          test "$(git rev-parse HEAD^)" = 2c7a6b2461339754ff00300d59debf3f6a76a7b1
           test ! -e vaultflow_backend/.env
+      - name: Verify diagnostic parser and control paths
+        working-directory: vaultflow_backend/tests/Support
+        run: |
+          if ! (python3 -m py_compile recovery_bounded_capture.py recovery_ingress_smoke.py recovery_oci_diagnostic.py test_recovery_oci_diagnostic.py && python3 -m unittest -q test_recovery_oci_diagnostic.py) >/dev/null 2>&1; then
+            echo '{"stage":"diagnostic_selftest","result":"fail"}'
+            exit 1
+          fi
+          echo '{"stage":"diagnostic_selftest","result":"pass"}'
       - name: Build exact diagnostic image
         working-directory: vaultflow_backend
         run: |
@@ -38,6 +46,5 @@ jobs:
       - name: Diagnose startup only
         working-directory: vaultflow_backend
         run: |
-          python3 -m py_compile tests/Support/recovery_ingress_smoke.py tests/Support/recovery_oci_diagnostic.py
           image_id="$(docker image inspect --format '{{.Id}}' vaultflow-oci-diag:local)"
           python3 tests/Support/recovery_oci_diagnostic.py "$image_id"
