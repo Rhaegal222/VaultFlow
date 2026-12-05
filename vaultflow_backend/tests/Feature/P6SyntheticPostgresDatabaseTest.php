@@ -15,10 +15,14 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
 {
     private function globalFingerprint(): array
     {
-        $table = DB::selectOne("SELECT to_regclass('public.vaultflow_projection_capacity')::text AS name")->name;
+        self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        $table = DB::selectOne("SELECT to_regclass('public.vaultflow_projection_capacity')::oid::text AS oid")->oid;
+        $function = DB::selectOne("SELECT to_regprocedure('public.vaultflow_projection_capacity_guard()')::oid::text AS oid")->oid;
         return [
             'table' => $table,
-            'function' => DB::selectOne("SELECT to_regprocedure('public.vaultflow_projection_capacity_guard()')::text AS name")->name,
+            'function' => $function,
+            'function_definition' => $function === null ? null : DB::selectOne('SELECT pg_get_functiondef(CAST(? AS oid)) AS definition', [$function])->definition,
+            'triggers' => $table === null ? [] : DB::select('SELECT oid::text AS oid, tgenabled, pg_get_triggerdef(oid) AS definition FROM pg_trigger WHERE tgrelid = CAST(? AS oid) AND NOT tgisinternal ORDER BY tgname', [$table]),
             'rows' => $table === null ? null : DB::table('public.vaultflow_projection_capacity')->orderBy('singleton')->get()->all(),
         ];
     }
@@ -116,6 +120,37 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
         self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
         self::assertEquals($before, $this->globalFingerprint());
         self::assertSame(0, (int) DB::selectOne('SELECT count(*) AS n FROM pg_database WHERE datname = ?', [$name])->n);
+    }
+
+    public function test_worker_target_requires_exact_configured_database_and_server_identity(): void
+    {
+        $keys = ['VAULTFLOW_TEST_SCENARIO_DATABASE', 'VAULTFLOW_TEST_SCENARIO_IDENTITY'];
+        $previous = [];
+        foreach ($keys as $key) {
+            $previous[$key] = getenv($key);
+        }
+        try {
+            Lease::run(function (): void {
+                $environment = Lease::workerEnvironment();
+                foreach ($environment as $key => $value) {
+                    if ($key !== 'DB_DATABASE') {
+                        putenv($key.'='.$value);
+                    }
+                }
+                self::assertSame(Lease::current(), Lease::workerDatabase());
+                putenv('VAULTFLOW_TEST_SCENARIO_IDENTITY='.str_repeat('0', 64));
+                self::assertNull(Lease::workerDatabase());
+                putenv('VAULTFLOW_TEST_SCENARIO_IDENTITY='.$environment['VAULTFLOW_TEST_SCENARIO_IDENTITY']);
+                putenv('VAULTFLOW_TEST_SCENARIO_DATABASE=vaultflow_test_int01_'.str_repeat('0', 24));
+                self::assertNull(Lease::workerDatabase());
+                putenv('VAULTFLOW_TEST_SCENARIO_DATABASE=vaultflow_test');
+                self::assertNull(Lease::workerDatabase());
+            });
+        } finally {
+            foreach ($previous as $key => $value) {
+                putenv($value === false ? $key : $key.'='.$value);
+            }
+        }
     }
 
     public function test_unapproved_database_is_rejected_before_connection_switch(): void

@@ -7,6 +7,7 @@ namespace Tests\Support;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Throwable;
 
 /**
  * Test-only, per-scenario database lease. The root test database is never
@@ -35,11 +36,15 @@ final class SyntheticPostgresDatabase
             return null;
         }
         $expected = getenv('VAULTFLOW_TEST_SCENARIO_IDENTITY');
-        if (!is_string($expected) || preg_match('/\A[0-9a-f]{64}\z/D', $expected) !== 1
-            || !hash_equals($expected, self::identityDigest(self::identity()))) {
+        if (!is_string($expected) || preg_match('/\A[0-9a-f]{64}\z/D', $expected) !== 1) {
             return null;
         }
-        return $name;
+        try {
+            $actual = self::identity();
+            return $actual[0] === $name && hash_equals($expected, self::identityDigest($actual)) ? $name : null;
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     private static function identity(): array
@@ -69,7 +74,8 @@ final class SyntheticPostgresDatabase
     {
         $name = config('database.connections.pgsql.database');
         if (!self::isScenarioName($name) || !app()->environment('testing')
-            || self::$leaseIdentity === null || self::identity() !== self::$leaseIdentity) {
+            || self::$leaseIdentity === null || $name !== self::$leaseIdentity[0]
+            || self::identity() !== self::$leaseIdentity) {
             throw new RuntimeException('Unexpected synthetic scenario database.');
         }
         return $name;
