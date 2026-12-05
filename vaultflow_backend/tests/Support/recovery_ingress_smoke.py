@@ -96,6 +96,24 @@ def witness(stage, **fields):
 
 
 # Fixed categories only: never emit daemon text or command arguments.
+def oci_causes(data):
+    data = data[:16384].lower()
+    patterns = (
+        ("exec_missing", (b"executable file not found", b"no such file or directory")),
+        ("exec_format", (b"exec format error",)),
+        ("permission", (b"permission denied", b"operation not permitted")),
+        ("cgroup", (b"cgroup", b"failed to write", b"unable to apply cgroup")),
+        ("mount", (b"error mounting", b"mount source", b"mount destination", b"rootfs")),
+        ("logging", (b"logging driver", b"logger", b"log driver", b"log file")),
+        ("shim", (b"failed to start shim", b"failed to create shim", b"shim disconnected")),
+        ("namespace", (b"namespace", b"network sandbox")),
+        ("resource", (b"resource temporarily unavailable", b"cannot allocate memory", b"no space left")),
+        ("seccomp", (b"seccomp", b"apparmor")),
+        ("working_directory", (b"chdir", b"working directory")),
+    )
+    return [name for name, needles in patterns if any(n in data for n in needles)] or ["unclassified"]
+
+
 def lifecycle(args, stage, timeout=30):
     try:
         result = subprocess.run(args, stdout=subprocess.PIPE,
@@ -123,7 +141,8 @@ def lifecycle(args, stage, timeout=30):
         category = next((name for name, needles in patterns
                          if any(needle in data for needle in needles)), "unclassified")
         witness(stage, result="fail", kind="docker_exit",
-                returncode=result.returncode, category=category)
+                returncode=result.returncode, category=category,
+                oci_causes=oci_causes(data))
         raise RuntimeError("docker lifecycle failed")
     if len(result.stdout) > 16384:
         witness(stage, result="fail", kind="output_limit")

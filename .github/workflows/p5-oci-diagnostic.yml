@@ -1,0 +1,38 @@
+name: P5 OCI startup diagnostic (not admission)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: github.ref == 'refs/heads/features/int01-joint-p4-p5-p6' && github.repository == 'Rhaegal222/VaultFlow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          submodules: false
+          persist-credentials: false
+      - name: Verify checkout and synthetic scope
+        env:
+          CHECKOUT_SHA: ${{ github.sha }}
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$CHECKOUT_SHA"
+          test "$(git rev-parse HEAD^)" = c8e74cc815a70d700b53b535c09372c42eb8ae43
+          test ! -e vaultflow_backend/.env
+      - name: Build exact diagnostic image
+        working-directory: vaultflow_backend
+        run: |
+          if ! docker build --tag vaultflow-oci-diag:local . >/dev/null 2>&1; then
+            echo '{"stage":"build","result":"fail"}'
+            exit 1
+          fi
+      - name: Diagnose startup only
+        working-directory: vaultflow_backend
+        run: |
+          python3 -m py_compile tests/Support/recovery_ingress_smoke.py tests/Support/recovery_oci_diagnostic.py
+          image_id="$(docker image inspect --format '{{.Id}}' vaultflow-oci-diag:local)"
+          python3 tests/Support/recovery_oci_diagnostic.py "$image_id"
