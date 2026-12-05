@@ -18,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
+use Tests\Support\SyntheticPostgresDatabase;
 
 /** Actual independent PostgreSQL sessions; no RefreshDatabase ambient transaction. */
 final class RecordedStatementVisibilityTest extends TestCase
@@ -136,12 +137,17 @@ final class RecordedStatementVisibilityTest extends TestCase
 
     public function test_same_recorded_cutoff_does_not_attest_delayed_commit_or_rollback_visibility(): void
     {
+        SyntheticPostgresDatabase::run(fn () => $this->inSyntheticDatabase());
+    }
+
+    private function inSyntheticDatabase(): void
+    {
         self::assertSame('testing', app()->environment());
         self::assertSame('pgsql', DB::getDefaultConnection());
-        self::assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        self::assertSame(SyntheticPostgresDatabase::current(), config('database.connections.pgsql.database'));
         self::assertEmpty(config('database.connections.pgsql.url'));
         self::assertSame('public', config('database.connections.pgsql.search_path'));
-        self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        self::assertSame(SyntheticPostgresDatabase::current(), DB::selectOne('SELECT current_database() AS name')->name);
         self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
         self::assertSame(0, DB::transactionLevel());
         self::assertFalse(DB::connection()->getPdo()->inTransaction());
@@ -246,7 +252,7 @@ final class RecordedStatementVisibilityTest extends TestCase
                 DB::purge('pgsql');
                 config(['database.connections.pgsql' => $original, 'database.connections.'.self::OBSERVER => $originalObserver]);
             }
-            self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+            self::assertSame(SyntheticPostgresDatabase::current(), DB::selectOne('SELECT current_database() AS name')->name);
             self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
             foreach ($pids as $pid) {
                 self::assertSame(0, (int) DB::selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE pid = ?', [$pid])->n,

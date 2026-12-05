@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
+use Tests\Support\SyntheticPostgresDatabase;
 
 /** Internal producer only: synthetic validator, no P5 authorization or P3 ledger authority. */
 final class StatementRevisionIntentConcurrencyTest extends TestCase
@@ -62,7 +63,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
         $worker = new Process([PHP_BINARY, base_path('tests/Support/concurrent_revision_intent_v2.php'), $schema],
             base_path(), [
                 'APP_ENV' => 'testing', 'APP_KEY' => config('app.key'), 'DB_CONNECTION' => 'pgsql',
-                'DB_DATABASE' => 'vaultflow_test', 'DB_HOST' => (string) config('database.connections.pgsql.host'),
+                'DB_DATABASE' => SyntheticPostgresDatabase::current(), 'VAULTFLOW_TEST_SCENARIO_DATABASE' => SyntheticPostgresDatabase::current(), 'DB_HOST' => (string) config('database.connections.pgsql.host'),
                 'DB_PORT' => (string) config('database.connections.pgsql.port'),
                 'DB_USERNAME' => (string) config('database.connections.pgsql.username'),
                 'DB_PASSWORD' => (string) config('database.connections.pgsql.password'), 'DB_URL' => false,
@@ -135,11 +136,16 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
 
     private function inSyntheticSchema(\Closure $scenario): void
     {
+        SyntheticPostgresDatabase::run(fn () => $this->inSyntheticDatabaseSchema($scenario));
+    }
+
+    private function inSyntheticDatabaseSchema(\Closure $scenario): void
+    {
         self::assertSame('testing', app()->environment());
         self::assertSame('pgsql', config('database.default'));
-        self::assertSame('vaultflow_test', config('database.connections.pgsql.database'));
+        self::assertSame(SyntheticPostgresDatabase::current(), config('database.connections.pgsql.database'));
         self::assertEmpty(config('database.connections.pgsql.url'));
-        self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+        self::assertSame(SyntheticPostgresDatabase::current(), DB::selectOne('SELECT current_database() AS name')->name);
         self::assertSame('public', config('database.connections.pgsql.search_path'));
         self::assertSame(0, DB::transactionLevel());
         $schema = 'p2_intent_race_'.bin2hex(random_bytes(12));
@@ -204,7 +210,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                 DB::purge('pgsql');
                 config(['database.connections.pgsql.search_path' => 'public']);
             }
-            self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+            self::assertSame(SyntheticPostgresDatabase::current(), DB::selectOne('SELECT current_database() AS name')->name);
             self::assertSame('public', DB::selectOne('SELECT current_schema() AS name')->name);
             DB::statement("SET lock_timeout = '5s'");
             DB::statement("SET statement_timeout = '10s'");

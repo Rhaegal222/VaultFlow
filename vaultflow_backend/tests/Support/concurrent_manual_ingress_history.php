@@ -13,8 +13,9 @@ $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 $schema = $argv[1] ?? '';
+$database = \Tests\Support\SyntheticPostgresDatabase::workerDatabase();
 if (! $app->environment('testing') || config('database.default') !== 'pgsql'
-    || config('database.connections.pgsql.database') !== 'vaultflow_test'
+    || $database === null
     || config('database.connections.pgsql.url')
     || ! preg_match('/^p3_manual_race_[0-9a-f]{24}$/D', $schema)) {
     exit(2);
@@ -23,7 +24,7 @@ try {
     config(['database.connections.pgsql.search_path' => $schema]);
     DB::purge('pgsql');
     $identity = DB::selectOne('SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid');
-    if ($identity->db !== 'vaultflow_test' || $identity->schema !== $schema) {
+    if ($identity->db !== $database || $identity->schema !== $schema) {
         exit(2);
     }
     $input = json_decode(stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
