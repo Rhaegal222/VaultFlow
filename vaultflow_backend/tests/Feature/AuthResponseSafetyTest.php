@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 final class AuthResponseSafetyTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     public function test_unexpected_and_denied_login_exceptions_have_fixed_safe_responses(): void
     {
         $this->mock(AuthService::class, function ($mock): void {
