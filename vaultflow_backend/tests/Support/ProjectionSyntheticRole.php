@@ -147,7 +147,7 @@ final class ProjectionSyntheticRole
             $guard->pdo->commit();
         } catch (Throwable $error) {
             if ($guard->pdo->inTransaction()) $guard->pdo->rollBack();
-            throw new RuntimeException('Projection role provisioning failed; no adoption or retry.',0,$error);
+            throw new RuntimeException('Projection role provisioning failed; no adoption or retry.');
         }
         // No destructive cleanup on ambiguous ownership or commit.
         $guard->assertRole(true);
@@ -223,12 +223,15 @@ final class ProjectionSyntheticRole
             $row = $own->query("SELECT current_database() AS db,current_user AS role,session_user AS login,
                 (SELECT oid::text FROM pg_roles WHERE rolname=current_user) AS role_oid,
                 (SELECT oid::text FROM pg_database WHERE datname=current_database()) AS db_oid,
+                (SELECT datdba::text FROM pg_database WHERE datname=current_database()) AS owner_oid,
                 pg_backend_pid()::text AS pid,".self::SERVER." AS server")->fetch(PDO::FETCH_ASSOC);
             Assert::assertSame($this->lease,$row['db']);
             Assert::assertSame($this->lease,$row['role']);
             Assert::assertSame($this->lease,$row['login']);
             Assert::assertSame($this->roleOid,$row['role_oid']);
             Assert::assertSame($this->databaseOid,$row['db_oid']);
+            Assert::assertSame($this->adminRoleOid,$row['owner_oid']);
+            Assert::assertNotSame($row['role_oid'],$row['owner_oid']);
             Assert::assertNotSame($this->adminPid,$row['pid']);
             Assert::assertSame($this->serverPin,hash('sha256',$row['server']));
         } finally {
@@ -383,7 +386,7 @@ final class ProjectionSyntheticRole
             $this->pdo->commit();
         } catch (Throwable $error) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw new RuntimeException('Projection role teardown failed; retain lease.',0,$error);
+            throw new RuntimeException('Projection role teardown failed; retain lease.');
         }
         $this->assertAdmin();
         Assert::assertSame('0',(string)$this->row('SELECT count(*) AS n FROM pg_roles WHERE oid::text=? OR rolname=?',

@@ -27,6 +27,7 @@ final class GoalProjectionBoundaryTest extends TestCase
         'test_real_bearer_denials_never_resolve_worker_and_authorized_families_succeed',
         'test_projection_role_denies_public_readable_peer_and_worker_identity_drift',
         'test_projection_read_credential_rejects_distinct_read_pdo',
+        'test_projection_role_teardown_rejects_collision_drift_and_live_sessions',
     ];
 
     public function refreshDatabase(): void
@@ -630,7 +631,9 @@ final class GoalProjectionBoundaryTest extends TestCase
                 self::assertSame($kind,$message['kind']);
                 return $message['witness'];
             }
-            if (!$peer->isRunning()) self::fail('Independent projection peer stopped before expected witness.');
+            if (!$peer->isRunning() && strlen($peer->getOutput()) === strlen($output)) {
+                self::fail('Independent projection peer stopped before expected witness.');
+            }
             usleep(10000);
         } while (hrtime(true)<$deadline);
         self::fail('Independent projection peer deadline exceeded.');
@@ -748,6 +751,84 @@ final class GoalProjectionBoundaryTest extends TestCase
             self::assertSame($pdo,$db->getReadPdo());
             $credential->authorize($owner,$issued->plainTextToken);
             $this->realBearer('/api/v1/goals/'.$goal->id.'/projection',$issued->plainTextToken)->assertOk();
+        });
+    }
+
+    public function test_projection_role_teardown_rejects_collision_drift_and_live_sessions(): void
+    {
+        $this->withAdmittedProjectionLease(function (array $env, $slots, \Closure $make, \Tests\Support\ProjectionSyntheticRole $role): void {
+            $lease = \Tests\Support\SyntheticPostgresDatabase::current();
+            $config = config('database.connections.pgsql');
+            $pdo = DB::connection()->getPdo();
+            $oid = $env['VAULTFLOW_PROJECTION_DB_ROLE_OID'];
+            $statement = $pdo->prepare("SELECT shobj_description(oid,'pg_authid') FROM pg_roles WHERE oid::text=? AND rolname=?");
+            $statement->execute([$oid,$lease]);
+            $marker = $statement->fetchColumn();
+            self::assertIsString($marker);
+            self::assertMatchesRegularExpression('/\Avaultflow-b01:[a-f0-9]{64}\z/D',$marker);
+            $statement->closeCursor();
+            try {
+                \Tests\Support\ProjectionSyntheticRole::create($lease,$config);
+                self::fail('Existing role adopted.');
+            } catch (\RuntimeException $error) {
+                self::assertSame('Projection role provisioning failed; no adoption or retry.',$error->getMessage());
+            }
+            self::assertSame($oid,$role->environment()['VAULTFLOW_PROJECTION_DB_ROLE_OID']);
+            // Mutate only the exact role just created by this fixture. A
+            // mismatched marker must prohibit destructive teardown.
+            $quoted = '"'.$lease.'"';
+            self::assertSame($oid,DB::selectOne('SELECT oid::text AS oid FROM pg_roles WHERE rolname=?',[$lease])->oid);
+            $pdo->exec("COMMENT ON ROLE $quoted IS 'vaultflow-b01:synthetic-mismatch'");
+            try {
+                try {
+                    $role->destroy();
+                    self::fail('Mismatched role marker accepted for teardown.');
+                } catch (\RuntimeException $error) {
+                    self::assertSame('Projection role identity changed; retain lease.',$error->getMessage());
+                }
+            } finally {
+                self::assertSame($oid,DB::selectOne('SELECT oid::text AS oid FROM pg_roles WHERE rolname=?',[$lease])->oid);
+                $pdo->exec("COMMENT ON ROLE $quoted IS '$marker'");
+            }
+
+            // Physically distinct administrator, same DB/role name, is not
+            // the administrative PDO that owns this lease's role.
+            $replacement = new \PDO('pgsql:host=127.0.0.1;port='.$config['port'].';dbname='.$lease.';sslmode=disable',
+                $config['username'],$config['password'],[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,\PDO::ATTR_PERSISTENT=>false]);
+            $db = DB::connection();
+            try {
+                self::assertNotSame($pdo->query('SELECT pg_backend_pid()')->fetchColumn(),$replacement->query('SELECT pg_backend_pid()')->fetchColumn());
+                $db->setPdo($replacement);
+                try {
+                    $role->destroy();
+                    self::fail('Replacement administrator admitted for teardown.');
+                } catch (\RuntimeException $error) {
+                    self::assertSame('Projection administrative connection changed; retain lease.',$error->getMessage());
+                }
+            } finally {
+                $db->setPdo($pdo);
+                $db->setReadPdo(null);
+                unset($replacement);
+            }
+
+            // Genuine live restricted login must block destructive cleanup.
+            $active = new \PDO('pgsql:host=127.0.0.1;port='.$config['port'].';dbname='.$lease.';sslmode=disable',
+                $lease,$env['VAULTFLOW_PROJECTION_DB_PASSWORD'],[\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION,\PDO::ATTR_PERSISTENT=>false]);
+            try {
+                self::assertSame($oid,$active->query('SELECT oid::text FROM pg_roles WHERE rolname=current_user')->fetchColumn());
+                try {
+                    $role->destroy();
+                    self::fail('Live projection session admitted for teardown.');
+                } catch (\PHPUnit\Framework\AssertionFailedError $error) {
+                    self::assertStringContainsString('Projection database sessions were not released.',$error->getMessage());
+                }
+                self::assertSame($oid,$active->query('SELECT oid::text FROM pg_roles WHERE rolname=current_user')->fetchColumn());
+            } finally {
+                unset($active);
+            }
+            $role->assertSessionsReleased();
+            self::assertSame($oid,$role->environment()['VAULTFLOW_PROJECTION_DB_ROLE_OID']);
+            // Owning fixture now performs its ordinary OID-pinned teardown.
         });
     }
 
