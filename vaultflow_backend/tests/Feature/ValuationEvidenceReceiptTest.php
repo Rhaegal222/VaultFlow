@@ -284,6 +284,27 @@ final class ValuationEvidenceReceiptTest extends TestCase
         $this->travelBack();
     }
 
+    public function test_receipt_timestamp_offsets_are_bounded_without_losing_equivalent_instants(): void
+    {
+        $service = new ValuationEvidenceReceipt();
+        $method = new \ReflectionMethod($service, 'receiptInstant');
+        foreach (['2058-02-28T10:00:00.123456Z', '2058-02-28 10:00:00.123456+00',
+            '2058-02-28T11:30:00.123456+01:30', '2058-02-27T23:00:00.123456-11:00'] as $valid) {
+            $this->assertSame('2058-02-28T10:00:00.123456+00:00',
+                $method->invoke($service, $valid)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s.uP'));
+        }
+        foreach (['2058-02-28T10:00:00+16:00', '2058-02-28T10:00:00-99',
+            '2058-02-28T10:00:00+01:60', '2058-02-28T10:00:00-00:99',
+            '2058-02-29T10:00:00Z', '2058-02-28T24:00:00Z'] as $invalid) {
+            try {
+                $method->invoke($service, $invalid);
+                $this->fail('Invalid retained timestamp accepted.');
+            } catch (\Illuminate\Validation\ValidationException $error) {
+                $this->assertArrayHasKey('valuation_receipt', $error->errors());
+            }
+        }
+    }
+
     public function test_declared_receipt_rejects_semantic_mismatch_despite_matching_digests(): void
     {
         $owner = User::factory()->create();
@@ -322,6 +343,7 @@ final class ValuationEvidenceReceiptTest extends TestCase
             function (array &$p): void { $p['result']['effective_on'] = '2057-03-02'; },
             function (array &$p): void { $p['result']['fx']['age_days'] = 0; },
             function (array &$p): void { $p['result']['fx']['known_at'] = '2057-03-02T10:00:01+00:00'; },
+            function (array &$p): void { $p['result']['fx']['known_at'] = '2057-03-02T10:00:00+01:60'; },
             function (array &$p): void {
                 $p['evidence']['cash_balance']['selection']['candidates'][0]['age_days'] = 0;
                 $p['evidence']['cash_balance']['selection']['selected']['age_days'] = 0;
@@ -348,7 +370,7 @@ final class ValuationEvidenceReceiptTest extends TestCase
         $this->travel(61)->seconds();
         $this->assertSame($original, $this->getJson($base.'/'.$id)->assertOk()->json('data'));
         $this->assertSame($original + ['replayed' => true], $this->postJson($base, $input)->assertOk()->json('data'));
-        $this->assertDatabaseCount('valuation_evidence_receipts', 15);
+        $this->assertDatabaseCount('valuation_evidence_receipts', 16);
         $this->assertDatabaseCount('transactions', 0);
         $this->travelBack();
     }
