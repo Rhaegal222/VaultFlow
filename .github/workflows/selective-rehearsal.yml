@@ -1,0 +1,36 @@
+name: Selective history rewrite rehearsal
+on:
+  workflow_dispatch:
+  push:
+    branches: [features/security-remediation]
+    paths:
+      - 'scripts/security/selective_rehearsal.py'
+      - 'scripts/security/retained_asset_review.py'
+      - '.github/workflows/selective-rehearsal.yml'
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: false
+          persist-credentials: true
+      - name: Fetch complete visible refs
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin '+refs/heads/*:refs/remotes/origin/*' '+refs/pull/*/head:refs/audit/pull/*/head' '+refs/pull/*/merge:refs/audit/pull/*/merge' >/dev/null 2>&1
+          git config --local --unset-all http.https://github.com/.extraheader || true
+      - name: Install pinned asset parsers
+        run: python3 -m pip install --disable-pip-version-check Pillow==13.0.0 fonttools==4.69.1 brotli==1.2.1
+      - name: Install pinned independent scanner
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP/security-bin" go install github.com/zricethezav/gitleaks/v8@v8.24.3 >/dev/null 2>&1
+      - name: Rehearse selective cleanup and independently rescan
+        env:
+          GITLEAKS_BIN: ${{ runner.temp }}/security-bin/gitleaks
+        run: python3 scripts/security/selective_rehearsal.py

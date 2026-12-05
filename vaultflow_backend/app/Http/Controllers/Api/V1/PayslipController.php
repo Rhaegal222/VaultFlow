@@ -50,21 +50,21 @@ class PayslipController extends Controller
      * @OA\Post(
      *     path="/api/v1/payslips",
      *     tags={"Payslips"},
-     *     summary="Upload a payslip (as a PDF file or already-extracted text) and extract structured data via AI",
+     *     summary="Submit a payslip for local document review",
      *     security={{"sanctum":{}}},
-     *     @OA\Response(response=201, description="Payslip extracted and stored"),
+     *     @OA\Response(response=202, description="Document accepted for review"),
      *     @OA\Response(response=422, description="Extraction failed")
      * )
      */
     public function store(StorePayslipRequest $request)
     {
         try {
-            $payslip = $this->service->store($request->user(), $request->toDto());
+            $document = $this->service->submit($request->user(), $request->file('file'), $request->validated('text'));
         } catch (\RuntimeException $e) {
-            return new ResultResponse(['error' => $e->getMessage()], 'Estrazione non riuscita', 422);
+            return new ResultResponse(null, 'Elaborazione documentale non riuscita', 422);
         }
 
-        return new ResultResponse($payslip, 'Busta paga elaborata con successo', 201);
+        return new ResultResponse($document->only(['id', 'type', 'status', 'revision', 'validation_status']), 'Documento acquisito per revisione', 202);
     }
 
     /**

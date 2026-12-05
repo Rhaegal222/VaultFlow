@@ -72,6 +72,10 @@ class AuthService
      */
     public function verifyTwoFactor(User $user, string $code): LoginResponseData
     {
+        if (!$user->tokenCan('issue:2fa') || $user->tokenCan('*')) {
+            throw new AuthenticationException(__('auth.token_invalid'));
+        }
+
         // Get current token ID for cache key
         $tokenId = $user->currentAccessToken()?->id;
 
@@ -118,7 +122,7 @@ class AuthService
     public function refresh(User $user): LoginResponseData
     {
         // Verify this is a refresh token
-        if (!$user->tokenCan('issue-access-token')) {
+        if (!$user->tokenCan('issue-access-token') || $user->tokenCan('*')) {
             throw new AuthenticationException(__('auth.token_invalid'));
         }
 
@@ -136,6 +140,9 @@ class AuthService
      */
     public function resendTwoFactorCode(User $user): string
     {
+        if (!$user->tokenCan('issue:2fa') || $user->tokenCan('*')) {
+            throw new AuthenticationException(__('auth.token_invalid'));
+        }
         $tokenId = $user->currentAccessToken()?->id;
         $code = $this->twoFactorService->generateCode($user, $tokenId);
         $this->twoFactorService->sendCode($user, $code);

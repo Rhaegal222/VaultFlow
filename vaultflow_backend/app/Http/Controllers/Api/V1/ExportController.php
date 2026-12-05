@@ -48,6 +48,8 @@ class ExportController extends Controller
 
         $filename = sprintf('vaultflow-riepilogo-%s.pdf', now()->format('Y-m-d'));
 
-        return $pdf->download($filename);
+        $response = $pdf->download($filename);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        return $response;
     }
 }

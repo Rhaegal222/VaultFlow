@@ -13,7 +13,7 @@ The separate private repository `Rhaegal222/VaultFlow-Personal` is the **only ap
 - Keep project config and schema generic; private data migrations and private report changes only in the private repository.
 - Before every commit, inspect added and modified files for accidental disclosure. Perform a historical exposure review before claiming past leakage is remediated.
 - Real money orders require explicit user authorization, verified account scopes, audit logs and risk checks.
-- Do not run `git submodule update --init --recursive`, package, copy or publish the `personal/` submodule during builds, CI, examples or deployments. The existing `.gitmodules` link is **legacy** and should be removed from the generic repository in a separate reviewed migration.
+- Do not run `git submodule update --init --recursive`, package, copy or publish the `personal/` submodule during builds, CI, examples or deployments. The legacy personal submodule is removed from the backend work branch; never restore it. Historical references still require incident review.
 - Do not load or read VaultFlow-Personal just to generate product test data.
 
 ## Boundaries in testing and documentation
@@ -26,4 +26,10 @@ The separate private repository `Rhaegal222/VaultFlow-Personal` is the **only ap
 Some older commits contained financial fixture combinations based on personally disclosed figures. Replacement in current files does **not** remove Git history, cached copies or prior clones. A separate security/privacy incident assessment and history rewrite (with coordinated force-push and clone invalidation) may be necessary. Do not claim historical erasure merely after editing current files.
 
 ## Branch workflow
-Use `develop` for authorized iterative changes, test and review them, and keep deployment disabled if framework lock files or CI are inconsistent.
+Use `features/backend-development` for backend-only implementation and `develop` for reviewed integration, test and review them, and keep deployment disabled if framework lock files or CI are inconsistent.
+
+## Database standard
+PostgreSQL 17 is the sole supported backend database, including development and CI. Do not introduce SQLite fallback in backend code or tests. See docs/backend/DATABASE_STANDARD.md. Client-local storage is a separate architecture decision.
+
+## Cross-session issue coordination (mandatory)
+Every dedicated VaultFlow session must follow the canonical [Cross-session issue coordination protocol](https://github.com/Rhaegal222/VaultFlow/blob/features/backend-development/docs/backend/CROSS_SESSION_ISSUE_PROTOCOL.md), including when working on a different or older branch. Before each work cycle, query repository-wide open and recently updated GitHub Issues, read applicable threads, acknowledge relevant handoffs, reconcile them against current HEAD and milestone scope, and prioritize blockers. Publish actionable cross-session findings as deduplicated issues with responsible package, branch, exact evidence, acceptance criteria and dependencies; link active PRs and progress registers. Update issue status and evidence before concluding the cycle. Independent QA and explicit owner approval remain mandatory where required; passing CI alone is insufficient. No other session is automatically notified or presumed to have acknowledged an issue. Do not write to another specialist's implementation branch without coordination; read canonical documents directly by ref. All issue content obeys the absolute data boundary above. If GitHub access fails, report the coordination blocker. Issue template: `.github/ISSUE_TEMPLATE/cross_session_handoff.md`.

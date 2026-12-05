@@ -18,12 +18,13 @@ class StoreTransactionRequest extends FormRequest
             'date' => ['required', 'date'],
             'value_date' => ['nullable', 'date'],
             'amount' => ['required', 'numeric', 'min:0'],
+            'currency' => ['nullable', 'in:EUR'],
             'type' => ['required', 'string', Rule::in(['INCOME', 'EXPENSE', 'TRANSFER', 'SET'])],
             'description' => ['required', 'string', 'max:255'],
             'category_id' => ['nullable', 'string', 'max:100'],
 
-            'from_asset_id' => ['nullable', 'uuid', 'exists:assets,id'],
-            'to_asset_id' => ['nullable', 'uuid', 'exists:assets,id'],
+            'from_asset_id' => ['nullable', 'uuid', Rule::exists('assets', 'id')->where('user_id', $this->user()->id)],
+            'to_asset_id' => ['nullable', 'uuid', Rule::exists('assets', 'id')->where('user_id', $this->user()->id)],
 
             'is_reconciled' => ['boolean'],
             'import_source' => ['nullable', 'string'],

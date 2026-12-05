@@ -18,7 +18,7 @@ class AuthTest extends TestCase
             'two_factor_enabled' => false,
         ]);
 
-        $response = $this->postJson('/api/v1/web/auth/login', [
+        $response = $this->postJson('/api/v1/auth/login', [
             'email' => 'test@example.com',
             'password' => 'password',
             'device_name' => 'test-device',
@@ -40,7 +40,7 @@ class AuthTest extends TestCase
             'two_factor_enabled' => true,
         ]);
 
-        $response = $this->postJson('/api/v1/web/auth/login', [
+        $response = $this->postJson('/api/v1/auth/login', [
             'email' => 'test@example.com',
             'password' => 'password',
         ]);
@@ -56,7 +56,7 @@ class AuthTest extends TestCase
 
     public function test_login_fails_with_invalid_credentials()
     {
-        $response = $this->postJson('/api/v1/web/auth/login', [
+        $response = $this->postJson('/api/v1/auth/login', [
             'email' => 'wrong@example.com',
             'password' => 'wrong',
         ]);
@@ -66,7 +66,7 @@ class AuthTest extends TestCase
 
     public function test_protected_route_requires_auth()
     {
-        $response = $this->getJson('/api/v1/web/me');
+        $response = $this->getJson('/api/v1/auth/me');
 
         $response->assertStatus(401);
     }
@@ -79,7 +79,7 @@ class AuthTest extends TestCase
             'two_factor_enabled' => false,
         ]);
 
-        $loginResponse = $this->postJson('/api/v1/web/auth/login', [
+        $loginResponse = $this->postJson('/api/v1/auth/login', [
             'email' => 'test@example.com',
             'password' => 'password',
         ]);
@@ -87,7 +87,7 @@ class AuthTest extends TestCase
         $token = $loginResponse->json('data.access_token');
 
         $response = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->getJson('/api/v1/web/me');
+            ->getJson('/api/v1/auth/me');
 
         $response->assertStatus(200)
             ->assertJsonPath('success', true);
@@ -101,7 +101,7 @@ class AuthTest extends TestCase
             'two_factor_enabled' => false,
         ]);
 
-        $loginResponse = $this->postJson('/api/v1/web/auth/login', [
+        $loginResponse = $this->postJson('/api/v1/auth/login', [
             'email' => 'test@example.com',
             'password' => 'password',
         ]);
@@ -109,7 +109,7 @@ class AuthTest extends TestCase
         $token = $loginResponse->json('data.access_token');
 
         $logoutResponse = $this->withHeader('Authorization', 'Bearer ' . $token)
-            ->postJson('/api/v1/web/auth/logout');
+            ->postJson('/api/v1/auth/logout');
 
         $logoutResponse->assertStatus(200)
             ->assertJsonPath('success', true)
@@ -124,7 +124,7 @@ class AuthTest extends TestCase
             'two_factor_enabled' => false,
         ]);
 
-        $loginResponse = $this->postJson('/api/v1/web/auth/login', [
+        $loginResponse = $this->postJson('/api/v1/auth/login', [
             'email' => 'test@example.com',
             'password' => 'password',
         ]);
@@ -132,7 +132,7 @@ class AuthTest extends TestCase
         $refreshToken = $loginResponse->json('data.refresh_token');
 
         $refreshResponse = $this->withHeader('Authorization', 'Bearer ' . $refreshToken)
-            ->postJson('/api/v1/web/auth/refresh');
+            ->postJson('/api/v1/auth/refresh');
 
         $refreshResponse->assertStatus(200)
             ->assertJsonStructure([

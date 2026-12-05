@@ -1,0 +1,30 @@
+name: P1 Document Container
+on:
+  push:
+    branches: ['features/backend-development']
+    paths:
+      - 'vaultflow_backend/Dockerfile'
+      - 'vaultflow_backend/docker/document-sandbox.c'
+      - 'vaultflow_backend/app/Services/Documents/**'
+      - 'vaultflow_backend/docker/document-sandbox-smoke.php'
+      - '.github/workflows/p1-document-container.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Build backend image
+        run: docker build --tag vaultflow-p1-test:local vaultflow_backend
+      - name: Run document sandbox as unprivileged user
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --user www-data --entrypoint php vaultflow-p1-test:local \
+            /var/www/html/docker/document-sandbox-smoke.php

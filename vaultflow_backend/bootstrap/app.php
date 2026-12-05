@@ -10,15 +10,23 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__ . '/../routes/web.php',
         api: __DIR__ . '/../routes/api.php',
         commands: __DIR__ . '/../routes/console.php',
-        channels: __DIR__ . '/../routes/channels.php',
         health: '/up',
     )
+    ->withBroadcasting(__DIR__ . '/../routes/channels.php', [
+        'middleware' => ['api', 'auth:sanctum', 'two-factor', 'throttle:60,1'],
+    ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'two-factor' => \App\Http\Middleware\EnsureTwoFactorVerified::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
+            if (request()->is('api/v1/documents', 'api/v1/documents/*', 'api/v1/payslips', 'api/v1/payslips/*', 'api/v1/transactions', 'api/v1/transactions/*', 'api/v1/exports/dossier')) {
+                return \App\Http\Middleware\PrivateDocumentResponse::protect($response);
+            }
+            return $response;
+        });
         $exceptions->render(function (Throwable $e, \Illuminate\Http\Request $request) {
             if ($request->is('api/*') || $request->wantsJson()) {
                 if ($e instanceof \Illuminate\Auth\AuthenticationException) {
@@ -37,7 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 if ($status === 0) $status = 500;
 
                 return new \App\Responses\ErrorResponse(
-                    message: $e->getMessage(),
+                    message: $status >= 500 ? 'Internal server error' : $e->getMessage(),
                     status: $status
                 );
             }

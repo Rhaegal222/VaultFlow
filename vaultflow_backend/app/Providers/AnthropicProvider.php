@@ -53,17 +53,17 @@ class AnthropicProvider implements AIProviderInterface
             if ($response->failed()) {
                 Log::error('Anthropic API error', [
                     'status' => $response->status(),
-                    'body' => $response->body(),
+
                 ]);
-                throw new \Exception('Anthropic API request failed: '.$response->body());
+                throw new \Exception('Anthropic API request failed');
             }
 
             $data = $response->json();
 
             return $data['content'][0]['text'] ?? '';
         } catch (\Exception $e) {
-            Log::error('Anthropic provider error', ['error' => $e->getMessage()]);
-            throw $e;
+            Log::error('Anthropic provider error');
+            throw new \RuntimeException('AI provider request failed');
         }
     }
 

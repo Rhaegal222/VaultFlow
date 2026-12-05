@@ -4,34 +4,29 @@ declare(strict_types=1);
 
 namespace App\Services\Payslips;
 
+use App\Services\Documents\PopplerPdfExtractor;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Log;
-use Smalot\PdfParser\Parser;
+use RuntimeException;
 
-/**
- * Turns an uploaded payslip PDF into plain text, so PayslipExtractionService
- * (which only ever deals with text) doesn't need to know PDFs exist. Kept as
- * its own class rather than folded into the controller since "PDF -> text"
- * is a distinct, swappable concern (e.g. OCR fallback for scanned payslips
- * could be added here later without touching the AI extraction step).
- */
+/** Legacy plain-text facade over the shared page-aware PDF extractor. */
 class PdfTextExtractionService
 {
     public function extractText(UploadedFile $file): string
     {
-        try {
-            $parser = new Parser();
-            $document = $parser->parseFile($file->getRealPath());
-            $text = trim($document->getText());
-        } catch (\Throwable $e) {
-            Log::error('PdfTextExtraction: failed to parse PDF');
-            throw new \RuntimeException('Impossibile leggere il PDF caricato: il file potrebbe essere corrotto, protetto o una scansione senza testo selezionabile.');
+        $path = $file->getRealPath();
+        if (! $file->isValid() || $path === false || $file->getSize() > 5 * 1024 * 1024) {
+            throw new RuntimeException('Documento PDF non valido.');
+        }
+        $bytes = @file_get_contents($path, false, null, 0, 5 * 1024 * 1024 + 1);
+        if ($bytes === false) {
+            throw new RuntimeException('Documento PDF non leggibile.');
         }
 
-        if ($text === '') {
-            throw new \RuntimeException('Nessun testo estraibile dal PDF caricato: potrebbe essere una scansione senza OCR.');
+        $result = (new PopplerPdfExtractor(new \App\Services\Documents\BoundedDocumentProcess()))->extract($bytes);
+        if ($result->text() === '' || $result->pagesWithoutText() !== []) {
+            throw new RuntimeException('Documento PDF con pagine prive di testo: necessaria revisione OCR.');
         }
 
-        return $text;
+        return $result->text();
     }
 }

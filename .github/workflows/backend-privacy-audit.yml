@@ -1,0 +1,47 @@
+name: Backend privacy audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [features/backend-development]
+    paths:
+      - '.github/workflows/backend-privacy-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          submodules: false
+          persist-credentials: false
+      - name: Review reachable history without printing sensitive content
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import subprocess, re
+          def git(*args):
+              return subprocess.check_output(['git', *args])
+          commits = git('rev-list', '--all').decode().splitlines()
+          counts = dict(commits=len(commits), tracked_env_commits=0, personal_gitlink_commits=0, document_commits=0, keylike_file_commits=0)
+          for commit in commits:
+              rows = git('ls-tree', '-r', '-z', commit).split(b'\0')
+              env = personal = document = keylike = False
+              for row in rows:
+                  if not row:
+                      continue
+                  meta, path = row.split(b'\t', 1)
+                  env |= bool(re.search(rb'(^|/)\.env$', path))
+                  personal |= meta.startswith(b'160000 ')
+                  document |= bool(re.search(rb'\.(pdf|xlsx|docx|csv)$', path, re.I))
+                  keylike |= bool(re.search(rb'\.(pem|key|p12|sqlite|db)$', path, re.I))
+              counts['tracked_env_commits'] += int(env)
+              counts['personal_gitlink_commits'] += int(personal)
+              counts['document_commits'] += int(document)
+              counts['keylike_file_commits'] += int(keylike)
+          for k,v in counts.items():
+              print(f'{k}={v}')
+          print('Path-based exposure inventory only; no contents or personal repository inspected.')
+          PY

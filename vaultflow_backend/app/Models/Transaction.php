@@ -18,6 +18,7 @@ class Transaction extends Model
         'date',
         'value_date',
         'amount',
+        'currency',
         'type',
         'description',
         'category_id',

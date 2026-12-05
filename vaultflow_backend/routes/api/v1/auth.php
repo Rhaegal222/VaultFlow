@@ -11,15 +11,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
     // Public login
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 
     // Authenticated Auth Routes
     Route::middleware('auth:sanctum')->group(function () {
         // 2FA Verification & Token Management
-        Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactor']);
-        Route::post('/2fa/resend', [AuthController::class, 'resendTwoFactor']);
+        Route::post('/2fa/verify', [AuthController::class, 'verifyTwoFactor'])->middleware('throttle:5,1');
+        Route::post('/2fa/resend', [AuthController::class, 'resendTwoFactor'])->middleware('throttle:3,1');
         Route::post('/refresh', [AuthController::class, 'refresh']);
 
         // Full Access (Auth + 2FA)

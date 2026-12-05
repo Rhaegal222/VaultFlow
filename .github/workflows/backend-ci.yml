@@ -1,0 +1,72 @@
+name: Backend CI
+on:
+  push:
+    branches: [develop, 'features/**']
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: vaultflow_test
+          POSTGRES_USER: vaultflow_test
+          POSTGRES_PASSWORD: synthetic-ci-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: vaultflow_backend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, mbstring, dom, curl, zip, pdo_pgsql
+          tools: composer:v2
+          coverage: none
+      - name: Verify PHP and dependency lock
+        run: |
+          php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 ? 0 : 1);'
+          composer validate --strict --no-check-publish
+      - name: Install locked dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+      - name: Security audit
+        run: composer audit --locked
+      - name: Prepare isolated test environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan package:discover
+      - name: Install local document OCR tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng poppler-utils util-linux gcc linux-libc-dev
+          sudo gcc -O2 -Wall -Wextra -Werror docker/document-sandbox.c -o /usr/local/bin/vaultflow-document-sandbox
+          sudo gcc -O2 -Wall -Wextra -Werror tests/Support/document-resource-probe.c -o /usr/local/bin/vaultflow-document-resource-probe
+          /usr/local/bin/vaultflow-document-sandbox /usr/bin/true
+      - name: Tests
+        env:
+          APP_ENV: testing
+          APP_DEBUG: 'false'
+          DB_CONNECTION: pgsql
+          DB_DATABASE: vaultflow_test
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_USERNAME: vaultflow_test
+          DB_PASSWORD: synthetic-ci-password
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: array
+        run: php artisan test

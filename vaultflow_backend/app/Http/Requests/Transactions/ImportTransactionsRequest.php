@@ -25,17 +25,19 @@ class ImportTransactionsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'transactions' => ['required', 'array', 'min:1'],
+            'operation_id' => ['sometimes', 'nullable', 'uuid'],
+            'transactions' => ['required', 'array', 'list', 'min:1', 'max:1000'],
 
             'transactions.*.date' => ['required', 'date'],
             'transactions.*.value_date' => ['nullable', 'date'],
             'transactions.*.amount' => ['required', 'numeric', 'min:0'],
+            'transactions.*.currency' => ['nullable', 'in:EUR'],
             'transactions.*.type' => ['required', 'string', Rule::in(['INCOME', 'EXPENSE', 'TRANSFER', 'SET'])],
             'transactions.*.description' => ['required', 'string', 'max:255'],
             'transactions.*.category_id' => ['nullable', 'string', 'max:100'],
 
-            'transactions.*.from_asset_id' => ['nullable', 'uuid', 'exists:assets,id'],
-            'transactions.*.to_asset_id' => ['nullable', 'uuid', 'exists:assets,id'],
+            'transactions.*.from_asset_id' => ['nullable', 'uuid', Rule::exists('assets', 'id')->where('user_id', $this->user()->id)],
+            'transactions.*.to_asset_id' => ['nullable', 'uuid', Rule::exists('assets', 'id')->where('user_id', $this->user()->id)],
 
             'transactions.*.is_reconciled' => ['boolean'],
             'transactions.*.import_source' => ['nullable', 'string'],

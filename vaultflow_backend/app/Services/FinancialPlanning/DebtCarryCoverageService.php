@@ -26,7 +26,7 @@ final class DebtCarryCoverageService
             throw new InvalidArgumentException('Unsupported loan');
         }
         $monthlyRate = $tan / 120000;
-        $payment = $monthlyRate === 0.0 ? $principal / $term :
+        $payment = $tan === 0 ? $principal / $term :
             $principal * $monthlyRate / (1 - pow(1 + $monthlyRate, -$term));
         $income = $input['monthly_distributed_income_cents'];
         $firstInterest = (int) round($principal * $monthlyRate);

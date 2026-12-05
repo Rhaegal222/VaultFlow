@@ -1,0 +1,40 @@
+# C80 — cross-domain residual contract review
+
+## Intake and evidence
+2026-11-30 Europe/Rome; shared pin ef236935d5034c29dbbc1155744a9174847b2160. AGENTS, mandatory protocol, canonical backlog, P0.10/11 residual registers, P0 progress and nine relevant issue threads reviewed. P3/P4/P5 synchronize independently; no specialist edits. Shared Backend CI 46324830377/job 141541087564: 473 passed/3352 assertions/one notice, no Composer advisories, privacy 46324830385 SUCCESS. P5 d98f043645b367c3e00332b66d16005ba1ddc0f4 CI 46324890367/job 141541283147: 478/3385/one notice, all five FiscalQuoteTest methods PASS; privacy push/PR 46324890370/46324895075 SUCCESS. Existing runs inspected, no QA execution. #10/#13 now CLOSED by owning workflow, scoped C79 evidence retained, P6 release gate separate.
+
+## 11 financial-contract IDs — individual disposition overlay
+All eleven exact IDs located: nine shared, two on pinned historical Next b8450b7395399d600e5b696bb321bdf8ed6b7f59. Seven bodies read completely, four large bodies reviewed only at selected relevant symbols/lines. No blanket applicability clearance. Source semantics below, not proof of actual production call paths.
+| Residual blob ID | Component | Review scope and disposition |
+|---|---|---|
+| B-e87b70e5a15842131da91df19a46695bb2426e2f | MonthlyCalendarControl | Full; fixed November 2025 emitted dates, day-only match, no-op navigation. Client demo/consumer scope not established; block reuse #20. |
+| B-73a38f8e097acb33de01e8cca8226643f6b80412 | HorizontalDateSelectorControl | Partial; local anchor +/- Duration(days), difference.inDays, callback. Civil day/DST risk; #20. |
+| B-b644fe9dd671e6dc46bac0d6e53eae9c7753cff6 | DateControl | Full; nullable selection, local current date picker fallback, optional futureOnly, Italian display, callback only after selection. Debug caller observed; no financial cutoff authority; #20. |
+| B-8aada92d397636d116c714d2daba0386e64340a8 | DatePicker | Partial; manual input reconstructs date and rejects overflow, futureOnly local clock, bounded year and date-only callback. Preserve validation; no policy default; #20. |
+| B-9842d946201bbe20f6ff8597a63446e8fdc60d4b | TimeControl | Full; nullable wall-clock, locale/system 12/24h display, adapter callback. Debug caller observed; no instant/timezone authority; #20. |
+| B-8664ea711d98cf01fef8b1d2b54f093050c7ca0b | TimePicker Flutter | Partial; manual 0–59 minute and 12/24h bounds, AM/PM conversion, no date/zone. #20. |
+| B-3a4aa525dce212f34cacae4bc4385e7479a6f2b8 | CalendarLayout | Partial; _handleDateTap multiple/range empty, local Duration arithmetic and range comparisons, single selection implemented. #20. |
+| B-4c5c5a45c41409083391b2639854e702fd236458 | React StepRegion | Full; IT/EUR/it display defaults, country/currency/language updates; actual region configuration consumer established. Fiscal scope mismatch #12. |
+| B-a534a2c83d9d778edbbf0ae0581bfbabf7f25a4a | React TimePicker | Full; HH:mm, 5-minute list, missing displays midnight, immediate callback and NaN fallback; actual production consumers not established. #20. |
+| B-521ddb66059d1492983d2d5b08e4659f17fb6406 | Next StepRegion | Full; exact React equivalence after removing leading use client only; separate historical ID preserved. #12. |
+| B-cb58ea0395db49c8c00009d3f64630d0b266946d | Next TimePicker | Full; exact React equivalence after removing leading use client only; separate historical ID preserved. #20. |
+
+Picker adapters 2b6eeb87105ad4b169dc706e4ce2d1530b670117, debug_ui_datetime_page 2095a39da9ee0310682235a737490f9c169114e7 examined selected symbols: DateControl/TimeControl debug callback and local defaults. Default-branch code search for calendar/TimePicker produced no results; cannot establish absence of other consumers. DateTimeUtils 1a064a12aafdb94a971cbbe7226b4d7e10ebf389 previously reviewed C50, 30-day approximation and local week/day calculations remain non-authoritative. No production mutation or runtime DST failure claimed.
+
+## Six earliest-P2 shared-contract IDs — body review
+| Residual ID | Disposition |
+|---|---|
+| B-9f9ec3ec4aa3daaf1148dd32ab7828dbbc962ccd | common PaginatedResult cursor and items only; client adapter, not interchangeable with page counts. |
+| B-059aa7d1a17b3ff528e1c349663e1bb35fa18d17 | core PaginatedResult currentPage/totalPages/totalItems/hasMore; actual consumers unresolved. |
+| B-cfa9dd476888939cbf28c71fd2e4c85f88259a77 | FileControl optional metadata size checked after local full read, logs names/paths/raw error, cancellation/failure collapsed, failed read may produce attachment. #21. |
+| B-3cc1cf4eed9fd78e109c09a2197eaa46d8c02462 | native picker service casts native result, raw exception, no cardinality validation. #21. |
+| B-4c7294b6f3105f6882f05dbb9b767ad37718cd0e | PickedFile coerces missing/invalid size to zero, double to int; nullable bytes. #21. |
+| B-7180bd6c836aea4400607a82bcbeb8d4c92c85d8 | FilePickerService optional data/extensions and single/multiple contract, no hard limit; retain bounded server authority. #21. |
+
+DocumentController 4caf3e9f1bbc325d6033b31fcd13441e024e6b31 owner-scoped page/size validation and stable created_at/id ordering; TransactionController 7cf10e16721c3d33e4515af5f38e537fe306648a page/limit parameters differ. No direct cursor adapter established. Before consumer reuse reconcile envelope, page/cursor semantics, concurrent pagination and owner scope; not evidence of lost records. DocumentIngestionService 447b68d7c16fe1705b42d21574d318c3c4e34fa1 bounds actual bytes, MIME and owner-scoped digest; no server bypass identified. Mobile privacy/validation finding reported independently, no actual exposure established.
+
+## Fiscal boundary #12 (BR-15/PL-03/G-03)
+React configuration modal uses StepRegion; FinanceContext fd058e8844be67996d27499e445a0facf976e4a8 updateConfiguration merges active-year config and defaults missing historical country IT. useTax c85a43f8285612cf8535e4b7b98e1893456137ad estimateTax ignores configured jurisdiction/year, Italian brackets and simplified deductions; legacy UI claim of fiscal scope diverges. No statutory tax rate verified. P5 FiscalQuote 82a08f7a0cdfce630ce7b746e8e7bf12a91cd9f3, FiscalResult e170bf89623b7024d84e8d532c552351acdcb955, TaxCalculationService 872eb82c3bb44f5583ebdc8a720982d3c7f024e0, registry b9659c70a6de73963f48b861e8c49a92a6e8631b and FiscalQuoteTest d7d460cf2496a541060d6a09865023754f19a773 reviewed. Exact five tests PASS: progressive estimate boundaries, unknown/out-of-scope, ambiguous versions, exact half-even integer limits, invalid bracket. Result cannot be VERIFIED and never qualifies. Scoped nonqualifying estimate evidence accepted, not authoritative tax, rounding policy, integration or G-03 closure. Empty caller costs can yield estimate; mandatory costs need independent completeness. Effective year uses supplied DateTime offset, not explicit fiscal-zone authority. Preserve independent known/effective cutoff, authoritative rule/evidence and explicit fiscal jurisdiction vs preferences, signed cashflow, expiry/replay, costs provenance and consumer qualification gate. #12 remains open.
+
+## Handoffs and residual count
+[#20 date/time](https://github.com/Rhaegal222/VaultFlow/issues/20), [#21 file picker](https://github.com/Rhaegal222/VaultFlow/issues/21), [#12 fiscal review](https://github.com/Rhaegal222/VaultFlow/issues/12#issuecomment-7264722107). 17 targeted IDs, 13 full and four partial source body reviews; no individual gate closed. Remaining 76 of the original 82 earliest-P2 shared routes not reviewed in this increment. Original 1726 residual IDs/349 conditional gates retained; 65 rules/38 packages/325 groups and 52 PARTIAL/8 ABSENT/3 DIVERGENT/2 DEFECTIVE unchanged; baseline 3/10, continuous active. C80 dispositions overlay prior register, no counting as full parity. No new QA execution, private access, application edit or deployment. Next C81: shared pagination consumers, import/file adapter contract, app version/route guards and financial date consumer applicability, plus P3 mixed oracle and P4/P5 fiscal contract as available.

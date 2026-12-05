@@ -1,118 +1,75 @@
 <?php
-
 declare(strict_types=1);
 
 namespace Tests\Feature;
 
 use App\Contracts\AIProviderInterface;
 use App\Models\User;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Models\FinancialDocument;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-/**
- * Covers the payslip upload endpoint end to end, for both accepted inputs:
- * a raw PDF file (new — see PdfTextExtractionService) and already-extracted
- * text (the original behaviour). The AI provider is faked so these don't
- * depend on Ollama/OpenAI/Anthropic being configured.
- */
-class PayslipUploadTest extends TestCase
+final class PayslipUploadTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function fakeAiProvider(string $response): void
+    private function forbidAi(): void
     {
-        $fake = new class($response) implements AIProviderInterface
-        {
-            public function __construct(private string $response) {}
-
-            public function chat(string $systemPrompt, string $userMessage, array $options = []): string
-            {
-                return $this->response;
-            }
-
-            public function isAvailable(): bool
-            {
-                return true;
-            }
-        };
-
-        $this->app->bind(AIProviderInterface::class, fn () => $fake);
+        $this->app->bind(AIProviderInterface::class, static function () {
+            throw new \RuntimeException('External AI must not be resolved.');
+        });
     }
 
-    private function aiResponse(): string
+    private function text(): string
     {
-        return <<<'JSON'
-{"month": "2026-03-01", "employer": "Acme SRL", "gross_amount": 2800.00, "net_amount": 2103.45, "worked_hours": 168.0, "inps_contribution": 262.00, "irpef_withholding": 434.55, "extra": {}}
-JSON;
+        return "Busta paga\nCompetenza: 03/2035\nDatore di lavoro: Synthetic Employer\nTipo retribuzione: ordinaria\nRetribuzione lorda: 100,00\nNetto a pagare: 80,00";
     }
 
-    public function test_it_extracts_and_stores_a_payslip_uploaded_as_a_pdf_file(): void
+    public function test_pdf_upload_enters_registry_without_ai_or_posting(): void
     {
-        $this->fakeAiProvider($this->aiResponse());
-        Sanctum::actingAs(User::factory()->create());
-
-        $pdfPath = sys_get_temp_dir().'/payslip_upload_test.pdf';
-        file_put_contents(
-            $pdfPath,
-            Pdf::loadHTML('<html><body><p>Busta Paga Marzo 2026 - Netto: 2103.45</p></body></html>')->output()
-        );
-        $file = new UploadedFile($pdfPath, 'payslip.pdf', 'application/pdf', null, true);
-
-        $response = $this->postJson('/api/v1/payslips', ['file' => $file]);
-
-        unlink($pdfPath);
-
-        $response->assertStatus(201)
-            ->assertJson([
-                'success' => true,
-                'data' => [
-                    'employer' => 'Acme SRL',
-                    'net_amount' => '2103.45',
-                    'source_file_name' => 'payslip.pdf',
-                ],
-            ]);
-
-        $this->assertDatabaseHas('payslips', ['employer' => 'Acme SRL']);
-    }
-
-    public function test_it_extracts_and_stores_a_payslip_uploaded_as_plain_text(): void
-    {
-        $this->fakeAiProvider($this->aiResponse());
-        Sanctum::actingAs(User::factory()->create());
-
-        $response = $this->postJson('/api/v1/payslips', [
-            'text' => 'Busta paga di marzo 2026, netto 2103.45 euro, lordo 2800 euro.',
-        ]);
-
-        $response->assertStatus(201)
-            ->assertJson(['success' => true, 'data' => ['employer' => 'Acme SRL']]);
-    }
-
-    public function test_it_rejects_an_upload_with_neither_file_nor_text(): void
-    {
-        Sanctum::actingAs(User::factory()->create());
-
-        $response = $this->postJson('/api/v1/payslips', []);
-
-        $response->assertStatus(422);
-    }
-
-    public function test_it_returns_422_when_the_uploaded_pdf_has_no_extractable_text(): void
-    {
-        Sanctum::actingAs(User::factory()->create());
-
-        $pdfPath = sys_get_temp_dir().'/payslip_upload_empty_test.pdf';
-        file_put_contents($pdfPath, Pdf::loadHTML('<html><body></body></html>')->output());
-        $file = new UploadedFile($pdfPath, 'empty.pdf', 'application/pdf', null, true);
-
-        $response = $this->postJson('/api/v1/payslips', ['file' => $file]);
-
-        unlink($pdfPath);
-
-        $response->assertStatus(422);
+        $this->forbidAi();
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $pdf = new \Dompdf\Dompdf();
+        $pdf->loadHtml(implode('', array_map(static fn ($line) => '<div>'.htmlspecialchars($line).'</div>', explode("\n", $this->text()))));
+        $pdf->render();
+        $bytes = $pdf->output();
+        $id = $this->postJson('/api/v1/payslips', ['file' => UploadedFile::fake()->createWithContent('test.pdf', $bytes)])
+            ->assertStatus(202)->assertJsonPath('data.status', 'received')->json('data.id');
+        $this->assertSame($bytes, base64_decode(FinancialDocument::findOrFail($id)->encrypted_content, true));
+        $this->postJson('/api/v1/documents/'.$id.'/process')->assertOk()->assertJsonPath('data.status', 'requires_review');
+        $this->getJson('/api/v1/documents/'.$id.'/extractions/1')->assertOk()->assertJsonPath('data.evidence.fields.net_minor', 8000);
         $this->assertDatabaseCount('payslips', 0);
+    }
+
+    public function test_text_upload_is_idempotent_and_does_not_require_ai_consent(): void
+    {
+        $this->forbidAi();
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $id = $this->postJson('/api/v1/payslips', ['text' => $this->text()])->assertStatus(202)->json('data.id');
+        $this->postJson('/api/v1/payslips', ['text' => $this->text(), 'authorize_ai_processing' => true])
+            ->assertStatus(202)->assertJsonPath('data.id', $id);
+        $this->assertDatabaseCount('financial_documents', 1);
+        $this->assertDatabaseCount('payslips', 0);
+    }
+
+    public function test_missing_or_ambiguous_input_is_rejected(): void
+    {
+        Sanctum::actingAs(User::factory()->create(), ['*']);
+        $this->postJson('/api/v1/payslips', [])->assertUnprocessable();
+        $pdf = new \Dompdf\Dompdf();
+        $pdf->loadHtml('<p>Synthetic</p>');
+        $pdf->render();
+        $this->postJson('/api/v1/payslips', ['text' => $this->text(),
+            'file' => UploadedFile::fake()->createWithContent('test.pdf', $pdf->output())])->assertUnprocessable();
+        $this->assertDatabaseCount('financial_documents', 0);
+    }
+
+    public function test_retired_direct_persistence_fails_closed(): void
+    {
+        $this->forbidAi();
+        $this->expectException(\RuntimeException::class);
+        app(\App\Services\Payslips\PayslipExtractionService::class)->extractAndStore(User::factory()->create(), $this->text());
     }
 }

@@ -61,7 +61,6 @@ PROMPT;
                 return [
                     'success' => false,
                     'error' => 'Impossibile interpretare la risposta',
-                    'raw_response' => $response,
                 ];
             }
 
@@ -98,15 +97,11 @@ PROMPT;
                 'confidence' => $result->confidence,
             ];
         } catch (\Exception $e) {
-            Log::error('SmartCapture: Processing failed', [
-                'user_id' => $user->id,
-                'input' => $input->text,
-                'error' => $e->getMessage(),
-            ]);
+            Log::error('SmartCapture: Processing failed');
 
             return [
                 'success' => false,
-                'error' => $e->getMessage(),
+                'error' => 'Impossibile elaborare la richiesta',
             ];
         }
     }

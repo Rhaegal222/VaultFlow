@@ -38,6 +38,12 @@ interface TransactionInterface
      */
     public function createMany(array $rows): \Illuminate\Support\Collection;
 
+    /** Return existing owned rows in receipt order, without recreating missing rows.
+     * @param list<string> $ids
+     * @return \Illuminate\Support\Collection<int, Transaction>
+     */
+    public function findOwnedByIds(User $user, array $ids): \Illuminate\Support\Collection;
+
     public function update(Transaction $transaction, array $data): Transaction;
 
     public function delete(Transaction $transaction): void;
