@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """Read-only prevention gate for introduced paths and blobs, including intermediate commits."""
 import collections
+import os
 import subprocess
 import sys
 from git_content_audit import classify, triage
+from private_submodule_policy import PrivateSubmodulePolicy, TOKEN_ENV
 def git(*args):
-    return subprocess.check_output(["git",*args],stderr=subprocess.DEVNULL)
+    # The metadata credential belongs only to the trusted HTTPS verifier.
+    env=os.environ.copy()
+    env.pop(TOKEN_ENV,None)
+    return subprocess.check_output(["git",*args],stderr=subprocess.DEVNULL,env=env)
 def reason(p,mode=b""):
     p=p.lower()
     name=p.rsplit(b"/",1)[-1]
     if mode==b"160000" and p==b"personal":return "personal_gitlink"
+    if p==b"personal" or p.startswith(b"personal/"):return "personal_data_path"
     if name==b".env" or (name.startswith(b".env.") and name not in {b".env.example",b".env.testing.example"}):return "environment"
     if p.endswith((b".p12",b".pfx",b".vaultflow")):return "obsolete_private_format"
     if p.startswith((b"le_mie_finanze/verifica/img/",b"le_mie_finanze/verifica/txt/",b"le_mie_finanze/verifica/out/",b"le_mie_finanze/screenshots/")) and p.endswith((b".png",b".jpg",b".jpeg",b".webp",b".pdf",b".txt",b".json",b".csv")):return "legacy_generated_data"
@@ -41,12 +47,44 @@ def inspect_range(base,head):
     coverage=collections.Counter()
     checked=set()
     seen_entries=set()
+    seen_links=set()
+    admitted_links=set()
+    rejected_origins=set()
+    checked_occurrences=set()
+    policy=PrivateSubmodulePolicy(tree)
+    def inspect_provenance(commit, old, new):
+        # Only actual commit/first-parent edges establish an introduction.
+        # An endpoint diff alone is not occurrence provenance. A merge with
+        # the link only in a later parent is an introduction on first-parent
+        # history, not unchanged inheritance.
+        modules=new.get(b".gitmodules")
+        for p,e in new.items():
+            if e[0]!=b"160000" or not policy.matches_approved_context(p,e,modules):continue
+            if (old.get(p),old.get(b".gitmodules"))==(e,modules):continue
+            occurrence=(commit,p)
+            if occurrence in checked_occurrences:continue
+            checked_occurrences.add(occurrence)
+            if not policy.approved_origin(commit,p,e,modules):
+                counts["private_gitlink_unapproved_introduction"]+=1
+                rejected_origins.add((p,e))
     def inspect(old,new):
+        # Check binding context even when a pointer did not change: a
+        # .gitmodules-only retarget must not bypass the historical check.
+        modules=new.get(b".gitmodules")
+        for p,e in new.items():
+            if e[0]!=b"160000":continue
+            context=(p,e,modules)
+            if context in seen_links:continue
+            seen_links.add(context)
+            if policy.admitted(p,e,modules):
+                admitted_links.add((p,e))
+            else:
+                counts["personal_gitlink" if p.lower()==b"personal" else "unapproved_gitlink"]+=1
         for p,e in changed_entries(old,new):
             if (p,e) not in seen_entries:
                 seen_entries.add((p,e))
                 r=reason(p,e[0])
-                if r:counts[r]+=1
+                if r and r!="personal_gitlink":counts[r]+=1
             if e[1]!=b"blob" or e[2] in checked:continue
             checked.add(e[2])
             size=int(git("cat-file","-s",e[2].decode()))
@@ -61,18 +99,35 @@ def inspect_range(base,head):
     kind=git("cat-file","-t",base).strip()
     if kind not in {b"commit",b"tree"}:raise ValueError("invalid base")
     if git("cat-file","-t",head).strip()!=b"commit":raise ValueError("invalid head")
-    inspect(tree(base),tree(head))
+    head_tree=tree(head)
+    inspect(tree(base),head_tree)
+    head_checked=False
     if kind==b"commit":
         for oid in git("rev-list","--reverse","--topo-order",head,"^"+base,"--").splitlines():
             commit=oid.decode()
             parents=git("show","-s","--format=%P",commit).split()
-            inspect(tree(parents[0].decode()) if parents else {},tree(commit))
+            old=tree(parents[0].decode()) if parents else {}
+            new=tree(commit)
+            inspect(old,new)
+            inspect_provenance(commit,old,new)
+            if commit==head:head_checked=True
             coverage["introduced_commits_checked"]+=1
         coverage["intermediate_history_checked"]=1
     else:
         # Manual dispatch/initial branch event can use an empty tree. This
         # validates the snapshot, not all prior history.
         coverage["intermediate_history_checked"]=0
+    # Manual snapshots and zero/rewind ranges still check the actual head
+    # edge, without mistaking a snapshot for full historical qualification.
+    if not head_checked and any(e[0]==b"160000" for e in head_tree.values()):
+        parents=git("show","-s","--format=%P",head).split()
+        inspect_provenance(head,tree(parents[0].decode()) if parents else {},head_tree)
+    if admitted_links and not policy.revalidate():
+        counts["private_gitlink_visibility_unconfirmed"]+=len(admitted_links)
+        admitted_links.clear()
+    # A positive API response cannot cure an unauthorized occurrence.
+    admitted_links.difference_update(rejected_origins)
+    coverage["admitted_private_gitlink_versions"]=len(admitted_links)
     coverage["changed_blobs_checked"]=len(checked)
     coverage["changed_entries_checked"]=len(seen_entries)
     return counts,coverage
