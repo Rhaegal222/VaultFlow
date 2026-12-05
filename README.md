@@ -2,7 +2,7 @@
 
 > I tuoi soldi. I tuoi interessi.
 
-VaultFlow è un progetto modulare, privacy-first e opportunity-first. La direzione di prodotto distingue due offerte commerciali: VaultFlow Consumer, per aiutare le persone a valorizzare il proprio denaro, e una piattaforma B2B di Financial Intelligence (marchio da definire), pensata per integrare capacità finanziarie verificabili nei servizi di terzi. L'obiettivo è riutilizzare un core comune senza condividere dati o interessi commerciali tra i prodotti.
+VaultFlow è un progetto modulare, privacy-first e opportunity-first. La direzione di prodotto distingue due offerte commerciali: VaultFlow Consumer, per aiutare le persone a valorizzare il proprio denaro, e una piattaforma B2B di Financial Intelligence (marchio commerciale distinto obbligatorio, nome da definire), pensata per integrare capacità finanziarie verificabili nei servizi di terzi. L'obiettivo è riutilizzare un core comune senza condividere dati o interessi commerciali tra i prodotti.
 
 - [Visione, strategia commerciale e indipendenza](docs/PRODUCT_COMMERCIAL_STRATEGY.md)
 - [Cos'è VaultFlow](docs/COS_E_VAULTFLOW.md)

@@ -8,7 +8,7 @@ VaultFlow nasce per trasformare informazioni finanziarie frammentate in decision
 
 **VaultFlow Consumer**: gestione patrimoniale, entrate e spese, obiettivi facoltativi, simulazioni, scadenze, confronto delle alternative e monitoraggio delle opportunità. I documenti sono una fonte complementare, non un requisito per l'uso ordinario. La promessa è risparmiare tempo e individuare valore economico potenziale, senza garanzie di risparmio o rendimento.
 
-**Prodotto B2B (marchio da definire)**: capacità di Financial Intelligence, riconciliazione, provenienza, analisi e simulazione integrabili via API nei sistemi di fintech e imprese. Identità e dati separati dal prodotto Consumer; riuso dei componenti comuni da studiare e qualificare.
+**Prodotto B2B (marchio distinto obbligatorio, nome da definire)**: capacità di Financial Intelligence, riconciliazione, provenienza, analisi e simulazione integrabili via API nei sistemi di fintech e imprese. Identità e dati separati dal prodotto Consumer; riuso dei componenti comuni da studiare e qualificare.
 
 ## Fiducia e sostenibilità
 
