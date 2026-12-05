@@ -212,7 +212,7 @@ def main():
                  "-e", "DB_PORT=1", "-e", "DB_DATABASE=vaultflow_test",
                  "-e", "DB_USERNAME=vaultflow_test", "-e", "DB_PASSWORD=" + marker,
                  "-e", "CACHE_STORE=array", "-e", "SESSION_DRIVER=array",
-                 "-e", "MAIL_MAILER=array", "-e", "QUEUE_CONNECTION=sync", image])
+                 "-e", "MAIL_MAILER=array", "-e", "QUEUE_CONNECTION=sync", image], stage=stage)
         candidate_id = raw_id.decode("ascii").strip()
         if not re.fullmatch(r"[0-9a-f]{64}", candidate_id):
             raise RuntimeError("invalid container identity")
