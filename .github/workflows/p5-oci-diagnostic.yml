@@ -1,11 +1,12 @@
 name: P5 OCI startup diagnostic (not admission)
 on:
-  workflow_dispatch:
+  push:
+    branches: [features/int01-joint-p4-p5-p6]
 permissions:
   contents: read
 jobs:
   diagnose:
-    if: github.ref == 'refs/heads/features/int01-joint-p4-p5-p6' && github.repository == 'Rhaegal222/VaultFlow'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/features/int01-joint-p4-p5-p6' && github.repository == 'Rhaegal222/VaultFlow' && github.event.before == 'c8e74cc815a70d700b53b535c09372c42eb8ae43' && github.event.forced == false && github.event.created == false && github.event.deleted == false
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -18,10 +19,14 @@ jobs:
       - name: Verify checkout and synthetic scope
         env:
           CHECKOUT_SHA: ${{ github.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
         run: |
           test "$RUNNER_ENVIRONMENT" = github-hosted
           test "$(git rev-parse HEAD)" = "$CHECKOUT_SHA"
-          test "$(git rev-parse HEAD^)" = c8e74cc815a70d700b53b535c09372c42eb8ae43
+          test "$PUSH_BEFORE" = c8e74cc815a70d700b53b535c09372c42eb8ae43
+          test "$PUSH_AFTER" = "$CHECKOUT_SHA"
+          test "$(git rev-parse HEAD^)" = f3425a899d70e4ba1c194eb458768a359b3a3da3
           test ! -e vaultflow_backend/.env
       - name: Build exact diagnostic image
         working-directory: vaultflow_backend
