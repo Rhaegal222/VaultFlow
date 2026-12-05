@@ -1,0 +1,108 @@
+name: vaultflow-trusted-privacy-v2
+x-common: &common
+  image: ${VERIFIER_IMAGE:?approved image digest required}
+  read_only: true
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777"]
+  pids_limit: 64
+  restart: "no"
+  environment:
+    VERIFIER_IMAGE: ${VERIFIER_IMAGE}
+    PUBLISH_CHECKS: ${PUBLISH_CHECKS:-0}
+  ulimits:
+    core: {soft: 0, hard: 0}
+  logging:
+    driver: local
+    options: {max-size: "10m", max-file: "2"}
+services:
+  broker:
+    <<: *common
+    user: "12101:12100"
+    command: ["python3","-B","-m","v2.service","broker"]
+    ports: ["127.0.0.1:18080:8080"]
+    networks: [ingress]
+    volumes:
+      - ${RELEASE_DIR:?reviewed signed release directory}:/release:ro
+      - ${IPC_INTAKE:?intake socket directory}:/ipc/intake:ro
+    mem_limit: 128m
+    cpus: 0.5
+  intake:
+    <<: *common
+    user: "12102:12100"
+    command: ["python3","-B","-m","v2.service","intake"]
+    network_mode: none
+    secrets: [webhook_secret]
+    volumes:
+      - ${RELEASE_DIR}:/release:ro
+      - ${INTAKE_STATE:?intake state directory}:/state:rw
+      - ${REPLAY_STATE:?independent replay directory}:/replay:rw
+      - ${IPC_INTAKE}:/ipc/intake:rw
+      - ${IPC_SCANNER:?scanner socket directory}:/ipc/scanner:ro
+      - ${IPC_PUBLISHER:?publisher socket directory}:/ipc/publisher:ro
+    mem_limit: 256m
+    cpus: 0.5
+  scanner:
+    <<: *common
+    user: "12103:12100"
+    command: ["python3","-B","-m","v2.service","scanner"]
+    networks: [scanner_egress]
+    secrets: [scanner_key]
+    volumes:
+      - ${RELEASE_DIR}:/release:ro
+      - ${SCANNER_OBJECTS:?private quota-limited public object directory}:/objects:rw
+      - ${IPC_SCANNER}:/ipc/scanner:rw
+      - ${IPC_METADATA:?metadata socket directory}:/ipc/metadata:ro
+    mem_limit: 2048m
+    cpus: 1.5
+  metadata:
+    <<: *common
+    user: "12104:12100"
+    command: ["python3","-B","-m","v2.service","metadata"]
+    networks: [metadata_egress]
+    secrets: [metadata_app_key]
+    volumes:
+      - ${RELEASE_DIR}:/release:ro
+      - ${METADATA_STATE:?metadata journal directory}:/state:rw
+      - ${IPC_METADATA}:/ipc/metadata:rw
+    mem_limit: 256m
+    cpus: 0.5
+  publisher:
+    <<: *common
+    user: "12105:12100"
+    command: ["python3","-B","-m","v2.service","publisher"]
+    networks: [publisher_egress]
+    secrets: [checks_app_key]
+    volumes:
+      - ${RELEASE_DIR}:/release:ro
+      - ${PUBLISHER_STATE:?publisher journal directory}:/state:rw
+      - ${IPC_PUBLISHER}:/ipc/publisher:rw
+      - ${IPC_SCANNER}:/ipc/scanner:ro
+      - ${IPC_METADATA}:/ipc/metadata:ro
+    mem_limit: 256m
+    cpus: 0.5
+  watchdog:
+    <<: *common
+    user: "12105:12100"
+    command: ["python3","-B","-m","v2.service","watchdog"]
+    network_mode: none
+    volumes:
+      - ${RELEASE_DIR}:/release:ro
+      - ${PUBLISHER_STATE}:/state:rw
+    mem_limit: 128m
+    cpus: 0.25
+networks:
+  ingress: {internal: true}
+  scanner_egress: {}
+  metadata_egress: {}
+  publisher_egress: {}
+secrets:
+  webhook_secret:
+    file: ${INGRESS_SECRET_DIR:?separate ingress secret directory}/webhook-secret
+  scanner_key:
+    file: ${SCANNER_SECRET_DIR:?separate scanner signing directory}/attestation.pem
+  metadata_app_key:
+    file: ${METADATA_SECRET_DIR:?separate metadata secret directory}/app.pem
+  checks_app_key:
+    file: ${CHECKS_SECRET_DIR:?separate checks secret directory}/app.pem
