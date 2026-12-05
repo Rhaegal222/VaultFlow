@@ -103,8 +103,13 @@ class TransactionService
         $operationId = $operationId === null ? null : strtolower($operationId);
 
         return DB::transaction(function () use ($user, $items, $operationId, $reauthorize): array {
-            User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
-            $reauthorize?->__invoke();
+            if ($reauthorize === null) {
+                User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            } else {
+                // The credential guard acquires the canonical owner lock and
+                // denies a deleted owner without a resource-specific response.
+                $reauthorize();
+            }
             $rows = array_map(
                 fn (TransactionData $data) => array_merge($data->toArray(), ['user_id' => $user->id]),
                 $items

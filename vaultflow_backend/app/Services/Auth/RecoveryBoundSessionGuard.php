@@ -33,7 +33,7 @@ final class RecoveryBoundSessionGuard extends SessionGuard
         $hashKey = 'password_hash_'.$this->name;
         $id = $this->session->get($this->getName());
         if ($id !== null) {
-            $fresh = $this->provider->retrieveById($id);
+            $fresh = $this->freshOwner($id);
             $snapshot = $this->session->get($hashKey);
             if ($fresh === null || !is_string($snapshot)
                 || !hash_equals($this->hashPasswordForCookie($fresh->getAuthPassword()), $snapshot)
@@ -59,7 +59,7 @@ final class RecoveryBoundSessionGuard extends SessionGuard
         if ($remembered === null) {
             return $this->rejectStaleSession($hashKey);
         }
-        $fresh = $this->provider->retrieveById($remembered->getAuthIdentifier());
+        $fresh = $this->freshOwner($remembered->getAuthIdentifier());
         if ($fresh === null
             || !hash_equals($remembered->getAuthPassword(), $fresh->getAuthPassword())
             || !hash_equals((string) $remembered->getRememberToken(), (string) $fresh->getRememberToken())) {
@@ -70,6 +70,22 @@ final class RecoveryBoundSessionGuard extends SessionGuard
         $this->user = $fresh;
         $this->fireLoginEvent($fresh, true);
         return $this->user;
+    }
+
+    /** Read the primary, not a possibly delayed authentication replica. */
+    private function freshOwner(mixed $id): ?\App\Models\User
+    {
+        if ((!is_int($id) && !is_string($id)) || !preg_match('/^[1-9][0-9]{0,18}$/D', (string) $id)
+            || config('auth.guards.web.provider') !== 'users'
+            || config('auth.providers.users.model') !== \App\Models\User::class
+            || config('auth.providers.users.driver') !== 'eloquent') {
+            return null;
+        }
+        $db = \Illuminate\Support\Facades\DB::connection();
+        if ($db->getDriverName() !== 'pgsql' || (new \App\Models\User())->getConnection() !== $db) {
+            return null;
+        }
+        return \App\Models\User::query()->useWritePdo()->whereKey($id)->first();
     }
 
     private function rejectStaleSession(string $hashKey): null

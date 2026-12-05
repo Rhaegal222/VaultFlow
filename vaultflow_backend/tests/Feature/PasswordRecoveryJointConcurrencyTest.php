@@ -228,11 +228,7 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
                 $writer = $this->start($import);
                 $this->blockedBy($this->ready($writer), $gatePid);
                 self::assertTrue(now()->lt($expires), 'Worker must reach asset gate before expiry.');
-                $deadline = hrtime(true) + 20_000_000_000;
-                while (now()->lt($expires) && hrtime(true) < $deadline) {
-                    usleep(20_000);
-                }
-                self::assertTrue(now()->gte($expires));
+                $this->awaitPersistedExpiry($expires);
                 $release();
                 self::assertSame('denied', $this->finish($writer));
             });
@@ -268,11 +264,7 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
                 self::assertContains($waiting, [true, 1, '1', 't']);
                 self::assertTrue(now()->lt($expires));
                 $this->assertFinancialCounts(0, 0);
-                $deadline = hrtime(true) + 20_000_000_000;
-                while (now()->lt($expires) && hrtime(true) < $deadline) {
-                    usleep(20_000);
-                }
-                self::assertTrue(now()->gte($expires));
+                $this->awaitPersistedExpiry($expires);
                 $gate->commit();
                 self::assertSame('denied', $this->finish($writer));
                 $this->assertFinancialCounts(0, 0);
@@ -316,6 +308,20 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
             $this->assertDatabaseMissing('sessions', ['id' => $session]);
             self::assertNotNull(PersonalAccessToken::findToken($foreign));
         });
+    }
+
+    private function awaitPersistedExpiry(\DateTimeInterface $expires): void
+    {
+        $epoch = static fn (): int => (int) DB::selectOne(
+            'SELECT floor(extract(epoch from clock_timestamp()))::bigint AS epoch')->epoch;
+        $deadline = $expires->getTimestamp();
+        self::assertLessThan($deadline, $epoch(), 'Database clock must not have expired at the observed lock gate.');
+        $limit = hrtime(true) + 22_000_000_000;
+        while ($epoch() < $deadline + 1 && hrtime(true) < $limit) {
+            usleep(20_000);
+        }
+        self::assertGreaterThanOrEqual($deadline + 1, $epoch());
+        self::assertTrue(now()->gte($expires));
     }
 
     private function withAssetGate(Asset $asset, \Closure $scenario): void
