@@ -20,6 +20,7 @@ final class SyntheticPostgresDatabase
     private const ADMIN = 'p6_int01_database_admin';
     private const IDENTITY_SQL = "SELECT current_database() AS db, current_user AS role, inet_server_addr()::text AS address, inet_server_port() AS port, pg_postmaster_start_time()::text AS started, current_setting('server_version_num') AS version";
     private static ?array $leaseIdentity = null;
+    private static ?string $leaseProof = null;
     private static array $workers = [];
     private static bool $cleanupConfirmed = true;
 
@@ -42,9 +43,17 @@ final class SyntheticPostgresDatabase
         if (!is_string($expected) || preg_match('/\A[0-9a-f]{64}\z/D', $expected) !== 1) {
             return null;
         }
+        $proof = getenv('VAULTFLOW_TEST_SCENARIO_PROOF');
+        if (!is_string($proof) || preg_match('/\A[0-9a-f]{64}\z/D', $proof) !== 1) {
+            return null;
+        }
         try {
             $actual = self::identity();
-            return $actual[0] === $name && hash_equals($expected, self::identityDigest($actual)) ? $name : null;
+            $marker = DB::selectOne("SELECT pg_catalog.shobj_description(d.oid, 'pg_database') AS marker
+                FROM pg_catalog.pg_database d JOIN pg_catalog.pg_roles r ON r.oid = d.datdba
+                WHERE d.datname = current_database() AND d.datname = ? AND r.rolname = current_user", [$name])?->marker;
+            return $actual[0] === $name && hash_equals($expected, self::identityDigest($actual))
+                && is_string($marker) && hash_equals('vaultflow-int01:'.hash('sha256', $proof), $marker) ? $name : null;
         } catch (Throwable) {
             return null;
         }
@@ -70,6 +79,7 @@ final class SyntheticPostgresDatabase
             'DB_DATABASE' => $name,
             'VAULTFLOW_TEST_SCENARIO_DATABASE' => $name,
             'VAULTFLOW_TEST_SCENARIO_IDENTITY' => self::identityDigest(self::$leaseIdentity),
+            'VAULTFLOW_TEST_SCENARIO_PROOF' => self::$leaseProof,
         ];
     }
 
@@ -77,7 +87,7 @@ final class SyntheticPostgresDatabase
     {
         $name = config('database.connections.pgsql.database');
         if (!self::isScenarioName($name) || !app()->environment('testing')
-            || self::$leaseIdentity === null || $name !== self::$leaseIdentity[0]
+            || self::$leaseIdentity === null || self::$leaseProof === null || $name !== self::$leaseIdentity[0]
             || self::identity() !== self::$leaseIdentity) {
             throw new RuntimeException('Unexpected synthetic scenario database.');
         }
@@ -118,7 +128,19 @@ final class SyntheticPostgresDatabase
             || DB::selectOne('SELECT current_database() AS name')->name !== self::ROOT) {
             throw new RuntimeException('Synthetic database lease requires the isolated root test database.');
         }
+        // Explicit runner opt-in is required; a database name is not authorization.
+        $rootPin = json_encode([
+            'host' => (string) ($original['host'] ?? ''),
+            'port' => (string) ($original['port'] ?? ''),
+            'database' => self::ROOT,
+            'username' => (string) ($original['username'] ?? ''),
+        ], JSON_THROW_ON_ERROR);
+        if (getenv('VAULTFLOW_TEST_DATABASE_LEASE_ROOT') !== $rootPin) {
+            throw new RuntimeException('Synthetic database lease root not explicitly authorized.');
+        }
         $name = 'vaultflow_test_int01_'.bin2hex(random_bytes(12));
+        $proof = bin2hex(random_bytes(32));
+        $marker = 'vaultflow-int01:'.hash('sha256', $proof);
         $quoted = '"'.$name.'"';
         $created = false;
         $oid = null;
@@ -141,6 +163,8 @@ final class SyntheticPostgresDatabase
             if ($oid === null) {
                 throw new RuntimeException('Synthetic database ownership not established.');
             }
+            // The generated identifier and marker contain only fixed ASCII and hex.
+            $admin->statement("COMMENT ON DATABASE ".$quoted." IS '".$marker."'");
             DB::purge('pgsql');
             config(['database.connections.pgsql.database' => $name]);
             $target = DB::selectOne(self::IDENTITY_SQL);
@@ -151,6 +175,7 @@ final class SyntheticPostgresDatabase
                 throw new RuntimeException('Synthetic database server identity mismatch.');
             }
             self::$leaseIdentity = self::identity();
+            self::$leaseProof = $proof;
             self::$workers = [];
             self::$cleanupConfirmed = true;
             $scenario();
@@ -158,6 +183,7 @@ final class SyntheticPostgresDatabase
             $cleanupConfirmed = self::$cleanupConfirmed;
             $workers = self::$workers;
             self::$leaseIdentity = null;
+            self::$leaseProof = null;
             self::$workers = [];
             self::$cleanupConfirmed = true;
             try {
@@ -187,7 +213,10 @@ final class SyntheticPostgresDatabase
                         throw new RuntimeException('Synthetic scenario cleanup unconfirmed; database retained.');
                     }
                     $actual = $admin->selectOne('SELECT oid::text AS oid FROM pg_database WHERE datname = ? AND datdba = (SELECT oid FROM pg_roles WHERE rolname = current_user)', [$name])?->oid;
-                    if ($oid === null || $actual !== $oid || !self::isScenarioName($name)) {
+                    $observedMarker = $admin->selectOne("SELECT pg_catalog.shobj_description(oid, 'pg_database') AS marker
+                        FROM pg_catalog.pg_database WHERE datname = ?", [$name])?->marker;
+                    if ($oid === null || $actual !== $oid || !self::isScenarioName($name)
+                        || !is_string($observedMarker) || !hash_equals($marker, $observedMarker)) {
                         throw new RuntimeException('Synthetic database ownership uncertain; retained.');
                     }
                     $deadline = hrtime(true) + 5_000_000_000;

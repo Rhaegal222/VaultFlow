@@ -133,7 +133,7 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
 
     public function test_worker_target_requires_exact_configured_database_and_server_identity(): void
     {
-        $keys = ['VAULTFLOW_TEST_SCENARIO_DATABASE', 'VAULTFLOW_TEST_SCENARIO_IDENTITY'];
+        $keys = ['VAULTFLOW_TEST_SCENARIO_DATABASE', 'VAULTFLOW_TEST_SCENARIO_IDENTITY', 'VAULTFLOW_TEST_SCENARIO_PROOF'];
         $previous = [];
         foreach ($keys as $key) {
             $previous[$key] = getenv($key);
@@ -146,6 +146,12 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
                         putenv($key.'='.$value);
                     }
                 }
+                self::assertSame(Lease::current(), Lease::workerDatabase());
+                putenv('VAULTFLOW_TEST_SCENARIO_PROOF='.str_repeat('0', 64));
+                self::assertNull(Lease::workerDatabase());
+                putenv('VAULTFLOW_TEST_SCENARIO_PROOF');
+                self::assertNull(Lease::workerDatabase());
+                putenv('VAULTFLOW_TEST_SCENARIO_PROOF='.$environment['VAULTFLOW_TEST_SCENARIO_PROOF']);
                 self::assertSame(Lease::current(), Lease::workerDatabase());
                 putenv('VAULTFLOW_TEST_SCENARIO_IDENTITY='.str_repeat('0', 64));
                 self::assertNull(Lease::workerDatabase());
@@ -160,6 +166,27 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
                 putenv($value === false ? $key : $key.'='.$value);
             }
         }
+    }
+
+    public function test_lease_requires_explicit_root_provisioning_opt_in(): void
+    {
+        $key = 'VAULTFLOW_TEST_DATABASE_LEASE_ROOT';
+        $original = getenv($key);
+        $before = $this->globalFingerprint();
+        try {
+            foreach ([false, '{"host":"unapproved"}'] as $invalid) {
+                putenv($invalid === false ? $key : $key.'='.$invalid);
+                try {
+                    Lease::run(static fn () => self::fail('Unapproved lease executed.'));
+                    self::fail('Expected root admission rejection.');
+                } catch (RuntimeException $error) {
+                    self::assertSame('Synthetic database lease root not explicitly authorized.', $error->getMessage());
+                }
+            }
+        } finally {
+            putenv($original === false ? $key : $key.'='.$original);
+        }
+        self::assertEquals($before, $this->globalFingerprint());
     }
 
     public function test_unapproved_database_is_rejected_before_connection_switch(): void

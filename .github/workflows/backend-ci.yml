@@ -61,6 +61,7 @@ jobs:
           APP_DEBUG: 'false'
           DB_CONNECTION: pgsql
           DB_DATABASE: vaultflow_test
+          VAULTFLOW_TEST_DATABASE_LEASE_ROOT: '{"host":"127.0.0.1","port":"5432","database":"vaultflow_test","username":"vaultflow_test"}'
           DB_HOST: 127.0.0.1
           DB_PORT: 5432
           DB_USERNAME: vaultflow_test
