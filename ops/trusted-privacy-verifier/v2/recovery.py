@@ -35,10 +35,16 @@ def reconcile(c,release,role,app,raw):
     try:
         if role=="publisher":
             rows=c.execute("SELECT id,body,check_id FROM attestations WHERE state IN ('pending','success','invalidating')").fetchall()
-            require(not rows or release["publish"],"published_recovery_requires_authorization")
-            if rows:
+            remote_rows=[]
+            for ident,raw_body,cid in rows:
+                may_have_remote=(cid is not None or c.execute(
+                    "SELECT 1 FROM intents WHERE detail=? AND kind IN ('check_create','check_complete','check_invalidate','recovery_invalidate') LIMIT 1",
+                    (ident,)).fetchone() is not None)
+                if may_have_remote:remote_rows.append((ident,raw_body,cid))
+            require(not remote_rows or release["publish"],"published_recovery_requires_authorization")
+            if remote_rows:
                 with lease(c,app,"owner_reconcile") as token:
-                    for ident,raw_body,cid in rows:
+                    for ident,raw_body,cid in remote_rows:
                         att=strict_json(raw_body)
                         listing=api("GET","/repos/"+PUBLIC+"/commits/"+head(att)+"/check-runs?filter=all&per_page=100",token)
                         require(type(listing.get("total_count")) is int and listing["total_count"]<=100

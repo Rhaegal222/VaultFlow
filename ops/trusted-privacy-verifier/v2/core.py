@@ -252,11 +252,17 @@ def init_state(path,role,generation):
     c.close()
 
 def state(path,role,generation):
-    require(Path(path).is_file() and not Path(path).is_symlink(),"state_missing")
+    path=Path(path)
+    require(path.is_file() and not path.is_symlink() and path.stat().st_uid==os.geteuid()
+            and path.stat().st_mode & 0o077 == 0,"state_missing_or_permissions")
     c=connect(path)
-    require(c.execute("PRAGMA quick_check").fetchone()==("ok",),"state_integrity")
-    require(c.execute("SELECT role,generation FROM identity").fetchall()==[(role,generation)],"state_identity")
-    return c
+    try:
+        require(c.execute("PRAGMA quick_check").fetchone()==("ok",),"state_integrity")
+        require(c.execute("SELECT role,generation FROM identity").fetchall()==[(role,generation)],"state_identity")
+        return c
+    except BaseException:
+        c.close()
+        raise
 
 def ready(c):
     require(c.execute("SELECT state FROM health WHERE id=1").fetchone()==("ready",),"authority_quarantined")

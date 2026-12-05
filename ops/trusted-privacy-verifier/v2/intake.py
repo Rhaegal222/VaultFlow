@@ -21,11 +21,17 @@ def init_replay(path,generation):
     c.close()
 
 def replay_db(path,generation):
-    require(Path(path).is_file() and not Path(path).is_symlink(),"replay_ledger_missing")
+    path=Path(path)
+    require(path.is_file() and not path.is_symlink() and path.stat().st_uid==os.geteuid()
+            and path.stat().st_mode & 0o077 == 0,"replay_ledger_missing_or_permissions")
     c=connect(path)
-    require(c.execute("PRAGMA quick_check").fetchone()==("ok",) and
-            c.execute("SELECT generation FROM epoch").fetchall()==[(generation,)],"replay_epoch")
-    return c
+    try:
+        require(c.execute("PRAGMA quick_check").fetchone()==("ok",) and
+                c.execute("SELECT generation FROM epoch").fetchall()==[(generation,)],"replay_epoch")
+        return c
+    except BaseException:
+        c.close()
+        raise
 
 def verify_replay(c,ledger):
     # A queue restore cannot erase independent durable tombstones.

@@ -155,6 +155,12 @@ class Replay(TempState):
     def test_wrong_state_generation_or_missing_db(self):
         with self.assertRaises(Denied):core.state(self.db_path,"publisher","b"*64)
         with self.assertRaises(Denied):core.state(self.path/"missing","publisher",D)
+    def test_insecure_journal_permissions_denied(self):
+        self.db_path.chmod(0o644)
+        with self.assertRaises(Denied):core.state(self.db_path,"publisher",D)
+        self.db_path.chmod(0o600)
+        path=self.path/"replay";intake.init_replay(path,D);path.chmod(0o644)
+        with self.assertRaises(Denied):intake.replay_db(path,D)
     def test_clock_jump_denied(self):
         c=core.Clock()
         with patch.object(core.time,"time",return_value=c.wall+100),self.assertRaises(Denied):c.now()
@@ -347,6 +353,18 @@ class Publication(TempState):
         with patch.object(publisher,"api") as api,self.assertRaises(Denied):
             self.pub.submit(env)
         api.assert_not_called()
+    def test_dry_recovery_clears_only_local_evidence(self):
+        self.release["publish"]=False
+        self.remote.side_effect=Denied("synthetic_drift")
+        with self.assertRaises(Denied):self.pub.submit(self.env(PR,ID))
+        now=int(time.time())
+        request={"body":{"role":"publisher","generation":D,"nonce":PUSH_ID,"issued":now,"expires":now+300,
+                         "acknowledge_revocation_and_custody":True},"signature":"synthetic"}
+        with patch.object(recovery,"verify_signature"),patch.object(recovery,"api") as api:
+            recovery.reconcile(self.c,self.release,"publisher",self.app,core.canonical(request))
+            api.assert_not_called()
+        self.assertEqual(self.pub.row(ID)["state"],"invalidated")
+        core.ready(self.c)
     def test_owner_recovery_reconciles_unknown_check_without_retry(self):
         def fail(method,path,token,body=None,status=200):
             result=self.api(method,path,token,body,status)
