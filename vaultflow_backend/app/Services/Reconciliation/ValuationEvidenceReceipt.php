@@ -369,10 +369,19 @@ final class ValuationEvidenceReceipt
                 $this->fail();
             }
             $pin = $selection['pin'];
-            if ($pin !== null && (! is_array($pin) || ! is_string($pin['id'] ?? null)
-                || ! Str::isUuid($pin['id']) || ($pin['revision_id'] ?? null) !== ($selected['revision_id'] ?? null)
-                || ($selected['value'] ?? null) === null)) {
-                $this->fail();
+            if ($pin !== null) {
+                if (! is_array($pin) || ! $this->canonicalUuid($pin['id'] ?? null)
+                    || ($pin['revision_id'] ?? null) !== ($selected['revision_id'] ?? null)
+                    || ($selected['value'] ?? null) === null
+                    || ! is_int($pin['version'] ?? null) || $pin['version'] < 1 || $pin['version'] > 2147483647) {
+                    $this->fail();
+                }
+                $from = $this->receiptDate($pin['valid_from'] ?? null);
+                $through = $this->receiptDate($pin['valid_through'] ?? null);
+                if ($from > $through || $asOf < $from || $asOf > $through
+                    || $this->receiptDate($selected['effective_on']) > $from) {
+                    $this->fail();
+                }
             }
             $this->validateCapturedSelection($selection, $policy);
             $components[$metric] = [
