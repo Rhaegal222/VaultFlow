@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "observed_date": "2026-12-01",
+  "observed_date": "2026-12-05",
   "method": "Equal-count evidence maturity, not labor or functional completeness. Level 0 no qualifying evidence located; 1 implemented slice; 2 executed tests for slice; 3 independent scoped QA; 4 formally closed unit within documented supported scope. Level 4 closure does not assert individually verified independent QA for every subtask. No credit from CI count alone. Whole integrated develop status not measured by this index.",
   "backlog_blob": "1adb9750d0cdb296d2238e72c4e1d2f781692ecb",
   "sources": {
@@ -18,7 +18,7 @@
     },
     "P3": {
       "ref": "features/backend-p3-accounting",
-      "blob": "ed6b2b79cdd8167930d99ea8529d53ab79af970e"
+      "blob": "e9677735820735b5c114bf184a5a5961f9dc15b0"
     },
     "P4": {
       "ref": "features/backend-p4-financial-intelligence",
@@ -26,7 +26,7 @@
     },
     "P5": {
       "ref": "features/backend-p5-platform-services",
-      "blob": "60bc0448d40b7494a047e75b9bc029206f906791"
+      "blob": "119de2688c1ad194d729123014a2668a8c71b232"
     },
     "P6": {
       "ref": "features/backend-p6-integration",
@@ -238,8 +238,8 @@
     {
       "id": "P3-C08",
       "name": "Debt/receivable/interest",
-      "level": 0,
-      "evidence": "No qualifying package increment identified in sampled register",
+      "level": 2,
+      "evidence": "PrincipalPaymentPreview source 3f16012383ff87cd9a81504579acb90f52afe13b/blob259e910d1981c0ca6cd945963aadbaa146d5da58; test fa69957087d4aaa8ce2072da4a376b19fb6290b1/blob4d506ea17f35926333c45239070b3ef4649a82ab; direct Backend47503879814/job145623703321 643/7133 PASS, three named methods. Declared exact arithmetic only, no ledger, ownership, accrual or settlement authority.",
       "source": "P3",
       "audit": {
         "category": "adjacent_only",
@@ -452,8 +452,8 @@
     {
       "id": "P5-C11",
       "name": "Profile/support",
-      "level": 0,
-      "evidence": "No qualifying increment identified",
+      "level": 2,
+      "evidence": "ProfileNameChange source da5907dec659a77190e18183ea0e51de6ee88782/blob768351eb5913248f5ef6ed6b2dd471a323bb9be3; tests b8271605edfd872f8a453bf81c3518e3b6dff8c1/blobc124bc0695a7b00578bbfd5cb8fe6dc5ccd2a508; direct Backend47504017908/job145624130134 and 47504048187/job145624225301 both 635/6703 PASS. Inert name-only validation, no persistence/auth/avatar/support.",
       "source": "P5",
       "audit": {
         "category": "tracked_gap",
@@ -717,11 +717,11 @@
     "open_prs": 5
   },
   "latest_audit": {
-    "id": "GUARD-11.09",
-    "previous_blob": "4fcb45af869673973a18509cf43e8f65c744a690",
-    "prior_points": 133,
-    "current_points": 137,
+    "id": "GUARD-20261205-01",
+    "previous_blob": "51991c2cf86c3f03126b143e22b929140e5ea436",
+    "prior_points": 137,
+    "current_points": 141,
     "denominator": 292,
-    "scope": "Distinct scoped executed P4-C04 and P5-C08 increments. Direct CI and static source/test review, no independent application rerun or formal QA. Integration and release unchanged."
+    "scope": "Distinct tested P3-C08 and P5-C11 increments; direct static source/test and existing CI review, no independent application rerun or formal QA. Other rows retained, not an exhaustive audit. Release unchanged."
   }
 }
