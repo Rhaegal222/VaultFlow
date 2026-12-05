@@ -325,7 +325,15 @@ final class ValuationEvidenceReceipt
             if (! is_int($maxAge) || $maxAge < 0 || $maxAge > 36500) {
                 $this->fail();
             }
-            $ids = [];
+            foreach (['manual_rank', 'estimate_rank'] as $rankKey) {
+                if (! is_int($policy[$rankKey] ?? null) || $policy[$rankKey] < 0 || $policy[$rankKey] > 100) {
+                    $this->fail();
+                }
+            }
+            if (! is_bool($policy['fresh_first'] ?? null)) {
+                $this->fail();
+            }
+            $ids = $sources = $streams = [];
             foreach ($selection['candidates'] as $candidate) {
                 if (! is_array($candidate) || ! is_string($candidate['revision_id'] ?? null)
                     || ! Str::isUuid($candidate['revision_id']) || isset($ids[$candidate['revision_id']])
@@ -335,7 +343,20 @@ final class ValuationEvidenceReceipt
                     || ($candidate['value'] !== null && ! $this->isDecimal($candidate['value']))) {
                     $this->fail();
                 }
+                $this->validateRevisionState($candidate, 'value');
+                if (! $this->canonicalUuid($candidate['revision_id'])
+                    || ! $this->canonicalUuid($candidate['source_id'] ?? null)
+                    || ! $this->canonicalUuid($candidate['stream_id'] ?? null)
+                    || isset($sources[$candidate['source_id']]) || isset($streams[$candidate['stream_id']])
+                    || ! in_array($candidate['provenance'] ?? null, ['manual', 'estimate'], true)
+                    || ($candidate['unit'] ?? null) !== ($metric === 'quantity' ? 'units' : 'money')
+                    || ($candidate['rank'] ?? null) !== $policy[$candidate['provenance'].'_rank']
+                    || ($metric === 'quote' && $candidate['value'] !== null && str_starts_with($candidate['value'], '-'))) {
+                    $this->fail();
+                }
                 $this->validateClock($candidate, $asOf, $known, $maxAge);
+                $sources[$candidate['source_id']] = true;
+                $streams[$candidate['stream_id']] = true;
                 $ids[$candidate['revision_id']] = $candidate;
             }
             $selected = $selection['selected'];
@@ -395,6 +416,12 @@ final class ValuationEvidenceReceipt
             $this->fail();
         }
         if ($fx !== null) {
+            $this->validateRevisionState($fx, 'rate');
+            if (! $this->canonicalUuid($fx['revision_id']) || ! $this->canonicalUuid($fx['source_id'] ?? null)
+                || ($fx['provenance'] ?? null) !== 'declared'
+                || ! in_array($fx['evidence_integrity'] ?? null, ['legacy_command_digest', 'authenticated_revision_binding'], true)) {
+                $this->fail();
+            }
             $this->validateClock($fx, $asOf, $known, $fxAge);
             if ($fx['rate'] !== null) {
                 $dates[] = $fx['effective_on'];
@@ -455,6 +482,20 @@ final class ValuationEvidenceReceipt
         if ($effective > $asOf || $recorded > $known || ($candidate['age_days'] ?? null) !== $age
             || ($candidate['freshness'] ?? null) !== ($age <= $maxAge ? 'fresh' : 'stale')
             || ! array_key_exists('verified_at', $candidate) || $candidate['verified_at'] !== null) {
+            $this->fail();
+        }
+    }
+
+    private function canonicalUuid(mixed $value): bool
+    {
+        return is_string($value) && Str::isUuid($value) && $value === strtolower($value);
+    }
+
+    private function validateRevisionState(array $candidate, string $valueField): void
+    {
+        if (! is_int($candidate['version'] ?? null) || $candidate['version'] < 1 || $candidate['version'] > 2147483647
+            || ! in_array($candidate['state'] ?? null, ['recorded', 'withdrawn'], true)
+            || ($candidate['state'] === 'withdrawn' && ($candidate[$valueField] !== null || $candidate['version'] < 2))) {
             $this->fail();
         }
     }
