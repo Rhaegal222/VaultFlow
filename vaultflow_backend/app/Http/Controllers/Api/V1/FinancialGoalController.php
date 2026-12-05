@@ -134,7 +134,8 @@ class FinancialGoalController extends Controller
      *     tags={"Financial Goals"},
      *     summary="Month-by-month projected balance per scenario, with the target crossing month",
      *     security={{"sanctum":{}}},
-     *     @OA\Parameter(name="months", in="query", @OA\Schema(type="integer"), description="Projection horizon in months, defaults to 12"),
+     *     @OA\Parameter(name="months", in="query", @OA\Schema(type="integer", minimum=1, maximum=600), description="Projection horizon in months, defaults to 12"),
+     *     @OA\Parameter(name="target_direction", in="query", @OA\Schema(type="string", enum={"at_least","at_most"}), description="Explicit attainment direction; omitted leaves attainment unknown"),
      *     @OA\Response(response=200, description="Projection table")
      * )
      */
@@ -142,9 +143,13 @@ class FinancialGoalController extends Controller
     {
         $this->authorizeOwner($request, $goal);
 
-        $months = (int) $request->query('months', GoalProjectionService::DEFAULT_HORIZON_MONTHS);
+        $query = $request->query();
+        $months = GoalProjectionService::parseHorizon(array_key_exists('months', $query)
+            ? $query['months'] : GoalProjectionService::DEFAULT_HORIZON_MONTHS);
+        $direction = array_key_exists('target_direction', $query)
+            ? GoalProjectionService::parseDirection($query['target_direction']) : null;
 
-        $projection = $this->projectionService->projectGoal($goal->load('scenarios'), $months);
+        $projection = $this->projectionService->projectGoal($goal, $months, $direction);
 
         return new ResultResponse($projection, 'Goal projection computed successfully');
     }

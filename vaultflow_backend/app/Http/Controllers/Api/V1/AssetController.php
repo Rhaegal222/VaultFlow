@@ -83,9 +83,8 @@ class AssetController extends Controller
     {
         $this->authorize('update', $asset);
 
-        $data = AssetData::from($request->validated());
-
-        $updatedAsset = $this->assetService->update($asset, $data);
+        // Preserve field presence; the creation DTO contains defaults.
+        $updatedAsset = $this->assetService->updatePartial($asset, $request->validated());
 
         return new ResultResponse($updatedAsset, 'Asset updated successfully');
     }

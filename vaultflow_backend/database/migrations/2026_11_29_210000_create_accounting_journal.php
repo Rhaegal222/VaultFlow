@@ -43,11 +43,13 @@ return new class extends Migration
                 reconciliation_id uuid UNIQUE REFERENCES staged_transfer_reconciliations (id) ON DELETE RESTRICT,
                 canonical_movement_id uuid UNIQUE REFERENCES statement_import_rows (id) ON DELETE RESTRICT,
                 source_kind varchar(32),
+                salary_decision_id uuid REFERENCES salary_receipt_decisions (id) ON DELETE RESTRICT,
+                CHECK ((source_kind IS NOT DISTINCT FROM 'salary_receipt') = (salary_decision_id IS NOT NULL)),
                 CHECK ((provenance = 'p2_reconciled' AND kind = 'transfer' AND reconciliation_id IS NOT NULL
                         AND canonical_movement_id IS NULL AND source_kind IS NULL)
                     OR (provenance = 'p2_standalone' AND reconciliation_id IS NULL AND canonical_movement_id IS NOT NULL
                         AND source_kind IS NOT NULL AND ((source_kind IN ('card_payment', 'tax') AND kind = 'withdrawal')
-                            OR (source_kind = 'refund' AND kind = 'deposit')))
+                            OR (source_kind IN ('refund', 'salary_receipt') AND kind = 'deposit')))
                     OR (provenance = 'p2_correction' AND kind = 'reversal' AND reconciliation_id IS NULL AND canonical_movement_id IS NULL AND source_kind IS NULL)
                     OR (provenance = 'manual_declared' AND reconciliation_id IS NULL AND canonical_movement_id IS NULL AND source_kind IS NULL)),
                 reversal_of uuid,
@@ -201,10 +203,19 @@ return new class extends Migration
                         AND i.asset_id = NEW.asset_id AND r.amount_minor = NEW.delta_minor
                         AND i.currency = NEW.currency AND i.currency_scale = NEW.currency_scale
                         AND r.booking_date = NEW.booked_on
-                        AND NOT EXISTS (SELECT 1 FROM p2_active_movement_reservations a WHERE a.movement_id = r.id)
+                        AND ((NEW.source_kind = 'salary_receipt' AND EXISTS (
+                            SELECT 1 FROM salary_receipt_active a
+                            JOIN salary_receipt_allocations l ON l.movement_id = a.movement_id AND l.decision_id = a.decision_id
+                            JOIN salary_receipt_decisions d ON d.id = a.decision_id
+                            JOIN p2_active_movement_reservations res ON res.movement_id = a.movement_id AND res.role = 'salary'
+                            WHERE a.movement_id = r.id AND d.id = NEW.salary_decision_id AND d.user_id = NEW.user_id
+                                AND l.amount_minor = NEW.delta_minor
+                                AND NOT EXISTS (SELECT 1 FROM salary_receipt_reversals rev WHERE rev.decision_id = d.id)
+                        )) OR (NEW.source_kind <> 'salary_receipt'
+                            AND NOT EXISTS (SELECT 1 FROM p2_active_movement_reservations a WHERE a.movement_id = r.id)
+                            AND NOT EXISTS (SELECT 1 FROM salary_receipt_allocations s WHERE s.movement_id = r.id)))
                         AND NOT EXISTS (SELECT 1 FROM staged_transfer_reconciliations t WHERE t.user_id = NEW.user_id
                             AND r.id IN (t.outflow_row_id, t.inflow_row_id))
-                        AND NOT EXISTS (SELECT 1 FROM salary_receipt_allocations s WHERE s.movement_id = r.id)
                 ) THEN
                     RAISE EXCEPTION 'Invalid standalone ledger evidence' USING ERRCODE = '23514';
                 END IF;
