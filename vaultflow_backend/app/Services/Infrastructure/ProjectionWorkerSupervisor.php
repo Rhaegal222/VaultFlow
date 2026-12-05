@@ -22,9 +22,10 @@ final class ProjectionWorkerSupervisor
         private readonly string $phpCli,
         private readonly string $entrypoint,
         private readonly ?array $environment = null,
+        private readonly ?string $launcher = null,
     ) {}
 
-    public function run(string $input, int $timeoutMs, int $outputLimit): string
+    public function run(string $input, int $timeoutMs, int $outputLimit, $slot = null): string
     {
         if (PHP_OS_FAMILY !== 'Linux' || ! function_exists('proc_open')
             || ! str_starts_with($this->phpCli, '/') || ! is_file($this->phpCli)
@@ -37,9 +38,19 @@ final class ProjectionWorkerSupervisor
 
         $deadline = hrtime(true) + $timeoutMs * 1000000;
         // Array command: no shell, no request-derived arguments or environment.
-        $process = @proc_open([$this->phpCli, $this->entrypoint], [
-            0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
-        ], $pipes, dirname($this->entrypoint), $this->environment, ['bypass_shell' => true]);
+        $descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
+        $command = [$this->phpCli, $this->entrypoint];
+        if ($this->launcher !== null) {
+            if (! is_resource($slot) || $this->environment === null
+                || realpath($this->launcher) !== $this->launcher || ! is_executable($this->launcher)) {
+                throw new RuntimeException('Invalid projection launcher context.');
+            }
+            $descriptors[3] = $slot;
+            $command = [$this->launcher, (string) getmypid(), (string) $timeoutMs, $this->phpCli, $this->entrypoint];
+        } elseif ($slot !== null) {
+            throw new RuntimeException('Projection slot requires native launcher.');
+        }
+        $process = @proc_open($command, $descriptors, $pipes, dirname($this->entrypoint), $this->environment, ['bypass_shell' => true]);
         if (! is_resource($process)) {
             throw new RuntimeException('Projection worker start failed.');
         }

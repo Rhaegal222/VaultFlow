@@ -20,6 +20,8 @@ final class ProjectionRouteRuntime
         private readonly int $timeoutMs,
         private readonly int $outputLimit,
         private readonly array $workerEnvironment,
+        private readonly ProjectionSpawnSlots $spawnSlots,
+        private readonly string $launcher,
     ) {}
 
     private function isolatedEnvironment(): array
@@ -29,7 +31,7 @@ final class ProjectionRouteRuntime
             'VAULTFLOW_PROJECTION_GLOBAL_SLOTS', 'VAULTFLOW_PROJECTION_DB_HOST',
             'VAULTFLOW_PROJECTION_DB_PORT', 'VAULTFLOW_PROJECTION_DB_DATABASE',
             'VAULTFLOW_PROJECTION_DB_USERNAME', 'VAULTFLOW_PROJECTION_DB_PASSWORD',
-            'VAULTFLOW_PROJECTION_DB_SSLMODE',
+            'VAULTFLOW_PROJECTION_DB_SSLMODE', 'VAULTFLOW_PROJECTION_DB_OID',
         ];
         if (array_diff(array_keys($this->workerEnvironment), $allowed)
             || array_diff($allowed, array_keys($this->workerEnvironment))) {
@@ -40,7 +42,11 @@ final class ProjectionRouteRuntime
                 throw new RuntimeException('Invalid projection worker environment.');
             }
         }
-        if (! preg_match('/\A[A-Za-z0-9_-]{1,32}\z/D', $this->workerEnvironment['APP_ENV'])) {
+        if ($this->workerEnvironment['APP_ENV'] !== 'testing'
+            || $this->workerEnvironment['VAULTFLOW_PROJECTION_DB_HOST'] !== '127.0.0.1'
+            || $this->workerEnvironment['VAULTFLOW_PROJECTION_DB_SSLMODE'] !== 'disable'
+            || ! preg_match('/\Avaultflow_test_int01_[0-9a-f]{24}\z/D', $this->workerEnvironment['VAULTFLOW_PROJECTION_DB_DATABASE'])
+            || ! preg_match('/\Avf_projection_[0-9a-f]{24}\z/D', $this->workerEnvironment['VAULTFLOW_PROJECTION_DB_USERNAME'])) {
             throw new RuntimeException('Invalid projection worker environment.');
         }
 
@@ -65,10 +71,19 @@ final class ProjectionRouteRuntime
             $bounded['target_direction'] = GoalProjectionService::parseDirection($query['target_direction']);
         }
 
+        $slot = null;
         try {
+            if (! app()->runningUnitTests()) {
+                return PrivateDocumentResponse::protect(new ErrorResponse('Projection temporarily unavailable.', 503));
+            }
+            $environment = $this->isolatedEnvironment();
+            $slot = $this->spawnSlots->tryAcquire();
+            if ($slot === null) {
+                return PrivateDocumentResponse::protect(new ErrorResponse('Projection temporarily unavailable.', 503));
+            }
             $input = json_encode(['owner_id'=>$ownerId, 'goal_id'=>$goalId, 'query'=>$bounded], JSON_THROW_ON_ERROR);
-            $supervisor = new ProjectionWorkerSupervisor($this->phpCli, base_path('scripts/project-goal-worker.php'), $this->isolatedEnvironment());
-            $output = $supervisor->run($input, $this->timeoutMs, $this->outputLimit);
+            $supervisor = new ProjectionWorkerSupervisor($this->phpCli, base_path('scripts/project-goal-worker.php'), $environment, $this->launcher);
+            $output = $supervisor->run($input, $this->timeoutMs, $this->outputLimit, $slot);
             if (! preg_match('/\A(?:200|403|404|422|500|503)\n/', $output)) {
                 throw new RuntimeException('Invalid projection worker result.');
             }
@@ -87,6 +102,12 @@ final class ProjectionRouteRuntime
             return PrivateDocumentResponse::protect(new Response($body, $status, ['Content-Type'=>'application/json']));
         } catch (\Throwable) {
             return PrivateDocumentResponse::protect(new ErrorResponse('Internal server error', 500));
+        } finally {
+            // Close, never LOCK_UN: the inherited open description remains
+            // locked if a parent disappears before the child is reaped.
+            if (is_resource($slot)) {
+                fclose($slot);
+            }
         }
     }
 }

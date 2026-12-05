@@ -143,7 +143,7 @@ class FinancialGoalController extends Controller
         $this->authorizeOwner($request, $goal);
 
         // No default binding: unqualified deployment must deny, not use the legacy engine.
-        if (! app()->bound(ProjectionRouteRuntime::class)) {
+        if (! app()->runningUnitTests() || ! app()->bound(ProjectionRouteRuntime::class)) {
             return \App\Http\Middleware\PrivateDocumentResponse::protect(
                 new \App\Responses\ErrorResponse('Projection temporarily unavailable.', 503)
             );

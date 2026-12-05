@@ -10,6 +10,11 @@ try {
     if (PHP_SAPI !== 'cli') {
         exit(1);
     }
+    // FD3 is inherited from the admission owner; hold it for the whole worker.
+    $slot = fopen('php://fd/3', 'r');
+    if ($slot === false || ! flock($slot, LOCK_EX | LOCK_NB)) {
+        throw new RuntimeException('Missing projection admission.');
+    }
     $raw = stream_get_contents(STDIN, 65537);
     if (! is_string($raw) || strlen($raw) > 65536) {
         throw new RuntimeException('Invalid worker request.');
@@ -25,8 +30,7 @@ try {
     require dirname(__DIR__).'/vendor/autoload.php';
     $app = require dirname(__DIR__).'/bootstrap/app.php';
     $environment = getenv('APP_ENV');
-    if (! is_string($environment) || ! preg_match('/\A[A-Za-z0-9_-]{1,32}\z/D', $environment)
-        || getenv('DB_CONNECTION') !== 'projection_worker_disabled') {
+    if ($environment !== 'testing' || getenv('DB_CONNECTION') !== 'projection_worker_disabled') {
         throw new RuntimeException('Invalid worker environment.');
     }
     // Never load the HTTP application's .env or cached configuration containing its credentials.
@@ -62,7 +66,10 @@ try {
         && is_string($database['database'] ?? null) && $database['database'] !== ''
         && is_string($database['username'] ?? null) && $database['username'] !== ''
         && is_string($database['password'] ?? null)
-        && in_array($database['sslmode'] ?? null, ['disable','require','verify-ca','verify-full'], true);
+        && $database['host'] === '127.0.0.1' && $database['sslmode'] === 'disable'
+        && preg_match('/\Avaultflow_test_int01_[0-9a-f]{24}\z/D', $database['database']) === 1
+        && preg_match('/\Avf_projection_[0-9a-f]{24}\z/D', $database['username']) === 1
+        && preg_match('/\A[1-9][0-9]{0,9}\z/D', (string) getenv('VAULTFLOW_PROJECTION_DB_OID')) === 1;
     if (! $valid) {
         $response = new \App\Responses\ErrorResponse('Projection temporarily unavailable.', 503);
     } else {
@@ -79,9 +86,21 @@ try {
         try {
             $db = \Illuminate\Support\Facades\DB::connection($name);
             $pdo = $db->getPdo();
-            $identity = $pdo->query("SELECT current_database() AS db, current_user AS role, current_schema() AS schema, current_setting('server_version_num') AS version")->fetch(PDO::FETCH_ASSOC);
+            $identity = $pdo->query("SELECT current_database() AS db, current_user AS role, current_schema() AS schema, current_setting('server_version_num') AS version,
+                (SELECT oid::text FROM pg_database WHERE datname=current_database()) AS oid,
+                (SELECT CASE WHEN NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolbypassrls AND rolconnlimit=1 THEN 1 ELSE 0 END FROM pg_roles WHERE rolname=current_user) AS restricted,
+                CASE WHEN current_setting('default_transaction_read_only')='on'
+                    AND has_table_privilege(current_user,'public.financial_goals','SELECT')
+                    AND has_table_privilege(current_user,'public.goal_scenarios','SELECT')
+                    AND has_table_privilege(current_user,'public.vaultflow_projection_capacity','SELECT')
+                    AND NOT has_table_privilege(current_user,'public.financial_goals','INSERT,UPDATE,DELETE,TRUNCATE')
+                    AND NOT has_table_privilege(current_user,'public.goal_scenarios','INSERT,UPDATE,DELETE,TRUNCATE')
+                    AND NOT has_table_privilege(current_user,'public.vaultflow_projection_capacity','INSERT,UPDATE,DELETE,TRUNCATE')
+                    THEN 1 ELSE 0 END AS grants_ok")->fetch(PDO::FETCH_ASSOC);
             if ($identity === false || $identity['db'] !== $database['database']
                 || $identity['role'] !== $database['username'] || $identity['schema'] !== 'public'
+                || (string) $identity['oid'] !== getenv('VAULTFLOW_PROJECTION_DB_OID')
+                || (int) $identity['restricted'] !== 1 || (int) $identity['grants_ok'] !== 1
                 || (int) $identity['version'] < 170000 || (int) $identity['version'] >= 180000
                 || $db->getPdo() !== $pdo || $db->getReadPdo() !== $pdo || $pdo->inTransaction()) {
                 throw new RuntimeException('Unsupported or mismatched projection database session.');
