@@ -374,6 +374,7 @@ final class ValuationEvidenceReceipt
                 || ($selected['value'] ?? null) === null)) {
                 $this->fail();
             }
+            $this->validateCapturedSelection($selection, $policy);
             $components[$metric] = [
                 'policy_id' => $policyId, 'policy_version' => $policy['version'],
                 'revision_id' => $selected['revision_id'] ?? null, 'effective_on' => $selected['effective_on'] ?? null,
@@ -443,6 +444,66 @@ final class ValuationEvidenceReceipt
             if (! array_key_exists($field, $result)) {
                 $this->fail();
             }
+        }
+    }
+
+    /** Reproduce the v1 selection over retained candidates only, not current registry data. */
+    private function validateCapturedSelection(array $selection, array $policy): void
+    {
+        $ranked = $selection['candidates'];
+        // Verify adjacent ordering in O(n); all candidate fields have already been validated.
+        $previous = null;
+        foreach ($ranked as $candidate) {
+            if ($previous !== null) {
+                $order = $policy['fresh_first'] && $previous['freshness'] !== $candidate['freshness']
+                    ? ($previous['freshness'] === 'fresh' ? -1 : 1)
+                    : (($candidate['rank'] <=> $previous['rank'])
+                        ?: strcmp($candidate['effective_on'], $previous['effective_on'])
+                        ?: ($this->receiptInstant($candidate['known_at']) <=> $this->receiptInstant($previous['known_at']))
+                        ?: strcmp($previous['revision_id'], $candidate['revision_id']));
+                if ($order > 0) {
+                    $this->fail();
+                }
+            }
+            $previous = $candidate;
+        }
+        $selected = $selection['selected'];
+        if ($selection['pin'] === null && $selected !== ($ranked[0] ?? null)) {
+            $this->fail();
+        }
+        $expected = [];
+        if (($selected['value'] ?? null) !== null) {
+            foreach ($ranked as $candidate) {
+                if ($candidate['revision_id'] !== $selected['revision_id']
+                    && $candidate['rank'] === $selected['rank']
+                    && $candidate['effective_on'] === $selected['effective_on']
+                    && $candidate['value'] !== null
+                    && bccomp($candidate['value'], $selected['value'], 18) !== 0) {
+                    $expected[] = $candidate['revision_id'];
+                }
+            }
+        }
+        $actual = [];
+        $acknowledgements = [];
+        foreach ($selection['discrepancies'] as $conflict) {
+            if (! is_array($conflict) || ($conflict['selected_revision_id'] ?? null) !== ($selected['revision_id'] ?? null)
+                || ! is_string($conflict['other_revision_id'] ?? null)
+                || ! array_key_exists('acknowledgement_id', $conflict)
+                || ! is_bool($conflict['acknowledged'] ?? null)
+                || $conflict['acknowledged'] !== ($conflict['acknowledgement_id'] !== null)) {
+                $this->fail();
+            }
+            $ack = $conflict['acknowledgement_id'];
+            if ($ack !== null) {
+                if (! $this->canonicalUuid($ack) || isset($acknowledgements[$ack])) {
+                    $this->fail();
+                }
+                $acknowledgements[$ack] = true;
+            }
+            $actual[] = $conflict['other_revision_id'];
+        }
+        if ($actual !== $expected) {
+            $this->fail();
         }
     }
 
