@@ -11,6 +11,7 @@ use App\Models\FinancialGoal;
 use App\Responses\ResultResponse;
 use App\Services\FinancialGoalService;
 use App\Services\Infrastructure\ProjectionRouteRuntime;
+use App\Services\Infrastructure\ProjectionReadCredential;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -140,6 +141,7 @@ class FinancialGoalController extends Controller
      */
     public function projection(Request $request, FinancialGoal $goal)
     {
+        app(ProjectionReadCredential::class)->authorize($request->user(), $request->bearerToken());
         $this->authorizeOwner($request, $goal);
 
         // No default binding: unqualified deployment must deny, not use the legacy engine.

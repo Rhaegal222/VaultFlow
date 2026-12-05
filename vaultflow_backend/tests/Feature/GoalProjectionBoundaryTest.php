@@ -464,6 +464,21 @@ final class GoalProjectionBoundaryTest extends TestCase
         $response = $this->getJson($url)->assertStatus(503);
         self::assertTrue($response->baseResponse->headers->hasCacheControlDirective('no-store'));
         self::assertSame(['success'=>false,'message'=>'Projection temporarily unavailable.','errors'=>null], $response->json());
+        // Even a mistaken binding outside the test environment cannot launch.
+        $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
+        $calls = 0;
+        $this->app->bind($runtime, function () use (&$calls) {
+            $calls++;
+            throw new \RuntimeException('Runtime must not resolve.');
+        });
+        $this->app->instance('env','production');
+        try {
+            $this->getJson($url)->assertStatus(503);
+            self::assertSame(0,$calls);
+        } finally {
+            $this->app->instance('env','testing');
+            $this->app->offsetUnset($runtime);
+        }
     }
 
     public function test_supervised_route_capacity_denial_recovery_and_stale_generation(): void
@@ -522,6 +537,12 @@ final class GoalProjectionBoundaryTest extends TestCase
             $foreignToken = $foreign->createToken('Synthetic foreign', ['*'], now()->addMinutes(10));
             $sessionService = app(\App\Services\Auth\DeviceSessionService::class);
             $family = $sessionService->issue($owner, 'Synthetic associated');
+            $expiredFamily = $sessionService->issue($owner, 'Synthetic expired associated');
+            // Deliberately retain the access row to exercise the strict family
+            // verifier, rather than only Sanctum's deleted-token path.
+            DB::table('device_sessions')->where('id',$expiredFamily['session_id'])->update([
+                'issued_at'=>now()->subDays(2), 'expires_at'=>now()->subDay(),
+            ]);
             $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
             $this->app->forgetInstance($runtime);
             $resolutions = 0;
@@ -536,6 +557,7 @@ final class GoalProjectionBoundaryTest extends TestCase
                 $this->realBearer($url,$deleted->plainTextToken)->assertUnauthorized();
                 $this->realBearer($url,$foreignToken->plainTextToken)->assertForbidden();
                 $this->realBearer($url,$family['refresh_token'])->assertForbidden();
+                $this->realBearer($url,$expiredFamily['access_token'])->assertUnauthorized();
                 self::assertSame(0,$resolutions);
                 foreach ([$legacy->plainTextToken,$family['access_token']] as $token) {
                     $response = $this->realBearer($url,$token)->assertOk();
