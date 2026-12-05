@@ -15,7 +15,9 @@ import unittest
 import uuid
 from unittest.mock import patch,MagicMock
 from auth import Denied
-from v2 import core,manifest,intake,authority,attest,publisher,gate,remote,recovery,service
+from v2 import core,manifest,intake,authority,attest,publisher,gate,remote,recovery,service,scanjob
+import gitops
+from auth import SAFE_ENV
 
 MAIN="1"*40
 BASE="2"*40
@@ -46,7 +48,7 @@ def receipt(event,now,ident=ID):
             "admitted_private_gitlink_versions":0,"changed_blobs_checked":1,
             "changed_entries_checked":1,"new_risky_paths":0,"new_risky_content_flags":0} for a,b in pairs]
     return attest.create({"id":ident,"digest":hashlib.sha256(ident.encode()).hexdigest(),"received":now-1,
-                          "event":dict(event)},{"tree":TREE,"ranges":ranges},RELEASE,now)
+                          "event":dict(event),"source":"webhook"},{"tree":TREE,"ranges":ranges},RELEASE,now)
 
 class TempState(unittest.TestCase):
     def setUp(self):
@@ -340,9 +342,78 @@ class Publication(TempState):
             self.checks[99]=duplicate
             with self.assertRaises(Denied):
                 self.pub.admit({"id":ID,"event":PR,"tree":TREE,"nonce":str(uuid.uuid4())})
+    def test_operator_evidence_never_publishable(self):
+        env=self.env(PR,ID);env["body"]["job"]["source"]="operator_dry"
+        with patch.object(publisher,"api") as api,self.assertRaises(Denied):
+            self.pub.submit(env)
+        api.assert_not_called()
+    def test_owner_recovery_reconciles_unknown_check_without_retry(self):
+        def fail(method,path,token,body=None,status=200):
+            result=self.api(method,path,token,body,status)
+            if method=="POST":raise Denied("lost_response")
+            return result
+        with patch.object(publisher,"api",side_effect=fail),self.assertRaises(Denied):
+            self.pub.submit(self.env(PUSH,PUSH_ID))
+        now=int(time.time())
+        self.c.execute("UPDATE intents SET created=?",(now-7300,))
+        auth={"body":{"role":"publisher","generation":D,"nonce":ID,"issued":now,"expires":now+300,
+                      "acknowledge_revocation_and_custody":True},"signature":"synthetic"}
+        with patch.object(recovery,"verify_signature"),patch.object(recovery,"api",side_effect=self.api) as api:
+            recovery.reconcile(self.c,self.release,"publisher",self.app,core.canonical(auth))
+            self.assertTrue(all(x.args[0]!="POST" for x in api.call_args_list))
+        self.assertEqual(self.pub.row(PUSH_ID)["state"],"invalidated")
+        self.assertEqual(list(self.checks.values())[0]["conclusion"],"failure")
+        core.ready(self.c)
     def test_attestation_replay_denied(self):
         with patch.object(publisher,"api",side_effect=self.api):
             value=self.env(PUSH,PUSH_ID);self.pub.submit(value)
             with self.assertRaises(Denied):self.pub.submit(value)
+
+class OperatorDry(TempState):
+    def test_signed_dry_request_replay_and_publication_denial(self):
+        ledger_path=self.path/"replay";intake.init_replay(ledger_path,D);ledger=intake.replay_db(ledger_path,D)
+        self.addCleanup(ledger.close)
+        now=int(time.time())
+        request={"body":{"purpose":"operator_dry","generation":D,"nonce":ID,"issued":now,"expires":now+300,"event":PR},
+                 "signature":"synthetic"}
+        verify=MagicMock()
+        def rpc(service,op,payload,timeout):
+            if service=="scanner":
+                self.assertEqual(payload["source"],"operator_dry")
+                return {"body":{"job":payload},"signature":"synthetic"}
+            self.assertEqual(payload["body"]["job"]["source"],"operator_dry")
+            return {"state":"dry_run","id":ID}
+        result=intake.operator_qualify(self.c,ledger,dict(RELEASE,publish=False),request,rpc=rpc,verify=verify)
+        self.assertEqual(result["state"],"dry_run")
+        with self.assertRaises(Denied):
+            intake.operator_qualify(self.c,ledger,dict(RELEASE,publish=False),request,rpc=rpc,verify=verify)
+        with self.assertRaises(Denied):
+            intake.operator_qualify(self.c,ledger,RELEASE,request,rpc=rpc,verify=verify)
+
+class ScanJob(unittest.TestCase):
+    def test_real_v2_synthetic_public_dag_and_policy_denial(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);repo=root/"repo";repo.mkdir();objects=root/"objects";objects.mkdir()
+            env=dict(SAFE_ENV,GIT_AUTHOR_NAME="Fixture",GIT_AUTHOR_EMAIL="fixture@example.invalid",
+                     GIT_COMMITTER_NAME="Fixture",GIT_COMMITTER_EMAIL="fixture@example.invalid")
+            def g(*args):
+                return subprocess.check_output(["git",*args],cwd=repo,env=env,stderr=subprocess.DEVNULL).decode().strip()
+            g("init","-b","main")
+            (repo/"a.txt").write_text("synthetic");g("add","a.txt");g("commit","-m","base")
+            base=g("rev-parse","HEAD")
+            (repo/"a.txt").write_text("changed");g("commit","-am","clean")
+            good=g("rev-parse","HEAD")
+            (repo/".env").write_text("synthetic");g("add",".env");g("commit","-m","denied")
+            bad=g("rev-parse","HEAD")
+            def job(head):
+                return {"id":ID,"digest":D,"received":int(time.time()),"source":"webhook",
+                        "event":{"kind":"push","ref":"refs/heads/main","before":base,"head":head}}
+            with patch.object(gitops,"REMOTE",str(repo)),patch.object(gitops,"GIT",gitops.GIT+["-c","protocol.file.allow=always"]),patch.object(scanjob,"live"):
+                result=scanjob.execute(job(good),dict(RELEASE,main=base),time.monotonic()+15,objects)
+                self.assertEqual(result["ranges"][0]["introduced_commits_checked"],1)
+                self.assertEqual(result["ranges"][0]["new_risky_paths"],0)
+                with self.assertRaises(Denied):
+                    scanjob.execute(job(bad),dict(RELEASE,main=base),time.monotonic()+15,objects)
+            self.assertEqual(list(objects.iterdir()),[])
 
 if __name__=="__main__":unittest.main()

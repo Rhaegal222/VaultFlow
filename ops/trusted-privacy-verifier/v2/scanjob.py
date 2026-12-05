@@ -12,16 +12,19 @@ from v2.manifest import load
 import gitops
 import scanner
 
-def execute(job,release,deadline):
+def execute(job,release,deadline,objects="/objects"):
     event=event_schema(job["event"])
     main=release["main"]
     require(0<=CLOCK.now()-job["received"]<=MAX_AGE,"stale_job")
     live(event,main)
     # Private per-job store lives in the scanner container alone. No writable
     # volume shared with ingress/intake/publisher, no candidate checkout.
-    with tempfile.TemporaryDirectory(dir="/objects",prefix="scan-") as directory:
+    with tempfile.TemporaryDirectory(dir=objects,prefix="scan-") as directory:
         root=Path(directory)
         old_git=gitops.git
+        old_path=list(sys.path)
+        gate=policy=None
+        old_gate_git=old_visibility=None
         gitops.git=bounded_git(deadline,root)
         try:
             plan=gitops.prepare(root,event,main)
@@ -46,6 +49,7 @@ def execute(job,release,deadline):
                     return value=={"private":True}
                 except Exception:
                     return False
+            old_gate_git=gate.git;old_visibility=policy.repository_is_private
             gate.git=git
             policy.repository_is_private=visibility
             ranges=[]
@@ -65,6 +69,9 @@ def execute(job,release,deadline):
             return {"tree":plan["tree"],"ranges":ranges}
         finally:
             gitops.git=old_git
+            sys.path[:]=old_path
+            if old_gate_git is not None:gate.git=old_gate_git
+            if old_visibility is not None:policy.repository_is_private=old_visibility
             # Cleanup owned synthetic public object store, even on denial.
             root.chmod(0o700)
             for p in root.rglob("*"):

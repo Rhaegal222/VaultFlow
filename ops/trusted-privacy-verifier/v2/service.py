@@ -100,6 +100,15 @@ def main(args):
         if role=="intake":init_replay("/replay/tombstones.sqlite3",release["generation"])
         init_state("/state/"+role+".sqlite3",role,release["generation"])
         print("journal_initialized="+role);return
+    if args==["qualify"]:
+        require(os.geteuid()==UID["intake"] and not release["publish"],"operator_dry_scope")
+        lock=exclusive("intake")
+        c=journal("intake",release);startup(c);ready(c)
+        ledger=replay_db("/replay/tombstones.sqlite3",release["generation"]);verify_replay(c,ledger)
+        from v2.core import strict_json
+        from v2.intake import operator_qualify
+        result=operator_qualify(c,ledger,release,strict_json(sys.stdin.buffer.read(32769)))
+        sys.stdout.buffer.write(canonical(result)+b"\n");return
     if len(args)==2 and args[0]=="recover":
         role=args[1]
         require(role in {"metadata","publisher"} and os.geteuid()==UID[role],"recover_scope")

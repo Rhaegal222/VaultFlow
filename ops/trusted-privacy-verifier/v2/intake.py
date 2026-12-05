@@ -81,7 +81,7 @@ def claim(c,clock=CLOCK,ledger=None):
         require(c.execute("UPDATE deliveries SET state=? WHERE id=? AND state='queued'",
                     ("running" if valid else "expired",row[0])).rowcount==1,"queue_claim")
     if not valid:return None
-    return {"id":row[0],"digest":row[1],"received":row[2],"event":json.loads(row[4])}
+    return {"id":row[0],"digest":row[1],"received":row[2],"event":json.loads(row[4]),"source":"webhook"}
 
 def pump(c,ledger=None):
     job=claim(c,ledger=ledger)
@@ -98,3 +98,34 @@ def pump(c,ledger=None):
         status="failed"
     with tx(c):
         c.execute("UPDATE deliveries SET state=? WHERE id=?",(status,job["id"]))
+
+
+def operator_qualify(c,ledger,release,envelope,rpc=call,clock=CLOCK,verify=None):
+    """Signed owner dry qualification, not a webhook or publication evidence."""
+    from v2.core import verify_signature,hex64
+    ready(c);require(release["publish"] is False,"operator_dry_only")
+    exact(envelope,{"body","signature"})
+    body=exact(envelope["body"],{"purpose","generation","nonce","issued","expires","event"})
+    (verify or verify_signature)(body,envelope["signature"],"/release/owner.pub")
+    require(body["purpose"]=="operator_dry" and body["generation"]==release["generation"],"operator_scope")
+    ident=identifier(body["nonce"]);event=event_schema(body["event"]);now=clock.now()
+    require(event["kind"]=="pr" and type(body["issued"]) is int and type(body["expires"]) is int
+            and body["issued"]<=now<body["expires"] and body["expires"]-body["issued"]<=600,"operator_request_age")
+    digest=sha(canonical(body))
+    with tx(ledger):
+        require(ledger.execute("SELECT count(*) FROM tombstones").fetchone()[0]<100000,"replay_capacity")
+        require(ledger.execute("SELECT 1 FROM tombstones WHERE id=? OR digest=?",(ident,digest)).fetchone() is None,"operator_replay")
+        ledger.execute("INSERT INTO tombstones VALUES(?,?,?,'claimed')",(ident,digest,now))
+    with tx(c):
+        journal_bound(c,"deliveries")
+        c.execute("INSERT INTO deliveries VALUES(?,?,?,?,?,'running')",(ident,digest,now,time.monotonic(),canonical(event).decode()))
+    try:
+        job={"id":ident,"digest":digest,"received":now,"event":event,"source":"operator_dry"}
+        attestation=rpc("scanner","scan",job,timeout=MAX_AGE)
+        result=rpc("publisher","submit",attestation,timeout=180)
+        require(result=={"state":"dry_run","id":ident},"operator_dry_result")
+        with tx(c):c.execute("UPDATE deliveries SET state='dry_run' WHERE id=?",(ident,))
+        return {"state":"dry_run","attestation":attestation}
+    except BaseException:
+        with tx(c):c.execute("UPDATE deliveries SET state='failed' WHERE id=?",(ident,))
+        raise

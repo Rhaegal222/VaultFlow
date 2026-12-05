@@ -39,7 +39,8 @@ class Publisher:
         require(row["state"]=="success" and type(row["check_id"]) is int and
                 self.now()<row["expires"],"not_admissible")
         body=self.verify({"body":row["body"],"signature":row["signature"]},self.release,self.now())
-        require(row["expires"]<=body["expires"] and row["id"]==external(body),"expiry_binding")
+        require(row["expires"]<=body["expires"] and row["id"]==external(body) and
+                body["job"]["source"]=="webhook","expiry_binding")
         return body
     def dependency(self,body):
         e=body["job"]["event"]
@@ -144,6 +145,7 @@ class Publisher:
     def submit(self,envelope):
         ready(self.c);body=self.verify(envelope,self.release,self.now())
         require(0<=self.now()-body["job"]["received"]<=1080,"publication_job_age")
+        require(not self.release["publish"] or body["job"]["source"]=="webhook","operator_evidence_not_publishable")
         ident=external(body)
         journal_bound(self.c,"attestations")
         # A durable unique intent/attestation exists before any remote write.

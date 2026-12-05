@@ -16,8 +16,9 @@ RANGE_KEYS={"base","head","commits","min_admitted","intermediate_history_checked
             "changed_entries_checked","new_risky_paths","new_risky_content_flags"}
 
 def job_schema(job,now):
-    exact(job,{"id","digest","received","event"})
+    exact(job,{"id","digest","received","event","source"})
     identifier(job["id"]);hex64(job["digest"]);event_schema(job["event"])
+    require(job["source"] in {"webhook","operator_dry"},"job_source")
     require(type(job["received"]) is int and 0<=now-job["received"]<=MAX_AGE,"job_age")
     return job
 
@@ -30,8 +31,9 @@ def validate_body(body,release,now):
     exact(body,{"schema","repository_id","job","pins","tree","ranges","issued","expires"})
     require(body["schema"]==2 and body["repository_id"]==PUBLIC_ID,"attestation_repo")
     job=body["job"]
-    exact(job,{"id","digest","received","event"})
+    exact(job,{"id","digest","received","event","source"})
     identifier(job["id"]);hex64(job["digest"]);event=event_schema(job["event"])
+    require(job["source"] in {"webhook","operator_dry"},"job_source")
     require(all(type(body[k]) is int for k in ("issued","expires")) and type(job["received"]) is int
             and job["received"]<=body["issued"]<=now<body["expires"]
             and body["issued"]-job["received"]<=MAX_AGE
