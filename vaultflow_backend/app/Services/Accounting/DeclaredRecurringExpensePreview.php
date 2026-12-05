@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting;
 
+use App\Data\Accounting\RationalMinorAmount;
 use App\Data\Reconciliation\DateRange;
 use App\Data\Reconciliation\MinorAmount;
+use App\Enums\RecurrenceFrequency;
 use InvalidArgumentException;
 
 /** LMF-11: bounded candidate for one explicitly grouped merchant; not verified recurring expense evidence. */
@@ -14,7 +16,7 @@ final class DeclaredRecurringExpensePreview
     /** No implicit cadence, merchant merge, or cancellation authority. */
     public function preview(string $merchantRef, string $asOf, string $currency, int $scale,
         int $gapDays, int $gapToleranceDays, int $amountToleranceMinor, int $minimumOccurrences,
-        array $occurrences): array
+        array $occurrences, ?RecurrenceFrequency $planningFrequency = null): array
     {
         DateRange::date($asOf);
         $denomination = new MinorAmount(0, $currency, $scale);
@@ -73,6 +75,12 @@ final class DeclaredRecurringExpensePreview
         };
         $candidate = $status === 'declared_pattern_candidate';
 
+        // The declared planning frequency is a scenario input, not a frequency inferred from civil-day gaps.
+        $planning = $candidate && $planningFrequency !== null
+            ? (new RecurrenceNormalizer())->normalizeRational(
+                new RationalMinorAmount($sum, count($rows), $currency, $scale), $planningFrequency)
+            : null;
+
         return [
             'contract' => 'p3_declared_recurring_expense_preview_v1',
             'merchant_ref' => $merchantRef,
@@ -89,6 +97,13 @@ final class DeclaredRecurringExpensePreview
             'declared_amount_spread_minor' => $spread === null ? null : (string) $spread,
             'candidate_mean_minor' => $candidate ? ['numerator' => $sum, 'denominator' => count($rows)] : null,
             'verified_recurring_expense' => null,
+            'declared_planning_frequency' => $planningFrequency?->value,
+            'candidate_monthly_planning_minor' => $planning === null ? null : [
+                'numerator' => $planning['monthly']->numerator, 'denominator' => $planning['monthly']->denominator,
+            ],
+            'candidate_annual_planning_minor' => $planning === null ? null : [
+                'numerator' => $planning['annual']->numerator, 'denominator' => $planning['annual']->denominator,
+            ],
             'annual_equivalent_minor' => null,
             'possibly_ceased' => null,
             'installment' => null,
