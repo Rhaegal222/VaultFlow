@@ -1,0 +1,727 @@
+{
+  "schema_version": 1,
+  "observed_date": "2026-12-05",
+  "method": "Equal-count evidence maturity, not labor or functional completeness. Level 0 no qualifying evidence located; 1 implemented slice; 2 executed tests for slice; 3 independent scoped QA; 4 formally closed unit within documented supported scope. Level 4 closure does not assert individually verified independent QA for every subtask. No credit from CI count alone. Whole integrated develop status not measured by this index.",
+  "backlog_blob": "1adb9750d0cdb296d2238e72c4e1d2f781692ecb",
+  "sources": {
+    "P0": {
+      "ref": "features/backend-development",
+      "blob": "d0aec299ace6f247cd7d41eb6ffb71b05078a43f"
+    },
+    "P1": {
+      "ref": "features/backend-development",
+      "blob": "3f7ff7a8a47ad2c76b4818a59996bc536a11c969"
+    },
+    "P2": {
+      "ref": "features/backend-development",
+      "blob": "ce94429ccaa62d8f7863f7a28a0df267d2e60bdc"
+    },
+    "P3": {
+      "ref": "features/backend-p3-accounting",
+      "blob": "e9677735820735b5c114bf184a5a5961f9dc15b0"
+    },
+    "P4": {
+      "ref": "features/backend-p4-financial-intelligence",
+      "blob": "e0e60f0dd7099ff8e0e9bccd2d9724e55d3d0492"
+    },
+    "P5": {
+      "ref": "features/backend-p5-platform-services",
+      "blob": "119de2688c1ad194d729123014a2668a8c71b232"
+    },
+    "P6": {
+      "ref": "features/backend-p6-integration",
+      "blob": "85e4c2e0fa36417dc0b6e5ffaed228eae904181e"
+    }
+  },
+  "rows": [
+    {
+      "id": "P1.01",
+      "name": "Ingestion",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.02",
+      "name": "Registry",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.03",
+      "name": "Detector",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.04",
+      "name": "Deduplication",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.05",
+      "name": "PDF extraction",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.06",
+      "name": "Parser architecture",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.07",
+      "name": "Statement validation",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.08",
+      "name": "BancoPosta",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.09",
+      "name": "Trade Republic",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.10",
+      "name": "Payslip extraction",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.11",
+      "name": "OCR",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.12",
+      "name": "Review",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.13",
+      "name": "Other adapters",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.14",
+      "name": "API authorization",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P1.15",
+      "name": "Integration tests",
+      "level": 4,
+      "evidence": "P1_PROGRESS final closure: 15/15; CI 46302358916, container 46302358879, supported scope only",
+      "source": "P1"
+    },
+    {
+      "id": "P2-C01",
+      "name": "Statement import and identity",
+      "level": 3,
+      "evidence": "#6 7294983791, bank staged test 43cce53 accepted; revision activation held #29",
+      "source": "P2"
+    },
+    {
+      "id": "P2-C02",
+      "name": "Transfer reconciliation",
+      "level": 2,
+      "evidence": "P2.04/.05; CI 46316516730 staged decisions; full C02 open",
+      "source": "P2"
+    },
+    {
+      "id": "P2-C03",
+      "name": "Coverage and completeness",
+      "level": 3,
+      "evidence": "#6 7294983791 scoped source/April gap, not posted coverage",
+      "source": "P2"
+    },
+    {
+      "id": "P2-C04",
+      "name": "Payroll reconciliation",
+      "level": 3,
+      "evidence": "#6 7295033400 corrected 651a1a3, P6 scoped salary-stage QA; no posting",
+      "source": "P2"
+    },
+    {
+      "id": "P2-C05",
+      "name": "Observation registry",
+      "level": 2,
+      "evidence": "P2.11–15, CI 46310848075/46311024556, declared evidence",
+      "source": "P2"
+    },
+    {
+      "id": "P2-C06",
+      "name": "Evidence valuation",
+      "level": 2,
+      "evidence": "P2.16 CI 46314170808; FX authority #30 held",
+      "source": "P2"
+    },
+    {
+      "id": "P3-C01",
+      "name": "Canonical ledger",
+      "level": 3,
+      "evidence": "#36 7293650320 P3 five schedules accepted; public issuer #26/#45 held",
+      "source": "P3"
+    },
+    {
+      "id": "P3-C02",
+      "name": "Periods",
+      "level": 2,
+      "evidence": "AccountingPeriodVerificationTest CI 46320505370",
+      "source": "P3"
+    },
+    {
+      "id": "P3-C03",
+      "name": "Recurrence",
+      "level": 2,
+      "evidence": "RecurrencePlanPreviewTest CI 46328772942",
+      "source": "P3"
+    },
+    {
+      "id": "P3-C04",
+      "name": "Economic classification",
+      "level": 2,
+      "evidence": "EconomicClassificationTest CI 46321755119",
+      "source": "P3"
+    },
+    {
+      "id": "P3-C05",
+      "name": "Budget",
+      "level": 2,
+      "evidence": "Budget candidate baf49ac CI 46329308315; scoped",
+      "source": "P3"
+    },
+    {
+      "id": "P3-C06",
+      "name": "Funds",
+      "level": 2,
+      "evidence": "FundAllocationPreview exact bae8d6e source cabc929a and tests 9bce6e4e, CI 46538316235/job 142270050693 SUCCESS, P3 reports all three methods PASS; static Guardian review 6fe3cfd; no owned authority or persistence QA.",
+      "source": "P3",
+      "audit": {
+        "category": "promoted",
+        "date": "2026-12-01",
+        "evidence": "FundAllocationPreview exact bae8d6e source cabc929a and tests 9bce6e4e, CI 46538316235/job 142270050693 SUCCESS, P3 reports all three methods PASS; static Guardian review 6fe3cfd; no owned authority or persistence QA."
+      }
+    },
+    {
+      "id": "P3-C07",
+      "name": "Vehicle costs",
+      "level": 2,
+      "evidence": "VehicleCostPlanServiceTest CI 46535084095; #46 actual/fund authority open",
+      "source": "P3"
+    },
+    {
+      "id": "P3-C08",
+      "name": "Debt/receivable/interest",
+      "level": 2,
+      "evidence": "PrincipalPaymentPreview source 3f16012383ff87cd9a81504579acb90f52afe13b/blob259e910d1981c0ca6cd945963aadbaa146d5da58; test fa69957087d4aaa8ce2072da4a376b19fb6290b1/blob4d506ea17f35926333c45239070b3ef4649a82ab; direct Backend47503879814/job145623703321 643/7133 PASS, three named methods. Declared exact arithmetic only, no ledger, ownership, accrual or settlement authority.",
+      "source": "P3",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "DebtCarryCoverageService a4562d10 and tests a6e9113d inspected: planning estimate using floating payment/interest arithmetic, no persistent principal/payment allocation, reversal or accrual ledger.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P3-C09",
+      "name": "Financial analytics",
+      "level": 3,
+      "evidence": "C85 #8 7265268300 scoped dossier producer, 2d23931",
+      "source": "P3"
+    },
+    {
+      "id": "P3-C10",
+      "name": "Income",
+      "level": 0,
+      "evidence": "Separate C10 package evidence not established; salary slices elsewhere not promoted",
+      "source": "P3",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "SalaryLedgerActualsTest 64d308be and P2 salary registry/allocations: existing producer/posting/actuals evidence already scored elsewhere; independent income calendar, due/anomaly and employer/kind consumption not established.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P3-C11",
+      "name": "Savings",
+      "level": 2,
+      "evidence": "FinancialActualsTest CI 46323670123",
+      "source": "P3"
+    },
+    {
+      "id": "P3-C12",
+      "name": "Protocol",
+      "level": 0,
+      "evidence": "No qualifying package increment identified",
+      "source": "P3",
+      "audit": {
+        "category": "not_located",
+        "evidence": "FinancialProtocolService not located; budget/fund/analytics/income dependencies, protect reserve once.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P3-C13",
+      "name": "Recurring expense detection",
+      "level": 0,
+      "evidence": "No qualifying package increment identified",
+      "source": "P3",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "RecurrencePlanPreview 66cde69b is a planning normalizer, not merchant/coverage-aware recurrence detection; already scored P3-C03.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P3-C14",
+      "name": "Employment",
+      "level": 0,
+      "evidence": "No qualifying package increment identified",
+      "source": "P3",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "Payslip/medical document intake is already scored P1/P2; no verified EmploymentBalanceService or typed period/cumulative balance projection found.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P4-C01",
+      "name": "Market evidence",
+      "level": 3,
+      "evidence": "#25 7292209337 scoped quota QA; #47 10df4a5 CI 46535392182; authority held",
+      "source": "P4"
+    },
+    {
+      "id": "P4-C02",
+      "name": "Projections",
+      "level": 3,
+      "evidence": "#33 7292410995, 7292715458 scoped independent QA; runtime gate open",
+      "source": "P4"
+    },
+    {
+      "id": "P4-C03",
+      "name": "Strategies",
+      "level": 2,
+      "evidence": "Exact 44843c67 BR-19 portable strategy parser/preview, CI 46538771643/job 142271649453 success; Guardian exact two-source standalone 15137 cases PASS, UUID stub; no formal C03 semantic mandate, persistence or authority. See 5eed91d.",
+      "source": "P4",
+      "audit": {
+        "category": "promoted",
+        "date": "2026-12-01",
+        "evidence": "Exact 44843c67 BR-19 portable strategy parser/preview, CI 46538771643/job 142271649453 success; Guardian exact two-source standalone 15137 cases PASS, UUID stub; no formal C03 semantic mandate, persistence or authority. See 5eed91d."
+      }
+    },
+    {
+      "id": "P4-C04",
+      "name": "Contributions",
+      "level": 2,
+      "evidence": "Exact 071c9a36343b6be62b3004390963d6c71f9a9411 ContributionPlanService 0e2b2394175df363313c83d9223dbaec2866f78d and test aef0ff46733f79dc8fbc6494c74fff3e019f2770; direct actual Backend 46540256369/job142276762416 648/9576 PASS, all four named methods. Bounded declared schedule, separate unknown/recorded/confirmed, exact minor values, budget/reserve diagnostics only; no authenticated evidence, drawdown/stale quote/frequency, extra execution/authority or integrated acceptance. Source unchanged at ad841781; newer test blob 0f7e552b not adjudicated.",
+      "source": "P4",
+      "audit": {
+        "category": "promoted",
+        "evidence": "Exact 071c9a36343b6be62b3004390963d6c71f9a9411 ContributionPlanService 0e2b2394175df363313c83d9223dbaec2866f78d and test aef0ff46733f79dc8fbc6494c74fff3e019f2770; direct actual Backend 46540256369/job142276762416 648/9576 PASS, all four named methods. Bounded declared schedule, separate unknown/recorded/confirmed, exact minor values, budget/reserve diagnostics only; no authenticated evidence, drawdown/stale quote/frequency, extra execution/authority or integrated acceptance. Source unchanged at ad841781; newer test blob 0f7e552b not adjudicated.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P4-C05",
+      "name": "Universal opportunities/backtest",
+      "level": 3,
+      "evidence": "Owner-authorized exact scoped semantic QA #43 comparator 2444251 and #44 declared walk-forward 7d7497d; Guardian record 6fe3cfd; #43 local 14470/14470 rerun, #44 static and existing named CI/P2/P3 review. Full persistence/source/integration held.",
+      "source": "P4"
+    },
+    {
+      "id": "P5-C01",
+      "name": "Device/session credentials",
+      "level": 2,
+      "evidence": "#26 0f54eea CI 46535644844; independent formal guard acceptance pending",
+      "source": "P5"
+    },
+    {
+      "id": "P5-C02",
+      "name": "API authorization",
+      "level": 3,
+      "evidence": "#22 C83 7265089352 scoped backend QA",
+      "source": "P5"
+    },
+    {
+      "id": "P5-C03",
+      "name": "Desktop challenge",
+      "level": 0,
+      "evidence": "#35 acknowledged; no qualifying tested increment identified",
+      "source": "P5",
+      "audit": {
+        "category": "tracked_gap",
+        "evidence": "#35 7265572782; one-use bound challenge, approval/redeem/replay and #26 prerequisites; no dedicated candidate located.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P5-C04",
+      "name": "Entitlements",
+      "level": 0,
+      "evidence": "#38 acknowledged; no qualifying increment identified",
+      "source": "P5",
+      "audit": {
+        "category": "tracked_gap",
+        "evidence": "#38 7265573755; verified events and fail-closed expiry; no dedicated candidate located.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P5-C05",
+      "name": "Sync",
+      "level": 0,
+      "evidence": "#37 acknowledged; no qualifying increment identified",
+      "source": "P5",
+      "audit": {
+        "category": "tracked_gap",
+        "evidence": "#37 7265573313 and #28; owner/device queue/cursor/tombstones/conflicts, retained auth; no dedicated candidate located.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P5-C06",
+      "name": "Notifications",
+      "level": 2,
+      "evidence": "#34 c0a0c56 CI 46534577987; 13 schedules, no delivery",
+      "source": "P5"
+    },
+    {
+      "id": "P5-C07",
+      "name": "Alerts",
+      "level": 2,
+      "evidence": "#39 P5 e7aa760/ c65f470 CI 46526414042/46526663580; real producer held",
+      "source": "P5"
+    },
+    {
+      "id": "P5-C08",
+      "name": "Reporting",
+      "level": 2,
+      "evidence": "Exact 6029305d3c1c036c7fd4789f131ae959b7b03577 CanonicalDossierSnapshot 95d774c0fc90df8cb4972d3a04077cbd70d16b04, CanonicalDossierRenderInput cd28eedf75d1654a342e0c3591f0bb02c37d26c2, CanonicalDossierSnapshotTest 198cb780838c823a07ad258bae7122313fd20af9; direct actual Backend 46720730186/job142905111275 614/6345 PASS, both named renderer-input methods. Immutable internal scalar summary, redaction allowlist, exact ratios and state preservation; no actual authorized producer binding, export/format parity, CSV injection, persistence, retention or R06 acceptance. RenderInput source unchanged at 36f584c1; newer C79 not adjudicated.",
+      "source": "P5",
+      "audit": {
+        "category": "promoted",
+        "evidence": "Exact 6029305d3c1c036c7fd4789f131ae959b7b03577 CanonicalDossierSnapshot 95d774c0fc90df8cb4972d3a04077cbd70d16b04, CanonicalDossierRenderInput cd28eedf75d1654a342e0c3591f0bb02c37d26c2, CanonicalDossierSnapshotTest 198cb780838c823a07ad258bae7122313fd20af9; direct actual Backend 46720730186/job142905111275 614/6345 PASS, both named renderer-input methods. Immutable internal scalar summary, redaction allowlist, exact ratios and state preservation; no actual authorized producer binding, export/format parity, CSV injection, persistence, retention or R06 acceptance. RenderInput source unchanged at 36f584c1; newer C79 not adjudicated.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P5-C09",
+      "name": "Smart Capture",
+      "level": 2,
+      "evidence": "c572e5a CI 46502131210 draft/review tests; #36 joint binding held",
+      "source": "P5"
+    },
+    {
+      "id": "P5-C10",
+      "name": "Assistant",
+      "level": 0,
+      "evidence": "No qualifying increment identified",
+      "source": "P5",
+      "audit": {
+        "category": "not_located",
+        "evidence": "No dedicated scoped ReadOnlyAssistantApplication found; AI capture not assistant and counted C09.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P5-C11",
+      "name": "Profile/support",
+      "level": 2,
+      "evidence": "ProfileNameChange source da5907dec659a77190e18183ea0e51de6ee88782/blob768351eb5913248f5ef6ed6b2dd471a323bb9be3; tests b8271605edfd872f8a453bf81c3518e3b6dff8c1/blobc124bc0695a7b00578bbfd5cb8fe6dc5ccd2a508; direct Backend47504017908/job145624130134 and 47504048187/job145624225301 both 635/6703 PASS. Inert name-only validation, no persistence/auth/avatar/support.",
+      "source": "P5",
+      "audit": {
+        "category": "tracked_gap",
+        "evidence": "#24 7265506114 support API not established in inspected entrypoint; profile/avatar/owner-staff support and typed envelope evidence needed.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P5-C12",
+      "name": "Fiscal",
+      "level": 3,
+      "evidence": "#12 C81 7264808919 scoped omission test, G-03 not qualified",
+      "source": "P5"
+    },
+    {
+      "id": "P5-C13",
+      "name": "Platform integration",
+      "level": 0,
+      "evidence": "No qualifying whole or scoped C13 increment identified",
+      "source": "P5",
+      "audit": {
+        "category": "tracked_gap",
+        "evidence": "#20/#21/#22; no composed canonical platform or staged private restore proof; #48 additive receipt belongs C02.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C01",
+      "name": "Integration governance",
+      "level": 2,
+      "evidence": "#14 diagnostic scoped tests/CI, exact PR mismatch unresolved",
+      "source": "P6"
+    },
+    {
+      "id": "P6-C02",
+      "name": "Requirement closure/traceability",
+      "level": 0,
+      "evidence": "Planning only not scored as implemented evidence",
+      "source": "P6",
+      "audit": {
+        "category": "planning_only",
+        "evidence": "Existing traceability/backlog and release register R01 OPEN; no distinct P6 requirement-closure implementation/evidence beyond inherited planning found.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C03",
+      "name": "Cross-milestone contracts",
+      "level": 0,
+      "evidence": "No separately identified qualifying C03 evidence",
+      "source": "P6",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "Existing integration diagnostics and reviewed branch union are already credited C01; no distinct accepted cross-milestone composition proof. #26/#29/#45.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C04",
+      "name": "Financial authority verification",
+      "level": 0,
+      "evidence": "No separately identified qualifying C04 evidence",
+      "source": "P6",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "P3 posting/authority and P6 C73 collector evidence already credited C01/C06 and P3; independent cross-domain authority proof not established.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C05",
+      "name": "End-to-end regression",
+      "level": 0,
+      "evidence": "Full C05 scope not evidenced; C73 slices counted C06",
+      "source": "P6",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "P6C73 collectors already credited C06; no separate mixed-domain end-to-end regression evidence.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C06",
+      "name": "Cold start",
+      "level": 3,
+      "evidence": "P6_PROGRESS C06 broker scoped P2 QA; collector 15c9743 CI 46534822088; two installs not proven",
+      "source": "P6"
+    },
+    {
+      "id": "P6-C07",
+      "name": "PG schema certification",
+      "level": 0,
+      "evidence": "No distinct C07 certification increment established",
+      "source": "P6",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "Inherited P2MigrationLifecycleTest 299d601a and PG17 CI; no distinct P6 upgrade/downgrade/clean-install migration certification.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C08",
+      "name": "Database integrity/concurrency",
+      "level": 0,
+      "evidence": "Domain concurrency counted in owning package; no separate C08 evidence",
+      "source": "P6",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "Domain-level process races counted in P2/P3/P5 and P6-C14; no separate integrated integrity/concurrency qualification.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C09",
+      "name": "Security/privacy integration",
+      "level": 3,
+      "evidence": "#16 7295038376 P5 delegated synthetic model acceptance only, R04 blocked",
+      "source": "P6"
+    },
+    {
+      "id": "P6-C10",
+      "name": "API certification",
+      "level": 0,
+      "evidence": "No separately identified qualifying C10 evidence",
+      "source": "P6",
+      "audit": {
+        "category": "tracked_gap",
+        "evidence": "#23 7291694359 and #48; inherited API tests and producer receipt counted elsewhere; no complete P6 wire/contract validation.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C11",
+      "name": "Build reproducibility",
+      "level": 2,
+      "evidence": "Exact P6 b0f97c2ae4794e9b3e31b9f73b1511c99f209184, workflow 5ea06f81c66a25b3153e3792229be7b1582f2783, composer.json 9d4605d9e49c5bbe6073a4d3f210b835b1f67330, lock 3438a2ff3f2fe0fac098fd8883ff67b24ad51100. Direct run 46536390776/job 142263327319: Verify PHP and dependency lock, Install locked dependencies, Security audit all SUCCESS. Distinct build validation steps, not reused Tests step. Scoped lock-based dependency installation only; no bit-reproducible image/toolchain or release gate.",
+      "source": "P6",
+      "audit": {
+        "category": "promoted",
+        "evidence": "Exact P6 b0f97c2ae4794e9b3e31b9f73b1511c99f209184, workflow 5ea06f81c66a25b3153e3792229be7b1582f2783, composer.json 9d4605d9e49c5bbe6073a4d3f210b835b1f67330, lock 3438a2ff3f2fe0fac098fd8883ff67b24ad51100. Direct run 46536390776/job 142263327319: Verify PHP and dependency lock, Install locked dependencies, Security audit all SUCCESS. Distinct build validation steps, not reused Tests step. Scoped lock-based dependency installation only; no bit-reproducible image/toolchain or release gate.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C12",
+      "name": "Worker reliability",
+      "level": 0,
+      "evidence": "No separately identified qualifying C12 evidence",
+      "source": "P6",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "ProjectionWorkerSupervisor ee8175db and tests f031d7dd already credited C14; P2 queue tests counted P2, no operational worker/scheduler recovery qualification.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C13",
+      "name": "Provider resilience",
+      "level": 0,
+      "evidence": "No separately identified qualifying C13 evidence",
+      "source": "P6",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "P4 provider evidence C01, no separate P6 runtime outage/quotas/retry integration.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C14",
+      "name": "Performance/capacity",
+      "level": 3,
+      "evidence": "#33 7293899489 scoped P5 ORM adapter QA; route/worker qualification open",
+      "source": "P6"
+    },
+    {
+      "id": "P6-C15",
+      "name": "Observability",
+      "level": 0,
+      "evidence": "No qualifying increment identified",
+      "source": "P6",
+      "audit": {
+        "category": "not_located",
+        "evidence": "No dedicated runtime monitoring/observability acceptance evidence located.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C16",
+      "name": "Backup/restore",
+      "level": 0,
+      "evidence": "No qualifying increment identified",
+      "source": "P6",
+      "audit": {
+        "category": "not_located",
+        "evidence": "No backup/restore/disaster recovery test evidence located; #8/#6 residuals.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C17",
+      "name": "Retention",
+      "level": 0,
+      "evidence": "No qualifying increment identified",
+      "source": "P6",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "DocumentRetentionService 133b8ca8 inherited P1; no distinct P6 lifecycle/legal deletion/backup retention acceptance.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C18",
+      "name": "Deployment readiness",
+      "level": 0,
+      "evidence": "No qualifying increment identified",
+      "source": "P6",
+      "audit": {
+        "category": "adjacent_only",
+        "evidence": "Inherited Dockerfile 5d28cdc0 and P1 image smoke; no separate target infrastructure readiness verification.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C19",
+      "name": "Client handoff",
+      "level": 0,
+      "evidence": "#48 producer evidence counted P2, P6 C19 handoff not accepted",
+      "source": "P6",
+      "audit": {
+        "category": "tracked_gap",
+        "evidence": "#48 7295135925 typed receipt authored on P5 db998af, exact CI pending at report; #23/#8. No P6 consumer acceptance, no client edit.",
+        "date": "2026-12-01"
+      }
+    },
+    {
+      "id": "P6-C20",
+      "name": "Final certification",
+      "level": 0,
+      "evidence": "No final certification; #14/#16 gates blocked",
+      "source": "P6",
+      "audit": {
+        "category": "blocked",
+        "evidence": "P6 release register 1ba8e070; R02/R04 blocked #14/#16; no release authorization.",
+        "date": "2026-12-01"
+      }
+    }
+  ],
+  "p0": {
+    "status": "separate foundation gates; P0.10 administrative closure with residuals; P0.06/P0.11 unresolved obligations; no total certification"
+  },
+  "release": {
+    "ready": false,
+    "blockers": [
+      14,
+      16
+    ],
+    "whole_develop_integration": "NOT_ESTABLISHED"
+  },
+  "observations": {
+    "open_issues": 32,
+    "open_prs": 5
+  },
+  "latest_audit": {
+    "id": "GUARD-20261205-01",
+    "previous_blob": "51991c2cf86c3f03126b143e22b929140e5ea436",
+    "prior_points": 137,
+    "current_points": 141,
+    "denominator": 292,
+    "scope": "Distinct tested P3-C08 and P5-C11 increments; direct static source/test and existing CI review, no independent application rerun or formal QA. Other rows retained, not an exhaustive audit. Release unchanged."
+  }
+}

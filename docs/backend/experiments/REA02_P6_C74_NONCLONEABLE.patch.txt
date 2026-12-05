@@ -1,0 +1,13 @@
+diff --git a/vaultflow_backend/app/Services/Observability/BoundedOperationalHandoff.php b/vaultflow_backend/app/Services/Observability/BoundedOperationalHandoff.php
+index f2fa354..727d3b4 100644
+--- a/vaultflow_backend/app/Services/Observability/BoundedOperationalHandoff.php
++++ b/vaultflow_backend/app/Services/Observability/BoundedOperationalHandoff.php
+@@ -31,6 +31,8 @@ final class BoundedOperationalHandoff
+         $this->queue = new SplQueue();
+     }
+ 
++    private function __clone() {}
++
+     private function acceptTick(mixed $tick): bool
+     {
+         if (!is_int($tick) || $tick < 0 || ($this->lastTick !== null && $tick < $this->lastTick)) {

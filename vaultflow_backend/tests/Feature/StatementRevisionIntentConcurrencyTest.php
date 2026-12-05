@@ -166,13 +166,24 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
             $observer = DB::connection('p2_intent_observer');
             $observer->statement("SET lock_timeout = '5s'");
             $observer->statement("SET statement_timeout = '10s'");
-            self::assertSame($schema, $observer->selectOne('SELECT current_schema() AS name')->name);
+            $observerPdo = $observer->getPdo();
+            $identitySql = 'SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid';
+            $observerIdentity = $observer->selectOne($identitySql);
+            self::assertSame(SyntheticPostgresDatabase::current(), $observerIdentity->db);
+            self::assertSame($schema, $observerIdentity->schema);
+            self::assertNotSame(DB::connection()->getPdo(), $observerPdo);
             self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid,
                 (int) $observer->selectOne('SELECT pg_backend_pid() AS pid')->pid);
             self::assertSame(0, $observer->transactionLevel());
             self::assertFalse($observer->getPdo()->inTransaction());
 
             $scenario($schema, $workers);
+            self::assertSame($observer, DB::connection('p2_intent_observer'));
+            self::assertSame($observerPdo, $observer->getPdo());
+            self::assertEquals($observerIdentity, $observer->selectOne($identitySql));
+            self::assertSame($observerPdo, $observer->getPdo());
+            self::assertSame(0, $observer->transactionLevel());
+            self::assertFalse($observerPdo->inTransaction());
         } finally {
             // Fail closed on uncertain worker or backend teardown; retain the synthetic schema.
             try {
@@ -207,6 +218,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                 self::assertSame(0, $active, 'Synthetic worker backend still present; schema retained.');
             } finally {
                 // Restore the test runner even when cleanup cannot be certified.
+                unset($observerPdo);
                 DB::purge('p2_intent_observer');
                 config(['database.connections.p2_intent_observer' => null]);
                 DB::purge('pgsql');

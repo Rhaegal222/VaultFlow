@@ -1,42 +1,20 @@
 # VaultFlow
 
-> La cassaforte digitale che progetta il tuo futuro.
+> I tuoi soldi. I tuoi interessi.
 
-VaultFlow è una piattaforma di gestione finanziaria personale progettata con un'architettura **stateless** e **privacy-first**. Il core dell'applicazione è e rimarrà sempre gratuito per garantire il controllo totale dei dati all'utente.
+VaultFlow è un progetto modulare, privacy-first e opportunity-first. La direzione di prodotto distingue due offerte commerciali: VaultFlow Consumer, per aiutare le persone a valorizzare il proprio denaro, e una piattaforma B2B di Financial Intelligence (marchio commerciale distinto obbligatorio, nome da definire), pensata per integrare capacità finanziarie verificabili nei servizi di terzi. L'obiettivo è riutilizzare un core comune senza condividere dati o interessi commerciali tra i prodotti.
 
----
+- [Visione, strategia commerciale e indipendenza](docs/PRODUCT_COMMERCIAL_STRATEGY.md)
+- [Cos'è VaultFlow](docs/COS_E_VAULTFLOW.md)
+- [Indice canonico](docs/PROJECT_MASTER_INDEX.md) · [Roadmap di prodotto](docs/PROJECT_PRODUCT_ROADMAP.md)
 
-## 🎯 Cosa Fa
+## Modello commerciale — direzione da validare
 
-### Gestione Patrimoniale & Garage
+B2C: gestione finanziaria di base gratuita e ipotesi Premium a 7,99 EUR/mese per monitoraggio, opportunità, automazioni e simulazioni. B2B: licenze, integrazioni, servizi e pilot. Prezzi e packaging non definitivi. Affiliazioni e cashback sono ipotesi condizionate a verifica normativa e contrattuale; nessun acquisto di posizioni, esclusione dei concorrenti, ranking influenzato da commissioni o vendita di dati finanziari personali. Le offerte non affiliate devono essere valutate con criteri equivalenti.
 
-- **Asset & Garage**: Tracciamento totale, inclusa la gestione meticolosa dei costi veicoli (es. fondi per manutenzione W168, scadenze bollo/assicurazione).
-- **Fondi & Obiettivi**: Sinking funds con allocazione automatica per gestire spese impreviste e ricorrenti.
+## Stato della documentazione tecnica
 
-### Strategia & Fisco
-
-- **Expert Link**: Esportazione dati certificata per commercialisti e consulenti fiscali.
-- **Protocollo Mensile**: Automazione dell'allocazione del surplus verso investimenti o riserve.
-
----
-
-## 💎 Modello di Monetizzazione
-
-Crediamo nella sovranità dei dati. **Tutto ciò che non ha costi esterni per noi è gratuito.**
-
-### Filosofia
-
-- **Gratuito**: Ogni feature che non richiede risorse server o API esterne
-- **A pagamento**: Solo ciò che ha un costo reale (sync cloud, API real-time, elaborazione server)
-- **Ads selezionate**: Pubblicità curate e non invasive, relative a finanza e investimenti (no spam)
-
-| Piano       | Costo    | Cosa Paga            | Key Features                                         |
-| :---------- | :------- | :------------------- | :--------------------------------------------------- | --- |
-| **Free**    | €0 + Ads | Nulla                | Core completo, GDrive sync, Garage, Budget, Strategy |
-| **Premium** | €4.99/m  | Server sync, API     | Multi-device, Analytics, Push notifications, No Ads  |
-| **Expert**  | €12.99/m | Elaborazione fiscale | Collaborazione commercialista, Export F24, Tax AI    |     |
-
----
+Il backend canonico è Laravel 13 / PHP 8.4 / PostgreSQL 17; la roadmap prevede riuso dell'app Next esistente. Consultare Constitution e roadmap per i vincoli attuali. Le sezioni tecniche seguenti sono conservate come riferimento storico del Protocollo V7, non istruzioni di rilascio o prova di disponibilità. Il consolidamento, la qualificazione e le autorizzazioni rimangono separati.
 
 ## 🛠️ Stack Tecnologico
 
@@ -134,7 +112,7 @@ VaultFlow/
 
 ---
 
-## 🚀 Roadmap v1.0
+## 🚀 Roadmap v1.0 (storica)
 
 - [x] Cloud Sync (Google Drive) - **Free Enhancement**
 - [ ] Backend Sync API & Subscription Engine - **Premium Launch**
@@ -156,4 +134,4 @@ Il progetto segue il **Protocol V7** che definisce:
 
 ## 📄 Licenza
 
-Progetto privato. Tutti i diritti riservati.
+La titolarità e le licenze applicabili devono essere verificate prima di ogni commercializzazione o redistribuzione. La nuova strategia non modifica né revoca eventuali licenze già concesse.
