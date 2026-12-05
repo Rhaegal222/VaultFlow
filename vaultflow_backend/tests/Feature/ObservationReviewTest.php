@@ -520,6 +520,16 @@ final class ObservationReviewTest extends TestCase
             ['version' => 0],
             ['source_id' => 'invalid-source'],
             ['stream_id' => 'invalid-stream'],
+            ['effective_on' => '2054-02-03', 'age_days' => 1],
+            ['effective_on' => '2054-02-30'],
+            ['known_at' => '2054-02-02T10:11:12.123457+00:00'],
+            ['known_at' => '2054-02-02 10:11:12.123456'],
+            ['known_at' => '2054-02-02 10:11:12+16:00'],
+            ['known_at' => '2054-02-02 10:11:12+00:60'],
+            ['known_at' => '2054-02-30 10:11:12+00'],
+            ['age_days' => 2],
+            ['age_days' => '1'],
+            ['freshness' => 'stale'],
         ] as $changes) {
             $payload = $original;
             $candidate = array_replace($payload['selection_before_review']['candidates'][0], $changes);
@@ -551,6 +561,17 @@ final class ObservationReviewTest extends TestCase
         $invalid->evidence_snapshot = Crypt::encryptString($plain);
         $invalid->evidence_snapshot_digest = hash('sha256', $plain);
         $reject($invalid);
+        // Equivalent instants with explicit offsets must not be mistaken for future data.
+        $payload = $original;
+        $candidate = $payload['selection_before_review']['candidates'][0];
+        $candidate['known_at'] = '2054-02-02T12:11:12.123456+02:00';
+        $payload['selection_before_review']['candidates'][0] = $candidate;
+        $payload['selection_before_review']['selected'] = $candidate;
+        $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+        $equivalentClock = clone $row;
+        $equivalentClock->evidence_snapshot = Crypt::encryptString($plain);
+        $equivalentClock->evidence_snapshot_digest = hash('sha256', $plain);
+        $this->assertSame($payload, $service->decode($equivalentClock, 'pin'));
         // Verify the exact Laravel encryption envelope at the existing plaintext limit.
         $maximum = Crypt::encryptString(str_repeat('x', 16000000));
         $this->assertSame(28444644, strlen($maximum));
@@ -711,6 +732,24 @@ final class ObservationReviewTest extends TestCase
             } catch (ValidationException $error) {
                 $this->assertArrayHasKey('evidence', $error->errors());
             }
+        }
+        // Preserve the winner and conflict correspondence, but reverse tied candidates.
+        $payload = $retained;
+        $selection = &$payload['selection_before_review'];
+        $this->assertCount(3, $selection['candidates']);
+        [$selection['candidates'][1], $selection['candidates'][2]] =
+            [$selection['candidates'][2], $selection['candidates'][1]];
+        $selection['discrepancies'] = array_reverse($selection['discrepancies']);
+        unset($selection);
+        $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+        $invalid = clone $stored;
+        $invalid->evidence_snapshot = Crypt::encryptString($plain);
+        $invalid->evidence_snapshot_digest = hash('sha256', $plain);
+        try {
+            $evidence->decode($invalid, 'discrepancy');
+            $this->fail('Invalid retained candidate ordering accepted.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('evidence', $error->errors());
         }
         $this->assertSame($retained, $evidence->decode($stored, 'discrepancy'));
         $pair = [$a, $equivalent];
