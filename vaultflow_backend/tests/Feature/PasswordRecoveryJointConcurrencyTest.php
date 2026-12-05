@@ -349,6 +349,21 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
                             END IF; RETURN NEW; END; \$\$");
                         DB::unprepared('CREATE TRIGGER p5_t1_no_expired_flag BEFORE UPDATE ON transactions
                             FOR EACH ROW EXECUTE FUNCTION p5_t1_no_expired_flag()');
+                    } else {
+                        // When the receipt gate releases, prove inside the
+                        // writer's own transaction that BOTH flags were staged.
+                        // A count-only rollback could otherwise pass if matching
+                        // was silently bypassed. No production trigger is added.
+                        DB::unprepared("CREATE FUNCTION p5_t1_require_pair() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN
+                            IF NOT EXISTS (SELECT 1 FROM transactions a JOIN transactions b
+                                ON b.id = a.matched_transfer_id AND b.matched_transfer_id = a.id
+                                WHERE a.id = TG_ARGV[0]::uuid AND a.user_id = NEW.user_id
+                                AND b.user_id = NEW.user_id AND a.is_internal_transfer AND b.is_internal_transfer) THEN
+                                RAISE EXCEPTION 'synthetic staged pair missing';
+                            END IF; RETURN NEW; END; \$\$");
+                        $historyLiteral = DB::connection()->getPdo()->quote($history->id);
+                        DB::unprepared('CREATE TRIGGER p5_t1_require_pair BEFORE INSERT ON legacy_transaction_import_receipts
+                            FOR EACH ROW EXECUTE FUNCTION p5_t1_require_pair('.$historyLiteral.')');
                     }
                     try {
                         $this->atExpiryGate($kind, $historicalAsset->id, $owner, $import, $expires);
@@ -356,6 +371,9 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
                         if ($kind === 'historical-asset') {
                             DB::unprepared('DROP TRIGGER p5_t1_no_expired_flag ON transactions');
                             DB::unprepared('DROP FUNCTION p5_t1_no_expired_flag()');
+                        } else {
+                            DB::unprepared('DROP TRIGGER p5_t1_require_pair ON legacy_transaction_import_receipts');
+                            DB::unprepared('DROP FUNCTION p5_t1_require_pair()');
                         }
                     }
                     self::assertSame($before, $this->financialFingerprint());
