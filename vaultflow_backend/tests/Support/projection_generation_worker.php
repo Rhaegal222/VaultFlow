@@ -19,6 +19,7 @@ try {
     if ($pdo->query('SELECT current_database()')->fetchColumn() !== $database) {
         exit(2);
     }
+    $initial = $pdo->query('SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid')->fetch(\PDO::FETCH_ASSOC);
     $generation = new \App\Services\Infrastructure\ProjectionCapacityGeneration();
     $result = $generation->runLaravel($db, (int) $argv[1], (int) $argv[2], (int) $argv[3], (int) $argv[4],
         static function (\Illuminate\Database\Connection $connection): string {
@@ -31,6 +32,12 @@ try {
             $connection->selectOne('SELECT 1 AS value');
             return 'synthetic-result';
         });
+    if (\Illuminate\Support\Facades\DB::connection() !== $db || $db->getPdo() !== $pdo
+        || $pdo->query('SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid')->fetch(\PDO::FETCH_ASSOC) !== $initial
+        || $db->transactionLevel() !== 0 || $pdo->inTransaction()
+        || \Tests\Support\SyntheticPostgresDatabase::workerDatabase() !== $database) {
+        throw new LogicException('Synthetic generation worker connection identity changed.');
+    }
     fwrite(STDOUT, $result === null ? "DENIED\n" : "COMPLETED\n");
 } catch (Throwable) {
     fwrite(STDOUT, "FAILED_CLOSED\n");

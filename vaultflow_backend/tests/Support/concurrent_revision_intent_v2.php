@@ -81,9 +81,11 @@ try {
     if (DB::transactionLevel() !== 0 || DB::connection()->getPdo()->inTransaction()) {
         throw new LogicException('Worker left an open transaction.');
     }
-    $end = DB::selectOne("SELECT pg_backend_pid() AS pid, current_setting('application_name') AS tag");
+    $end = DB::selectOne("SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid, current_setting('application_name') AS tag");
     if (DB::connection() !== $connection || $connection->getPdo() !== $pdo
-        || (int) $end->pid !== (int) $identity->pid || $end->tag !== $schema) {
+        || (int) $end->pid !== (int) $identity->pid || $end->tag !== $schema
+        || $end->db !== $database || $end->schema !== $schema
+        || \Tests\Support\SyntheticPostgresDatabase::workerDatabase() !== $database) {
         throw new LogicException('Synthetic worker connection identity changed.');
     }
     $result['prior_exists'] = $priorExists;

@@ -102,6 +102,150 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
         self::assertEquals($roleBefore, DB::selectOne('SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user'));
     }
 
+    public function test_document_commit_and_rollback_are_isolated_between_database_leases(): void
+    {
+        $original = config('database.connections');
+        $before = $this->globalFingerprint();
+        $previousId = null;
+        $names = [];
+        for ($i = 0; $i < 2; ++$i) {
+            Lease::run(function () use (&$previousId, &$names): void {
+                $name = Lease::current();
+                $names[] = $name;
+                $this->artisan('migrate', ['--force' => true])->assertExitCode(0);
+                $this->artisan('migrate', ['--force' => true])->assertExitCode(0);
+                $this->assertDatabaseCount('financial_documents', 0);
+                if ($previousId !== null) {
+                    $this->assertDatabaseMissing('financial_documents', ['id' => $previousId]);
+                }
+                config(['database.connections.p6_int01_document_peer' => config('database.connections.pgsql')]);
+                $peer = DB::connection('p6_int01_document_peer');
+                self::assertSame($name, $peer->selectOne('SELECT current_database() AS name')->name);
+                self::assertNotSame(DB::connection()->getPdo(), $peer->getPdo());
+                self::assertNotSame(DB::selectOne('SELECT pg_backend_pid() AS pid')->pid,
+                    $peer->selectOne('SELECT pg_backend_pid() AS pid')->pid);
+                $owner = \App\Models\User::factory()->create();
+                $service = new \App\Services\Documents\DocumentIngestionService();
+                $file = static fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent(
+                    'synthetic-int01.txt', "BancoPosta\nEstratto conto\nPeriodo: 01/04/2046 - 15/04/2046\nValuta: EUR\nSaldo iniziale: 6,30\nSaldo finale: 5,00\nTotale entrate: 0,00\nTotale uscite: 1,30\n03/04/2046|03/04/2046|Synthetic isolated document|1,30|");
+                $confirm = static function ($document) use ($owner): void {
+                    app(\App\Services\Documents\DocumentProcessingService::class)->process($owner, $document->id);
+                    app(\App\Services\Documents\DocumentReviewService::class)->decide($owner, $document->id, 1, 'confirm');
+                };
+                $writer = DB::connection();
+                $writerPdo = $writer->getPdo();
+                $peerPdo = $peer->getPdo();
+                $identitySql = 'SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid';
+                $writerIdentity = $writer->selectOne($identitySql);
+                $peerIdentity = $peer->selectOne($identitySql);
+                self::assertSame($name, $writerIdentity->db);
+                self::assertSame($name, $peerIdentity->db);
+                self::assertSame('public', $writerIdentity->schema);
+                self::assertSame('public', $peerIdentity->schema);
+                $writer->beginTransaction();
+                try {
+                    $rolledBack = $service->ingest($owner, $file());
+                    $confirm($rolledBack);
+                    self::assertSame(0, $peer->table('financial_documents')->where('id', $rolledBack->id)->count());
+                } finally {
+                    if ($writer->transactionLevel() > 0) {
+                        $writer->rollBack(0);
+                    }
+                }
+                self::assertSame(0, $peer->table('financial_documents')->count());
+                self::assertSame(0, $peer->table('document_extractions')->count());
+                self::assertSame(0, $peer->table('document_state_events')->count());
+                $writer->beginTransaction();
+                try {
+                    $committed = $service->ingest($owner, $file());
+                    $confirm($committed);
+                    self::assertSame(0, $peer->table('financial_documents')->count());
+                    $writer->commit();
+                } finally {
+                    if ($writer->transactionLevel() > 0) {
+                        $writer->rollBack(0);
+                    }
+                }
+                self::assertSame(1, $peer->table('financial_documents')->where('id', $committed->id)->count());
+                self::assertSame($committed->id, $service->ingest($owner, $file())->id);
+                self::assertSame(1, $peer->table('financial_documents')->count());
+                self::assertSame(0, $peer->table('payslips')->count());
+                self::assertSame(0, $peer->table('salary_receipt_allocations')->count());
+                self::assertSame(0, $peer->table('ledger_postings')->count());
+                self::assertSame(0, $peer->table('transactions')->count());
+                self::assertSame('validated', $peer->table('financial_documents')->where('id', $committed->id)->value('status'));
+                self::assertSame($writerPdo, $writer->getPdo());
+                self::assertSame($peerPdo, $peer->getPdo());
+                self::assertEquals($writerIdentity, $writer->selectOne($identitySql));
+                self::assertEquals($peerIdentity, $peer->selectOne($identitySql));
+                self::assertSame($writerPdo, $writer->getPdo());
+                self::assertSame($peerPdo, $peer->getPdo());
+                self::assertSame(0, $writer->transactionLevel());
+                self::assertSame(0, $peer->transactionLevel());
+                self::assertFalse($writerPdo->inTransaction());
+                self::assertFalse($peerPdo->inTransaction());
+                $previousId = $committed->id;
+            });
+            self::assertSame($original, config('database.connections'));
+            self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
+            self::assertEquals($before, $this->globalFingerprint());
+            self::assertSame(0, (int) DB::selectOne('SELECT count(*) AS n FROM pg_database WHERE datname = ?', [end($names)])->n);
+        }
+        self::assertNotSame($names[0], $names[1]);
+    }
+
+
+    public function test_replaced_administrative_session_retains_owned_database_without_retry(): void
+    {
+        $original = config('database.connections');
+        $before = $this->globalFingerprint();
+        $name = $oid = $marker = $pdo = $root = null;
+        try {
+            Lease::run(function () use (&$name, &$oid, &$marker, &$pdo, &$root, $original): void {
+                $name = Lease::current();
+                $admin = DB::connection('p6_int01_database_admin');
+                $pdo = $admin->getPdo();
+                $root = $pdo->query('SELECT current_database() AS db, pg_backend_pid() AS pid')->fetch(\PDO::FETCH_ASSOC);
+                $statement = $pdo->prepare("SELECT oid::text AS oid, pg_catalog.shobj_description(oid, 'pg_database') AS marker FROM pg_database WHERE datname = ?");
+                $statement->execute([$name]);
+                ['oid' => $oid, 'marker' => $marker] = $statement->fetch(\PDO::FETCH_ASSOC);
+                self::assertTrue(str_starts_with($marker, 'vaultflow-int01:'));
+                config(['database.connections.p6_int01_replacement' => $original['pgsql']]);
+                $replacement = DB::connection('p6_int01_replacement');
+                self::assertNotSame($pdo, $replacement->getPdo());
+                self::assertNotSame($root['pid'], $replacement->getPdo()->query('SELECT pg_backend_pid()')->fetchColumn());
+                $admin->setPdo($replacement->getPdo());
+                // Any Laravel retry or statement on this replacement is forbidden.
+                $admin->setReconnector(static function (): never {
+                    throw new \LogicException('Unexpected administrative reconnect.');
+                });
+                $admin->beforeExecuting(static function (): never {
+                    throw new \LogicException('Unexpected administrative SQL on replacement.');
+                });
+            });
+            self::fail('Expected administrative session rejection.');
+        } catch (RuntimeException $error) {
+            self::assertSame('Synthetic administrative session changed; database retained.', $error->getMessage());
+            self::assertSame($original, config('database.connections'));
+            self::assertEquals($before, $this->globalFingerprint());
+            self::assertSame(1, (int) DB::selectOne('SELECT count(*) AS n FROM pg_database WHERE datname = ?', [$name])->n);
+        } finally {
+            DB::purge('p6_int01_replacement');
+            // Dispose the deliberately retained fixture only through the original verified PDO.
+            if ($pdo instanceof \PDO && Lease::isScenarioName($name) && $oid !== null && is_string($marker)) {
+                self::assertSame($root, $pdo->query('SELECT current_database() AS db, pg_backend_pid() AS pid')->fetch(\PDO::FETCH_ASSOC));
+                $statement = $pdo->prepare("SELECT oid::text AS oid, pg_catalog.shobj_description(oid, 'pg_database') AS marker FROM pg_database WHERE datname = ? AND datdba = (SELECT oid FROM pg_roles WHERE rolname = current_user)");
+                $statement->execute([$name]);
+                self::assertSame(['oid' => $oid, 'marker' => $marker], $statement->fetch(\PDO::FETCH_ASSOC));
+                $statement = $pdo->prepare('SELECT count(*) FROM pg_stat_activity WHERE datid = CAST(? AS oid)');
+                $statement->execute([$oid]);
+                self::assertSame(0, (int) $statement->fetchColumn());
+                self::assertNotFalse($pdo->exec('DROP DATABASE "'.$name.'"'));
+            }
+        }
+        self::assertSame(0, (int) DB::selectOne('SELECT count(*) AS n FROM pg_database WHERE datname = ?', [$name])->n);
+    }
+
     public function test_exception_restores_configuration_and_only_owned_database_is_removed(): void
     {
         $original = config('database.connections');

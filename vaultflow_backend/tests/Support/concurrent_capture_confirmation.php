@@ -34,6 +34,8 @@ try {
     if ($identity->db !== $database || $identity->schema !== $schema) {
         exit(2);
     }
+    $connection = DB::connection();
+    $pdo = $connection->getPdo();
     $input = json_decode(stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
     $owner = User::findOrFail((int) $input['owner_id']);
     $bearer = $input['bearer'];
@@ -78,6 +80,13 @@ try {
         });
     } catch (ValidationException|AuthenticationException) {
         $result = ['outcome' => 'rejected'];
+    }
+    $end = DB::selectOne('SELECT current_database() AS db, current_schema() AS schema, pg_backend_pid() AS pid');
+    if (DB::connection() !== $connection || $connection->getPdo() !== $pdo
+        || $end->db !== $database || $end->schema !== $schema || (int) $end->pid !== (int) $identity->pid
+        || DB::transactionLevel() !== 0 || $pdo->inTransaction()
+        || \Tests\Support\SyntheticPostgresDatabase::workerDatabase() !== $database) {
+        throw new LogicException('Synthetic worker connection identity changed.');
     }
     fwrite(STDOUT, 'RESULT='.json_encode($result, JSON_THROW_ON_ERROR)."\n");
 } catch (Throwable) {
