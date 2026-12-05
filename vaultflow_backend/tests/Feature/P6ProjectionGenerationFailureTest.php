@@ -67,6 +67,7 @@ final class P6ProjectionGenerationFailureTest extends TestCase
         $worker->setTimeout(20);
         $worker->setInput($input);
         $workers[] = $worker;
+        SyntheticPostgresDatabase::trackWorker($worker);
         $worker->start();
         $output = '';
         self::assertTrue($worker->waitUntil(static function ($type, $chunk) use (&$output): bool {

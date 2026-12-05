@@ -108,6 +108,7 @@ final class CaptureConfirmationConcurrencyTest extends TestCase
                     'gate' => $index === 0 ? $gate : null, 'action' => $action], JSON_THROW_ON_ERROR));
                 $worker->setTimeout(30);
                 $workers[] = $worker;
+                SyntheticPostgresDatabase::trackWorker($worker);
                 $worker->start();
                 self::assertTrue($worker->waitUntil(static fn ($type, $output) =>
                     str_contains($output, $index === 0 ? 'LOCKED' : 'READY PID=')),

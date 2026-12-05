@@ -158,6 +158,7 @@ final class RecordedStatementVisibilityTest extends TestCase
         $schema = 'p2_recorded_visibility_'.bin2hex(random_bytes(12));
         $pids = [];
         DB::statement('CREATE SCHEMA "'.$schema.'"');
+        SyntheticPostgresDatabase::requireCleanupConfirmation();
         try {
             DB::purge('pgsql');
             config(['database.connections.pgsql.search_path' => $schema]);
@@ -266,6 +267,7 @@ final class RecordedStatementVisibilityTest extends TestCase
                 DB::statement('RESET lock_timeout');
                 DB::statement('RESET statement_timeout');
             }
+            SyntheticPostgresDatabase::confirmCleanup();
         }
     }
 }

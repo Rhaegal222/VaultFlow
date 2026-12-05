@@ -72,6 +72,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
         $worker->setInput(json_encode(['owner_id' => $owner->id, 'scope' => $scope, 'args' => $args], JSON_THROW_ON_ERROR));
         $worker->setTimeout(25);
         $workers[] = $worker;
+        SyntheticPostgresDatabase::trackWorker($worker);
         $worker->start();
         $deadline = hrtime(true) + 5_000_000_000;
         do {
@@ -151,6 +152,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
         $schema = 'p2_intent_race_'.bin2hex(random_bytes(12));
         $workers = [];
         DB::statement('CREATE SCHEMA "'.$schema.'"');
+        SyntheticPostgresDatabase::requireCleanupConfirmation();
         try {
             config(['database.connections.pgsql.search_path' => $schema]);
             DB::purge('pgsql');
@@ -220,6 +222,7 @@ final class StatementRevisionIntentConcurrencyTest extends TestCase
                 DB::statement('RESET lock_timeout');
                 DB::statement('RESET statement_timeout');
             }
+            SyntheticPostgresDatabase::confirmCleanup();
         }
     }
 

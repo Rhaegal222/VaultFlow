@@ -7,6 +7,7 @@ namespace Tests\Support;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 use Throwable;
 
 /**
@@ -19,6 +20,8 @@ final class SyntheticPostgresDatabase
     private const ADMIN = 'p6_int01_database_admin';
     private const IDENTITY_SQL = "SELECT current_database() AS db, current_user AS role, inet_server_addr()::text AS address, inet_server_port() AS port, pg_postmaster_start_time()::text AS started, current_setting('server_version_num') AS version";
     private static ?array $leaseIdentity = null;
+    private static array $workers = [];
+    private static bool $cleanupConfirmed = true;
 
     public static function isScenarioName(mixed $name): bool
     {
@@ -81,6 +84,27 @@ final class SyntheticPostgresDatabase
         return $name;
     }
 
+    public static function trackWorker(Process $worker): void
+    {
+        if (self::$leaseIdentity === null) {
+            throw new RuntimeException('No active synthetic database lease.');
+        }
+        self::$workers[] = $worker;
+    }
+
+    /** Preserve scenarios that require an explicit successful teardown witness. */
+    public static function requireCleanupConfirmation(): void
+    {
+        self::current();
+        self::$cleanupConfirmed = false;
+    }
+
+    public static function confirmCleanup(): void
+    {
+        self::current();
+        self::$cleanupConfirmed = true;
+    }
+
     public static function run(Closure $scenario): void
     {
         $connections = config('database.connections');
@@ -127,10 +151,29 @@ final class SyntheticPostgresDatabase
                 throw new RuntimeException('Synthetic database server identity mismatch.');
             }
             self::$leaseIdentity = self::identity();
+            self::$workers = [];
+            self::$cleanupConfirmed = true;
             $scenario();
         } finally {
+            $cleanupConfirmed = self::$cleanupConfirmed;
+            $workers = self::$workers;
             self::$leaseIdentity = null;
+            self::$workers = [];
+            self::$cleanupConfirmed = true;
             try {
+                // Attempt every tracked stop even if one process fails.
+                foreach ($workers as $worker) {
+                    try {
+                        if ($worker->isRunning()) {
+                            $worker->stop(1);
+                        }
+                        if ($worker->isRunning()) {
+                            $cleanupConfirmed = false;
+                        }
+                    } catch (Throwable) {
+                        $cleanupConfirmed = false;
+                    }
+                }
                 // All scenario-owned Laravel connections, including named peers.
                 foreach (DB::getConnections() as $key => $connection) {
                     if ($key !== self::ADMIN && $connection->getDatabaseName() === $name) {
@@ -140,6 +183,9 @@ final class SyntheticPostgresDatabase
                 DB::purge('pgsql');
                 DB::setDefaultConnection('pgsql');
                 if ($created) {
+                    if (!$cleanupConfirmed) {
+                        throw new RuntimeException('Synthetic scenario cleanup unconfirmed; database retained.');
+                    }
                     $actual = $admin->selectOne('SELECT oid::text AS oid FROM pg_database WHERE datname = ? AND datdba = (SELECT oid FROM pg_roles WHERE rolname = current_user)', [$name])?->oid;
                     if ($oid === null || $actual !== $oid || !self::isScenarioName($name)) {
                         throw new RuntimeException('Synthetic database ownership uncertain; retained.');

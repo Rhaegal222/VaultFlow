@@ -95,6 +95,7 @@ final class ManualIngressHistoryConcurrencyTest extends TestCase
             ]);
         $worker->setInput(json_encode(['owner_id' => $owner->id, 'fields' => $fields, 'action' => $action], JSON_THROW_ON_ERROR));
         $worker->setTimeout(30);
+        SyntheticPostgresDatabase::trackWorker($worker);
         $worker->start();
         try {
             self::assertTrue($worker->waitUntil(static fn ($type, $output) => str_contains($output, 'READY PID=')));

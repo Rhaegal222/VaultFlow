@@ -78,6 +78,7 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
                         'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync',
                     ]);
                 $worker->setTimeout(25);
+                Lease::trackWorker($worker);
                 $worker->run();
                 self::assertTrue($worker->isSuccessful(), 'Independent database scenario failed.');
                 $result = json_decode($worker->getOutput(), true, 8, JSON_THROW_ON_ERROR);
@@ -106,15 +107,23 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
         $original = config('database.connections');
         $before = $this->globalFingerprint();
         $name = null;
+        $worker = null;
         try {
-            Lease::run(function () use (&$name): void {
+            Lease::run(function () use (&$name, &$worker): void {
                 $name = Lease::current();
+                $worker = new Process([PHP_BINARY, '-r', 'fwrite(STDOUT, "READY\n"); fflush(STDOUT); sleep(15);']);
+                $worker->setTimeout(20);
+                Lease::trackWorker($worker);
+                $worker->start();
+                self::assertTrue($worker->waitUntil(static fn ($type, $output) => str_contains($output, 'READY')));
                 throw new RuntimeException('Synthetic scenario exception.');
             });
             self::fail('Expected scenario exception.');
         } catch (RuntimeException $error) {
             self::assertSame('Synthetic scenario exception.', $error->getMessage());
         }
+        self::assertNotNull($worker);
+        self::assertFalse($worker->isRunning());
         self::assertTrue(Lease::isScenarioName($name));
         self::assertSame($original, config('database.connections'));
         self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
