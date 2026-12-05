@@ -31,3 +31,6 @@ Current develop 19c7ecb3753bedd3b9598ea23668b3d70ad48210. Next source b8450b7395
 
 ## Overlay: behind-first cycle
 Develop 0abd42e5c7f2ac805311814a096a523667b85072. P3 defd1bc12d50872e9d972328ad307f7945f9a80a INTEGRATED #52; coordinator 4f97e08a84b790ed21975cac9840992b7f6c90f5 INTEGRATED #53. P6 590321690484865993d43560803e428f15c4e9d7 #54 draft, B01 gate retained. REA 6585510c92222b649493ae9d2707fa872cbac97b #55 draft. No other source ref moved or locked.
+
+## Current overlay — REA merged; specialist refs moving
+REA source6585510c92222b649493ae9d2707fa872cbac97b INTEGRATED #55; develop c5d5f57164afc8cc4198d091ed0f831396160c9d. Observed P4 ca0a6517b0252d185d6237350fee59bb7875ef27, P5 ec07d771d2687e4ba36054665b8939b0aa05241d, P6 686e41416b0a1db4c5a0ea84ee44aea295696d2e each contains prior develop, behind8 after #55. Guardian e216617f256bb4ae6f64470371c851b5385f9c10 #57 draft. Pins are observations, not a freeze.

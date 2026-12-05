@@ -9,3 +9,5 @@ NOT ADMITTED despite #50 and #51 merged and qualified for scoped source consolid
 
 ## Current gate
 NOT ADMITTED. Four actual scoped merges #50–#53. Remaining specialist and legacy verification, B01/#16 disposition, final integrated checks and independent reviews required. No branch protection or deletion available through current connector; no staging, no release.
+
+NOT ADMITTED: five scoped merges #50–#53,#55. P6 CI restoration proven on superseded base, exact new-base candidate and reviews/gates pending. P4/P5 not merged. Guardian #57 pending. No P7/P8 start, deployment or staging admission. Admin lock/delete unavailable.
