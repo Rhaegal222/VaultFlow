@@ -66,6 +66,21 @@ class TransactionService
      */
     public function importBatch(User $user, array $items, ?string $operationId = null): array
     {
+        // Existing trusted internal callers retain their domain contract.
+        return $this->runImportBatch($user, $items, $operationId, null);
+    }
+
+    /** The public HTTP path cannot opt out of credential revalidation. */
+    public function importAuthenticatedBatch(User $user, array $items, ?string $operationId,
+        #[\SensitiveParameter] string $bearer): array
+    {
+        $guard = app(\App\Services\Auth\RetainedFinancialCredential::class);
+        return $this->runImportBatch($user, $items, $operationId,
+            fn () => $guard->authorize($user, $bearer));
+    }
+
+    private function runImportBatch(User $user, array $items, ?string $operationId, ?\Closure $reauthorize): array
+    {
         if ($items === [] || ! array_is_list($items) || count($items) > 1000) {
             throw ValidationException::withMessages(['transactions' => 'A bounded non-empty batch is required.']);
         }
@@ -75,8 +90,9 @@ class TransactionService
         }
         $operationId = $operationId === null ? null : strtolower($operationId);
 
-        return DB::transaction(function () use ($user, $items, $operationId): array {
+        return DB::transaction(function () use ($user, $items, $operationId, $reauthorize): array {
             User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $reauthorize?->__invoke();
             $rows = array_map(
                 fn (TransactionData $data) => array_merge($data->toArray(), ['user_id' => $user->id]),
                 $items
@@ -97,10 +113,12 @@ class TransactionService
                         $this->importConflict();
                     }
 
+                    $reauthorize?->__invoke();
                     return ['transactions' => $existing, 'matched_count' => $receipt['matched_count'], 'replayed' => true];
                 }
             }
 
+            $reauthorize?->__invoke();
             $created = $this->repository->createMany($rows);
             $matchedCount = $this->transferMatcher->matchForUser($user);
 
@@ -118,12 +136,15 @@ class TransactionService
                 $this->importConflict();
             }
 
+            // Roll back the entire batch and receipt if expiry occurred while
+            // waiting for an owned asset or completing the command.
+            $reauthorize?->__invoke();
             return [
                 'transactions' => $current,
                 'matched_count' => $matchedCount,
                 'replayed' => false,
             ];
-        }, 3);
+        }, $reauthorize === null ? 3 : 1);
     }
 
     private function importConflict(): never
