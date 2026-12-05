@@ -648,6 +648,45 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
         });
     }
 
+    public function test_shared_rate_lock_timeout_fails_closed_before_queue_or_broker(): void
+    {
+        $this->isolated(function (): void {
+            config(['app.url' => 'https://recovery.example.test', 'mail.default' => 'array',
+                'mail.from.address' => 'sender@example.test']);
+            DB::table('password_recovery_rate_buckets')->insert([
+                'bucket' => 'global', 'attempts' => 0, 'expires_at' => 0,
+            ]);
+            $name = 'p5_recovery_rate_gate';
+            config(['database.connections.'.$name => config('database.connections.pgsql')]);
+            $gate = DB::connection($name);
+            try {
+                self::assertSame(SyntheticPostgresDatabase::current(),
+                    $gate->selectOne('SELECT current_database() AS name')->name);
+                self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid,
+                    (int) $gate->selectOne('SELECT pg_backend_pid() AS pid')->pid);
+                $gate->beginTransaction();
+                $gate->table('password_recovery_rate_buckets')->where('bucket', 'global')->lockForUpdate()->first();
+                $this->postJson('/api/v1/auth/forgot-password', ['email' => 'limited@example.test'])
+                    ->assertStatus(500)->assertJsonPath('errors.code', 'AUTH_UNAVAILABLE');
+                $this->assertDatabaseCount('jobs', 0);
+                $this->assertDatabaseCount('password_reset_tokens', 0);
+                self::assertSame(0, (int) DB::table('password_recovery_rate_buckets')
+                    ->where('bucket', 'global')->value('attempts'));
+                $gate->commit();
+                $this->postJson('/api/v1/auth/forgot-password', ['email' => 'limited@example.test'])->assertOk();
+                $this->assertDatabaseCount('jobs', 1);
+                self::assertSame(1, (int) DB::table('password_recovery_rate_buckets')
+                    ->where('bucket', 'global')->value('attempts'));
+            } finally {
+                if ($gate->transactionLevel() > 0) {
+                    $gate->rollBack();
+                }
+                DB::purge($name);
+                config(['database.connections.'.$name => null]);
+            }
+        });
+    }
+
     private function awaitPersistedExpiry(\DateTimeInterface $expires): void
     {
         $epoch = static fn (): int => (int) DB::selectOne(

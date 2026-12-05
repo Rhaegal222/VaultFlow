@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
+use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 
 /** Standard named Laravel reset route; no request-derived origin or callback. */
 final class PasswordRecoveryMailContext
@@ -26,6 +27,7 @@ final class PasswordRecoveryMailContext
             || preg_match('/[\x00-\x20\x7f\\\\]/', $origin)
             || !$this->validHost($parts['host'])
             || (!$testing && in_array(strtolower($parts['host']), ['localhost', '127.0.0.1', '[::1]'], true))
+            || (!$testing && config('app.debug'))
             || !Route::has('password.reset')
             || ResetPassword::$createUrlCallback !== null || ResetPassword::$toMailCallback !== null) {
             throw new RuntimeException('Recovery mail configuration unavailable.');
@@ -43,6 +45,19 @@ final class PasswordRecoveryMailContext
         if (!($driver === 'smtp' && $transport instanceof EsmtpTransport)
             && !($testing && $driver === 'array' && $transport instanceof ArrayTransport)) {
             throw new RuntimeException('Recovery mail configuration unavailable.');
+        }
+
+        if ($transport instanceof EsmtpTransport) {
+            $stream = $transport->getStream();
+            if (!$stream instanceof SocketStream
+                || (!$stream->isTLS() && !$transport->isTlsRequired())
+                || ($stream->getStreamOptions()['ssl']['verify_peer'] ?? true) !== true
+                || ($stream->getStreamOptions()['ssl']['verify_peer_name'] ?? true) !== true
+                || ($stream->getStreamOptions()['ssl']['allow_self_signed'] ?? false) !== false
+                || !is_finite($stream->getTimeout()) || $stream->getTimeout() <= 0
+                || $stream->getTimeout() > 10) {
+                throw new RuntimeException('Recovery mail configuration unavailable.');
+            }
         }
 
         return rtrim($origin, '/');

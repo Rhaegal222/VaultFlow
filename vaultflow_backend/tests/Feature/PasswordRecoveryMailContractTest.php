@@ -208,6 +208,43 @@ final class PasswordRecoveryMailContractTest extends TestCase
             $this->assertDatabaseCount('jobs', 0);
         });
     }
+
+    public function test_unqualified_smtp_and_failed_real_transport_do_not_leave_a_proof(): void
+    {
+        $this->isolated(function (): void {
+            $this->setupMail();
+            $owner = User::factory()->create(['email' => 'delivery-failure@example.test']);
+            // Only inspect transport configuration; never connect to SMTP.
+            config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => 'smtp.example.test',
+                'mail.mailers.smtp.port' => 25, 'mail.mailers.smtp.scheme' => 'smtp',
+                'mail.mailers.smtp.url' => null, 'mail.mailers.smtp.timeout' => 5]);
+            Mail::purge('smtp');
+            $this->postJson('/api/v1/auth/forgot-password', ['email' => $owner->email])
+                ->assertStatus(500)->assertJsonPath('errors.code', 'AUTH_UNAVAILABLE');
+            $this->assertDatabaseCount('jobs', 0);
+            DB::table('password_recovery_rate_buckets')->update(['expires_at' => 0]);
+
+            // A genuine notification render reaches the synthetic transport,
+            // which fails after proof creation. The outer transaction rolls back.
+            config(['mail.default' => 'array']);
+            Mail::purge('array');
+            Mail::extend('array', static fn () => new class extends ArrayTransport {
+                public function send(\Symfony\Component\Mime\RawMessage $message,
+                    ?\Symfony\Component\Mailer\Envelope $envelope = null): ?\Symfony\Component\Mailer\SentMessage
+                {
+                    throw new \RuntimeException('Synthetic transport failure.');
+                }
+            });
+            $this->postJson('/api/v1/auth/forgot-password', ['email' => $owner->email])->assertOk();
+            $job = Queue::connection('database')->pop();
+            self::assertNotNull($job);
+            $job->fire();
+            $this->assertDatabaseCount('jobs', 0);
+            $this->assertDatabaseCount('password_reset_tokens', 0);
+            $this->assertDatabaseCount('failed_jobs', 0);
+        });
+    }
+
     public function test_ambient_rollback_cannot_acknowledge_queue_or_erase_committed_quota(): void
     {
         $this->isolated(function (): void {
