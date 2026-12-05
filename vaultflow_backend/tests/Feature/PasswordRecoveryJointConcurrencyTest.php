@@ -45,7 +45,10 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
 
     private function ready(Process $worker): int
     {
-        $buffer = '';
+        $buffer = $worker->getOutput();
+        if (preg_match('/^READY ([0-9]+)\n/m', $buffer, $matches) === 1) {
+            return (int) $matches[1];
+        }
         self::assertTrue($worker->waitUntil(function ($type, $output) use (&$buffer): bool {
             if ($type === Process::OUT) {
                 $buffer .= $output;
@@ -59,7 +62,7 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
     private function finish(Process $worker): string
     {
         self::assertSame(0, $worker->wait(), 'Independent synthetic worker failed.');
-        self::assertSame(1, preg_match('/^READY [0-9]+\n(admitted|limited|created|replayed|recovered|denied)\n$/D',
+        self::assertSame(1, preg_match('/^READY [0-9]+\n(admitted|limited|created|replayed|recovered|denied|browser-denied)\n$/D',
             $worker->getOutput(), $matches));
         return $matches[1];
     }
@@ -236,6 +239,82 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
             self::assertNotNull(PersonalAccessToken::findToken($import['bearer']));
             self::assertNotNull(PersonalAccessToken::findToken($foreign));
             $this->assertFinancialCounts(0, 0);
+        });
+    }
+
+
+    public function test_expiry_at_receipt_write_rolls_back_already_staged_legacy_rows(): void
+    {
+        $this->isolated(function (): void {
+            $expires = now()->addSeconds(15)->startOfSecond();
+            [$owner, $foreign, $asset, $import] = $this->fixture(false, $expires);
+            $name = 'p5_recovery_receipt_gate';
+            config(['database.connections.'.$name => config('database.connections.pgsql')]);
+            $gate = DB::connection($name);
+            try {
+                self::assertSame(SyntheticPostgresDatabase::current(),
+                    $gate->selectOne('SELECT current_database() AS name')->name);
+                $gatePid = (int) $gate->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+                $gate->beginTransaction();
+                // SHARE permits the historical receipt probe, but blocks the
+                // RowExclusiveLock needed only when the new receipt is inserted.
+                $gate->statement('LOCK TABLE legacy_transaction_import_receipts IN SHARE MODE');
+                $writer = $this->start($import);
+                $pid = $this->ready($writer);
+                $this->blockedBy($pid, $gatePid);
+                $waiting = DB::selectOne("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE pid = ?
+                    AND relation = 'legacy_transaction_import_receipts'::regclass
+                    AND mode = 'RowExclusiveLock' AND NOT granted) AS waiting", [$pid])->waiting;
+                self::assertContains($waiting, [true, 1, '1', 't']);
+                self::assertTrue(now()->lt($expires));
+                $this->assertFinancialCounts(0, 0);
+                $deadline = hrtime(true) + 20_000_000_000;
+                while (now()->lt($expires) && hrtime(true) < $deadline) {
+                    usleep(20_000);
+                }
+                self::assertTrue(now()->gte($expires));
+                $gate->commit();
+                self::assertSame('denied', $this->finish($writer));
+                $this->assertFinancialCounts(0, 0);
+                self::assertNotNull(PersonalAccessToken::findToken($import['bearer']));
+                self::assertNotNull(PersonalAccessToken::findToken($foreign));
+            } finally {
+                if ($gate->transactionLevel() > 0) {
+                    $gate->rollBack();
+                }
+                DB::purge($name);
+                config(['database.connections.'.$name => null]);
+            }
+        });
+    }
+
+    public function test_independent_preloaded_browser_cannot_restore_revoked_identity(): void
+    {
+        $this->isolated(function (): void {
+            [$owner, $foreign, $asset, $import, $recover] = $this->fixture();
+            $session = Str::random(40);
+            $guard = app('auth')->guard('web');
+            DB::table('sessions')->insert(['id' => $session, 'user_id' => $owner->id,
+                'payload' => base64_encode(serialize([$guard->getName() => $owner->id,
+                    'password_hash_web' => $guard->hashPasswordForCookie($owner->password)])),
+                'last_activity' => now()->timestamp]);
+            $gate = random_int(1, PHP_INT_MAX);
+            $parentPid = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
+            DB::select('SELECT pg_advisory_lock(?)', [$gate]);
+            try {
+                $browser = $this->start(['mode' => 'browser', 'owner' => $owner->id,
+                    'session' => $session, 'gate' => $gate]);
+                $pid = $this->ready($browser);
+                $this->blockedBy($pid, $parentPid);
+                self::assertSame(Password::PASSWORD_RESET,
+                    app(DeviceSessionService::class)->recoverPassword($recover['proof']));
+                $this->assertDatabaseMissing('sessions', ['id' => $session]);
+            } finally {
+                DB::select('SELECT pg_advisory_unlock(?)', [$gate]);
+            }
+            self::assertSame('browser-denied', $this->finish($browser));
+            $this->assertDatabaseMissing('sessions', ['id' => $session]);
+            self::assertNotNull(PersonalAccessToken::findToken($foreign));
         });
     }
 

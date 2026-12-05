@@ -28,7 +28,7 @@ try {
     DB::statement("SET lock_timeout = '30s'");
     $input = json_decode(stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
     $mode = $input['mode'] ?? null;
-    if (!in_array($mode, ['admission', 'import', 'recover'], true)) {
+    if (!in_array($mode, ['admission', 'import', 'recover', 'browser'], true)) {
         exit(2);
     }
     $owner = null;
@@ -41,8 +41,25 @@ try {
                 exit(2);
             }
             $owner->withAccessToken($token);
-        } elseif (($input['proof']['email'] ?? null) !== $owner->email) {
-            exit(2);
+        } elseif ($mode === 'recover') {
+            if (($input['proof']['email'] ?? null) !== $owner->email) {
+                exit(2);
+            }
+        } else {
+            if (!is_string($input['session'] ?? null) || !preg_match('/^[a-zA-Z0-9]{40}$/D', $input['session'])
+                || !is_int($input['gate'] ?? null) || $input['gate'] < 1) {
+                exit(2);
+            }
+            $provider = app('auth')->createUserProvider('users');
+            $store = new \Illuminate\Session\Store('synthetic-browser',
+                new \Illuminate\Session\DatabaseSessionHandler(DB::connection(), 'sessions', 120, app()),
+                $input['session']);
+            $store->start();
+            $browser = new \App\Services\Auth\RecoveryBoundSessionGuard('web', $provider, $store,
+                hashKey: config('app.key'));
+            if ($browser->user()?->getAuthIdentifier() !== $owner->getAuthIdentifier()) {
+                exit(2);
+            }
         }
     }
     // Actual independently authenticated/preloaded context before waiting.
@@ -55,6 +72,35 @@ try {
     } elseif ($mode === 'recover') {
         $result = app(DeviceSessionService::class)->recoverPassword($input['proof']);
         $status = $result === Password::PASSWORD_RESET ? 'recovered' : 'invalid-proof';
+    } elseif ($mode === 'browser') {
+        DB::select('SELECT pg_advisory_lock_shared(?)', [$input['gate']]);
+        try {
+            // Save and regenerate the loaded pre-reset payload before the
+            // worker explicitly rechecks its cached browser identity.
+            $store->save();
+            if (DB::table('sessions')->where('id', $input['session'])->exists()) {
+                exit(2);
+            }
+            $store->migrate(true);
+            $regenerated = $store->getId();
+            if ($regenerated === $input['session']) {
+                exit(2);
+            }
+            $store->save();
+            $freshStore = new \Illuminate\Session\Store('synthetic-browser',
+                new \Illuminate\Session\DatabaseSessionHandler(DB::connection(), 'sessions', 120, app()), $regenerated);
+            $freshStore->start();
+            $freshGuard = new \App\Services\Auth\RecoveryBoundSessionGuard('web', $provider, $freshStore,
+                hashKey: config('app.key'));
+            if ($freshGuard->user() !== null || $browser->user() !== null
+                || $freshStore->get($freshGuard->getName()) !== null) {
+                exit(2);
+            }
+            $freshStore->save();
+            $status = 'browser-denied';
+        } finally {
+            DB::select('SELECT pg_advisory_unlock_shared(?)', [$input['gate']]);
+        }
     } else {
         $result = app(TransactionService::class)->importAuthenticatedBatch($owner,
             [TransactionData::from($input['row'])], $input['operation'], $input['bearer']);

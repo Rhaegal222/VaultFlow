@@ -74,9 +74,21 @@ class TransactionService
     public function importAuthenticatedBatch(User $user, array $items, ?string $operationId,
         #[\SensitiveParameter] string $bearer): array
     {
+        $db = DB::connection();
+        if ($db->getDriverName() !== 'pgsql' || $db->transactionLevel() !== 0
+            || $db->getPdo()->inTransaction() || (new \App\Models\Asset())->getConnection() !== $db
+            || (new Transaction())->getConnection() !== $db) {
+            throw new \LogicException('Authenticated import requires an owning PostgreSQL transaction.');
+        }
+        $pdo = $db->getPdo();
         $guard = app(\App\Services\Auth\RetainedFinancialCredential::class);
         return $this->runImportBatch($user, $items, $operationId,
-            fn () => $guard->authorize($user, $bearer));
+            function () use ($guard, $user, $bearer, $db, $pdo): void {
+                if (DB::connection() !== $db || $db->getPdo() !== $pdo) {
+                    throw new \LogicException('Authenticated import connection changed.');
+                }
+                $guard->authorize($user, $bearer);
+            });
     }
 
     private function runImportBatch(User $user, array $items, ?string $operationId, ?\Closure $reauthorize): array
@@ -118,7 +130,19 @@ class TransactionService
                 }
             }
 
-            $reauthorize?->__invoke();
+            if ($reauthorize !== null) {
+                // Acquire the complete owned account scope before the final
+                // pre-write credential check. The repository still owns
+                // validation, persistence and all legacy domain rules.
+                $ids = array_values(array_unique(array_filter(array_merge(
+                    array_column($rows, 'from_asset_id'), array_column($rows, 'to_asset_id')),
+                    static fn ($id) => $id !== null)));
+                if ($ids !== []) {
+                    \App\Models\Asset::query()->where('user_id', $user->getKey())->whereIn('id', $ids)
+                        ->orderBy('id')->lockForUpdate()->get(['id']);
+                }
+                $reauthorize();
+            }
             $created = $this->repository->createMany($rows);
             $matchedCount = $this->transferMatcher->matchForUser($user);
 

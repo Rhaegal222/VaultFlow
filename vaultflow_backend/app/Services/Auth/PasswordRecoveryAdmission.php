@@ -39,7 +39,7 @@ final class PasswordRecoveryAdmission
             $packed = substr($packed, 12);
         }
         $origin = bin2hex(strlen($packed) === 16 ? substr($packed, 0, 8) : $packed);
-        $account = is_string($email) && strlen($email) <= 255 ? strtolower(trim($email)) : '';
+        $account = is_string($email) && strlen($email) <= 255 ? mb_strtolower(trim($email), 'UTF-8') : '';
         $originBucket = hash_hmac('sha256', 'recovery:origin:'.$origin, $key);
         $accountBucket = hash_hmac('sha256', 'recovery:'.$action.':account:'.$account, $key);
 

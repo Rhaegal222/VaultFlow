@@ -80,4 +80,17 @@ final class PasswordRecoveryAdmissionTest extends TestCase
             $response->assertDontSee(self::TABLE);
         }
     }
+
+    public function test_global_budget_bounds_distinct_account_and_origin_buckets(): void
+    {
+        $admission = app(PasswordRecoveryAdmission::class);
+        for ($i = 1; $i <= 60; $i++) {
+            self::assertTrue($admission->admit('reset', 'synthetic-'.$i.'@example.test', '192.0.2.'.$i));
+        }
+        self::assertFalse($admission->admit('reset', 'different@example.test', '192.0.2.61'));
+        self::assertSame(121, DB::table(self::TABLE)->count());
+        DB::table(self::TABLE)->update(['expires_at' => 0]);
+        self::assertTrue($admission->admit('reset', 'different@example.test', '192.0.2.61'));
+        self::assertSame(3, DB::table(self::TABLE)->count());
+    }
 }
