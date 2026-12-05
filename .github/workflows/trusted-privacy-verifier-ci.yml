@@ -1,0 +1,37 @@
+name: Trusted Privacy Verifier Synthetic CI
+on:
+  push:
+    branches: [features/int01-trusted-privacy-verifier]
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: ops/trusted-privacy-verifier
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Synthetic broker, scope, Git DAG and policy tests
+        run: |
+          python3 -B -m unittest -v test_verifier
+          (cd policy && python3 -B -m unittest -v test_prevent_private_paths)
+          python3 -B worker.py package
+      - name: Compose configuration (no service startup)
+        env:
+          VERIFIER_IMAGE: vaultflow-verifier:synthetic
+          STATE_DIR: /tmp/synthetic-state
+          OBJECTS_DIR: /tmp/synthetic-objects
+          CHANNEL_DIR: /tmp/synthetic-channel
+          SECRETS_DIR: /tmp/synthetic-secrets
+          EXPECTED_MAIN_SHA: '1111111111111111111111111111111111111111'
+          EXPECTED_PACKAGE_SHA256: '1111111111111111111111111111111111111111111111111111111111111111'
+          PUBLISH_CHECKS: '0'
+        run: |
+          mkdir -p /tmp/synthetic-{state,objects,channel,secrets}
+          touch /tmp/synthetic-secrets/{webhook-secret,metadata-app.pem,checks-app.pem}
+          docker compose config --quiet

@@ -1,0 +1,63 @@
+name: vaultflow-trusted-privacy
+x-common: &common
+  image: ${VERIFIER_IMAGE:?approved image tag or digest required}
+  user: "10001:10001"
+  read_only: true
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=128m,mode=1777
+  pids_limit: 64
+  restart: "no"
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "2"
+services:
+  broker:
+    <<: *common
+    command: ["python3","-B","broker.py"]
+    ports: ["127.0.0.1:18080:8080"]
+    networks: [ingress]
+    secrets: [webhook_secret]
+    volumes:
+      - ${STATE_DIR:?state directory required}:/state:rw
+    mem_limit: 128m
+    cpus: 0.5
+  worker:
+    <<: *common
+    command: ["python3","-B","worker.py"]
+    networks: [control]
+    secrets: [metadata_app_key, checks_app_key]
+    environment:
+      EXPECTED_MAIN_SHA: ${EXPECTED_MAIN_SHA:?exact main SHA required}
+      EXPECTED_PACKAGE_SHA256: ${EXPECTED_PACKAGE_SHA256:?reviewed package digest required}
+      PUBLISH_CHECKS: ${PUBLISH_CHECKS:-0}
+    volumes:
+      - ${STATE_DIR}:/state:rw
+      - ${OBJECTS_DIR:?objects directory required}:/objects:rw
+      - ${CHANNEL_DIR:?channel directory required}:/channel:rw
+    mem_limit: 1024m
+    cpus: 1.0
+  scanner:
+    <<: *common
+    command: ["python3","-B","scanner.py"]
+    networks: [metadata]
+    volumes:
+      - ${OBJECTS_DIR}:/objects:ro
+      - ${CHANNEL_DIR}:/channel:rw
+    mem_limit: 1024m
+    cpus: 1.0
+networks:
+  ingress: {}
+  control: {}
+  metadata: {}
+secrets:
+  webhook_secret:
+    file: ${SECRETS_DIR:?external secrets directory required}/webhook-secret
+  metadata_app_key:
+    file: ${SECRETS_DIR}/metadata-app.pem
+  checks_app_key:
+    file: ${SECRETS_DIR}/checks-app.pem
