@@ -25,6 +25,7 @@ final class GoalProjectionBoundaryTest extends TestCase
         'test_combined_admission_ceilings_preserve_exact_cardinality',
         'test_escaped_aggregate_projection_in_isolated_process',
         'test_supervised_route_capacity_denial_recovery_and_stale_generation',
+        'test_real_bearer_denials_never_resolve_worker_and_authorized_families_succeed',
     ];
 
     public function refreshDatabase(): void
@@ -49,30 +50,106 @@ final class GoalProjectionBoundaryTest extends TestCase
             ]);
 
             $db = config('database.connections.pgsql');
-            // All values originate in the explicit disposable PG17 lease. These
-            // slots, deadline, pipe limit and local TLS mode are synthetic only.
-            $env = [
-                'APP_ENV'=>'testing', 'VAULTFLOW_PROJECTION_GENERATION'=>'1',
-                'VAULTFLOW_PROJECTION_OWNER_SLOTS'=>'1', 'VAULTFLOW_PROJECTION_GLOBAL_SLOTS'=>'1',
-                'VAULTFLOW_PROJECTION_DB_HOST'=>(string) $db['host'],
-                'VAULTFLOW_PROJECTION_DB_PORT'=>(string) $db['port'],
-                'VAULTFLOW_PROJECTION_DB_DATABASE'=>$lease,
-                'VAULTFLOW_PROJECTION_DB_USERNAME'=>(string) $db['username'],
-                'VAULTFLOW_PROJECTION_DB_PASSWORD'=>(string) $db['password'],
-                'VAULTFLOW_PROJECTION_DB_SSLMODE'=>'disable',
-            ];
+            self::assertSame('127.0.0.1', (string) $db['host']);
+            $role = 'vf_projection_'.substr($lease, -24);
+            $password = bin2hex(random_bytes(24));
+            $oid = (string) DB::selectOne('SELECT oid::text AS oid FROM pg_database WHERE datname=current_database()')->oid;
+            $directory = sys_get_temp_dir().'/vf-projection-'.bin2hex(random_bytes(12));
+            self::assertTrue(mkdir($directory, 0700));
+            self::assertSame(0, file_put_contents($directory.'/slot-0', ''));
+            self::assertTrue(chmod($directory.'/slot-0', 0600));
+            $slots = new \App\Services\Infrastructure\ProjectionSpawnSlots($directory, 1);
+            $launcher = '/usr/local/bin/vaultflow-projection-test-launcher';
             $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
-            $this->app->instance($runtime, new $runtime(PHP_BINARY, 20000, 4194304, $env));
+            $created = false;
             try {
-                $scenario($env);
+                // Unique role and owned lease only. No adoption or alteration of existing roles.
+                DB::unprepared("CREATE ROLE \"$role\" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 1 PASSWORD '$password'");
+                $created = true;
+                DB::unprepared("ALTER ROLE \"$role\" SET default_transaction_read_only TO on");
+                DB::unprepared("REVOKE CONNECT, TEMPORARY ON DATABASE \"$lease\" FROM PUBLIC");
+                DB::unprepared("GRANT CONNECT ON DATABASE \"$lease\" TO \"$role\"");
+                DB::unprepared("GRANT USAGE ON SCHEMA public TO \"$role\"");
+                DB::unprepared("GRANT SELECT ON public.financial_goals, public.goal_scenarios, public.vaultflow_projection_capacity TO \"$role\"");
+                $env = [
+                    'APP_ENV'=>'testing', 'VAULTFLOW_PROJECTION_GENERATION'=>'1',
+                    'VAULTFLOW_PROJECTION_OWNER_SLOTS'=>'1', 'VAULTFLOW_PROJECTION_GLOBAL_SLOTS'=>'1',
+                    'VAULTFLOW_PROJECTION_DB_HOST'=>'127.0.0.1',
+                    'VAULTFLOW_PROJECTION_DB_PORT'=>(string) $db['port'],
+                    'VAULTFLOW_PROJECTION_DB_DATABASE'=>$lease,
+                    'VAULTFLOW_PROJECTION_DB_USERNAME'=>$role,
+                    'VAULTFLOW_PROJECTION_DB_PASSWORD'=>$password,
+                    'VAULTFLOW_PROJECTION_DB_SSLMODE'=>'disable',
+                    'VAULTFLOW_PROJECTION_DB_OID'=>$oid,
+                ];
+                $make = static fn (string $php = PHP_BINARY, int $timeout = 20000, int $output = 4194304)
+                    => new $runtime($php, $timeout, $output, $env, $slots, $launcher);
+                $this->app->instance($runtime, $make());
+
+                // Actual role connection limit, privilege denial and read-only state.
+                $dsn = 'pgsql:host=127.0.0.1;port='.$db['port'].';dbname='.$lease.';sslmode=disable';
+                $probe = new \PDO($dsn, $role, $password, [\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION]);
+                try {
+                    self::assertSame('on', $probe->query('SHOW default_transaction_read_only')->fetchColumn());
+                    try {
+                        new \PDO($dsn, $role, $password, [\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION]);
+                        self::fail('Second projection database session admitted.');
+                    } catch (\PDOException $error) {
+                        // PDO constructor may map the server error to 08006;
+                        // independently observe the role's actual session count.
+                        self::assertSame(1, (int) DB::table('pg_stat_activity')->where('usename',$role)->count());
+                    }
+                    try {
+                        $probe->query('SELECT id FROM public.users LIMIT 1');
+                        self::fail('Projection worker read an unrelated table.');
+                    } catch (\PDOException $error) {
+                        self::assertSame('42501', (string) $error->getCode());
+                    }
+                } finally {
+                    unset($probe);
+                }
+                $scenario($env, $slots, $make);
                 self::assertSame($lease, \Tests\Support\SyntheticPostgresDatabase::current());
                 self::assertSame(0, DB::transactionLevel());
                 self::assertFalse(DB::connection()->getPdo()->inTransaction());
-                \Tests\Support\SyntheticPostgresDatabase::confirmCleanup();
+                self::assertSame(0, (int) DB::table('pg_stat_activity')->where('usename',$role)->count());
+                $released = $slots->tryAcquire();
+                self::assertIsResource($released);
+                fclose($released);
             } finally {
                 $this->app->forgetInstance($runtime);
+                if ($created) {
+                    self::assertSame($lease, \Tests\Support\SyntheticPostgresDatabase::current());
+                    self::assertSame(0, (int) DB::table('pg_stat_activity')->where('usename',$role)->count());
+                    DB::unprepared("DROP OWNED BY \"$role\"");
+                    DB::unprepared("DROP ROLE \"$role\"");
+                }
+                $released = $slots->tryAcquire();
+                self::assertIsResource($released);
+                // Only this test owns these inodes and no worker can remain.
+                unlink($directory.'/slot-0');
+                fclose($released);
+                rmdir($directory);
             }
+            \Tests\Support\SyntheticPostgresDatabase::confirmCleanup();
         });
+    }
+
+    private function bearerAs(User $owner): void
+    {
+        app('auth')->forgetGuards();
+        app('auth')->shouldUse('web');
+        $this->withToken($owner->createToken('Synthetic projection', ['*'], now()->addMinutes(10))->plainTextToken);
+    }
+
+    private function realBearer(string $url, string $token)
+    {
+        app('auth')->forgetGuards();
+        app('auth')->shouldUse('web');
+        $response = $this->getJson($url, ['Authorization'=>'Bearer '.$token]);
+        self::assertTrue($response->baseResponse->headers->hasCacheControlDirective('private'));
+        self::assertTrue($response->baseResponse->headers->hasCacheControlDirective('no-store'));
+        return $response;
     }
 
     private function fixture(array $flows = [], string $starting = '100.00', string $target = '100.00',
@@ -129,7 +206,7 @@ final class GoalProjectionBoundaryTest extends TestCase
     {
         $this->withAdmittedProjectionLease(function (): void {
             [$owner,$goal] = $this->fixture();
-            Sanctum::actingAs($owner,['*']);
+            $this->bearerAs($owner);
             $url = '/api/v1/goals/'.$goal->id.'/projection';
             foreach (['0','-1','601','9999999999999999999999999','2.5','2e2','abc',''] as $value) {
                 $this->getJson($url.'?months='.urlencode($value))->assertUnprocessable();
@@ -139,7 +216,7 @@ final class GoalProjectionBoundaryTest extends TestCase
             $this->getJson($url.'?target_direction[]=at_least')->assertUnprocessable();
             $this->getJson($url.'?months=600&target_direction=at_least')->assertOk();
             $this->getJson($url)->assertOk();
-            Sanctum::actingAs(User::factory()->create(),['*']);
+            $this->bearerAs(User::factory()->create());
             $this->getJson($url.'?months=999999999')->assertForbidden();
         });
     }
@@ -211,7 +288,7 @@ final class GoalProjectionBoundaryTest extends TestCase
                 self::assertGreaterThanOrEqual(60 * 1024, (int) $size);
                 self::assertLessThanOrEqual(65536, (int) $size);
             }
-            Sanctum::actingAs($owner, ['*']);
+            $this->bearerAs($owner);
             $response = $this->getJson('/api/v1/goals/'.$goal->id.'/projection?months=600&target_direction=at_least')
                 ->assertOk();
             $scenarios = $response->json('data.scenarios');
@@ -260,7 +337,7 @@ final class GoalProjectionBoundaryTest extends TestCase
     public function test_scenario_write_rejects_unprojectable_flow_payload_without_mutation(): void
     {
         [$owner, $goal, $scenario] = $this->fixture();
-        Sanctum::actingAs($owner, ['*']);
+        $this->bearerAs($owner);
         $url = '/api/v1/goals/'.$goal->id.'/scenarios';
         $before = DB::table('goal_scenarios')->where('id', $scenario->id)->value('one_time_costs');
         $payload = ['name'=>'Synthetic scenario', 'monthly_income'=>0, 'monthly_fixed_expenses'=>0];
@@ -309,7 +386,7 @@ final class GoalProjectionBoundaryTest extends TestCase
                 self::assertGreaterThanOrEqual(60 * 1024, (int) $size);
                 self::assertLessThanOrEqual(65536, (int) $size);
             }
-            Sanctum::actingAs($owner, ['*']);
+            $this->bearerAs($owner);
             memory_reset_peak_usage();
             $baseline = memory_get_usage(false);
             $response = $this->getJson('/api/v1/goals/'.$goal->id.'/projection?months=600&target_direction=at_least')
@@ -384,7 +461,7 @@ final class GoalProjectionBoundaryTest extends TestCase
         [$owner,$goal] = $this->fixture();
         $url = '/api/v1/goals/'.$goal->id.'/projection';
         $this->getJson($url)->assertUnauthorized();
-        Sanctum::actingAs($owner,['*']);
+        $this->bearerAs($owner);
         $response = $this->getJson($url)->assertStatus(503);
         self::assertTrue($response->baseResponse->headers->hasCacheControlDirective('no-store'));
         self::assertSame(['success'=>false,'message'=>'Projection temporarily unavailable.','errors'=>null], $response->json());
@@ -392,9 +469,9 @@ final class GoalProjectionBoundaryTest extends TestCase
 
     public function test_supervised_route_capacity_denial_recovery_and_stale_generation(): void
     {
-        $this->withAdmittedProjectionLease(function (array $env): void {
+        $this->withAdmittedProjectionLease(function (array $env, $slots, \Closure $make): void {
             [$owner,$goal] = $this->fixture([], '10.00','12.00','2.00','0.00');
-            Sanctum::actingAs($owner,['*']);
+            $this->bearerAs($owner);
             $url = '/api/v1/goals/'.$goal->id.'/projection?months=1&target_direction=at_least';
             $response = $this->getJson($url)->assertOk();
             self::assertSame(['1000','1200'], array_column($response->json('data.scenarios.0.months'),'balance_minor'));
@@ -416,10 +493,71 @@ final class GoalProjectionBoundaryTest extends TestCase
             DB::table('vaultflow_projection_capacity')->where('singleton',1)->update(['generation'=>2]);
             $this->getJson($url)->assertStatus(503);
             $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
-            $this->app->instance($runtime, new $runtime('/nonexistent/vaultflow-synthetic-php', 20000, 4194304, $env));
+            $this->app->instance($runtime, $make('/nonexistent/vaultflow-synthetic-php'));
+            // Saturation is checked before executable validation or spawn.
+            $heldSlot = $slots->tryAcquire();
+            self::assertIsResource($heldSlot);
+            try {
+                $this->getJson($url)->assertStatus(503);
+            } finally {
+                fclose($heldSlot);
+            }
             $failed = $this->getJson($url)->assertStatus(500);
             self::assertTrue($failed->baseResponse->headers->hasCacheControlDirective('no-store'));
             self::assertSame(['success'=>false,'message'=>'Internal server error','errors'=>null], $failed->json());
+            DB::table('vaultflow_projection_capacity')->where('singleton',1)->update(['generation'=>3, 'enabled'=>false]);
+            self::assertSame(0, (int) DB::table('pg_stat_activity')->where('usename',$env['VAULTFLOW_PROJECTION_DB_USERNAME'])->count());
+        });
+    }
+
+    public function test_real_bearer_denials_never_resolve_worker_and_authorized_families_succeed(): void
+    {
+        $this->withAdmittedProjectionLease(function (array $env, $slots, \Closure $make): void {
+            [$owner,$goal] = $this->fixture([], '10.00','12.00','2.00','0.00');
+            $foreign = User::factory()->create();
+            $legacy = $owner->createToken('Synthetic legacy', ['*'], now()->addMinutes(10));
+            $expired = $owner->createToken('Synthetic expired', ['*'], now()->subMinute());
+            $deleted = $owner->createToken('Synthetic revoked', ['*'], now()->addMinutes(10));
+            $deleted->accessToken->delete();
+            $foreignToken = $foreign->createToken('Synthetic foreign', ['*'], now()->addMinutes(10));
+            $sessionService = app(\App\Services\Auth\DeviceSessionService::class);
+            $family = $sessionService->issue($owner, 'Synthetic associated');
+            $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
+            $this->app->forgetInstance($runtime);
+            $resolutions = 0;
+            $this->app->bind($runtime, function () use (&$resolutions, $make) {
+                $resolutions++;
+                return $make();
+            });
+            $url = '/api/v1/goals/'.$goal->id.'/projection?months=1&target_direction=at_least';
+            try {
+                $this->realBearer($url,'synthetic-invalid')->assertUnauthorized();
+                $this->realBearer($url,$expired->plainTextToken)->assertUnauthorized();
+                $this->realBearer($url,$deleted->plainTextToken)->assertUnauthorized();
+                $this->realBearer($url,$foreignToken->plainTextToken)->assertForbidden();
+                $this->realBearer($url,$family['refresh_token'])->assertForbidden();
+                self::assertSame(0,$resolutions);
+                foreach ([$legacy->plainTextToken,$family['access_token']] as $token) {
+                    $response = $this->realBearer($url,$token)->assertOk();
+                    self::assertSame(['1000','1200'],array_column($response->json('data.scenarios.0.months'),'balance_minor'));
+                    self::assertSame(1,$response->json('data.scenarios.0.target_crossing_month'));
+                }
+                self::assertSame(2,$resolutions);
+                app(\App\Services\Auth\DeviceSessionAuthentication::class)->revoke(
+                    $owner->withAccessToken(\Laravel\Sanctum\PersonalAccessToken::findToken($family['access_token'])), $family['access_token']);
+                $this->realBearer($url,$family['access_token'])->assertUnauthorized();
+                self::assertSame(2,$resolutions);
+                $this->app->forgetInstance($runtime);
+                $this->app->bind($runtime, fn () => $make(PHP_BINARY, 20000, 64));
+                $overflow = $this->realBearer($url,$legacy->plainTextToken)->assertStatus(500);
+                self::assertSame(['success'=>false,'message'=>'Internal server error','errors'=>null], $overflow->json());
+                $this->app->bind($runtime, fn () => $make());
+                $this->realBearer($url,$legacy->plainTextToken)->assertOk();
+                self::assertSame(0, (int) DB::table('pg_stat_activity')->where('usename',$env['VAULTFLOW_PROJECTION_DB_USERNAME'])->count());
+            } finally {
+                // Remove the binding as well as an instance; no later test inherits it.
+                $this->app->offsetUnset($runtime);
+            }
         });
     }
 

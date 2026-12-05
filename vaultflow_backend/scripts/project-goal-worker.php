@@ -117,6 +117,7 @@ try {
         } finally {
             // Complete the private connection lifecycle before emitting any result.
             \Illuminate\Support\Facades\DB::purge($name);
+            unset($pdo, $db);
         }
     }
 

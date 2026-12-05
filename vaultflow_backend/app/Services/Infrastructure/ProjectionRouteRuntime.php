@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
-/** Explicitly bound only after operational qualification; no capacity or deadline defaults. */
+/** Synthetic-only composition. Commercial activation requires a separately reviewed successor. */
 final class ProjectionRouteRuntime
 {
     public function __construct(
@@ -80,6 +80,14 @@ final class ProjectionRouteRuntime
             $slot = $this->spawnSlots->tryAcquire();
             if ($slot === null) {
                 return PrivateDocumentResponse::protect(new ErrorResponse('Projection temporarily unavailable.', 503));
+            }
+            // The installed synthetic launcher is root-owned, non-writable
+            // by the test identity and fixed in the reviewed hosted job.
+            $launcher = lstat($this->launcher);
+            if ($this->launcher !== '/usr/local/bin/vaultflow-projection-test-launcher'
+                || $launcher === false || $launcher['uid'] !== 0
+                || ($launcher['mode'] & 0170777) !== 0100755) {
+                throw new RuntimeException('Invalid projection test launcher.');
             }
             $input = json_encode(['owner_id'=>$ownerId, 'goal_id'=>$goalId, 'query'=>$bounded], JSON_THROW_ON_ERROR);
             $supervisor = new ProjectionWorkerSupervisor($this->phpCli, base_path('scripts/project-goal-worker.php'), $environment, $this->launcher);

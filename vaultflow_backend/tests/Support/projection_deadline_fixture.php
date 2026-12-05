@@ -5,6 +5,15 @@ declare(strict_types=1);
 // Synthetic CLI only, no application or database.
 $input = stream_get_contents(STDIN);
 switch ($input) {
+    case 'descendant':
+        $process = @proc_open([PHP_BINARY, '-r', 'echo "unexpected";'], [0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']], $pipes);
+        if (is_resource($process)) {
+            foreach ($pipes as $pipe) fclose($pipe);
+            proc_close($process);
+            exit(9);
+        }
+        echo 'descendant-denied';
+        break;
     case 'normal':
         echo '{"synthetic":true}';
         break;
