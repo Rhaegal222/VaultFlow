@@ -214,6 +214,7 @@ final class ObservationReviewEvidence
             }
             $byId[$candidate['revision_id']] = $candidate;
         }
+        $this->validateDiscrepancies($selection);
         if ($kind === 'pin') {
             if (($byId[$command['revision_id']]['value'] ?? null) === null) {
                 $this->fail();
@@ -245,6 +246,46 @@ final class ObservationReviewEvidence
             }
         }
         $this->fail();
+    }
+
+    /** Reproduce the complete ordered conflict star from retained candidates only. */
+    private function validateDiscrepancies(array $selection): void
+    {
+        $conflicts = $selection['discrepancies'] ?? null;
+        if (! is_array($conflicts) || ! array_is_list($conflicts) || count($conflicts) > 9999) {
+            $this->fail();
+        }
+        $selected = $selection['selected'];
+        $index = 0;
+        $acknowledgements = [];
+        if ($selected !== null && $selected['value'] !== null) {
+            foreach ($selection['candidates'] as $candidate) {
+                if ($candidate['revision_id'] === $selected['revision_id']
+                    || $candidate['rank'] !== $selected['rank']
+                    || ($candidate['effective_on'] ?? null) !== ($selected['effective_on'] ?? null)
+                    || $candidate['value'] === null
+                    || bccomp($candidate['value'], $selected['value'], 18) === 0) {
+                    continue;
+                }
+                $conflict = $conflicts[$index++] ?? null;
+                if (! is_array($conflict)
+                    || ($conflict['selected_revision_id'] ?? null) !== $selected['revision_id']
+                    || ($conflict['other_revision_id'] ?? null) !== $candidate['revision_id']
+                    || ! array_key_exists('acknowledgement_id', $conflict)
+                    || ! is_bool($conflict['acknowledged'] ?? null)
+                    || $conflict['acknowledged'] !== ($conflict['acknowledgement_id'] !== null)) {
+                    $this->fail();
+                }
+                if ($conflict['acknowledged']) {
+                    $acknowledgements[] = $conflict['acknowledgement_id'];
+                }
+            }
+        }
+        if ($index !== count($conflicts)) {
+            $this->fail();
+        }
+        // Identity shape and uniqueness only: not independent proof of acknowledgement.
+        $this->validateRevisionIds($acknowledgements);
     }
 
     /** Only IDs at the exact same instant are needed to distinguish later writes. */
