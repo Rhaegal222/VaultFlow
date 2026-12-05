@@ -32,7 +32,8 @@ final class AuthResponseSafetyTest extends TestCase
     public function test_recovery_request_response_does_not_distinguish_broker_account_status(): void
     {
         $this->mock(AuthService::class, function ($mock): void {
-            $mock->shouldReceive('forgotPassword')->andReturn(Password::RESET_LINK_SENT, Password::INVALID_USER, Password::RESET_THROTTLED);
+            $mock->shouldReceive('forgotPassword')->times(3)
+                ->andReturn(Password::RESET_LINK_SENT, Password::INVALID_USER, Password::RESET_THROTTLED);
         });
         $first = $this->postJson('/api/v1/auth/forgot-password', ['email' => 'synthetic-a@example.test'])->assertOk();
         $second = $this->postJson('/api/v1/auth/forgot-password', ['email' => 'synthetic-b@example.test'])->assertOk();
@@ -40,6 +41,18 @@ final class AuthResponseSafetyTest extends TestCase
         self::assertSame($first->json(), $second->json());
         self::assertSame($first->json(), $third->json());
         $third->assertHeader('Pragma', 'no-cache');
+        // Actual database jobs exist before any broker invocation; no address
+        // or reset proof is present in cleartext in the queued payload.
+        $this->assertDatabaseCount('jobs', 3);
+        foreach (\Illuminate\Support\Facades\DB::table('jobs')->pluck('payload') as $payload) {
+            self::assertStringNotContainsString('@example.test', $payload);
+        }
+        for ($i = 0; $i < 3; $i++) {
+            $job = \Illuminate\Support\Facades\Queue::connection('database')->pop();
+            self::assertNotNull($job);
+            $job->fire();
+        }
+        $this->assertDatabaseCount('jobs', 0);
     }
 
     public function test_reset_failure_does_not_disclose_broker_or_exception_detail(): void

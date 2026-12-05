@@ -108,21 +108,32 @@ final class DeviceSessionService
             throw new \RuntimeException('Unsupported atomic recovery storage.');
         }
 
-        // Retain a common minimum duration for early invalid-user/token exits.
-        // Lock contention and delivery still require separate timing review.
-        return (new Timebox)->call(fn () => $connection->transaction(function () use ($validated, $connection): string {
+        // Every admitted recovery performs the same dummy hash preparation.
+        // Early negative paths perform one comparable check in the broker's
+        // normal timebox; the broker is still the sole positive proof authority.
+        $dummyHash = Hash::make('vaultflow-recovery-dummy');
+        $denyProof = static function (string $status) use ($dummyHash): string {
+            return (new Timebox)->call(static function () use ($dummyHash, $status): string {
+                Hash::check('vaultflow-recovery-dummy-mismatch', $dummyHash);
+                return $status;
+            }, 200000);
+        };
+        return (new Timebox)->call(fn () => $connection->transaction(function () use ($validated, $connection, $denyProof): string {
             // Lock before broker verification, not only inside its callback:
             // a competing recovery must recheck the already consumed proof.
             $owner = User::query()->where('email', $validated['email'])->lockForUpdate()->first();
             if ($owner === null) {
-                return Password::INVALID_USER;
+                return $denyProof(Password::INVALID_USER);
             }
             // The token row is locked before checking its proof. A fresh framework
             // broker resolves its database repository on the current connection,
             // not a cached instance created under another connection/configuration.
-            if ($connection->table('password_reset_tokens')->where('email', $owner->getEmailForPasswordReset())
-                ->lockForUpdate()->first(['email']) === null) {
-                return Password::INVALID_TOKEN;
+            $proof = $connection->table('password_reset_tokens')->where('email', $owner->getEmailForPasswordReset())
+                ->lockForUpdate()->first(['email', 'created_at']);
+            if ($proof === null || $proof->created_at === null
+                || \Illuminate\Support\Carbon::parse($proof->created_at)
+                    ->addSeconds((int) config('auth.passwords.users.expire') * 60)->isPast()) {
+                return $denyProof(Password::INVALID_TOKEN);
             }
             $broker = (new PasswordBrokerManager(app()))->broker('users');
             if (! $broker->getRepository() instanceof DatabaseTokenRepository) {

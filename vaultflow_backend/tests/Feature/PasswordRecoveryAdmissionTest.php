@@ -64,6 +64,13 @@ final class PasswordRecoveryAdmissionTest extends TestCase
             self::assertTrue($response->headers->hasCacheControlDirective('private'));
             self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
         }
+        $this->assertDatabaseCount('jobs', 2);
+        for ($i = 0; $i < 2; $i++) {
+            $job = \Illuminate\Support\Facades\Queue::connection('database')->pop();
+            self::assertNotNull($job);
+            $job->fire();
+        }
+        $this->assertDatabaseCount('jobs', 0);
     }
 
     public function test_storage_failure_is_fail_closed_before_both_broker_calls(): void
@@ -92,5 +99,34 @@ final class PasswordRecoveryAdmissionTest extends TestCase
         DB::table(self::TABLE)->update(['expires_at' => 0]);
         self::assertTrue($admission->admit('reset', 'different@example.test', '192.0.2.61'));
         self::assertSame(3, DB::table(self::TABLE)->count());
+    }
+
+    public function test_unsupported_delivery_store_does_not_fall_back_to_sync_or_lookup(): void
+    {
+        $owner = User::factory()->create();
+        $this->mock(AuthService::class, function ($mock): void {
+            $mock->shouldReceive('forgotPassword')->never();
+        });
+        config(['queue.connections.database.driver' => 'sync']);
+        $responses = [];
+        foreach ([$owner->email, 'absent@example.test'] as $email) {
+            $response = $this->postJson('/api/v1/auth/forgot-password', ['email' => $email])
+                ->assertStatus(500)->assertJsonPath('errors.code', 'AUTH_UNAVAILABLE');
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            $responses[] = $response->json();
+        }
+        self::assertSame($responses[0], $responses[1]);
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+    }
+
+    public function test_stale_delivery_job_does_not_generate_a_new_proof(): void
+    {
+        $auth = $this->mock(AuthService::class, function ($mock): void {
+            $mock->shouldReceive('forgotPassword')->never();
+        });
+        $epoch = (int) DB::selectOne('SELECT floor(extract(epoch from clock_timestamp()))::bigint AS epoch')->epoch;
+        (new \App\Jobs\DeliverPasswordRecovery('synthetic@example.test', $epoch - 60))->handle($auth);
+        $this->assertDatabaseCount('password_reset_tokens', 0);
     }
 }
