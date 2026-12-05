@@ -141,7 +141,56 @@ final class ObservationReviewEvidence
         if ($parsed === false || $parsed->format('Y-m-d\\TH:i:s.uP') !== $cutoff || $parsed != $known) {
             $this->fail();
         }
+        // A retained review must contain the evidence that made its own command admissible.
+        // Never reconstruct this proof from today's observations.
+        $this->validateReviewWitness($kind, $command, $selection, $payload['same_instant_revision_ids']);
         return $payload;
+    }
+
+    private function validateReviewWitness(string $kind, array $command, array $selection, array $sameInstant): void
+    {
+        $byId = [];
+        foreach ($selection['candidates'] as $candidate) {
+            if (! array_key_exists('value', $candidate)
+                || ($candidate['value'] !== null && (! is_string($candidate['value'])
+                    || ! preg_match('/^-?(0|[1-9][0-9]{0,29})([.][0-9]{1,18})?$/D', $candidate['value'])))
+                || ! in_array($candidate['state'] ?? null, ['recorded', 'withdrawn'], true)
+                || ($candidate['state'] === 'withdrawn' && $candidate['value'] !== null)) {
+                $this->fail();
+            }
+            $byId[$candidate['revision_id']] = $candidate;
+        }
+        if ($kind === 'pin') {
+            if (($byId[$command['revision_id']]['value'] ?? null) === null) {
+                $this->fail();
+            }
+            return;
+        }
+        if ($kind !== 'discrepancy' || $sameInstant !== []
+            || ! is_array($selection['discrepancies'] ?? null) || ! array_is_list($selection['discrepancies'])
+            || count($selection['discrepancies']) > 9999) {
+            $this->fail();
+        }
+        $a = $byId[$command['revision_a']] ?? null;
+        $b = $byId[$command['revision_b']] ?? null;
+        if (($a['value'] ?? null) === null || ($b['value'] ?? null) === null
+            || ($a['effective_on'] ?? null) !== ($b['effective_on'] ?? null)
+            || ($a['rank'] ?? null) !== ($b['rank'] ?? null)
+            || bccomp($a['value'], $b['value'], 18) === 0) {
+            $this->fail();
+        }
+        $winner = $selection['selected']['revision_id'] ?? null;
+        if ($winner !== $command['revision_a'] && $winner !== $command['revision_b']) {
+            $this->fail();
+        }
+        $other = $winner === $command['revision_a'] ? $command['revision_b'] : $command['revision_a'];
+        foreach ($selection['discrepancies'] as $conflict) {
+            if (is_array($conflict) && ($conflict['selected_revision_id'] ?? null) === $winner
+                && ($conflict['other_revision_id'] ?? null) === $other) {
+                return;
+            }
+        }
+        $this->fail();
     }
 
     /** Only IDs at the exact same instant are needed to distinguish later writes. */
