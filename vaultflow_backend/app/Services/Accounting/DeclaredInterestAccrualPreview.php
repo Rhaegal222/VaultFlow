@@ -18,7 +18,8 @@ final class DeclaredInterestAccrualPreview
         $from = DateRange::date($start);
         $until = DateRange::date($end);
         new MinorAmount(0, $currency, $scale);
-        if ($from >= $until || $dayCountDenominator < 1 || $dayCountDenominator > 366
+        if ($from >= $until || (int) $from->diff($until)->format('%a') > 3660
+            || $dayCountDenominator < 1 || $dayCountDenominator > 366
             || ! array_is_list($intervals) || $intervals === [] || count($intervals) > 366) {
             throw new InvalidArgumentException('Invalid declared accrual scope.');
         }
