@@ -1,0 +1,64 @@
+name: INT-01 Next candidate qualification
+on:
+  push:
+    branches: ['features/product-integration-base']
+    paths: ['.github/workflows/int01-next-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  qualify-next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout pinned candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: refs/pull/51/merge
+          fetch-depth: 1
+          submodules: false
+          persist-credentials: false
+      - name: Verify candidate and package boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "912114970eaa335e46473bc5e445ce72e9ff763c"
+          test "$(git hash-object vaultflow_next/package-lock.json)" = "c43776a6d646beff61f044b339185a927d9a19fc"
+          test ! -e vaultflow_next/.env
+          test ! -e vaultflow_next/.env.local
+          test ! -e vaultflow_next/.npmrc
+          test -z "$(find vaultflow_next -type l -print -quit)"
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path('vaultflow_next')
+          lock = json.loads((p/'package-lock.json').read_text())
+          manifest = json.loads((p/'package.json').read_text())
+          assert lock['lockfileVersion'] == 3
+          assert manifest['scripts']['typecheck'] == 'tsc --noEmit'
+          assert manifest['scripts']['lint'] == 'eslint .'
+          assert manifest['scripts']['build'] == 'next build'
+          for item in lock['packages'].values():
+              if 'resolved' in item:
+                  assert item['resolved'].startswith('https://registry.npmjs.org/')
+                  assert item.get('integrity')
+          print('Pinned lock and script boundaries passed')
+          PY
+      - name: Install locked dependencies without lifecycle scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull node:22-bookworm
+          image="$(docker image inspect node:22-bookworm --format '{{.Id}}')"
+          echo "Qualification image: $image"
+          docker run --rm --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g --cpus 2 \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache \
+            -v "$PWD/vaultflow_next:/app" -w /app "$image" \
+            sh -ec 'node --version; npm --version; npm ci --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org'
+      - name: TypeScript, ESLint and Next build (no network)
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$(docker image inspect node:22-bookworm --format '{{.Id}}')"
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g --cpus 2 \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp -e NEXT_TELEMETRY_DISABLED=1 -e NODE_OPTIONS=--max-old-space-size=3072 \
+            -v "$PWD/vaultflow_next:/app" -w /app "$image" \
+            sh -ec 'npm run typecheck; npm run lint; npm run build'
