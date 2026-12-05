@@ -147,7 +147,10 @@ class PreventionRangeTest(unittest.TestCase):
     def test_retarget_without_pointer_change_and_unapproved_pointer_are_denied(self):
         origin, modules = self.private_fixture()
         self.write(".gitmodules", b'[submodule "personal"]\n\tpath = personal\n\turl = https://github.com/example/other.git\n')
-        changed = self.commit()
+        self.git("add", ".gitmodules")
+        self.git("commit", "--quiet", "-m", "synthetic retarget")
+        changed = self.git("rev-parse", "HEAD").strip().decode()
+        self.assertEqual(gate.tree(origin)[b"personal"], gate.tree(changed)[b"personal"])
         with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True):
             counts, _ = gate.inspect_range(origin, changed)
             self.assertEqual(1, counts["personal_gitlink"])
@@ -156,6 +159,23 @@ class PreventionRangeTest(unittest.TestCase):
         with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True):
             counts, _ = gate.inspect_range(origin, other)
             self.assertEqual(1, counts["personal_gitlink"])
+
+    def test_private_path_as_ordinary_blob_is_not_an_admitted_submodule(self):
+        self.write("personal/synthetic.txt", b"fabricated")
+        head = self.commit()
+        counts, _ = gate.inspect_range(self.base, head)
+        self.assertEqual(1, counts["personal_data_path"])
+
+    def test_unchanged_approved_link_is_checked_in_each_new_scan(self):
+        origin, modules = self.private_fixture()
+        self.write("README.md", b"unrelated change")
+        self.git("add", "README.md")
+        self.git("commit", "--quiet", "-m", "synthetic unchanged link")
+        head = self.git("rev-parse", "HEAD").strip().decode()
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=False) as verify:
+            counts, _ = gate.inspect_range(origin, head)
+            self.assertEqual(1, counts["personal_gitlink"])
+            self.assertEqual(1, verify.call_count)
 
     def test_unknown_gitlink_path_denied(self):
         self.git("update-index", "--add", "--cacheinfo", "160000," + "3" * 40 + ",unapproved")

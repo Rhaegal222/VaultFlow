@@ -11,6 +11,7 @@ def reason(p,mode=b""):
     p=p.lower()
     name=p.rsplit(b"/",1)[-1]
     if mode==b"160000" and p==b"personal":return "personal_gitlink"
+    if p==b"personal" or p.startswith(b"personal/"):return "personal_data_path"
     if name==b".env" or (name.startswith(b".env.") and name not in {b".env.example",b".env.testing.example"}):return "environment"
     if p.endswith((b".p12",b".pfx",b".vaultflow")):return "obsolete_private_format"
     if p.startswith((b"le_mie_finanze/verifica/img/",b"le_mie_finanze/verifica/txt/",b"le_mie_finanze/verifica/out/",b"le_mie_finanze/screenshots/")) and p.endswith((b".png",b".jpg",b".jpeg",b".webp",b".pdf",b".txt",b".json",b".csv")):return "legacy_generated_data"
