@@ -44,6 +44,9 @@ final class PasswordRecoveryAdmission
         $accountBucket = hash_hmac('sha256', 'recovery:'.$action.':account:'.$account, $key);
 
         return $db->transaction(function () use ($db, $originBucket, $accountBucket, $action): bool {
+            // Contention or an unavailable shared store must not wait indefinitely.
+            $db->statement("SET LOCAL lock_timeout = '2s'");
+            $db->statement("SET LOCAL statement_timeout = '3s'");
             // Fixed global lock order on a permanent sentinel row. No broker or
             // expensive password work while the admission transaction is held.
             $db->table(self::TABLE)->insertOrIgnore(['bucket' => self::GLOBAL, 'attempts' => 0, 'expires_at' => 0]);
