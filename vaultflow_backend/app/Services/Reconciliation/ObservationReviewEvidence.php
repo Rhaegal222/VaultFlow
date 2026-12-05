@@ -145,6 +145,10 @@ final class ObservationReviewEvidence
         // Never reconstruct this proof from today's observations.
         $this->validateSelectionScope($scope, $payload['policy'], $selection);
         $this->validateCandidateClocksAndOrder($selection, $payload['policy'], $known);
+        $this->validateRetainedPin($selection, $kind, $command, $row->id);
+        if ($kind === 'pin') {
+            $this->validateSameInstantWitness($selection, $command, $payload['same_instant_revision_ids'], $known);
+        }
         $this->validateReviewWitness($kind, $command, $selection, $payload['same_instant_revision_ids']);
         return $payload;
     }
@@ -258,6 +262,52 @@ final class ObservationReviewEvidence
         } catch (\Exception) {
             $this->fail();
         }
+    }
+
+    /** Validate captured override metadata, without authenticating a prior command from today's registry. */
+    private function validateRetainedPin(array $selection, string $kind, array $command, string $reviewId): void
+    {
+        $pin = $selection['pin'];
+        if ($pin === null) {
+            return;
+        }
+        $this->validateRevisionIds([$pin['id'] ?? null]);
+        if (! is_int($pin['version'] ?? null) || $pin['version'] < 1 || $pin['version'] > 2147483647
+            || ($kind === 'pin' && ($pin['id'] === $reviewId || $pin['version'] >= $command['version']))) {
+            $this->fail();
+        }
+        $from = $this->snapshotDate($pin['valid_from'] ?? null);
+        $through = $this->snapshotDate($pin['valid_through'] ?? null);
+        $asOf = $this->snapshotDate($selection['effective_cutoff']);
+        if ($from > $through || $asOf < $from || $asOf > $through
+            || $this->snapshotDate($selection['selected']['effective_on']) > $from) {
+            $this->fail();
+        }
+    }
+
+    /** All visible same-instant candidates must occur; other retained IDs may be historical or later-effective. */
+    private function validateSameInstantWitness(array $selection, array $command, array $ids, DateTimeImmutable $known): void
+    {
+        $from = $this->snapshotDate($command['valid_from']);
+        $through = $this->snapshotDate($command['valid_through']);
+        if ($from > $through || $command['version'] < 1 || $command['version'] > 2147483647) {
+            $this->fail();
+        }
+        $seen = [];
+        $previous = null;
+        foreach ($ids as $id) {
+            if ($previous !== null && strcmp($previous, $id) >= 0) {
+                $this->fail();
+            }
+            $seen[$id] = true;
+            $previous = $id;
+        }
+        foreach ($selection['candidates'] as $candidate) {
+            if (isset($seen[$candidate['revision_id']]) !== ($this->snapshotInstant($candidate['known_at']) == $known)) {
+                $this->fail();
+            }
+        }
+        // Do not infer the completeness or authenticity of non-candidate IDs.
     }
 
     private function validateReviewWitness(string $kind, array $command, array $selection, array $sameInstant): void
