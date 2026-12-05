@@ -205,6 +205,11 @@ class RepositoryMetadataTest(unittest.TestCase):
         response.read.return_value = json.dumps(obj).encode()
         return response
 
+    def test_git_process_does_not_receive_metadata_credential(self):
+        with patch.dict("os.environ", {private_policy.TOKEN_ENV: "synthetic-only"}), patch.object(gate.subprocess, "check_output", return_value=b"synthetic") as run:
+            self.assertEqual(b"synthetic", gate.git("rev-parse", "HEAD"))
+            self.assertNotIn(private_policy.TOKEN_ENV, run.call_args.kwargs["env"])
+
     def test_exact_private_identity_required(self):
         valid = dict(id=private_policy.APPROVED_REPOSITORY_ID, full_name=private_policy.APPROVED_REPOSITORY, private=True, visibility="private")
         cases = [

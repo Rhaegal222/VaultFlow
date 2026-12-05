@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Read-only prevention gate for introduced paths and blobs, including intermediate commits."""
 import collections
+import os
 import subprocess
 import sys
 from git_content_audit import classify, triage
-from private_submodule_policy import PrivateSubmodulePolicy
+from private_submodule_policy import PrivateSubmodulePolicy, TOKEN_ENV
 def git(*args):
-    return subprocess.check_output(["git",*args],stderr=subprocess.DEVNULL)
+    # The metadata credential belongs only to the trusted HTTPS verifier.
+    env=os.environ.copy()
+    env.pop(TOKEN_ENV,None)
+    return subprocess.check_output(["git",*args],stderr=subprocess.DEVNULL,env=env)
 def reason(p,mode=b""):
     p=p.lower()
     name=p.rsplit(b"/",1)[-1]
