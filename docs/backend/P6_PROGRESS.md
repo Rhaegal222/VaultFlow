@@ -21,7 +21,7 @@ Protocol read in full (blob 9e1dc7e3a3838431368e436d49b63a410deaed24); AGENTS re
 | P6-C12 | Worker, Queue & Scheduler Reliability | NOT_STARTED | — | Not run | — | Not assessed | Pending |
 | P6-C13 | External Provider Resilience | NOT_STARTED | — | Not run | — | Not assessed | Pending |
 | P6-C14 | Performance & Capacity Testing | IN_PROGRESS | 75773cc | 509/4131; eight admission tests PASS | #33 | Framework-aware admission unwired; route/ingress/runtime budget pending | P5 scoped multiprocess QA_ACCEPTED; framework review pending |
-| P6-C15 | Observability & Operational Monitoring | IN_PROGRESS (design only) | — | Not run | — | Not assessed | Pending |
+| P6-C15 | Observability & Operational Monitoring | IN_PROGRESS (inert core) | — | Not run | — | Not assessed | Pending |
 | P6-C16 | Backup, Restore & Disaster Recovery | NOT_STARTED | — | Not run | — | Not assessed | Pending |
 | P6-C17 | Data Lifecycle & Retention | NOT_STARTED | — | Not run | — | Not assessed | Pending |
 | P6-C18 | Infrastructure & Deployment Readiness | NOT_STARTED | — | Not run | — | Not assessed | Pending |
@@ -881,3 +881,8 @@ Canonical protocol and P6 AGENTS/progress read; open P6 search and #40/#14/#16/#
 ## Cycle 71 — P6-C15 observability design (2026-12-05)
 
 AGENTS, canonical protocol, progress, all 32 open issue search, #40/#34 latest and #27 body read. COORD-52/53 bounded deliverable: design contract 2d07ef7ee43e36ab3429d92cd5d5b3cbce082344/blob 82fbf26c4bd1a5b365e5c8ec0720f8893468d79c exact readback. Static logging config and bootstrap pins documented; closed event schema, bounded labels and handoff, liveness/readiness separation, unknown/loss semantics and O1–O8 acceptance matrix. No runtime or test execution; no maturity credit or independent acceptance. Backlog guessed path returned404, full linked PR/sink inventory incomplete. Next inert typed event and serializer with synthetic tests, no wiring. #14/#16/B01/R06 unchanged. No automation changes.
+
+
+## Cycle 72 — C15 inert typed event core (2026-12-05)
+
+AGENTS, canonical protocol, C71, progress, all 32 open issue search and #40/#27/#34 latest comments reviewed; full linked PR intake incomplete. Implemented three enums, readonly OperationalEvent and explicit JSON serializer/metric labels in app/Services/Observability; consolidated test pin b703451c80799947425ca6dc38d38636ab7dc939. Exact readback event blob81ddcab20e54aaa931de008d4272699616857e65, serializer blob7a8eccdc2fab522b1bc62f4e5453a02cbce19d53, tests blob0b8d94986df2d3b2075e4723e89fdf5ba443c115. Three authored PHPUnit methods: six event cases, 15 rejection cases, 2000 fixed-label comparisons. O1/O2/O3 partial only; no actual sink or aggregate proof. Engineering choice 0..2147483647 numeric representation bound, not production alert threshold; explicit event/component combinations; timestamp, correlation, operation registry and trusted producer clock deferred. No arbitrary context or external integration. Push Backend CI47508758054 and privacy47508758045 observed IN_PROGRESS at exact test pin, no pass inferred, no local execution. Request P011/P006 scoped review following CI. No maturity credit until Guardian reconciliation. #14/#16/B01/R06 held. Next exact CI result and reviewer corrections before bounded aggregation. No automation changes.
