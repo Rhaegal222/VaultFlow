@@ -1,0 +1,13 @@
+*
+!auth.py
+!events.py
+!broker.py
+!gitops.py
+!scanner.py
+!worker.py
+!test_verifier.py
+!test_v2.py
+!policy/
+!policy/*.py
+!v2/
+!v2/*.py
