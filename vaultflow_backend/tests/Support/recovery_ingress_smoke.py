@@ -92,12 +92,15 @@ def main():
     container = "vf-recovery-" + secrets.token_hex(8)
     key = "base64:" + base64.b64encode(secrets.token_bytes(32)).decode()
     created = False
+    if command(["docker", "image", "inspect", "--format", "{{.Id}}", image]).strip() != image.encode():
+        raise RuntimeError("local image mismatch")
     try:
         # Use the shipped default supervisor, Nginx and FPM configurations.
         # Database deliberately unreachable: API requests exercise fail-closed
         # HTTP errors; full real PostgreSQL recovery is separately tested.
         # No external network, no host port, no bind mount, no existing volume.
-        command(["docker", "run", "-d", "--name", container, "--network", "none",
+        command(["docker", "run", "-d", "--pull", "never", "--name", container, "--network", "none",
+                 "--log-driver", "local", "--log-opt", "max-size=4m", "--log-opt", "max-file=1",
                  "--memory", "768m", "--pids-limit", "128",
                  "-e", "APP_ENV=testing", "-e", "APP_DEBUG=false",
                  "-e", "APP_KEY=" + key, "-e", "APP_URL=https://recovery.example.test",
@@ -130,6 +133,7 @@ def main():
             ("GET", "/reset-password" + query, b"", {200}, True),
             ("GET", "/reset-password/" + query, b"", {200}, True),
             ("GET", "/%72eset-password" + query, b"", {200}, True),
+            ("GET", "/reset-password%2F" + query, b"", {200}, True),
             ("GET", "//reset-password/" + query, b"", {200, 404}, False),
             ("GET", "/vf-probe-dir/../reset-password" + query, b"", {200, 404}, False),
             ("GET", "/index.php" + query, b"", {200, 404}, False),
@@ -170,8 +174,8 @@ def main():
             raise RuntimeError("missing diagnostics")
         if not set(statuses).issubset({int(x) for x in access}):
             raise RuntimeError("missing status witness")
-        print(json.dumps({"result": "pass", "http_cases": len(cases),
-                          "access_records": len(access), "php_records": len(php)}))
+        summary = {"result": "pass", "http_cases": len(cases),
+                   "access_records": len(access), "php_records": len(php)}
     finally:
         if created:
             # Always remove only the container created by this invocation.
@@ -180,11 +184,12 @@ def main():
                                     timeout=15, check=False)
             if result.returncode:
                 raise RuntimeError("cleanup")
+    return summary
 
 
 if __name__ == "__main__":
     try:
-        main()
+        print(json.dumps(main()))
     except Exception:
         print('{"result":"fail","detail":"synthetic ingress witness or cleanup failed"}')
         sys.exit(1)

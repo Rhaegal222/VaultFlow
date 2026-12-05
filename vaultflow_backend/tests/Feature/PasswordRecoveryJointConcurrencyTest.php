@@ -761,7 +761,7 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
                         $before = $this->financialFingerprint();
                         $receipt = $this->readReceipt($owner, $import['operation']);
                     }
-                    $this->runImportWitness($import, 'replayed');
+                    $this->runImportWitness($import + ['expected_receipt' => $receipt], 'replayed');
                     self::assertSame($receipt, $this->readReceipt($owner, $import['operation']));
                     self::assertSame($before, $this->financialFingerprint());
                 }
@@ -806,7 +806,7 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
                 // independent valid test family for the reverse-order replay.
                 $replacement = app(DeviceSessionService::class)->issue($owner->fresh(), 'Synthetic replay family');
                 $import['bearer'] = $replacement['access_token'];
-                $this->runImportWitness($import, 'replayed');
+                $this->runImportWitness($import + ['expected_receipt' => $receipt], 'replayed');
                 self::assertSame($receipt, $this->readReceipt($owner, $import['operation']));
                 self::assertSame($before, $this->financialFingerprint());
             }

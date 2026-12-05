@@ -184,6 +184,13 @@ try {
     } else {
         $result = app(TransactionService::class)->importAuthenticatedBatch($owner,
             [TransactionData::from($input['row'])], $input['operation'], $input['bearer']);
+        if (isset($input['expected_receipt'])) {
+            $expected = $input['expected_receipt'];
+            if (!$result['replayed'] || $result['transactions']->pluck('id')->all() !== $expected['ids']
+                || $result['matched_count'] !== $expected['matched_count']) {
+                exit(2);
+            }
+        }
         $status = $result['replayed'] ? 'replayed' : 'created';
     }
     if (SyntheticPostgresDatabase::workerDatabase() !== $lease
