@@ -19,6 +19,13 @@ final readonly class AdmitPasswordRecovery
     public function handle(Request $request, Closure $next, string $action): Response
     {
         try {
+            // A trust-all proxy configuration makes the origin bucket
+            // attacker-controlled. Do not silently fall back to such a topology.
+            foreach (Request::getTrustedProxies() as $proxy) {
+                if (in_array($proxy, ['*', '**', '0.0.0.0/0', '::/0'], true)) {
+                    throw new \RuntimeException('Recovery origin unavailable.');
+                }
+            }
             $allowed = $this->admission->admit($action, $request->input('email'), $request->ip());
         } catch (Throwable) {
             // No local fallback, retry or broker invocation; no exception data.

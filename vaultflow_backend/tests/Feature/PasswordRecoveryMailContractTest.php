@@ -141,6 +141,30 @@ final class PasswordRecoveryMailContractTest extends TestCase
         $this->assertDatabaseCount('password_reset_tokens', 0);
     }
 
+    public function test_wildcard_proxy_and_malformed_recovery_page_fail_closed(): void
+    {
+        $this->setupMail();
+        \Illuminate\Http\Middleware\TrustProxies::at('*');
+        try {
+            $this->postJson('/api/v1/auth/forgot-password', ['email' => 'synthetic@example.test'],
+                ['X-Forwarded-For' => '198.51.100.10'])->assertStatus(500)
+                ->assertJsonPath('errors.code', 'AUTH_UNAVAILABLE');
+            $this->postJson('/api/v1/auth/reset-password', ['email' => 'synthetic@example.test'],
+                ['X-Forwarded-For' => '198.51.100.11'])->assertStatus(500)
+                ->assertJsonPath('errors.code', 'AUTH_UNAVAILABLE');
+        } finally {
+            \Illuminate\Http\Middleware\TrustProxies::flushState();
+            \Illuminate\Http\Request::setTrustedProxies([], 0);
+        }
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('password_recovery_rate_buckets', 0);
+        $page = $this->get('/reset-password?token%5B%5D=synthetic&email=synthetic%40example.test')
+            ->assertStatus(400)->assertHeader('Referrer-Policy', 'no-referrer');
+        self::assertTrue($page->headers->hasCacheControlDirective('no-store'));
+        self::assertFalse($page->headers->has('Set-Cookie'));
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+    }
+
     public function test_synthetic_key_and_database_clock_bound_recovery_admission(): void
     {
         $this->setupMail();

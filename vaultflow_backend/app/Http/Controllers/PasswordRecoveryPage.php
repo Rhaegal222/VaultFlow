@@ -11,8 +11,9 @@ final class PasswordRecoveryPage
 {
     public function __invoke(Request $request): Response
     {
-        $token = $request->query('token');
-        $email = $request->query('email');
+        $query = $request->query();
+        $token = $query['token'] ?? null;
+        $email = $query['email'] ?? null;
         // No account/proof lookup, no session, no consumption on GET.
         if (!is_string($token) || strlen($token) > 512 || $token === ''
             || !is_string($email) || strlen($email) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {

@@ -62,7 +62,7 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
     private function finish(Process $worker): string
     {
         self::assertSame(0, $worker->wait(), 'Independent synthetic worker failed.');
-        self::assertSame(1, preg_match('/^READY [0-9]+\n(admitted|limited|created|replayed|recovered|denied|browser-denied)\n$/D',
+        self::assertSame(1, preg_match('/^READY [0-9]+\n(admitted|limited|created|replayed|recovered|denied|browser-denied|mail-delivered)\n$/D',
             $worker->getOutput(), $matches));
         return $matches[1];
     }
@@ -546,6 +546,37 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
             DB::purge($name);
             config(['database.connections.'.$name => null]);
         }
+    }
+
+    public function test_committed_queue_is_consumed_by_independent_real_worker_with_same_synthetic_key(): void
+    {
+        $this->isolated(function (): void {
+            SyntheticPostgresDatabase::requireCleanupConfirmation();
+            config(['app.url' => 'https://recovery.example.test', 'mail.default' => 'array',
+                'mail.from.address' => 'sender@example.test', 'mail.from.name' => 'Synthetic']);
+            $owner = User::factory()->create(['email' => 'worker@example.test']);
+            $key = config('app.key');
+            self::assertTrue(is_string($key) && $key !== '');
+            $challenge = bin2hex(random_bytes(16));
+            $witness = hash_hmac('sha256', $challenge, $key);
+            $this->postJson('/api/v1/auth/forgot-password', ['email' => $owner->email])->assertOk();
+            $this->assertDatabaseCount('jobs', 1);
+            $this->assertDatabaseCount('password_reset_tokens', 0);
+            $payload = DB::table('jobs')->value('payload');
+            self::assertTrue(is_string($payload) && !str_contains($payload, $owner->email));
+            $worker = $this->start(['mode' => 'mail', 'owner' => $owner->id,
+                'challenge' => $challenge, 'key_witness' => $witness]);
+            $pid = $this->ready($worker);
+            self::assertNotSame((int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid, $pid);
+            self::assertSame('mail-delivered', $this->finish($worker));
+            $this->assertDatabaseCount('jobs', 0);
+            $this->assertDatabaseCount('failed_jobs', 0);
+            $this->assertDatabaseHas('password_reset_tokens', ['email' => $owner->email]);
+            DB::selectOne('SELECT pg_stat_clear_snapshot()');
+            self::assertSame(0, (int) DB::selectOne(
+                'SELECT count(*) AS n FROM pg_stat_activity WHERE pid = ?', [$pid])->n);
+            SyntheticPostgresDatabase::confirmCleanup();
+        });
     }
 
     private function awaitPersistedExpiry(\DateTimeInterface $expires): void
