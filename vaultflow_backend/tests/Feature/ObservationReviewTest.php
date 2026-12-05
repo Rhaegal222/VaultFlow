@@ -507,6 +507,50 @@ final class ObservationReviewTest extends TestCase
             $invalid->evidence_snapshot_digest = hash('sha256', $plain);
             $reject($invalid);
         }
+        // Keep the selected projection coherent with the candidate mutation so
+        // that scope/policy validation cannot be replaced by identity comparison.
+        foreach ([
+            ['metric' => 'quote'],
+            ['currency' => 'CAD'],
+            ['unit' => 'money'],
+            ['provenance' => 'provider'],
+            ['rank' => 99],
+            ['qualified' => true],
+            ['verified_at' => '2054-02-02T10:11:12.123456+00:00'],
+            ['version' => 0],
+            ['source_id' => 'invalid-source'],
+            ['stream_id' => 'invalid-stream'],
+        ] as $changes) {
+            $payload = $original;
+            $candidate = array_replace($payload['selection_before_review']['candidates'][0], $changes);
+            $payload['selection_before_review']['candidates'][0] = $candidate;
+            $payload['selection_before_review']['selected'] = $candidate;
+            $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+            $invalid = clone $row;
+            $invalid->evidence_snapshot = Crypt::encryptString($plain);
+            $invalid->evidence_snapshot_digest = hash('sha256', $plain);
+            $reject($invalid);
+        }
+        foreach ([
+            ['fresh_first' => 'true'],
+            ['max_age_days' => -1],
+            ['manual_rank' => 101],
+        ] as $changes) {
+            $payload = $original;
+            $payload['policy'] = array_replace($payload['policy'], $changes);
+            $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+            $invalid = clone $row;
+            $invalid->evidence_snapshot = Crypt::encryptString($plain);
+            $invalid->evidence_snapshot_digest = hash('sha256', $plain);
+            $reject($invalid);
+        }
+        $payload = $original;
+        $payload['selection_before_review']['selected']['value'] = '999';
+        $plain = json_encode($payload, JSON_THROW_ON_ERROR);
+        $invalid = clone $row;
+        $invalid->evidence_snapshot = Crypt::encryptString($plain);
+        $invalid->evidence_snapshot_digest = hash('sha256', $plain);
+        $reject($invalid);
         // Verify the exact Laravel encryption envelope at the existing plaintext limit.
         $maximum = Crypt::encryptString(str_repeat('x', 16000000));
         $this->assertSame(28444644, strlen($maximum));
