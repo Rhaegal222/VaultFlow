@@ -88,8 +88,12 @@ try {
         ]]);
         try {
             $db = \Illuminate\Support\Facades\DB::connection($name);
+            // A lost connection must fail closed even if Laravel would normally retry.
+            $db->setReconnector(static function (): never {
+                throw new RuntimeException('Projection reconnection prohibited.');
+            });
             $pdo = $db->getPdo();
-            $identity = $pdo->query("SELECT current_database() AS db, current_user AS role, current_schema() AS schema, current_setting('server_version_num') AS version,
+            $readIdentity = static fn (): array|false => $pdo->query("SELECT pg_backend_pid() AS backend_pid, current_database() AS db, current_user AS role, current_schema() AS schema, current_setting('server_version_num') AS version,
                 (SELECT oid::text FROM pg_database WHERE datname=current_database()) AS oid,
                 (SELECT oid::text FROM pg_roles WHERE rolname=current_user) AS role_oid,
                 (SELECT datdba::text FROM pg_database WHERE datname=current_database()) AS owner_oid,
@@ -106,7 +110,8 @@ try {
                     AND NOT has_table_privilege(current_user,'public.goal_scenarios','INSERT,UPDATE,DELETE,TRUNCATE')
                     AND NOT has_table_privilege(current_user,'public.vaultflow_projection_capacity','INSERT,UPDATE,DELETE,TRUNCATE')
                     THEN 1 ELSE 0 END AS grants_ok")->fetch(PDO::FETCH_ASSOC);
-            if ($identity === false || $identity['db'] !== $database['database']
+            $identity = $readIdentity();
+            if ($identity === false || (int) $identity['backend_pid'] < 1 || $identity['db'] !== $database['database']
                 || $identity['role'] !== $database['username'] || $identity['schema'] !== 'public'
                 || (string) $identity['oid'] !== getenv('VAULTFLOW_PROJECTION_DB_OID')
                 || (string) $identity['role_oid'] !== getenv('VAULTFLOW_PROJECTION_DB_ROLE_OID')
@@ -119,9 +124,22 @@ try {
                 || $db->getPdo() !== $pdo || $db->getReadPdo() !== $pdo || $pdo->inTransaction()) {
                 throw new RuntimeException('Unsupported or mismatched projection database session.');
             }
-            $response = (new \App\Services\Infrastructure\AdmittedGoalProjection())->projectGenerationHttp(
-                $db, $request['owner_id'], $request['goal_id'], $generation, $ownerSlots, $globalSlots, $request['query']
-            );
+            try {
+                $response = (new \App\Services\Infrastructure\AdmittedGoalProjection())->projectGenerationHttp(
+                    $db, $request['owner_id'], $request['goal_id'], $generation, $ownerSlots, $globalSlots, $request['query']
+                );
+            } finally {
+                // Check the exact original PDO, not a newly resolved connection.
+                // Run even on domain exceptions, before any response or purge.
+                if (\Illuminate\Support\Facades\DB::connection($name) !== $db
+                    || $db->getRawPdo() !== $pdo
+                    || ($db->getRawReadPdo() !== null && $db->getRawReadPdo() !== $pdo)
+                    || $db->getPdo() !== $pdo || $db->getReadPdo() !== $pdo
+                    || $db->transactionLevel() !== 0 || $pdo->inTransaction()
+                    || $readIdentity() !== $identity) {
+                    throw new RuntimeException('Projection physical session changed.');
+                }
+            }
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
             $response = new \App\Responses\ErrorResponse('Not found.', 404);
         } catch (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException) {
