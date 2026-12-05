@@ -1,0 +1,74 @@
+// REA-03: executable review-only P8 consumer reference, not a production API adapter.
+function runContractProbe() {
+  // Review-only reference consumer. No network, storage, auth or financial calculations.
+  const fail=()=>{throw new Error("unsupported_dossier_view_input")};
+  const obj=(v,ks)=>{if(!v||typeof v!=="object"||Array.isArray(v)||Object.keys(v).length!==ks.length||ks.some(k=>!Object.hasOwn(v,k)))fail();return v};
+  const integer=(v,min,max)=>{if(!Number.isSafeInteger(v)||v<min||v>max)fail();return v};
+  const full=(s,re)=>typeof s==="string"&&re.exec(s)?.[0]===s;
+  const minor=v=>{if(!full(v,/^(?:0|-?[1-9][0-9]{0,127})$/))fail();return v};
+  const ratio=v=>{obj(v,["numerator","denominator"]);minor(v.numerator);minor(v.denominator);if(v.denominator==="0"||v.denominator.startsWith("-"))fail();return v};
+  const month=s=>{if(!full(s,/^(?!0000)[0-9]{4}-(0[1-9]|1[0-2])$/))fail();return Number(s.slice(0,4))*12+Number(s.slice(5,7))};
+  const time=s=>{if(!full(s,/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$/))fail();const y=Number(s.slice(0,4)),m=Number(s.slice(5,7)),d=Number(s.slice(8,10));const days=[31,y%4===0&&(y%100!==0||y%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];if(m<1||m>12||d<1||d>days[m-1]||Number(s.slice(11,13))>23||Number(s.slice(14,16))>59||Number(s.slice(17,19))>59||s.endsWith("-00:00"))fail();};
+  const decimal=(s,scale)=>{const neg=s.startsWith("-"),d=neg?s.slice(1):s;if(scale===0)return s;const p=d.padStart(scale+1,"0");return (neg?"-":"")+p.slice(0,-scale)+"."+p.slice(-scale)};
+  const kinds={income:"minor",net_expense:"minor",savings:"minor",savings_rate:"percent_ratio",measured_monthly_savings:"minor_ratio",weighted_savings_rate:"percent_ratio",declared_estimate:"minor",net_worth:"minor"};
+  function decode(raw, expected) {
+    // Input here is already parsed JSON. Transport limits, duplicate keys and admission are out of scope.
+    obj(raw,["contract","contract_version","observed_at","scope","selected_month","qualified","sample_window","metrics","posting_authority"]);
+    if(raw.contract!=="p5_canonical_dossier_render_input"||raw.contract_version!==1||raw.posting_authority!==false||typeof raw.qualified!=="boolean")fail();
+    time(raw.observed_at);
+    const s=obj(raw.scope,["account_count","owner_wide","currency","scale"]);integer(s.account_count,1,50);integer(s.scale,0,18);
+    if(s.owner_wide!==false||!full(s.currency,/^[A-Z]{3}$/))fail();
+    const w=obj(raw.sample_window,["first_month","last_month","max_complete_months","count"]);
+    const start=month(w.first_month),end=month(w.last_month),sel=month(raw.selected_month);
+    if(end<start||end-start+1>120||sel<start||sel>end)fail();
+    integer(w.max_complete_months,1,120);integer(w.count,0,Math.min(w.max_complete_months,end-start+1));
+    // Expected scope is display consistency only; no account identity/authorization proof.
+    if(s.account_count!==expected.account_count||s.currency!==expected.currency||s.scale!==expected.scale||raw.selected_month!==expected.selected_month||w.first_month!==expected.first_month||w.last_month!==expected.last_month||w.max_complete_months!==expected.max_complete_months)fail();
+    const ms=obj(raw.metrics,Object.keys(kinds));const out={};
+    for(const [name,kind] of Object.entries(kinds)) {
+      const m=obj(ms[name],["kind","state","value"]);if(m.kind!==kind)fail();
+      const absent=name==="net_worth"?"unsupported":name==="declared_estimate"?"not_declared":name==="savings_rate"&&raw.qualified?"undefined":name==="weighted_savings_rate"&&w.count>0?"undefined":"unknown";
+      const present=name==="declared_estimate"?"owner_declared_not_measured":"known";
+      if(m.value===null){if(m.state!==absent)fail();}
+      else {if(m.state!==present||name==="net_worth")fail();kind==="minor"?minor(m.value):ratio(m.value);}
+      if(["income","net_expense","savings"].includes(name)&&(m.value!==null)!==raw.qualified)fail();
+      if(name==="savings_rate"&&!raw.qualified&&m.value!==null)fail();
+      if(name==="measured_monthly_savings"&&((m.value!==null)!==(w.count>0)||m.value!==null&&m.value.denominator!==String(w.count)))fail();
+      if(name==="weighted_savings_rate"&&w.count===0&&m.value!==null)fail();
+      let exact=null;
+      if(m.value!==null){exact=kind==="minor"?decimal(m.value,s.scale)+" "+s.currency:kind==="minor_ratio"?"("+decimal(m.value.numerator,s.scale)+" / "+m.value.denominator+") "+s.currency:"("+m.value.numerator+" / "+m.value.denominator+") %";}
+      out[name]={kind,state:m.state,value:m.value===null||kind==="minor"?m.value:{numerator:m.value.numerator,denominator:m.value.denominator},exact_text:exact};
+    }
+    const income=ms.income.value,rate=ms.savings_rate.value;
+    if(raw.qualified){const positive=income!=="0"&&!income.startsWith("-");if(positive!==(rate!==null)||rate!==null&&rate.denominator!==income)fail();}
+    return {contract:"p5_canonical_dossier_exact_text",contract_version:1,observed_at:raw.observed_at,scope:{...s},selected_month:raw.selected_month,qualified:raw.qualified,sample_window:{...w},metrics:out,posting_authority:false};
+  }
+  const eq=(a,b)=>{if(a!==b)throw Error("oracle_mismatch")};
+  const metric=(kind,state,value)=>({kind,state,value});
+  const copy=x=>JSON.parse(JSON.stringify(x));
+  const fixture=(scale=2,currency="EUR")=>({contract:"p5_canonical_dossier_render_input",contract_version:1,observed_at:"2040-02-29T11:30:00+01:30",scope:{account_count:2,owner_wide:false,currency,scale},selected_month:"2040-02",qualified:true,sample_window:{first_month:"2040-01",last_month:"2040-02",max_complete_months:2,count:1},metrics:{income:metric("minor","known","9007199254740993"),net_expense:metric("minor","known","9007199254740993"),savings:metric("minor","known","0"),savings_rate:metric("percent_ratio","known",{numerator:"0",denominator:"9007199254740993"}),measured_monthly_savings:metric("minor_ratio","known",{numerator:"0",denominator:"1"}),weighted_savings_rate:metric("percent_ratio","known",{numerator:"0",denominator:"9007199254740993"}),declared_estimate:metric("minor","owner_declared_not_measured","-17"),net_worth:metric("minor","unsupported",null)},posting_authority:false});
+  const expected=f=>({account_count:f.scope.account_count,currency:f.scope.currency,scale:f.scope.scale,selected_month:f.selected_month,first_month:f.sample_window.first_month,last_month:f.sample_window.last_month,max_complete_months:f.sample_window.max_complete_months});
+  let positives=0,negatives=0;
+  const f=fixture(),e=expected(f),o=decode(copy(f),e);
+  eq(o.metrics.income.exact_text,"90071992547409.93 EUR");eq(o.metrics.savings.exact_text,"0.00 EUR");eq(o.metrics.declared_estimate.exact_text,"-0.17 EUR");eq(o.metrics.savings_rate.exact_text,"(0 / 9007199254740993) %");eq(o.metrics.net_worth.exact_text,null);positives++;
+  const u=copy(f);u.qualified=false;u.sample_window.count=0;for(const k of ["income","net_expense","savings","savings_rate","measured_monthly_savings","weighted_savings_rate"])u.metrics[k]=metric(kinds[k],"unknown",null);
+  const a=decode(u,e);eq(a.metrics.income.exact_text,null);eq(a.metrics.income.state,"unknown");eq(a.metrics.declared_estimate.exact_text,"-0.17 EUR");positives++;
+  const z=copy(f);z.metrics.income.value="0";z.metrics.net_expense.value="1";z.metrics.savings.value="-1";z.metrics.savings_rate=metric("percent_ratio","undefined",null);z.sample_window.count=2;z.metrics.measured_monthly_savings.value={numerator:"-1",denominator:"2"};z.metrics.weighted_savings_rate=metric("percent_ratio","undefined",null);z.metrics.declared_estimate=metric("minor","not_declared",null);
+  const b=decode(z,e);eq(b.metrics.income.exact_text,"0.00 EUR");eq(b.metrics.savings_rate.state,"undefined");eq(b.metrics.measured_monthly_savings.exact_text,"(-0.01 / 2) EUR");eq(b.metrics.declared_estimate.state,"not_declared");positives++;
+  const s18=fixture(18,"USD");s18.metrics.declared_estimate.value="1";eq(decode(s18,expected(s18)).metrics.declared_estimate.exact_text,"0.000000000000000001 USD");positives++;
+  const big=fixture(0,"JPY");big.metrics.declared_estimate.value="9".repeat(128);eq(decode(big,expected(big)).metrics.declared_estimate.exact_text,"9".repeat(128)+" JPY");positives++;
+  const separate=copy(u);separate.sample_window.count=1;separate.metrics.measured_monthly_savings=f.metrics.measured_monthly_savings;separate.metrics.weighted_savings_rate=f.metrics.weighted_savings_rate;const h=decode(separate,e);eq(h.metrics.income.state,"unknown");eq(h.metrics.measured_monthly_savings.state,"known");positives++;
+  const mutate=(fn)=>{const x=copy(f);fn(x);let denied=false;try{decode(x,e)}catch(err){if(err.message!=="unsupported_dossier_view_input")throw err;denied=true;}eq(denied,true);negatives++;};
+  for(const v of [0,9007199254740993,"01","-0","1e3","1.00","1\n","9".repeat(129),{},null])mutate(x=>x.metrics.income.value=v);
+  for(const v of ["0","-1",1,"01","1\n"])mutate(x=>x.metrics.savings_rate.value.denominator=v);
+  for(const v of ["2041-02-29T00:00:00Z","2040-02-30T00:00:00Z","2040-02-29T24:00:00Z","2040-02-29T00:00:00","2040-02-29T00:00:00+24:00","2040-02-29T00:00:00Z\n","0000-01-01T00:00:00Z","2040-02-29T00:00:00-00:00"])mutate(x=>x.observed_at=v);
+  for(const fn of [
+    x=>x.contract_version=2,x=>x.posting_authority=true,x=>x.qualified=false,x=>x.scope.owner_wide=true,x=>x.scope.currency="USD",x=>x.scope.scale=3,x=>x.scope.account_count=3,x=>x.scope.account_count=0,x=>x.selected_month="2040-03",x=>x.sample_window.count=3,x=>x.sample_window.count=0,x=>x.sample_window.first_month="2030-01",x=>x.metrics.measured_monthly_savings.value.denominator="2",x=>x.metrics.net_worth=metric("minor","known","0"),x=>x.metrics.declared_estimate.state="known",x=>x.metrics.savings.state="unknown",x=>x.metrics.income.kind="percent_ratio",x=>delete x.metrics.income,x=>delete x.metrics.income.value,x=>x.metrics.income.raw="synthetic_marker",x=>x.extra="synthetic_marker",x=>x.metrics.savings_rate.value.extra="synthetic_marker",x=>x.metrics.savings_rate.value=null,x=>x.metrics.weighted_savings_rate.state="undefined",x=>x.metrics.income.value="0"
+  ])mutate(fn);
+  // Actual JS precision loss on numeric JSON; no user data or endpoint invoked.
+  const unsafe=JSON.parse('{"amount":9007199254740993}').amount;
+  eq(String(unsafe),"9007199254740992");
+  eq(JSON.parse('{"amount":"9007199254740993"}').amount,"9007199254740993");
+  return {positive_cases:positives,rejected_cases:negatives,precision_controls:2,total_cases:positives+negatives+2,failures:0,scope:"synthetic parsed JSON consumer reference; no PHP producer execution"};
+}
+console.log(JSON.stringify(runContractProbe(), null, 2));
