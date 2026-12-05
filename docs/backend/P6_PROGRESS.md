@@ -21,7 +21,7 @@ Protocol read in full (blob 9e1dc7e3a3838431368e436d49b63a410deaed24); AGENTS re
 | P6-C12 | Worker, Queue & Scheduler Reliability | NOT_STARTED | — | Not run | — | Not assessed | Pending |
 | P6-C13 | External Provider Resilience | NOT_STARTED | — | Not run | — | Not assessed | Pending |
 | P6-C14 | Performance & Capacity Testing | IN_PROGRESS | 75773cc | 509/4131; eight admission tests PASS | #33 | Framework-aware admission unwired; route/ingress/runtime budget pending | P5 scoped multiprocess QA_ACCEPTED; framework review pending |
-| P6-C15 | Observability & Operational Monitoring | NOT_STARTED | — | Not run | — | Not assessed | Pending |
+| P6-C15 | Observability & Operational Monitoring | IN_PROGRESS (design only) | — | Not run | — | Not assessed | Pending |
 | P6-C16 | Backup, Restore & Disaster Recovery | NOT_STARTED | — | Not run | — | Not assessed | Pending |
 | P6-C17 | Data Lifecycle & Retention | NOT_STARTED | — | Not run | — | Not assessed | Pending |
 | P6-C18 | Infrastructure & Deployment Readiness | NOT_STARTED | — | Not run | — | Not assessed | Pending |
@@ -876,3 +876,8 @@ S2 exact v0.8 a13e46a2b72c98a5b37ad79ba6659374e12bd0a6/blob e7ac3b07b9f98d4626ba
 ## Cycle 70 — COORD-51 external provisioner admission (2026-12-05)
 
 Canonical protocol and P6 AGENTS/progress read; open P6 search and #40/#14/#16/#7 latest threads reviewed. Shared coordination register returned 404; full repository-wide and linked PR intake incomplete. COORD-51 7435510869 addressed by design-only packet 9644aeab0a6944b039d49bcbf0e36bec904f3f2d/blob e215d9b69716cf7f03cfd189d7b5dacdc2977da5. Exact P2 C052 and P6 C69 read; separate leases, authorization, evidence, network boundaries, observer and reviewer admission. No qualification, dispatch, inspection, runtime changes or tests; #16 C4 unauthorized, C0 partial, #30 Gate C open, #14 support submission pending, B01 ineligible, R02/R04 blocked, R06 open. No maturity credit. Next independent C15 observability design, subject to existing contracts. No automation changes.
+
+
+## Cycle 71 — P6-C15 observability design (2026-12-05)
+
+AGENTS, canonical protocol, progress, all 32 open issue search, #40/#34 latest and #27 body read. COORD-52/53 bounded deliverable: design contract 2d07ef7ee43e36ab3429d92cd5d5b3cbce082344/blob 82fbf26c4bd1a5b365e5c8ec0720f8893468d79c exact readback. Static logging config and bootstrap pins documented; closed event schema, bounded labels and handoff, liveness/readiness separation, unknown/loss semantics and O1–O8 acceptance matrix. No runtime or test execution; no maturity credit or independent acceptance. Backlog guessed path returned404, full linked PR/sink inventory incomplete. Next inert typed event and serializer with synthetic tests, no wiring. #14/#16/B01/R06 unchanged. No automation changes.
