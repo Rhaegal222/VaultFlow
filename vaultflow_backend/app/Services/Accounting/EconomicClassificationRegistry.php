@@ -120,7 +120,9 @@ final class EconomicClassificationRegistry
     /** Always take document locks before owner lock, including manual operations and replay. */
     private function lockEvidenceScope(int $ownerId): void
     {
-        $scope = DB::table('statement_imports')->where('user_id', $ownerId)->distinct()->orderBy('financial_document_id');
+        $bank = DB::table('statement_imports')->where('user_id', $ownerId)->select('financial_document_id');
+        $payroll = DB::table('salary_payroll_links')->where('user_id', $ownerId)->select('financial_document_id');
+        $scope = DB::query()->fromSub($bank->union($payroll), 'sources')->orderBy('financial_document_id');
         $docs = (clone $scope)->limit(10001)->pluck('financial_document_id')->all();
         if (count($docs) > 10000) {
             $this->fail('Evidence scope exceeds the supported limit.');

@@ -20,6 +20,9 @@ return [
     'token_expired' => 'Token expired.',
     'refresh_token_required' => 'Refresh token required.',
 
+    'service_unavailable' => 'Authentication service unavailable.',
+    'recovery_request_received' => 'If the account is eligible, recovery instructions will be sent.',
+
     // Password Reset
     'password_reset_sent' => 'Password recovery code sent.',
     'password_reset_success' => 'Password reset successfully.',

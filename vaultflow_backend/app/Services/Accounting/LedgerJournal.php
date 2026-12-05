@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Accounting;
 
+use App\Data\Accounting\CaptureConfirmationCommand;
+use App\Data\Accounting\CaptureConfirmationReceipt;
+use App\Data\Accounting\ManualIngressDeclaration;
 use App\Data\Accounting\ManualLedgerCommand;
 use App\Data\Reconciliation\DateRange;
 use App\Data\Reconciliation\MinorAmount;
 use App\Data\Reconciliation\PostingReceipt;
 use App\Data\Reconciliation\PostingRequest;
 use App\Models\FinancialDocument;
+use App\Services\AI\CaptureDraftReview;
 use App\Services\Reconciliation\CanonicalStatementMovements;
 use App\Services\Reconciliation\CurrentTransferDecision;
 use App\Enums\LedgerOperation;
@@ -26,92 +30,234 @@ use OverflowException;
 /** Internal journal and limited P2 posting authority; not a public API or legacy cutover. */
 final class LedgerJournal
 {
+    private const CAPTURE_OPERATION_PREFIX = 'capture.v1:';
+
     public function __construct(private readonly LedgerDelta $math) {}
 
     public function post(User $owner, ManualLedgerCommand $command): PostingReceipt
     {
+        $this->assertGenericOperationKey($command->operationKey);
+
         return $this->persist($owner, $command, $command->digest());
     }
 
-    private function persist(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null, ?string $canonicalId = null, ?string $sourceKind = null, ?string $counterBookedOn = null): PostingReceipt
+    /**
+     * Internal capture-specific command. No public route, arbitrary callback or
+     * caller-provided journal key. The current review is checked even on replay.
+     */
+    public function confirmCapture(User $owner, #[\SensitiveParameter] string $bearer,
+        CaptureConfirmationCommand $confirmation): CaptureConfirmationReceipt
     {
-        return DB::transaction(function () use ($owner, $command, $digest, $reconciliationId, $canonicalId, $sourceKind, $counterBookedOn): PostingReceipt {
+        return DB::transaction(function () use ($owner, $bearer, $confirmation): CaptureConfirmationReceipt {
+            // P5 retains owner -> family -> token -> draft locks until this
+            // transaction ends. Never acquire document/evidence locks here.
+            $snapshot = app(CaptureDraftReview::class)->lockForConfirmation($owner, $bearer,
+                $confirmation->draftId, $confirmation->revision, $confirmation->expectedDraftDigest, true);
             $ownerId = (int) $owner->getKey();
-            User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
-            $ids = [$command->assetId];
-            if ($command->counterAssetId !== null) {
-                $ids[] = $command->counterAssetId;
+            $candidate = app(CapturePostingCandidate::class)->inspect($owner,
+                $confirmation->draftId, $confirmation->revision, $snapshot['fields']);
+            $fields = $candidate['fields'];
+            $asset = Asset::query()->where('user_id', $ownerId)->whereKey($fields['asset_id'])
+                ->lockForUpdate()->first();
+            if ($asset === null) {
+                $this->fail('Owned capture account required.');
             }
-            sort($ids, SORT_STRING);
-            $owned = Asset::query()->where('user_id', $ownerId)->whereIn('id', $ids)
-                ->orderBy('id')->lockForUpdate()->pluck('id')->all();
-            if ($owned !== $ids) {
-                $this->fail('Owned accounts are required.');
-            }
-            $existing = DB::table('ledger_postings')->where('user_id', $ownerId)
-                ->where('operation_key', $command->operationKey)->first();
-            if ($existing !== null) {
-                if (! hash_equals($existing->payload_digest, $digest)) {
-                    $this->fail('Operation key already used with a different payload.');
+            $key = self::CAPTURE_OPERATION_PREFIX.hash('sha256', json_encode(
+                [1, 'capture_posting_operation', $ownerId, $confirmation->draftId], JSON_THROW_ON_ERROR));
+            $manual = new ManualLedgerCommand($key, LedgerOperation::from($fields['kind']), $fields['asset_id'],
+                new MinorAmount((int) $fields['amount_minor'], $fields['currency'], $fields['scale']), $fields['booked_on']);
+            $digest = hash('sha256', json_encode([1, 'capture_confirmation_journal', $ownerId,
+                $confirmation->draftId, $confirmation->revision, $snapshot['payload_digest'],
+                $candidate['candidate_digest'], $manual->digest()], JSON_THROW_ON_ERROR));
+
+            $prior = DB::table('capture_confirmation_receipts')->where('user_id', $ownerId)
+                ->where('draft_id', $confirmation->draftId)->first();
+            $posting = DB::table('ledger_postings')->where('user_id', $ownerId)
+                ->where('operation_key', $key)->first();
+            if ($prior !== null || $posting !== null) {
+                // Both records must match the exact current revision, digests
+                // and canonical movement. Never adopt an unbound key.
+                $delta = $manual->kind === LedgerOperation::Deposit ? $manual->amount->minor : -$manual->amount->minor;
+                if ($prior === null || $posting === null || $prior->posting_id !== $posting->id
+                    || (int) $prior->revision !== $confirmation->revision
+                    || $prior->review_kind !== 'reviewed' || (int) $prior->contract_version !== 1
+                    || $prior->operation_key !== $key
+                    || ! hash_equals($prior->draft_digest, $snapshot['payload_digest'])
+                    || ! hash_equals($prior->candidate_digest, $candidate['candidate_digest'])
+                    || ! hash_equals($prior->journal_digest, $digest)
+                    || ! hash_equals($posting->payload_digest, $digest)
+                    || $posting->kind !== $manual->kind->value || $posting->asset_id !== $manual->assetId
+                    || $posting->provenance !== 'manual_declared' || (int) $posting->contract_version !== 1
+                    || (string) $posting->delta_minor !== (string) $delta
+                    || $posting->currency !== $manual->amount->currency
+                    || (int) $posting->currency_scale !== $manual->amount->scale
+                    || $posting->booked_on !== $manual->bookedOn || $posting->effective_on !== $manual->bookedOn
+                    || $posting->counter_asset_id !== null || $posting->counter_delta_minor !== null
+                    || $posting->reconciliation_id !== null || $posting->canonical_movement_id !== null
+                    || $posting->source_kind !== null || $posting->salary_decision_id !== null
+                    || $posting->reversal_of !== null) {
+                    $this->fail('Capture confirmation conflicts with historical receipt.');
                 }
 
-                return new PostingReceipt($existing->id, true);
-            }
-            if ($command->bookedOn > gmdate('Y-m-d') || ($counterBookedOn !== null && $counterBookedOn > gmdate('Y-m-d'))) {
-                $this->fail('Future posting dates are not supported.');
-            }
-            $this->assertOpenBooking($ownerId, [$command->assetId], $command->bookedOn);
-            if ($command->counterAssetId !== null) {
-                $this->assertOpenBooking($ownerId, [$command->counterAssetId], $counterBookedOn ?? $command->bookedOn);
-            }
-            $counterDelta = null;
-            $amount = $command->amount;
-            if ($command->kind === LedgerOperation::Opening) {
-                if ($this->account($ownerId, $command->assetId) !== null) {
-                    $this->fail('Account has already been opened.');
-                }
-                DB::table('ledger_accounts')->insert([
-                    'user_id' => $ownerId, 'asset_id' => $command->assetId,
-                    'currency' => $amount->currency, 'currency_scale' => $amount->scale,
-                ]);
-                $delta = $amount;
-            } else {
-                $current = $this->currentForWrite($ownerId, $command->assetId, $amount, $command->bookedOn);
-                $delta = match ($command->kind) {
-                    LedgerOperation::Deposit => $this->math->deposit($amount),
-                    LedgerOperation::Withdrawal => $this->math->withdrawal($amount),
-                    LedgerOperation::Set => $this->setDelta($current, $command),
-                    LedgerOperation::Transfer => $this->math->withdrawal($amount),
-                    default => throw new \LogicException('Unsupported operation.'),
-                };
-                $this->math->apply($current, $delta);
-                if ($command->kind === LedgerOperation::Transfer) {
-                    $counter = $this->currentForWrite($ownerId, $command->counterAssetId, $amount, $counterBookedOn ?? $command->bookedOn);
-                    $legs = $this->math->transfer($command->assetId, $command->counterAssetId, $current, $counter, $amount);
-                    $delta = $legs['outflow'];
-                    $counterDelta = $legs['inflow']->minor;
-                }
+                return new CaptureConfirmationReceipt($confirmation->draftId, $confirmation->revision, $posting->id, true);
             }
 
-            $id = (string) Str::uuid();
-            DB::table('ledger_postings')->insert([
-                'id' => $id, 'user_id' => $ownerId, 'operation_key' => $command->operationKey,
-                'payload_digest' => $digest, 'kind' => $command->kind->value,
-                'asset_id' => $command->assetId, 'delta_minor' => $delta->minor,
-                'counter_asset_id' => $command->counterAssetId, 'counter_delta_minor' => $counterDelta,
-                'currency' => $amount->currency, 'currency_scale' => $amount->scale,
-                'booked_on' => $command->bookedOn, 'effective_on' => $command->bookedOn, 'counter_booked_on' => $counterBookedOn,
-                'provenance' => $canonicalId !== null ? 'p2_standalone' : ($reconciliationId === null ? 'manual_declared' : 'p2_reconciled'), 'contract_version' => 1,
-                'reconciliation_id' => $reconciliationId, 'canonical_movement_id' => $canonicalId, 'source_kind' => $sourceKind,
+            // Reuse canonical account, chronology, open-period and arithmetic
+            // checks. Nested transaction is a savepoint; outer transaction owns
+            // the receipt and deferred posting guard. No independent commit.
+            $posted = $this->persist($owner, $manual, $digest);
+            if ($posted->replayed) {
+                $this->fail('Capture operation already has a posting without its exact receipt.');
+            }
+            DB::table('capture_confirmation_receipts')->insert([
+                'user_id' => $ownerId, 'draft_id' => $confirmation->draftId,
+                'revision' => $confirmation->revision, 'review_kind' => 'reviewed',
+                'draft_digest' => $snapshot['payload_digest'], 'candidate_digest' => $candidate['candidate_digest'],
+                'operation_key' => $key, 'journal_digest' => $digest, 'posting_id' => $posted->postingId,
+                'confirmed_at' => now(), 'contract_version' => 1,
+                'confirmation_session_id' => $snapshot['confirmation_session_id'],
+                'confirmation_session_generation' => $snapshot['confirmation_session_generation'],
             ]);
 
-            return new PostingReceipt($id, false);
+            return new CaptureConfirmationReceipt($confirmation->draftId, $confirmation->revision, $posted->postingId, false);
         }, 3);
+    }
+
+    /**
+     * Unbound private accounting composition for the future manual issuer.
+     * The eventual caller MUST retain P5 authorization before acquiring any
+     * account locks, inspect history under those locks, and recheck the same
+     * current bearer immediately before invoking this method and before commit.
+     * No public entry point, credential check, retry grant or authority here.
+     * An exception must abort the owning outer transaction.
+     */
+    private function composeManualIngressWithinTransaction(User $owner, ManualIngressDeclaration $declaration): PostingReceipt
+    {
+        $history = app(ManualIngressHistory::class);
+        $prior = $history->inspectLocked($owner, $declaration);
+        if ($prior !== null) {
+            return new PostingReceipt($prior, true);
+        }
+
+        $ownerId = (int) $owner->getKey();
+        $keys = app(ManualIngressIdentity::class)->keys($ownerId, $declaration);
+        $command = new ManualLedgerCommand($keys['operation_key'], $declaration->kind,
+            $declaration->assetId, $declaration->amount, $declaration->bookedOn,
+            $declaration->counterAssetId, $declaration->expectedCurrentMinor);
+        $posted = $this->persistWithinTransaction($owner, $command, $keys['journal_digest']);
+        if ($posted->replayed) {
+            $this->fail('Manual ingress posting exists without its exact receipt.');
+        }
+
+        DB::table('manual_ingress_receipts')->insert([
+            'user_id' => $ownerId, 'operation_id' => $declaration->operationId,
+            'declaration_digest' => $declaration->declarationDigest,
+            'operation_key' => $keys['operation_key'], 'journal_digest' => $keys['journal_digest'],
+            'kind' => $declaration->kind->value, 'posting_id' => $posted->postingId,
+            'contract_version' => 1,
+        ]);
+        if ($history->inspectLocked($owner, $declaration) !== $posted->postingId) {
+            $this->fail('Manual ingress receipt does not match the canonical posting.');
+        }
+
+        return $posted;
+    }
+
+    private function persist(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null, ?string $canonicalId = null, ?string $sourceKind = null, ?string $counterBookedOn = null, ?string $salaryDecisionId = null): PostingReceipt
+    {
+        return DB::transaction(fn (): PostingReceipt => $this->persistWithinTransaction($owner, $command, $digest,
+            $reconciliationId, $canonicalId, $sourceKind, $counterBookedOn, $salaryDecisionId), 3);
+    }
+
+    /**
+     * Private persistence core: the caller owns the transaction, rollback and
+     * authorization. No savepoint, retry, commit or authorization here.
+     * Existing callers still use persist(); future retained ingress must
+     * independently enforce its stricter outer transaction and current bearer.
+     */
+    private function persistWithinTransaction(User $owner, ManualLedgerCommand $command, string $digest, ?string $reconciliationId = null, ?string $canonicalId = null, ?string $sourceKind = null, ?string $counterBookedOn = null, ?string $salaryDecisionId = null): PostingReceipt
+    {
+        if (DB::transactionLevel() < 1 || ! DB::connection()->getPdo()->inTransaction()) {
+            throw new \LogicException('Ledger persistence requires an active caller transaction.');
+        }
+
+        $ownerId = (int) $owner->getKey();
+        User::query()->whereKey($ownerId)->lockForUpdate()->firstOrFail();
+        $ids = [$command->assetId];
+        if ($command->counterAssetId !== null) {
+            $ids[] = $command->counterAssetId;
+        }
+        sort($ids, SORT_STRING);
+        $owned = Asset::query()->where('user_id', $ownerId)->whereIn('id', $ids)
+            ->orderBy('id')->lockForUpdate()->pluck('id')->all();
+        if ($owned !== $ids) {
+            $this->fail('Owned accounts are required.');
+        }
+        $existing = DB::table('ledger_postings')->where('user_id', $ownerId)
+            ->where('operation_key', $command->operationKey)->first();
+        if ($existing !== null) {
+            if (! hash_equals($existing->payload_digest, $digest)) {
+                $this->fail('Operation key already used with a different payload.');
+            }
+
+            return new PostingReceipt($existing->id, true);
+        }
+        if ($command->bookedOn > gmdate('Y-m-d') || ($counterBookedOn !== null && $counterBookedOn > gmdate('Y-m-d'))) {
+            $this->fail('Future posting dates are not supported.');
+        }
+        $this->assertOpenBooking($ownerId, [$command->assetId], $command->bookedOn);
+        if ($command->counterAssetId !== null) {
+            $this->assertOpenBooking($ownerId, [$command->counterAssetId], $counterBookedOn ?? $command->bookedOn);
+        }
+        $counterDelta = null;
+        $amount = $command->amount;
+        if ($command->kind === LedgerOperation::Opening) {
+            if ($this->account($ownerId, $command->assetId) !== null) {
+                $this->fail('Account has already been opened.');
+            }
+            DB::table('ledger_accounts')->insert([
+                'user_id' => $ownerId, 'asset_id' => $command->assetId,
+                'currency' => $amount->currency, 'currency_scale' => $amount->scale,
+            ]);
+            $delta = $amount;
+        } else {
+            $current = $this->currentForWrite($ownerId, $command->assetId, $amount, $command->bookedOn);
+            $delta = match ($command->kind) {
+                LedgerOperation::Deposit => $this->math->deposit($amount),
+                LedgerOperation::Withdrawal => $this->math->withdrawal($amount),
+                LedgerOperation::Set => $this->setDelta($current, $command),
+                LedgerOperation::Transfer => $this->math->withdrawal($amount),
+                default => throw new \LogicException('Unsupported operation.'),
+            };
+            $this->math->apply($current, $delta);
+            if ($command->kind === LedgerOperation::Transfer) {
+                $counter = $this->currentForWrite($ownerId, $command->counterAssetId, $amount, $counterBookedOn ?? $command->bookedOn);
+                $legs = $this->math->transfer($command->assetId, $command->counterAssetId, $current, $counter, $amount);
+                $delta = $legs['outflow'];
+                $counterDelta = $legs['inflow']->minor;
+            }
+        }
+
+        $id = (string) Str::uuid();
+        DB::table('ledger_postings')->insert([
+            'id' => $id, 'user_id' => $ownerId, 'operation_key' => $command->operationKey,
+            'payload_digest' => $digest, 'kind' => $command->kind->value,
+            'asset_id' => $command->assetId, 'delta_minor' => $delta->minor,
+            'counter_asset_id' => $command->counterAssetId, 'counter_delta_minor' => $counterDelta,
+            'currency' => $amount->currency, 'currency_scale' => $amount->scale,
+            'booked_on' => $command->bookedOn, 'effective_on' => $command->bookedOn, 'counter_booked_on' => $counterBookedOn,
+            'provenance' => $canonicalId !== null ? 'p2_standalone' : ($reconciliationId === null ? 'manual_declared' : 'p2_reconciled'), 'contract_version' => 1,
+            'reconciliation_id' => $reconciliationId, 'canonical_movement_id' => $canonicalId, 'source_kind' => $sourceKind, 'salary_decision_id' => $salaryDecisionId,
+        ]);
+
+        return new PostingReceipt($id, false);
     }
 
     /** Internal preparation only: produces a version-bound command, not authorization or posting. */
     public function prepareReconciledTransfer(User $owner, string $movementId, string $operationKey): PostingRequest
     {
+        $this->assertGenericOperationKey($operationKey);
+
         return DB::transaction(function () use ($owner, $movementId, $operationKey): PostingRequest {
             $basis = $this->reconciledBasis($owner, $movementId, $operationKey);
 
@@ -122,6 +268,8 @@ final class LedgerJournal
     /** Prepare either a confirmed exact transfer or an explicitly typed standalone cash movement. */
     public function prepareStatementMovement(User $owner, string $movementId, string $operationKey): PostingRequest
     {
+        $this->assertGenericOperationKey($operationKey);
+
         return DB::transaction(function () use ($owner, $movementId, $operationKey): PostingRequest {
             $basis = $this->reconciledBasis($owner, $movementId, $operationKey, true);
 
@@ -132,6 +280,8 @@ final class LedgerJournal
     /** Revalidate every source before replay or new posting; no automatic ingestion. */
     public function postStatementMovement(PostingRequest $request): PostingReceipt
     {
+        $this->assertGenericOperationKey($request->operationKey);
+
         return DB::transaction(function () use ($request): PostingReceipt {
             $owner = User::query()->findOrFail($request->ownerId);
             $basis = $this->reconciledBasis($owner, $request->stagedMovementId, $request->operationKey, true);
@@ -157,7 +307,7 @@ final class LedgerJournal
                 }
             }
             $receipt = $this->persist($owner, $basis['command'], $basis['digest'], $basis['pair'],
-                $basis['pair'] === null ? $request->stagedMovementId : null, $basis['source_kind'], $basis['counter_booked_on']);
+                $basis['pair'] === null ? $request->stagedMovementId : null, $basis['source_kind'], $basis['counter_booked_on'], $basis['salary_decision_id']);
             if ($receipt->replayed) {
                 if ($existing === null || DB::table('ledger_posting_sources')->where('posting_id', $receipt->postingId)->count() !== count($sources)) {
                     $this->fail('Posting source set requires review.');
@@ -194,13 +344,19 @@ final class LedgerJournal
         $decision = null;
         $sourceKind = null;
         $counterBookedOn = null;
+        $salary = null;
         if ($pair === null) {
             if (! $allowStandalone || ! isset($projection['movements'][$movementId])) {
                 $this->fail('A current canonical movement is required.');
             }
             $leg = $projection['movements'][$movementId];
-            $sourceKind = $this->standaloneKind($leg);
-            $this->assertNoReconciliationHistory($ownerId, $leg['source_ids']);
+            $salary = (new SalaryPostingBasis())->forMovement($owner, $leg);
+            if ($salary === null) {
+                $sourceKind = $this->standaloneKind($leg);
+                $this->assertNoReconciliationHistory($ownerId, $leg['source_ids']);
+            } else {
+                $sourceKind = 'salary_receipt';
+            }
             $legs = [$leg];
             $command = new ManualLedgerCommand($operationKey,
                 $leg['amount_minor'] > 0 ? LedgerOperation::Deposit : LedgerOperation::Withdrawal,
@@ -266,18 +422,23 @@ final class LedgerJournal
             ? [1, 'p2_standalone', $ownerId, $movementId, $revision, $sourceKind, $command->digest(), $sources]
             : [1, 'p2_reconciled', $ownerId, $movementId, $revision, $pair, $decision['policy_version'],
                 $decision['transfer_window_id'], $command->digest(), $sources];
+        if ($salary !== null) {
+            $payload[] = $salary;
+        }
         if ($counterBookedOn !== null) {
             $payload[] = ['counter_booked_on' => $counterBookedOn];
         }
         $digest = hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
 
         return ['revision' => $revision, 'digest' => $digest, 'pair' => $pair, 'command' => $command,
-            'sources' => $sources, 'source_kind' => $sourceKind, 'counter_booked_on' => $counterBookedOn];
+            'sources' => $sources, 'source_kind' => $sourceKind, 'counter_booked_on' => $counterBookedOn, 'salary_decision_id' => $salary['decision_id'] ?? null];
     }
 
     private function lockEvidenceScope(int $ownerId): void
     {
-        $scope = DB::table('statement_imports')->where('user_id', $ownerId)->distinct()->orderBy('financial_document_id');
+        $bank = DB::table('statement_imports')->where('user_id', $ownerId)->select('financial_document_id');
+        $payroll = DB::table('salary_payroll_links')->where('user_id', $ownerId)->select('financial_document_id');
+        $scope = DB::query()->fromSub($bank->union($payroll), 'sources')->orderBy('financial_document_id');
         $docs = (clone $scope)->limit(10001)->pluck('financial_document_id')->all();
         if (count($docs) > 10000) {
             $this->fail('Evidence scope exceeds the supported bound.');
@@ -355,6 +516,12 @@ final class LedgerJournal
                 return ['status' => 'corrected', 'correction_id' => $correction->id, 'basis' => $correction->correction_basis];
             }
             $basis = $this->invalidationBasis($original);
+            // Revoking salary allocation changes economic evidence, not necessarily the bank credit.
+            // Do not infer a cash reversal from a classification-only change.
+            if ($basis === null && $original->source_kind === 'salary_receipt'
+                && ! (new SalaryPostingBasis())->matches($owner, $original)) {
+                return ['status' => 'requires_classification_review', 'correction_id' => null, 'basis' => null];
+            }
 
             return ['status' => $basis === null ? 'not_proven_invalidated' : 'requires_correction',
                 'correction_id' => null, 'basis' => $basis['correction_basis'] ?? null];
@@ -384,6 +551,8 @@ final class LedgerJournal
 
     private function reversePosting(User $owner, string $postingId, string $operationKey, string $bookedOn, string $reason, bool $invalidated): PostingReceipt
     {
+        $this->assertGenericOperationKey($operationKey);
+
         DateRange::date($bookedOn);
         $reason = trim($reason);
         if (! Str::isUuid($postingId) || strtolower($postingId) !== $postingId
@@ -570,6 +739,17 @@ final class LedgerJournal
         }
 
         return new MinorAmount((int) $total, $account->currency, (int) $account->currency_scale);
+    }
+
+    /** Reserved for a future typed, receipt-bound capture confirmation, never generic replay. */
+    private function assertGenericOperationKey(string $operationKey): void
+    {
+        if (str_starts_with($operationKey, self::CAPTURE_OPERATION_PREFIX)) {
+            $this->fail('Reserved capture operation key requires the dedicated confirmation contract.');
+        }
+        if (str_starts_with($operationKey, 'manual.v1:')) {
+            $this->fail('Reserved manual operation key requires the dedicated ingress contract.');
+        }
     }
 
     private function fail(string $message): never

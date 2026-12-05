@@ -15,15 +15,26 @@ final class RecurrenceNormalizer
 {
     public function normalize(MinorAmount $amount, RecurrenceFrequency $frequency, bool $signedAdjustment = false): array
     {
-        if ($amount->minor < 0 && ! $signedAdjustment) {
+        return $this->normalizeRational(new RationalMinorAmount((string) $amount->minor, 1, $amount->currency, $amount->scale),
+            $frequency, $signedAdjustment);
+    }
+
+    /** BR-03 planning equivalents of an exact fractional minor-unit mean, without prior rounding. */
+    public function normalizeRational(RationalMinorAmount $amount, RecurrenceFrequency $frequency, bool $signedAdjustment = false): array
+    {
+        if (bccomp($amount->numerator, '0', 0) < 0 && ! $signedAdjustment) {
             throw new InvalidArgumentException('Negative recurrence requires an explicit adjustment.');
         }
         [$factor, $divisor] = $frequency->annualFactor();
-        $numerator = bcmul((string) $amount->minor, (string) $factor, 0);
+        if ($amount->denominator > intdiv(PHP_INT_MAX, $divisor * 12)) {
+            throw new InvalidArgumentException('Recurrence denominator exceeds the supported range.');
+        }
+        $numerator = bcmul($amount->numerator, (string) $factor, 0);
+        $denominator = $amount->denominator * $divisor;
 
         return [
-            'monthly' => new RationalMinorAmount($numerator, $divisor * 12, $amount->currency, $amount->scale),
-            'annual' => new RationalMinorAmount($numerator, $divisor, $amount->currency, $amount->scale),
+            'monthly' => new RationalMinorAmount($numerator, $denominator * 12, $amount->currency, $amount->scale),
+            'annual' => new RationalMinorAmount($numerator, $denominator, $amount->currency, $amount->scale),
         ];
     }
 

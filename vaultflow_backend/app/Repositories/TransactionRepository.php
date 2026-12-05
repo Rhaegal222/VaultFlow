@@ -113,13 +113,21 @@ class TransactionRepository implements TransactionInterface
     {
         return DB::transaction(function () use ($transaction, $data): Transaction {
             $row = $this->lockMutable($transaction);
-            foreach (['user_id', 'matched_transfer_id', 'is_internal_transfer'] as $field) {
+            foreach (['id', 'user_id', 'matched_transfer_id', 'is_internal_transfer'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $this->fail();
                 }
             }
-            $this->validateAssets((int) $row->user_id, $data);
-            $row->update($data);
+            // Validate both effective legs, including omitted persisted references.
+            // lockMutable already retains the owner lock; never trust stale models.
+            $effective = array_replace([
+                'from_asset_id' => $row->from_asset_id,
+                'to_asset_id' => $row->to_asset_id,
+            ], $data);
+            $this->validateAssets((int) $row->user_id, $effective);
+            if ($data !== []) {
+                $row->update($data);
+            }
 
             return $row->refresh();
         }, 3);
