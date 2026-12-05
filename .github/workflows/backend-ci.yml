@@ -3,7 +3,7 @@ on:
   push:
     branches: [develop, 'features/**']
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, 'features/backend-development']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,8 +27,22 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
           submodules: false
           persist-credentials: false
+      - name: Verify exact checkout identity
+        working-directory: .
+        env:
+          CHECKOUT_EVENT: ${{ github.event_name }}
+          CHECKOUT_SHA: ${{ github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 scripts/integration/verify_backend_checkout.py --event "$CHECKOUT_EVENT" --sha "$CHECKOUT_SHA" --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
+      - name: Test checkout identity guard
+        working-directory: scripts/integration
+        run: python3 -m unittest -v test_verify_backend_checkout.py
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.4'

@@ -53,6 +53,7 @@ Route::prefix('documents')->middleware([\App\Http\Middleware\PrivateDocumentResp
     });
     Route::post('/{id}/import-statement', [\App\Http\Controllers\Api\V1\StatementImportController::class, 'store'])->whereUuid('id')->middleware('throttle:10,1,statement-import:');
     Route::get('/statement-coverage/{assetId}', [\App\Http\Controllers\Api\V1\StatementImportController::class, 'coverage'])->whereUuid('assetId');
+    Route::get('/{id}/import-payslip', [DocumentController::class, 'observePayslipImport'])->whereUuid('id');
     Route::post('/{id}/import-payslip', [DocumentController::class, 'importPayslip'])->whereUuid('id');
     Route::post('/{id}/review', [DocumentController::class, 'review'])->whereUuid('id');
     Route::delete('/{id}', [DocumentController::class, 'destroy'])->whereUuid('id');
