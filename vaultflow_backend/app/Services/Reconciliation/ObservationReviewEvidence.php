@@ -143,8 +143,62 @@ final class ObservationReviewEvidence
         }
         // A retained review must contain the evidence that made its own command admissible.
         // Never reconstruct this proof from today's observations.
+        $this->validateSelectionScope($scope, $payload['policy'], $selection);
         $this->validateReviewWitness($kind, $command, $selection, $payload['same_instant_revision_ids']);
         return $payload;
+    }
+
+    private function validateSelectionScope(array $scope, mixed $policy, array $selection): void
+    {
+        if (! is_array($policy) || ! is_int($policy['version'] ?? null)
+            || $policy['version'] < 1 || $policy['version'] > 2147483647
+            || ! is_bool($policy['fresh_first'] ?? null)
+            || ! is_int($policy['max_age_days'] ?? null) || $policy['max_age_days'] < 0 || $policy['max_age_days'] > 36500
+            || ($selection['basis'] ?? null) !== 'declared_source_preferences'
+            || ! array_key_exists('selected', $selection) || ! array_key_exists('pin', $selection)) {
+            $this->fail();
+        }
+        foreach (['manual_rank', 'estimate_rank'] as $key) {
+            if (! is_int($policy[$key] ?? null) || $policy[$key] < 0 || $policy[$key] > 100) {
+                $this->fail();
+            }
+        }
+        $metric = $scope['metric'];
+        $currency = $scope['currency_key'] === '---' ? null : $scope['currency_key'];
+        $sources = $streams = $ids = [];
+        foreach ($selection['candidates'] as $candidate) {
+            if (($candidate['metric'] ?? null) !== $metric
+                || ! array_key_exists('currency', $candidate) || $candidate['currency'] !== $currency
+                || ($candidate['unit'] ?? null) !== ($metric === 'quantity' ? 'units' : 'money')
+                || ! in_array($candidate['provenance'] ?? null, ['manual', 'estimate'], true)
+                || ($candidate['rank'] ?? null) !== $policy[$candidate['provenance'].'_rank']
+                || ($candidate['qualified'] ?? null) !== false
+                || ! array_key_exists('verified_at', $candidate) || $candidate['verified_at'] !== null
+                || ! is_int($candidate['version'] ?? null) || $candidate['version'] < 1 || $candidate['version'] > 2147483647
+                || (($candidate['state'] ?? null) === 'withdrawn' && $candidate['version'] < 2)) {
+                $this->fail();
+            }
+            $sources[] = $candidate['source_id'] ?? null;
+            $streams[] = $candidate['stream_id'] ?? null;
+            $ids[$candidate['revision_id']] = $candidate;
+        }
+        $this->validateRevisionIds($sources);
+        $this->validateRevisionIds($streams);
+        $selected = $selection['selected'];
+        if (($selected === null && $ids !== []) || ($selected !== null
+            && (! is_array($selected) || ! is_string($selected['revision_id'] ?? null)
+                || ($ids[$selected['revision_id']] ?? null) !== $selected))
+            || ($selection['status'] ?? null) !== (($selected['value'] ?? null) === null ? 'unknown' : 'selected')) {
+            $this->fail();
+        }
+        $pin = $selection['pin'];
+        if ($pin !== null && (! is_array($pin) || ($pin['revision_id'] ?? null) !== ($selected['revision_id'] ?? null)
+            || ($selected['value'] ?? null) === null)) {
+            $this->fail();
+        }
+        if ($pin === null && $selected !== ($selection['candidates'][0] ?? null)) {
+            $this->fail();
+        }
     }
 
     private function validateReviewWitness(string $kind, array $command, array $selection, array $sameInstant): void
