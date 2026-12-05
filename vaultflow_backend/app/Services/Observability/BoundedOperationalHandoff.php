@@ -31,6 +31,18 @@ final class BoundedOperationalHandoff
         $this->queue = new SplQueue();
     }
 
+    private function __clone() {}
+
+    public function __serialize(): array
+    {
+        throw new InvalidArgumentException('handoff_not_serializable');
+    }
+
+    public function __unserialize(array $data): void
+    {
+        throw new InvalidArgumentException('handoff_not_serializable');
+    }
+
     private function acceptTick(mixed $tick): bool
     {
         if (!is_int($tick) || $tick < 0 || ($this->lastTick !== null && $tick < $this->lastTick)) {
