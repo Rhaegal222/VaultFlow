@@ -5,6 +5,9 @@ import unittest
 from unittest.mock import patch
 
 import prevent_private_paths as gate
+import private_submodule_policy as private_policy
+import json
+from unittest.mock import MagicMock
 
 
 class PreventionRangeTest(unittest.TestCase):
@@ -104,6 +107,122 @@ class PreventionRangeTest(unittest.TestCase):
         self.assertFalse(counts)
         self.assertEqual(0, coverage["intermediate_history_checked"])
         self.assertEqual(1, coverage["changed_blobs_checked"])
+
+
+    def gitlink_commit(self, oid, message="synthetic gitlink"):
+        self.git("update-index", "--add", "--cacheinfo", "160000," + oid + ",personal")
+        self.git("commit", "--quiet", "-m", message)
+        return self.git("rev-parse", "HEAD").strip().decode()
+
+    def private_fixture(self):
+        # No private repository, real pointer or real credential is used.
+        self.write(".gitmodules", b'[submodule "personal"]\n\tpath = personal\n\turl = https://github.com/example/private-fixture.git\n')
+        self.git("add", ".gitmodules")
+        origin = self.gitlink_commit("1" * 40)
+        modules = gate.tree(origin)[b".gitmodules"]
+        return origin, modules
+
+    def test_private_link_requires_fresh_positive_metadata_and_recheck(self):
+        origin, modules = self.private_fixture()
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True) as verify:
+            counts, coverage = gate.inspect_range(self.base, origin)
+            self.assertFalse(counts)
+            self.assertEqual(1, coverage["admitted_private_gitlink_versions"])
+            self.assertEqual(2, verify.call_count)
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", side_effect=[True, False]):
+            counts, coverage = gate.inspect_range(self.base, origin)
+            self.assertEqual(1, counts["private_gitlink_visibility_unconfirmed"])
+            self.assertEqual(0, coverage["admitted_private_gitlink_versions"])
+
+    def test_unavailable_private_metadata_denies_even_removed_intermediate_link(self):
+        origin, modules = self.private_fixture()
+        self.git("rm", "--cached", "personal")
+        (self.root / ".gitmodules").unlink()
+        head = self.commit()
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=False):
+            counts, coverage = gate.inspect_range(self.base, head)
+            self.assertEqual(1, counts["personal_gitlink"])
+            self.assertEqual(0, coverage["admitted_private_gitlink_versions"])
+
+    def test_retarget_without_pointer_change_and_unapproved_pointer_are_denied(self):
+        origin, modules = self.private_fixture()
+        self.write(".gitmodules", b'[submodule "personal"]\n\tpath = personal\n\turl = https://github.com/example/other.git\n')
+        changed = self.commit()
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True):
+            counts, _ = gate.inspect_range(origin, changed)
+            self.assertEqual(1, counts["personal_gitlink"])
+        self.git("checkout", "--detach", origin)
+        other = self.gitlink_commit("2" * 40)
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True):
+            counts, _ = gate.inspect_range(origin, other)
+            self.assertEqual(1, counts["personal_gitlink"])
+
+    def test_unknown_gitlink_path_denied(self):
+        self.git("update-index", "--add", "--cacheinfo", "160000," + "3" * 40 + ",unapproved")
+        self.git("commit", "--quiet", "-m", "synthetic unapproved link")
+        head = self.git("rev-parse", "HEAD").strip().decode()
+        counts, _ = gate.inspect_range(self.base, head)
+        self.assertEqual(1, counts["unapproved_gitlink"])
+
+    def test_approved_link_does_not_mask_credential_or_sensitive_path(self):
+        origin, modules = self.private_fixture()
+        self.write(".env", b"synthetic configuration")
+        self.write("sample.txt", b"postgresql" + b"://demo:" + b"fictional@localhost")
+        head = self.commit()
+        with patch.object(private_policy, "APPROVED_ORIGINS", (origin,)), patch.object(private_policy, "APPROVED_MODULES", modules), patch.object(private_policy, "repository_is_private", return_value=True):
+            counts, coverage = gate.inspect_range(self.base, head)
+            self.assertEqual(1, counts["environment"])
+            self.assertEqual(1, counts["content_credential_url"])
+            self.assertEqual(1, coverage["admitted_private_gitlink_versions"])
+
+
+class RepositoryMetadataTest(unittest.TestCase):
+    def response(self, obj, status=200, url=None):
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.status = status
+        response.geturl.return_value = url or "https://api.github.com/repos/" + private_policy.APPROVED_REPOSITORY
+        response.read.return_value = json.dumps(obj).encode()
+        return response
+
+    def test_exact_private_identity_required(self):
+        valid = dict(id=private_policy.APPROVED_REPOSITORY_ID, full_name=private_policy.APPROVED_REPOSITORY, private=True, visibility="private")
+        cases = [
+            (valid, True),
+            (dict(valid, private=False, visibility="public"), False),
+            (dict(valid, visibility="internal"), False),
+            (dict(valid, id=1), False),
+            (dict(valid, full_name="example/other"), False),
+            (dict(valid, private="true"), False),
+            ({}, False),
+        ]
+        for obj, expected in cases:
+            with self.subTest(expected=expected), patch.dict("os.environ", {private_policy.TOKEN_ENV: "synthetic-only"}), patch.object(private_policy.urllib.request, "build_opener") as build:
+                build.return_value.open.return_value = self.response(obj)
+                self.assertIs(expected, private_policy.repository_is_private())
+                request = build.return_value.open.call_args.args[0]
+                self.assertEqual("GET", request.get_method())
+                self.assertEqual("https://api.github.com/repos/" + private_policy.APPROVED_REPOSITORY, request.full_url)
+
+    def test_missing_token_and_api_failure_are_not_private(self):
+        with patch.dict("os.environ", {private_policy.TOKEN_ENV: ""}), patch.object(private_policy.urllib.request, "build_opener") as build:
+            self.assertFalse(private_policy.repository_is_private())
+            build.assert_not_called()
+        with patch.dict("os.environ", {private_policy.TOKEN_ENV: "synthetic-only"}), patch.object(private_policy.urllib.request, "build_opener") as build:
+            build.return_value.open.side_effect = OSError("synthetic API failure")
+            self.assertFalse(private_policy.repository_is_private())
+
+    def test_redirect_non200_oversize_malformed_are_denied(self):
+        valid = dict(id=private_policy.APPROVED_REPOSITORY_ID, full_name=private_policy.APPROVED_REPOSITORY, private=True, visibility="private")
+        responses = [self.response(valid, status=404), self.response(valid, url="https://example.invalid"), self.response(valid), self.response(valid)]
+        responses[2].read.return_value = b"x" * 65537
+        responses[3].read.return_value = b"invalid json"
+        for response in responses:
+            with patch.dict("os.environ", {private_policy.TOKEN_ENV: "synthetic-only"}), patch.object(private_policy.urllib.request, "build_opener") as build:
+                build.return_value.open.return_value = response
+                self.assertFalse(private_policy.repository_is_private())
+        with self.assertRaises(private_policy.urllib.error.HTTPError):
+            private_policy.NoRedirect().redirect_request(MagicMock(full_url="https://api.github.com/"), None, 302, "", {}, "https://example.invalid")
 
 
 if __name__ == "__main__":

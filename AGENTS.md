@@ -13,7 +13,7 @@ The separate private repository `Rhaegal222/VaultFlow-Personal` is the **only ap
 - Keep project config and schema generic; private data migrations and private report changes only in the private repository.
 - Before every commit, inspect added and modified files for accidental disclosure. Perform a historical exposure review before claiming past leakage is remediated.
 - Real money orders require explicit user authorization, verified account scopes, audit logs and risk checks.
-- Do not run `git submodule update --init --recursive`, package, copy or publish the `personal/` submodule during builds, CI, examples or deployments. The legacy personal submodule is removed from the backend work branch; never restore it. Historical references still require incident review.
+- Do not run `git submodule update --init --recursive`, package, copy or publish the `personal/` submodule during builds, CI, examples or deployments. The personal submodule is absent from the current backend work branch; do not restore it during routine development. Owner-approved references to the designated private repository are admissible only after exact binding/provenance checks and authenticated live private-visibility verification; unknown/public/unavailable fails closed. Historical references remain subject to the applicable incident review. Do not fetch the submodule or expose a metadata-only credential to candidate-controlled code.
 - Do not load or read VaultFlow-Personal just to generate product test data.
 
 ## Boundaries in testing and documentation

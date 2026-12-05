@@ -4,6 +4,7 @@ import collections
 import subprocess
 import sys
 from git_content_audit import classify, triage
+from private_submodule_policy import PrivateSubmodulePolicy
 def git(*args):
     return subprocess.check_output(["git",*args],stderr=subprocess.DEVNULL)
 def reason(p,mode=b""):
@@ -41,12 +42,27 @@ def inspect_range(base,head):
     coverage=collections.Counter()
     checked=set()
     seen_entries=set()
+    seen_links=set()
+    admitted_links=set()
+    policy=PrivateSubmodulePolicy(tree)
     def inspect(old,new):
+        # Check binding context even when a pointer did not change: a
+        # .gitmodules-only retarget must not bypass the historical check.
+        modules=new.get(b".gitmodules")
+        for p,e in new.items():
+            if e[0]!=b"160000":continue
+            context=(p,e,modules)
+            if context in seen_links:continue
+            seen_links.add(context)
+            if policy.admitted(p,e,modules):
+                admitted_links.add((p,e))
+            else:
+                counts["personal_gitlink" if p.lower()==b"personal" else "unapproved_gitlink"]+=1
         for p,e in changed_entries(old,new):
             if (p,e) not in seen_entries:
                 seen_entries.add((p,e))
                 r=reason(p,e[0])
-                if r:counts[r]+=1
+                if r and r!="personal_gitlink":counts[r]+=1
             if e[1]!=b"blob" or e[2] in checked:continue
             checked.add(e[2])
             size=int(git("cat-file","-s",e[2].decode()))
@@ -73,6 +89,10 @@ def inspect_range(base,head):
         # Manual dispatch/initial branch event can use an empty tree. This
         # validates the snapshot, not all prior history.
         coverage["intermediate_history_checked"]=0
+    if admitted_links and not policy.revalidate():
+        counts["private_gitlink_visibility_unconfirmed"]+=len(admitted_links)
+        admitted_links.clear()
+    coverage["admitted_private_gitlink_versions"]=len(admitted_links)
     coverage["changed_blobs_checked"]=len(checked)
     coverage["changed_entries_checked"]=len(seen_entries)
     return counts,coverage
