@@ -434,8 +434,9 @@ final class ValuationEvidenceReceipt
     private function receiptInstant(mixed $value): DateTimeImmutable
     {
         // PostgreSQL timestamptz text and the receipt's canonical UTC instant.
-        if (! is_string($value) || ! preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})[ T]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:[.][0-9]{1,6})?(?:Z|[+-][0-9]{2}(?::[0-9]{2})?)$/D', $value, $parts)
-            || (int) $parts[2] > 23 || (int) $parts[3] > 59 || (int) $parts[4] > 59) {
+        if (! is_string($value) || ! preg_match('/^([0-9]{4}-[0-9]{2}-[0-9]{2})[ T]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:[.][0-9]{1,6})?(?:Z|[+-]([0-9]{2})(?::([0-9]{2}))?)$/D', $value, $parts)
+            || (int) $parts[2] > 23 || (int) $parts[3] > 59 || (int) $parts[4] > 59
+            || (int) ($parts[5] ?? 0) > 15 || (int) ($parts[6] ?? 0) > 59) {
             $this->fail();
         }
         $this->receiptDate($parts[1]);
