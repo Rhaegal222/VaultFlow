@@ -400,6 +400,10 @@ final class FinancialActualsTest extends TestCase
             fn () => $reader->read($owner, [], '2024-02', '2024-02', '2024-02', 1, 'EUR', 2),
             fn () => $reader->read($owner, [$asset->id], '2024-01', '2024-02', '2024-02', 1, 'EUR', 2),
             fn () => $reader->read($owner, [$asset->id], '2024-02', '2024-02', '2024-02', 121, 'EUR', 2),
+            fn () => $reader->read($owner, [$asset->id, $asset->id], '2024-02', '2024-02', '2024-02', 1, 'EUR', 2),
+            fn () => $reader->read($owner, [$asset->id], '2024-02', '2024-02', '2034-02', 1, 'EUR', 2),
+            fn () => $reader->read($owner, [$asset->id], '2024-02', '2024-02', '2024-02', 1, 'EUR', 2,
+                new MinorAmount(19, 'USD', 2)),
         ] as $invalid) {
             try {
                 $invalid();
