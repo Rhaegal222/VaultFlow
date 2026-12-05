@@ -51,10 +51,12 @@ jobs:
           coverage: none
       - name: Verify PHP and dependency lock
         run: |
-          php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 ? 0 : 1);'
+          php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 && PHP_INT_SIZE === 8 && extension_loaded("bcmath") ? 0 : 1);'
           composer validate --strict --no-check-publish
       - name: Install locked dependencies
         run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+      - name: Verify installed platform requirements
+        run: composer check-platform-reqs
       - name: Security audit
         run: composer audit --locked
       - name: Prepare isolated test environment

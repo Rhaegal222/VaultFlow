@@ -21,6 +21,7 @@ final class ProjectionWorkerSupervisor
     public function __construct(
         private readonly string $phpCli,
         private readonly string $entrypoint,
+        private readonly ?array $environment = null,
     ) {}
 
     public function run(string $input, int $timeoutMs, int $outputLimit): string
@@ -38,7 +39,7 @@ final class ProjectionWorkerSupervisor
         // Array command: no shell, no request-derived arguments or environment.
         $process = @proc_open([$this->phpCli, $this->entrypoint], [
             0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
-        ], $pipes, dirname($this->entrypoint), null, ['bypass_shell' => true]);
+        ], $pipes, dirname($this->entrypoint), $this->environment, ['bypass_shell' => true]);
         if (! is_resource($process)) {
             throw new RuntimeException('Projection worker start failed.');
         }

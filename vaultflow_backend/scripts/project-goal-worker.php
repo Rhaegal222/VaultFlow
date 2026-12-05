@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+// Fixed internal CLI entrypoint. Only a trusted, qualified supervisor may invoke it.
+// No HTTP exposure, interactive command, provider access, fallback or runtime activation.
+ini_set('display_errors', '0');
+$generic500 = "500\n".'{"success":false,"message":"Internal server error","errors":null}';
+try {
+    if (PHP_SAPI !== 'cli') {
+        exit(1);
+    }
+    $raw = stream_get_contents(STDIN, 65537);
+    if (! is_string($raw) || strlen($raw) > 65536) {
+        throw new RuntimeException('Invalid worker request.');
+    }
+    $request = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
+    if (! is_array($request) || array_keys($request) !== ['owner_id','goal_id','query']
+        || ! is_int($request['owner_id']) || $request['owner_id'] < 1
+        || ! is_string($request['goal_id']) || ! is_array($request['query'])
+        || ! in_array(array_keys($request['query']), [['months'], ['months','target_direction']], true)) {
+        throw new RuntimeException('Invalid worker request.');
+    }
+
+    require dirname(__DIR__).'/vendor/autoload.php';
+    $app = require dirname(__DIR__).'/bootstrap/app.php';
+    $environment = getenv('APP_ENV');
+    if (! is_string($environment) || ! preg_match('/\A[A-Za-z0-9_-]{1,32}\z/D', $environment)
+        || getenv('DB_CONNECTION') !== 'projection_worker_disabled') {
+        throw new RuntimeException('Invalid worker environment.');
+    }
+    // Never load the HTTP application's .env or cached configuration containing its credentials.
+    $app->loadEnvironmentFrom('.env.projection-worker');
+    if ($app->configurationIsCached() || file_exists($app->environmentFilePath())
+        || file_exists($app->environmentFilePath().'.'.$environment)) {
+        throw new RuntimeException('Unexpected worker configuration file.');
+    }
+    $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    if (config('database.default') !== 'projection_worker_disabled') {
+        throw new RuntimeException('Unexpected worker default connection.');
+    }
+
+    $positive = static function (mixed $value): ?int {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (! is_string($value) || ! preg_match('/\A[1-9][0-9]{0,18}\z/D', $value)) {
+            return null;
+        }
+        $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        return $parsed === false ? null : $parsed;
+    };
+    $settings = config('projection.worker', []);
+    $generation = $positive($settings['generation'] ?? null);
+    $ownerSlots = $positive($settings['owner_slots'] ?? null);
+    $globalSlots = $positive($settings['global_slots'] ?? null);
+    $database = $settings['database'] ?? [];
+    $port = $positive($database['port'] ?? null);
+    $valid = $generation !== null && $ownerSlots !== null && $globalSlots !== null
+        && $globalSlots >= $ownerSlots && $globalSlots <= 256 && $port !== null && $port <= 65535
+        && is_string($database['host'] ?? null) && $database['host'] !== ''
+        && is_string($database['database'] ?? null) && $database['database'] !== ''
+        && is_string($database['username'] ?? null) && $database['username'] !== ''
+        && is_string($database['password'] ?? null)
+        && in_array($database['sslmode'] ?? null, ['disable','require','verify-ca','verify-full'], true);
+    if (! $valid) {
+        $response = new \App\Responses\ErrorResponse('Projection temporarily unavailable.', 503);
+    } else {
+        $name = 'vaultflow_projection_worker';
+        if (config('database.default') === $name || array_key_exists($name, config('database.connections', []))) {
+            throw new RuntimeException('Projection connection collision.');
+        }
+        config(['database.connections.'.$name => [
+            'driver'=>'pgsql', 'host'=>$database['host'], 'port'=>$port, 'database'=>$database['database'],
+            'username'=>$database['username'], 'password'=>$database['password'],
+            'sslmode'=>$database['sslmode'], 'charset'=>'utf8', 'prefix'=>'', 'search_path'=>'public',
+            'options'=>[PDO::ATTR_PERSISTENT=>false, PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION],
+        ]]);
+        try {
+            $db = \Illuminate\Support\Facades\DB::connection($name);
+            $pdo = $db->getPdo();
+            $identity = $pdo->query("SELECT current_database() AS db, current_user AS role, current_schema() AS schema, current_setting('server_version_num') AS version")->fetch(PDO::FETCH_ASSOC);
+            if ($identity === false || $identity['db'] !== $database['database']
+                || $identity['role'] !== $database['username'] || $identity['schema'] !== 'public'
+                || (int) $identity['version'] < 170000 || (int) $identity['version'] >= 180000
+                || $db->getPdo() !== $pdo || $db->getReadPdo() !== $pdo || $pdo->inTransaction()) {
+                throw new RuntimeException('Unsupported or mismatched projection database session.');
+            }
+            $response = (new \App\Services\Infrastructure\AdmittedGoalProjection())->projectGenerationHttp(
+                $db, $request['owner_id'], $request['goal_id'], $generation, $ownerSlots, $globalSlots, $request['query']
+            );
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            $response = new \App\Responses\ErrorResponse('Not found.', 404);
+        } catch (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException) {
+            $response = new \App\Responses\ErrorResponse('This action is unauthorized.', 403);
+        } catch (\Illuminate\Validation\ValidationException $error) {
+            $response = new \App\Responses\ErrorResponse('Invalid projection request.', 422, $error->errors());
+        } finally {
+            // Complete the private connection lifecycle before emitting any result.
+            \Illuminate\Support\Facades\DB::purge($name);
+        }
+    }
+
+    $body = $response->getContent();
+    if (! is_string($body)) {
+        throw new RuntimeException('Invalid projection response.');
+    }
+    fwrite(STDOUT, $response->getStatusCode()."\n".$body);
+} catch (Throwable) {
+    // Do not emit exception, request, credentials or partial success.
+    fwrite(STDOUT, $generic500);
+}

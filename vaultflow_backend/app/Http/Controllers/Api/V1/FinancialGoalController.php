@@ -10,7 +10,7 @@ use App\Http\Requests\Goals\UpdateFinancialGoalRequest;
 use App\Models\FinancialGoal;
 use App\Responses\ResultResponse;
 use App\Services\FinancialGoalService;
-use App\Services\GoalProjectionService;
+use App\Services\Infrastructure\ProjectionRouteRuntime;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -23,8 +23,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 class FinancialGoalController extends Controller
 {
     public function __construct(
-        protected FinancialGoalService $goalService,
-        protected GoalProjectionService $projectionService
+        protected FinancialGoalService $goalService
     ) {}
 
     /**
@@ -143,15 +142,17 @@ class FinancialGoalController extends Controller
     {
         $this->authorizeOwner($request, $goal);
 
-        $query = $request->query();
-        $months = GoalProjectionService::parseHorizon(array_key_exists('months', $query)
-            ? $query['months'] : GoalProjectionService::DEFAULT_HORIZON_MONTHS);
-        $direction = array_key_exists('target_direction', $query)
-            ? GoalProjectionService::parseDirection($query['target_direction']) : null;
+        // No default binding: unqualified deployment must deny, not use the legacy engine.
+        if (! app()->bound(ProjectionRouteRuntime::class)) {
+            return \App\Http\Middleware\PrivateDocumentResponse::protect(
+                new \App\Responses\ErrorResponse('Projection temporarily unavailable.', 503)
+            );
+        }
 
-        $projection = $this->projectionService->projectGoal($goal, $months, $direction);
-
-        return new ResultResponse($projection, 'Goal projection computed successfully');
+        // The worker rereads this identity and owner under its own admitted transaction.
+        return app(ProjectionRouteRuntime::class)->projectHttp(
+            $request->user()->id, (string) $goal->getKey(), $request->query()
+        );
     }
 
     private function authorizeOwner(Request $request, FinancialGoal $goal): void

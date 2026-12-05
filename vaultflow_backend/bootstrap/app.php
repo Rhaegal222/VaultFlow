@@ -5,6 +5,12 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Support\Facades\Route;
 
+// Composer's generated platform check may be bypassed or PHP-only.
+// Fail closed for every Laravel HTTP/CLI/worker bootstrap, including cached config.
+if (PHP_VERSION_ID < 80427 || PHP_VERSION_ID >= 80500 || PHP_INT_SIZE !== 8 || ! extension_loaded('bcmath')) {
+    throw new \RuntimeException('Unsupported application platform.');
+}
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__ . '/../routes/web.php',
@@ -33,7 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
-            if (request()->is('api/v1/auth/*', 'api/v1/documents', 'api/v1/documents/*', 'api/v1/payslips', 'api/v1/payslips/*', 'api/v1/transactions', 'api/v1/transactions/*', 'api/v1/exports/dossier')) {
+            if (request()->is('api/v1/auth/*', 'api/v1/documents', 'api/v1/documents/*', 'api/v1/payslips', 'api/v1/payslips/*', 'api/v1/transactions', 'api/v1/transactions/*', 'api/v1/exports/dossier', 'api/v1/goals/*/projection')) {
                 return \App\Http\Middleware\PrivateDocumentResponse::protect($response);
             }
             return $response;

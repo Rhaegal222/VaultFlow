@@ -16,7 +16,64 @@ use Tests\TestCase;
 
 final class GoalProjectionBoundaryTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase {
+        refreshDatabase as private refreshDatabaseNormally;
+    }
+
+    private const ADMITTED_HTTP_TESTS = [
+        'test_http_horizon_and_direction_fail_closed_before_computation',
+        'test_combined_admission_ceilings_preserve_exact_cardinality',
+        'test_escaped_aggregate_projection_in_isolated_process',
+        'test_supervised_route_capacity_denial_recovery_and_stale_generation',
+    ];
+
+    public function refreshDatabase(): void
+    {
+        if (! in_array($this->name(), self::ADMITTED_HTTP_TESTS, true)) {
+            $this->refreshDatabaseNormally();
+        }
+    }
+
+    private function withAdmittedProjectionLease(\Closure $scenario): void
+    {
+        \Tests\Support\SyntheticPostgresDatabase::run(function () use ($scenario): void {
+            \Tests\Support\SyntheticPostgresDatabase::requireCleanupConfirmation();
+            $lease = \Tests\Support\SyntheticPostgresDatabase::current();
+            self::assertSame(0, \Illuminate\Support\Facades\Artisan::call('migrate', ['--force'=>true]));
+            self::assertSame($lease, \Tests\Support\SyntheticPostgresDatabase::current());
+            self::assertSame(0, DB::transactionLevel());
+            self::assertFalse(DB::connection()->getPdo()->inTransaction());
+            self::assertSame(0, DB::table('vaultflow_projection_capacity')->count());
+            DB::table('vaultflow_projection_capacity')->insert([
+                'singleton'=>1, 'generation'=>1, 'owner_slots'=>1, 'global_slots'=>1, 'enabled'=>true,
+            ]);
+
+            $db = config('database.connections.pgsql');
+            // All values originate in the explicit disposable PG17 lease. These
+            // slots, deadline, pipe limit and local TLS mode are synthetic only.
+            $env = [
+                'APP_ENV'=>'testing', 'VAULTFLOW_PROJECTION_GENERATION'=>'1',
+                'VAULTFLOW_PROJECTION_OWNER_SLOTS'=>'1', 'VAULTFLOW_PROJECTION_GLOBAL_SLOTS'=>'1',
+                'VAULTFLOW_PROJECTION_DB_HOST'=>(string) $db['host'],
+                'VAULTFLOW_PROJECTION_DB_PORT'=>(string) $db['port'],
+                'VAULTFLOW_PROJECTION_DB_DATABASE'=>$lease,
+                'VAULTFLOW_PROJECTION_DB_USERNAME'=>(string) $db['username'],
+                'VAULTFLOW_PROJECTION_DB_PASSWORD'=>(string) $db['password'],
+                'VAULTFLOW_PROJECTION_DB_SSLMODE'=>'disable',
+            ];
+            $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
+            $this->app->instance($runtime, new $runtime(PHP_BINARY, 20000, 4194304, $env));
+            try {
+                $scenario($env);
+                self::assertSame($lease, \Tests\Support\SyntheticPostgresDatabase::current());
+                self::assertSame(0, DB::transactionLevel());
+                self::assertFalse(DB::connection()->getPdo()->inTransaction());
+                \Tests\Support\SyntheticPostgresDatabase::confirmCleanup();
+            } finally {
+                $this->app->forgetInstance($runtime);
+            }
+        });
+    }
 
     private function fixture(array $flows = [], string $starting = '100.00', string $target = '100.00',
         string $income = '10.00', string $expenses = '0.00'): array
@@ -70,19 +127,21 @@ final class GoalProjectionBoundaryTest extends TestCase
 
     public function test_http_horizon_and_direction_fail_closed_before_computation(): void
     {
-        [$owner,$goal] = $this->fixture();
-        Sanctum::actingAs($owner,['*']);
-        $url = '/api/v1/goals/'.$goal->id.'/projection';
-        foreach (['0','-1','601','9999999999999999999999999','2.5','2e2','abc',''] as $value) {
-            $this->getJson($url.'?months='.urlencode($value))->assertUnprocessable();
-        }
-        $this->getJson($url.'?months[]=12')->assertUnprocessable();
-        $this->getJson($url.'?target_direction=sideways')->assertUnprocessable();
-        $this->getJson($url.'?target_direction[]=at_least')->assertUnprocessable();
-        $this->getJson($url.'?months=600&target_direction=at_least')->assertOk();
-        $this->getJson($url)->assertOk();
-        Sanctum::actingAs(User::factory()->create(),['*']);
-        $this->getJson($url.'?months=999999999')->assertForbidden();
+        $this->withAdmittedProjectionLease(function (): void {
+            [$owner,$goal] = $this->fixture();
+            Sanctum::actingAs($owner,['*']);
+            $url = '/api/v1/goals/'.$goal->id.'/projection';
+            foreach (['0','-1','601','9999999999999999999999999','2.5','2e2','abc',''] as $value) {
+                $this->getJson($url.'?months='.urlencode($value))->assertUnprocessable();
+            }
+            $this->getJson($url.'?months[]=12')->assertUnprocessable();
+            $this->getJson($url.'?target_direction=sideways')->assertUnprocessable();
+            $this->getJson($url.'?target_direction[]=at_least')->assertUnprocessable();
+            $this->getJson($url.'?months=600&target_direction=at_least')->assertOk();
+            $this->getJson($url)->assertOk();
+            Sanctum::actingAs(User::factory()->create(),['*']);
+            $this->getJson($url.'?months=999999999')->assertForbidden();
+        });
     }
 
     public function test_service_bounds_and_persisted_payload_rejection(): void
@@ -130,49 +189,51 @@ final class GoalProjectionBoundaryTest extends TestCase
 
     public function test_combined_admission_ceilings_preserve_exact_cardinality(): void
     {
-        // One bounded synthetic request, not a load test or an approved resource budget.
-        // All count ceilings coexist, with each persisted JSON payload near its byte ceiling.
-        [$owner, $goal, $scenario] = $this->fixture([], '0.00', '0.00', '0.00', '0.00');
-        $flows = [];
-        for ($i = 0; $i < 128; $i++) {
-            $flows[] = ['month_offset' => $i === 127 ? 600 : $i,
-                'amount' => '0.01', 'label' => str_repeat('x', 450)];
-        }
-        $scenario->one_time_costs = $flows;
-        $scenario->save();
-        for ($i = 1; $i < 16; $i++) {
-            GoalScenario::create(['financial_goal_id' => $goal->id, 'name' => 'Synthetic ceiling '.$i,
-                'monthly_income' => '0.00', 'monthly_fixed_expenses' => '0.00', 'one_time_costs' => $flows]);
-        }
-        $sizes = DB::table('goal_scenarios')->where('financial_goal_id', $goal->id)
-            ->selectRaw('octet_length(one_time_costs::text) AS bytes')->pluck('bytes');
-        self::assertCount(16, $sizes);
-        foreach ($sizes as $size) {
-            self::assertGreaterThanOrEqual(60 * 1024, (int) $size);
-            self::assertLessThanOrEqual(65536, (int) $size);
-        }
-        Sanctum::actingAs($owner, ['*']);
-        $response = $this->getJson('/api/v1/goals/'.$goal->id.'/projection?months=600&target_direction=at_least')
-            ->assertOk();
-        $scenarios = $response->json('data.scenarios');
-        self::assertCount(16, $scenarios);
-        $rows = 0;
-        $count = 0;
-        foreach ($scenarios as $result) {
-            self::assertCount(601, $result['months']);
-            self::assertSame('128', $result['months'][600]['balance_minor']);
-            self::assertSame(0, $result['target_crossing_month']);
-            $rows += count($result['months']);
-            foreach ($result['months'] as $month) {
-                $count += count($month['one_time_costs']);
+        $this->withAdmittedProjectionLease(function (): void {
+            // One bounded synthetic request, not a load test or an approved resource budget.
+            // All count ceilings coexist, with each persisted JSON payload near its byte ceiling.
+            [$owner, $goal, $scenario] = $this->fixture([], '0.00', '0.00', '0.00', '0.00');
+            $flows = [];
+            for ($i = 0; $i < 128; $i++) {
+                $flows[] = ['month_offset' => $i === 127 ? 600 : $i,
+                    'amount' => '0.01', 'label' => str_repeat('x', 450)];
             }
-        }
-        self::assertSame(9616, $rows);
-        self::assertSame(2048, $count);
-        $bytes = strlen($response->getContent());
-        self::assertGreaterThan(0, $bytes);
-        // Emit only synthetic response size; no payload, identifiers or raw diagnostics.
-        fwrite(STDOUT, sprintf("P4 synthetic aggregate projection bytes=%d rows=%d flows=%d\n", $bytes, $rows, $count));
+            $scenario->one_time_costs = $flows;
+            $scenario->save();
+            for ($i = 1; $i < 16; $i++) {
+                GoalScenario::create(['financial_goal_id' => $goal->id, 'name' => 'Synthetic ceiling '.$i,
+                    'monthly_income' => '0.00', 'monthly_fixed_expenses' => '0.00', 'one_time_costs' => $flows]);
+            }
+            $sizes = DB::table('goal_scenarios')->where('financial_goal_id', $goal->id)
+                ->selectRaw('octet_length(one_time_costs::text) AS bytes')->pluck('bytes');
+            self::assertCount(16, $sizes);
+            foreach ($sizes as $size) {
+                self::assertGreaterThanOrEqual(60 * 1024, (int) $size);
+                self::assertLessThanOrEqual(65536, (int) $size);
+            }
+            Sanctum::actingAs($owner, ['*']);
+            $response = $this->getJson('/api/v1/goals/'.$goal->id.'/projection?months=600&target_direction=at_least')
+                ->assertOk();
+            $scenarios = $response->json('data.scenarios');
+            self::assertCount(16, $scenarios);
+            $rows = 0;
+            $count = 0;
+            foreach ($scenarios as $result) {
+                self::assertCount(601, $result['months']);
+                self::assertSame('128', $result['months'][600]['balance_minor']);
+                self::assertSame(0, $result['target_crossing_month']);
+                $rows += count($result['months']);
+                foreach ($result['months'] as $month) {
+                    $count += count($month['one_time_costs']);
+                }
+            }
+            self::assertSame(9616, $rows);
+            self::assertSame(2048, $count);
+            $bytes = strlen($response->getContent());
+            self::assertGreaterThan(0, $bytes);
+            // Emit only synthetic response size; no payload, identifiers or raw diagnostics.
+            fwrite(STDOUT, sprintf("P4 synthetic aggregate projection bytes=%d rows=%d flows=%d\n", $bytes, $rows, $count));
+        });
     }
 
     public function test_persisted_flow_byte_ceiling_and_list_shape(): void
@@ -225,61 +286,63 @@ final class GoalProjectionBoundaryTest extends TestCase
     #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
     public function test_escaped_aggregate_projection_in_isolated_process(): void
     {
-        [$owner, $goal, $scenario] = $this->fixture([], '0.00', '0.00', '0.00', '0.00');
-        // Within 255 characters per label; deliberately exercise UTF-8, control and HTML-sensitive characters.
-        $label = str_repeat("<>&'\"", 32).str_repeat("\u{1F600}", 20).str_repeat("\t\n", 5);
-        $flows = [];
-        for ($i = 0; $i < 128; $i++) {
-            $flows[] = ['month_offset' => $i === 127 ? 600 : $i,
-                'amount' => '0.01', 'label' => $label];
-        }
-        GoalProjectionService::validateFlowsForPersistence($flows);
-        $scenario->one_time_costs = $flows;
-        $scenario->save();
-        for ($i = 1; $i < 16; $i++) {
-            GoalScenario::create(['financial_goal_id'=>$goal->id, 'name'=>'Synthetic escaped '.$i,
-                'monthly_income'=>'0.00', 'monthly_fixed_expenses'=>'0.00', 'one_time_costs'=>$flows]);
-        }
-        $sizes = DB::table('goal_scenarios')->where('financial_goal_id', $goal->id)
-            ->selectRaw('octet_length(one_time_costs::text) AS bytes')->pluck('bytes');
-        self::assertCount(16, $sizes);
-        foreach ($sizes as $size) {
-            self::assertGreaterThanOrEqual(60 * 1024, (int) $size);
-            self::assertLessThanOrEqual(65536, (int) $size);
-        }
-        Sanctum::actingAs($owner, ['*']);
-        memory_reset_peak_usage();
-        $baseline = memory_get_usage(false);
-        $response = $this->getJson('/api/v1/goals/'.$goal->id.'/projection?months=600&target_direction=at_least')
-            ->assertOk();
-        $bytes = strlen($response->getContent());
-        $peak = memory_get_peak_usage(false);
-        $allocated = memory_get_peak_usage(true);
-        // Reviewer planning envelope for this synthetic case, NOT a production admission budget.
-        self::assertLessThanOrEqual(9 * 1024 * 1024, $bytes);
-        self::assertGreaterThanOrEqual($baseline, $peak);
-        $results = $response->json('data.scenarios');
-        self::assertCount(16, $results);
-        $rows = 0;
-        $count = 0;
-        foreach ($results as $result) {
-            self::assertCount(601, $result['months']);
-            self::assertSame('128', $result['months'][600]['balance_minor']);
-            self::assertSame(0, $result['target_crossing_month']);
-            $rows += count($result['months']);
-            foreach ($result['months'] as $month) {
-                foreach ($month['one_time_costs'] as $flow) {
-                    self::assertSame($label, $flow['label']);
-                    self::assertSame('1', $flow['amount_minor']);
-                    $count++;
+        $this->withAdmittedProjectionLease(function (): void {
+            [$owner, $goal, $scenario] = $this->fixture([], '0.00', '0.00', '0.00', '0.00');
+            // Within 255 characters per label; deliberately exercise UTF-8, control and HTML-sensitive characters.
+            $label = str_repeat("<>&'\"", 32).str_repeat("\u{1F600}", 20).str_repeat("\t\n", 5);
+            $flows = [];
+            for ($i = 0; $i < 128; $i++) {
+                $flows[] = ['month_offset' => $i === 127 ? 600 : $i,
+                    'amount' => '0.01', 'label' => $label];
+            }
+            GoalProjectionService::validateFlowsForPersistence($flows);
+            $scenario->one_time_costs = $flows;
+            $scenario->save();
+            for ($i = 1; $i < 16; $i++) {
+                GoalScenario::create(['financial_goal_id'=>$goal->id, 'name'=>'Synthetic escaped '.$i,
+                    'monthly_income'=>'0.00', 'monthly_fixed_expenses'=>'0.00', 'one_time_costs'=>$flows]);
+            }
+            $sizes = DB::table('goal_scenarios')->where('financial_goal_id', $goal->id)
+                ->selectRaw('octet_length(one_time_costs::text) AS bytes')->pluck('bytes');
+            self::assertCount(16, $sizes);
+            foreach ($sizes as $size) {
+                self::assertGreaterThanOrEqual(60 * 1024, (int) $size);
+                self::assertLessThanOrEqual(65536, (int) $size);
+            }
+            Sanctum::actingAs($owner, ['*']);
+            memory_reset_peak_usage();
+            $baseline = memory_get_usage(false);
+            $response = $this->getJson('/api/v1/goals/'.$goal->id.'/projection?months=600&target_direction=at_least')
+                ->assertOk();
+            $bytes = strlen($response->getContent());
+            $peak = memory_get_peak_usage(false);
+            $allocated = memory_get_peak_usage(true);
+            // Reviewer planning envelope for this synthetic case, NOT a production admission budget.
+            self::assertLessThanOrEqual(9 * 1024 * 1024, $bytes);
+            self::assertGreaterThanOrEqual($baseline, $peak);
+            $results = $response->json('data.scenarios');
+            self::assertCount(16, $results);
+            $rows = 0;
+            $count = 0;
+            foreach ($results as $result) {
+                self::assertCount(601, $result['months']);
+                self::assertSame('128', $result['months'][600]['balance_minor']);
+                self::assertSame(0, $result['target_crossing_month']);
+                $rows += count($result['months']);
+                foreach ($result['months'] as $month) {
+                    foreach ($month['one_time_costs'] as $flow) {
+                        self::assertSame($label, $flow['label']);
+                        self::assertSame('1', $flow['amount_minor']);
+                        $count++;
+                    }
                 }
             }
-        }
-        self::assertSame(9616, $rows);
-        self::assertSame(2048, $count);
-        // Captured PHPUnit output, never raw payload or identifiers.
-        echo sprintf("P4 synthetic escaped aggregate bytes=%d rows=%d flows=%d baseline=%d peak=%d allocated_peak=%d\n",
-            $bytes, $rows, $count, $baseline, $peak, $allocated);
+            self::assertSame(9616, $rows);
+            self::assertSame(2048, $count);
+            // Captured PHPUnit output, never raw payload or identifiers.
+            echo sprintf("P4 synthetic escaped aggregate bytes=%d rows=%d flows=%d baseline=%d peak=%d allocated_peak=%d\n",
+                $bytes, $rows, $count, $baseline, $peak, $allocated);
+        });
     }
 
     public function test_preloaded_scenarios_retain_projection_bounds_and_exact_results(): void
@@ -314,6 +377,50 @@ final class GoalProjectionBoundaryTest extends TestCase
             ['875', '1075', '1300'],
             array_column($service->projectGoal($goal->fresh(), 2, 'at_least')['scenarios'][0]['months'], 'balance_minor')
         );
+    }
+
+    public function test_projection_without_qualified_runtime_has_no_legacy_fallback(): void
+    {
+        [$owner,$goal] = $this->fixture();
+        $url = '/api/v1/goals/'.$goal->id.'/projection';
+        $this->getJson($url)->assertUnauthorized();
+        Sanctum::actingAs($owner,['*']);
+        $response = $this->getJson($url)->assertStatus(503);
+        self::assertTrue($response->baseResponse->headers->hasCacheControlDirective('no-store'));
+        self::assertSame(['success'=>false,'message'=>'Projection temporarily unavailable.','errors'=>null], $response->json());
+    }
+
+    public function test_supervised_route_capacity_denial_recovery_and_stale_generation(): void
+    {
+        $this->withAdmittedProjectionLease(function (array $env): void {
+            [$owner,$goal] = $this->fixture([], '10.00','12.00','2.00','0.00');
+            Sanctum::actingAs($owner,['*']);
+            $url = '/api/v1/goals/'.$goal->id.'/projection?months=1&target_direction=at_least';
+            $response = $this->getJson($url)->assertOk();
+            self::assertSame(['1000','1200'], array_column($response->json('data.scenarios.0.months'),'balance_minor'));
+            self::assertTrue($response->baseResponse->headers->hasCacheControlDirective('no-store'));
+            $this->getJson('/api/v1/goals/11111111-2222-4333-8444-555555555555/projection')->assertNotFound();
+            config(['database.connections.p4_projection_peer'=>config('database.connections.pgsql')]);
+            $peer = DB::connection('p4_projection_peer');
+            try {
+                $fence = new \App\Services\Infrastructure\ProjectionCapacityGeneration();
+                self::assertSame('held', $fence->runLaravel($peer, $owner->id, 1, 1, 1, function () use ($url): string {
+                    $denied = $this->getJson($url)->assertStatus(503);
+                    self::assertTrue($denied->baseResponse->headers->hasCacheControlDirective('no-store'));
+                    return 'held';
+                }));
+            } finally {
+                DB::purge('p4_projection_peer');
+            }
+            $this->getJson($url)->assertOk();
+            DB::table('vaultflow_projection_capacity')->where('singleton',1)->update(['generation'=>2]);
+            $this->getJson($url)->assertStatus(503);
+            $runtime = \App\Services\Infrastructure\ProjectionRouteRuntime::class;
+            $this->app->instance($runtime, new $runtime('/nonexistent/vaultflow-synthetic-php', 20000, 4194304, $env));
+            $failed = $this->getJson($url)->assertStatus(500);
+            self::assertTrue($failed->baseResponse->headers->hasCacheControlDirective('no-store'));
+            self::assertSame(['success'=>false,'message'=>'Internal server error','errors'=>null], $failed->json());
+        });
     }
 
     private function reject(callable $operation,string $key): void
