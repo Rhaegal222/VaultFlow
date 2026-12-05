@@ -79,4 +79,45 @@ final class DeclaredInterestAccrualPreviewTest extends TestCase
             }
         }
     }
+
+    public function test_exact_interval_and_requested_day_caps_include_unknown_tail(): void
+    {
+        $service = new DeclaredInterestAccrualPreview();
+        $start = new \DateTimeImmutable('2044-01-01');
+        $end = $start->modify('+3660 days');
+        $outside = $end->modify('+1 day');
+        $intervals = [];
+        for ($i = 0; $i < 366; $i++) {
+            $left = $start->modify('+'.($i * 10).' days');
+            $right = $left->modify('+10 days');
+            $intervals[] = $this->interval($left->format('Y-m-d'), $right->format('Y-m-d'), 1, '0');
+        }
+        $result = $service->preview($start->format('Y-m-d'), $end->format('Y-m-d'), 'EUR', 2, 365, $intervals);
+        self::assertSame(3660, $result['covered_days']);
+        self::assertTrue($result['declared_coverage_complete']);
+        self::assertSame('0', $result['gross_estimate_minor']['numerator']);
+
+        $partial = $service->preview($start->format('Y-m-d'), $end->format('Y-m-d'), 'EUR', 2, 365, [$intervals[0]]);
+        self::assertSame(10, $partial['covered_days']);
+        self::assertNull($partial['gross_estimate_minor']);
+
+        // 367 valid contiguous one-day intervals violate only the interval count bound.
+        $tooMany = [];
+        for ($i = 0; $i < 367; $i++) {
+            $left = $start->modify('+'.$i.' days');
+            $tooMany[] = $this->interval($left->format('Y-m-d'), $left->modify('+1 day')->format('Y-m-d'), 1, '0');
+        }
+        foreach ([
+            [$end->format('Y-m-d'), $tooMany],
+            [$outside->format('Y-m-d'), [$intervals[0]]],
+            [$outside->format('Y-m-d'), [$this->interval($start->format('Y-m-d'), $outside->format('Y-m-d'), 1, '0')]],
+        ] as [$requestedEnd, $input]) {
+            try {
+                $service->preview($start->format('Y-m-d'), $requestedEnd, 'EUR', 2, 365, $input);
+                self::fail('Out-of-range accrual accepted.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertSame('Invalid declared accrual scope.', $exception->getMessage());
+            }
+        }
+    }
 }
