@@ -37,7 +37,12 @@ int main(int argc, char **argv) {
     /* Keep only stdin/stdout/stderr and the inherited admission descriptor. */
     if (syscall(SYS_close_range, 4U, ~0U, 0)) deny();
     struct rlimit core = {0, 0};
-    if (setrlimit(RLIMIT_CORE, &core) || prctl(PR_SET_NO_NEW_PRIVS,1,0,0,0)) deny();
+    /* Synthetic fixture ceiling only: deliberately above the prior 54.5 MiB
+       PHP allocated-peak observation, includes mappings; never a production
+       budget. One admitted child in the HTTP fixture. */
+    struct rlimit address_space = {512UL * 1024UL * 1024UL, 512UL * 1024UL * 1024UL};
+    if (setrlimit(RLIMIT_CORE, &core) || setrlimit(RLIMIT_AS,&address_space)
+        || prctl(PR_SET_NO_NEW_PRIVS,1,0,0,0)) deny();
 #if defined(__x86_64__)
 #define ARCH AUDIT_ARCH_X86_64
 #elif defined(__aarch64__)

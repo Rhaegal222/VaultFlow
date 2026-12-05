@@ -11,7 +11,6 @@ use App\Services\GoalProjectionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 final class GoalProjectionBoundaryTest extends TestCase
@@ -498,7 +497,8 @@ final class GoalProjectionBoundaryTest extends TestCase
             $heldSlot = $slots->tryAcquire();
             self::assertIsResource($heldSlot);
             try {
-                $this->getJson($url)->assertStatus(503);
+                $saturated = $this->getJson($url)->assertStatus(503);
+                self::assertTrue($saturated->baseResponse->headers->hasCacheControlDirective('no-store'));
             } finally {
                 fclose($heldSlot);
             }
@@ -551,6 +551,9 @@ final class GoalProjectionBoundaryTest extends TestCase
                 $this->app->bind($runtime, fn () => $make(PHP_BINARY, 20000, 64));
                 $overflow = $this->realBearer($url,$legacy->plainTextToken)->assertStatus(500);
                 self::assertSame(['success'=>false,'message'=>'Internal server error','errors'=>null], $overflow->json());
+                $this->app->bind($runtime, fn () => $make(PHP_BINARY, 1, 4194304));
+                $timedOut = $this->realBearer($url,$legacy->plainTextToken)->assertStatus(500);
+                self::assertSame(['success'=>false,'message'=>'Internal server error','errors'=>null], $timedOut->json());
                 $this->app->bind($runtime, fn () => $make());
                 $this->realBearer($url,$legacy->plainTextToken)->assertOk();
                 self::assertSame(0, (int) DB::table('pg_stat_activity')->where('usename',$env['VAULTFLOW_PROJECTION_DB_USERNAME'])->count());

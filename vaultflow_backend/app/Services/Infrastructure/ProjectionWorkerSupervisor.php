@@ -38,6 +38,7 @@ final class ProjectionWorkerSupervisor
 
         $deadline = hrtime(true) + $timeoutMs * 1000000;
         // Array command: no shell, no request-derived arguments or environment.
+        // The native route path retains the same slot through process reaping.
         $descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
         $command = [$this->phpCli, $this->entrypoint];
         if ($this->launcher !== null) {

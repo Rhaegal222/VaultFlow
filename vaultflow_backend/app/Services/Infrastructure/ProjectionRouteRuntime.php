@@ -83,7 +83,7 @@ final class ProjectionRouteRuntime
             }
             // The installed synthetic launcher is root-owned, non-writable
             // by the test identity and fixed in the reviewed hosted job.
-            $launcher = lstat($this->launcher);
+            $launcher = @lstat($this->launcher);
             if ($this->launcher !== '/usr/local/bin/vaultflow-projection-test-launcher'
                 || $launcher === false || $launcher['uid'] !== 0
                 || ($launcher['mode'] & 0170777) !== 0100755) {
