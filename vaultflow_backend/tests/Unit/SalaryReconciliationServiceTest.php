@@ -125,7 +125,7 @@ final class SalaryReconciliationServiceTest extends TestCase
 
         foreach ([
             [['a', ['nested']], null],
-            [['a', new \\stdClass()], null],
+            [['a', new \stdClass()], null],
             [['a', null], null],
             [['a', 1], null],
             [['a', true], null],
@@ -139,7 +139,7 @@ final class SalaryReconciliationServiceTest extends TestCase
         ] as [$eligible, $explicit]) {
             // Escalate PHP warnings to prove rejection is typed, not coercion.
             set_error_handler(static function (int $severity, string $message): never {
-                throw new \\ErrorException($message, 0, $severity);
+                throw new \ErrorException($message, 0, $severity);
             });
             try {
                 $this->receipt('invalid', 7, $eligible, $explicit);
