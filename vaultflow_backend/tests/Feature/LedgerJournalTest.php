@@ -32,6 +32,242 @@ final class LedgerJournalTest extends TestCase
         return new ManualLedgerCommand($key, $kind, $asset->id, new MinorAmount($minor, $currency, $scale), $date, $counter?->id, $expected);
     }
 
+    public function test_capture_candidate_is_strict_owner_bound_and_never_posts(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $asset = $this->asset($owner);
+        $foreign = $this->asset($other);
+        $unopened = $this->asset($owner);
+        $journal = app(LedgerJournal::class);
+        $journal->post($owner, $this->command('open', LedgerOperation::Opening, $asset, 83));
+        $journal->post($other, $this->command('open', LedgerOperation::Opening, $foreign, 19));
+        $service = app(\App\Services\Accounting\CapturePostingCandidate::class);
+        $draft = (string) \Illuminate\Support\Str::uuid();
+        $fields = ['kind' => 'withdrawal', 'asset_id' => $asset->id, 'amount_minor' => '13',
+            'currency' => 'EUR', 'scale' => 2, 'booked_on' => '2025-02-02'];
+        $candidate = $service->inspect($owner, $draft, 1, $fields);
+        self::assertSame($fields, $candidate['fields']);
+        self::assertFalse($candidate['review_verified']);
+        self::assertFalse($candidate['posting_authority']);
+        self::assertFalse($candidate['notification_authority']);
+        self::assertSame($candidate, $service->inspect($owner, $draft, 1, array_reverse($fields, true)));
+        self::assertNotSame($candidate['candidate_digest'], $service->inspect($owner, $draft, 2, $fields)['candidate_digest']);
+        self::assertNotSame($candidate['candidate_digest'], $service->inspect($owner, (string) \Illuminate\Support\Str::uuid(), 1, $fields)['candidate_digest']);
+        foreach ([
+            ['kind' => 'deposit'], ['amount_minor' => '14'], ['booked_on' => '2025-02-03'],
+        ] as $change) {
+            self::assertNotSame($candidate['candidate_digest'], $service->inspect($owner, $draft, 1, array_replace($fields, $change))['candidate_digest']);
+        }
+        foreach ([
+            ['amount_minor' => null], ['amount_minor' => '0'], ['amount_minor' => '013'],
+            ['amount_minor' => '-13'], ['amount_minor' => 13], ['amount_minor' => 0.13],
+            ['amount_minor' => '9223372036854775808'], ['booked_on' => '2025-02-30'],
+            ['booked_on' => null], ['booked_on' => '9999-12-31'],
+            ['currency' => 'USD'], ['scale' => 0], ['scale' => '2'],
+            ['kind' => 'transfer'], ['kind' => 'opening'], ['kind' => 'set'],
+            ['asset_id' => $foreign->id], ['asset_id' => $unopened->id], ['confidence' => 1],
+        ] as $change) {
+            try {
+                $service->inspect($owner, $draft, 1, array_replace($fields, $change));
+                self::fail('Invalid capture field accepted.');
+            } catch (ValidationException $error) {
+                self::assertArrayHasKey('capture', $error->errors());
+            }
+        }
+        foreach ([
+            fn () => $service->inspect($owner, $draft, 0, $fields),
+            fn () => $service->inspect($owner, 'invalid', 1, $fields),
+            fn () => $service->inspect($other, $draft, 1, $fields),
+            fn () => $service->inspect($owner, $draft, 1, array_diff_key($fields, ['booked_on' => true])),
+        ] as $invalid) {
+            try {
+                $invalid();
+                self::fail('Invalid capture identity or incomplete input accepted.');
+            } catch (ValidationException $error) {
+                self::assertArrayHasKey('capture', $error->errors());
+            }
+        }
+        self::assertSame(83, $journal->balance($owner, $asset->id)->minor);
+        self::assertSame(19, $journal->balance($other, $foreign->id)->minor);
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('ledger_posting_sources', 0);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_reserved_capture_namespace_is_denied_before_generic_posting_or_replay(): void
+    {
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        $journal = app(LedgerJournal::class);
+        $opening = $journal->post($owner, $this->command('open', LedgerOperation::Opening, $asset, 83));
+        $key = 'capture.v1:'.str_repeat('a', 64);
+        $movementId = (string) \Illuminate\Support\Str::uuid();
+        $revisionId = (string) \Illuminate\Support\Str::uuid();
+        $command = $this->command($key, LedgerOperation::Deposit, $asset, 13);
+        $request = new \App\Data\Reconciliation\PostingRequest(
+            (int) $owner->id, $movementId, $revisionId, $key, str_repeat('b', 64),
+        );
+
+        foreach ([
+            fn () => $journal->post($owner, $command),
+            fn () => $journal->post($owner, $this->command('capture.v1:other', LedgerOperation::Deposit, $asset, 13)),
+            fn () => $journal->prepareReconciledTransfer($owner, $movementId, $key),
+            fn () => $journal->prepareStatementMovement($owner, $movementId, $key),
+            fn () => $journal->postStatementMovement($request),
+            fn () => $journal->reverse($owner, $opening->postingId, $key, '2025-02-02', 'Synthetic reversal'),
+            fn () => $journal->reverseInvalidated($owner, $opening->postingId, $key, '2025-02-02', 'Synthetic correction'),
+        ] as $attempt) {
+            try {
+                $attempt();
+                self::fail('Reserved capture namespace accepted by generic journal.');
+            } catch (ValidationException $error) {
+                self::assertSame(
+                    ['Reserved capture operation key requires the dedicated confirmation contract.'],
+                    $error->errors()['ledger'],
+                );
+            }
+        }
+
+        self::assertSame(83, $journal->balance($owner, $asset->id)->minor);
+        $this->assertDatabaseCount('ledger_postings', 1);
+        $this->assertDatabaseCount('ledger_posting_sources', 0);
+        $this->assertDatabaseCount('transactions', 0);
+
+        // A post-migration orphan is denied at the deferred constraint boundary.
+        $draftId = (string) \Illuminate\Support\Str::uuid();
+        $key = 'capture.v1:'.hash('sha256', json_encode([1, 'capture_posting_operation',
+            (int) $owner->id, $draftId], JSON_THROW_ON_ERROR));
+        $command = $this->command($key, LedgerOperation::Deposit, $asset, 13);
+        $posting = [
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'user_id' => $owner->id, 'operation_key' => $key,
+            'payload_digest' => $command->digest(), 'kind' => 'deposit',
+            'asset_id' => $asset->id, 'delta_minor' => 13,
+            'currency' => 'EUR', 'currency_scale' => 2,
+            'booked_on' => '2025-02-01', 'effective_on' => '2025-02-01',
+            'provenance' => 'manual_declared', 'contract_version' => 1,
+        ];
+        try {
+            DB::transaction(function () use ($posting): void {
+                DB::table('ledger_postings')->insert($posting);
+                DB::statement('SET CONSTRAINTS ledger_capture_receipt_required IMMEDIATE');
+            });
+            self::fail('Unbound capture posting accepted.');
+        } catch (QueryException $error) {
+            self::assertSame('23514', (string) $error->getCode());
+        }
+        $this->assertDatabaseCount('ledger_postings', 1);
+
+        // Synthetic relational fixture only, NOT an authenticated confirmation.
+        $fields = \App\Data\AI\CaptureDraftFields::fromFields([
+            'kind' => 'deposit', 'asset_id' => $asset->id, 'amount_minor' => '13',
+            'currency' => 'EUR', 'scale' => 2, 'booked_on' => '2025-02-01',
+        ]);
+        // The registry derives a server ID; use that identity and digest for the real FK targets.
+        $draft = app(\App\Services\AI\CaptureDraftRegistry::class)->create($owner, $fields, true);
+        $draftId = $draft['draft_id'];
+        $digest = $draft['payload_digest'];
+        $session = (string) \Illuminate\Support\Str::uuid();
+        DB::table('capture_draft_review_events')->insert([
+            'draft_id' => $draftId, 'revision' => 1, 'kind' => 'reviewed',
+            'payload_digest' => $digest, 'device_session_id' => $session,
+            'device_generation' => 1, 'recorded_at' => now(),
+        ]);
+        $key = 'capture.v1:'.hash('sha256', json_encode([1, 'capture_posting_operation',
+            (int) $owner->id, $draftId], JSON_THROW_ON_ERROR));
+        $command = $this->command($key, LedgerOperation::Deposit, $asset, 13);
+        $posting['operation_key'] = $key;
+        $posting['payload_digest'] = $command->digest();
+        DB::table('ledger_postings')->insert($posting);
+        $receipt = [
+            'user_id' => $owner->id, 'draft_id' => $draftId, 'revision' => 1,
+            'review_kind' => 'reviewed', 'draft_digest' => $digest,
+            'candidate_digest' => str_repeat('c', 64), 'operation_key' => $key,
+            'journal_digest' => $command->digest(), 'posting_id' => $posting['id'],
+            'confirmed_at' => now(), 'contract_version' => 1,
+            'confirmation_session_id' => $session, 'confirmation_session_generation' => 1,
+        ];
+        foreach ([
+            ['draft_digest' => str_repeat('d', 64)],
+            ['journal_digest' => str_repeat('e', 64)],
+            ['operation_key' => 'capture.v1:'.str_repeat('f', 64)],
+            ['review_kind' => 'consent_revoked'],
+        ] as $invalid) {
+            try {
+                DB::transaction(fn () => DB::table('capture_confirmation_receipts')->insert(array_replace($receipt, $invalid)));
+                self::fail('Invalid capture receipt linkage accepted.');
+            } catch (QueryException $error) {
+                self::assertContains((string) $error->getCode(), ['23503', '23514']);
+            }
+        }
+        DB::table('capture_confirmation_receipts')->insert($receipt);
+        DB::statement('SET CONSTRAINTS ledger_capture_receipt_required IMMEDIATE');
+        DB::statement('SET CONSTRAINTS ledger_capture_receipt_required DEFERRED');
+        $this->assertDatabaseCount('capture_confirmation_receipts', 1);
+
+        foreach ([
+            fn () => DB::table('capture_confirmation_receipts')->update(['candidate_digest' => str_repeat('f', 64)]),
+            fn () => DB::table('capture_confirmation_receipts')->delete(),
+            fn () => DB::statement('TRUNCATE capture_confirmation_receipts'),
+        ] as $mutation) {
+            try {
+                DB::transaction($mutation);
+                self::fail('Capture receipt mutation accepted.');
+            } catch (QueryException $error) {
+                self::assertSame('23514', (string) $error->getCode());
+            }
+        }
+        try {
+            $journal->post($owner, $command);
+            self::fail('Bound capture key was adopted by generic replay.');
+        } catch (ValidationException $error) {
+            self::assertSame(
+                ['Reserved capture operation key requires the dedicated confirmation contract.'],
+                $error->errors()['ledger'],
+            );
+        }
+        self::assertSame(96, $journal->balance($owner, $asset->id)->minor);
+        $this->assertDatabaseCount('ledger_postings', 2);
+        $this->assertDatabaseCount('transactions', 0);
+
+        $ordinary = $this->command('ordinary.capture.v1:example', LedgerOperation::Deposit, $asset, 2);
+        $first = $journal->post($owner, $ordinary);
+        $replay = $journal->post($owner, $ordinary);
+        self::assertFalse($first->replayed);
+        self::assertTrue($replay->replayed);
+        self::assertSame($first->postingId, $replay->postingId);
+        self::assertSame(98, $journal->balance($owner, $asset->id)->minor);
+        $this->assertDatabaseCount('ledger_postings', 3);
+    }
+
+    public function test_capture_receipt_migration_rejects_historical_unbound_key_without_adoption(): void
+    {
+        $migration = require database_path('migrations/2026_11_30_233200_create_capture_confirmation_receipts.php');
+        $migration->down();
+        $owner = User::factory()->create();
+        $asset = $this->asset($owner);
+        app(LedgerJournal::class)->post($owner, $this->command('open', LedgerOperation::Opening, $asset, 41));
+        $key = 'capture.v1:'.str_repeat('a', 64);
+        DB::table('ledger_postings')->insert([
+            'id' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => $owner->id,
+            'operation_key' => $key, 'payload_digest' => str_repeat('b', 64), 'kind' => 'deposit',
+            'asset_id' => $asset->id, 'delta_minor' => 17, 'currency' => 'EUR', 'currency_scale' => 2,
+            'booked_on' => '2025-02-01', 'effective_on' => '2025-02-01',
+            'provenance' => 'manual_declared', 'contract_version' => 1,
+        ]);
+        try {
+            DB::transaction(fn () => $migration->up());
+            self::fail('Migration adopted a historical reserved key.');
+        } catch (QueryException $error) {
+            self::assertSame('23514', (string) $error->getCode());
+            self::assertStringContainsString('Existing reserved capture key requires explicit review', $error->getMessage());
+        }
+        $this->assertDatabaseHas('ledger_postings', ['operation_key' => $key, 'delta_minor' => 17]);
+        self::assertSame(58, app(LedgerJournal::class)->balance($owner, $asset->id)->minor);
+        // RefreshDatabase rolls this entire test (including its DDL) back.
+    }
+
     public function test_explicit_opening_exact_transfer_set_and_historical_projection(): void
     {
         $owner = User::factory()->create();

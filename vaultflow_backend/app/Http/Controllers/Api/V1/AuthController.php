@@ -9,6 +9,7 @@ use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Responses\ResultResponse;
 use App\Responses\ErrorResponse;
+use App\Responses\AuthFailureResponse;
 use App\Services\AuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -63,7 +64,7 @@ class AuthController extends Controller
                 __('auth.login_success')
             );
         } catch (Throwable $e) {
-            return new ErrorResponse($e);
+            return AuthFailureResponse::fromThrowable($e, 'auth.login_failed');
         }
     }
 
@@ -97,7 +98,7 @@ class AuthController extends Controller
                 __('auth.2fa_verified')
             );
         } catch (Throwable $e) {
-            return new ErrorResponse($e);
+            return AuthFailureResponse::fromThrowable($e, 'auth.2fa_invalid');
         }
     }
 
@@ -122,7 +123,7 @@ class AuthController extends Controller
                 __('auth.2fa_resent')
             );
         } catch (Throwable $e) {
-            return new ErrorResponse($e);
+            return AuthFailureResponse::fromThrowable($e, 'auth.token_invalid');
         }
     }
 
@@ -145,7 +146,7 @@ class AuthController extends Controller
                 __('auth.token_refreshed')
             );
         } catch (Throwable $e) {
-            return new ErrorResponse($e);
+            return AuthFailureResponse::fromThrowable($e, 'auth.token_invalid');
         }
     }
 
@@ -168,7 +169,7 @@ class AuthController extends Controller
                 __('auth.logout_success')
             );
         } catch (Throwable $e) {
-            return new ErrorResponse($e);
+            return AuthFailureResponse::fromThrowable($e, 'auth.token_invalid');
         }
     }
 
@@ -207,13 +208,16 @@ class AuthController extends Controller
      */
     public function forgotPassword(ForgotPasswordRequest $request)
     {
-        $status = $this->authService->forgotPassword($request->validated());
+        try {
+            $status = $this->authService->forgotPassword($request->validated());
+            if (in_array($status, [Password::RESET_LINK_SENT, Password::INVALID_USER, Password::RESET_THROTTLED], true)) {
+                return new ResultResponse([], __('auth.recovery_request_received'));
+            }
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return new ResultResponse([], __($status));
+            return AuthFailureResponse::unavailable();
+        } catch (Throwable $e) {
+            return AuthFailureResponse::fromThrowable($e);
         }
-
-        return new ErrorResponse(new \Exception(__($status)), 400);
     }
 
     /**
@@ -237,12 +241,18 @@ class AuthController extends Controller
      */
     public function resetPassword(ResetPasswordRequest $request)
     {
-        $status = $this->authService->resetPassword($request->validated());
+        try {
+            $status = $this->authService->resetPassword($request->validated());
+            if ($status === Password::PASSWORD_RESET) {
+                return new ResultResponse([], __('auth.password_reset_success'));
+            }
+            if (in_array($status, [Password::INVALID_USER, Password::INVALID_TOKEN, Password::RESET_THROTTLED], true)) {
+                return new ErrorResponse(__('auth.code_invalid'), 400, ['code' => 'AUTH_RECOVERY_INVALID']);
+            }
 
-        if ($status === Password::PASSWORD_RESET) {
-            return new ResultResponse([], __($status));
+            return AuthFailureResponse::unavailable();
+        } catch (Throwable $e) {
+            return AuthFailureResponse::fromThrowable($e);
         }
-
-        return new ErrorResponse(new \Exception(__($status)), 400);
     }
 }

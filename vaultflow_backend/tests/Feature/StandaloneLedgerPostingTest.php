@@ -47,6 +47,122 @@ final class StandaloneLedgerPostingTest extends TestCase
         return [$asset, DB::table('statement_import_rows')->where('statement_import_id', $receipt->id)->value('id')];
     }
 
+    public function test_v2_real_unmatched_revision_accepts_only_unreserved_or_exact_corrected_retirement(): void
+    {
+        foreach ([false, true] as $consumed) {
+            $owner = User::factory()->create();
+            [$asset, $old] = $this->stage($owner, 'card_payment', false);
+            $journal = app(LedgerJournal::class);
+            $original = $consumed ? app(FinancialPostingPort::class)->post(
+                $journal->prepareStatementMovement($owner, $old, 'original-v2')) : null;
+            // Force validation of the complete posting/source pair now, then
+            // restore the initially deferred mode for the next synthetic case.
+            DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+            DB::statement('SET CONSTRAINTS ledger_canonical_sources_required DEFERRED');
+            $first = DB::table('statement_import_rows')->where('id', $old)->value('statement_import_id');
+            $doc = DB::table('statement_imports')->where('id', $first)->value('financial_document_id');
+            $next = $this->changedBookingRevision($owner, $doc, $asset);
+            $new = DB::table('statement_import_rows')->where('statement_import_id', $next)->value('id');
+            $producer = app(\App\Services\Reconciliation\StatementRevisionReview::class);
+            $producer->record($owner, $next, $first, [$new => null], [$old], 'Synthetic changed booking evidence');
+            $scope = $producer->consumptionScope($owner, $next);
+            self::assertNotNull($scope);
+            $reader = app(\App\Services\Accounting\HeldRevisionConsumption::class);
+            $validator = app(\App\Services\Accounting\HeldRevisionDispositionValidation::class);
+            $state = fn () => $reader->inspectVerified($owner, $next, $scope['current_extraction_id'], $scope['graph_fingerprint']);
+            $command = fn (array $dispositions, string $pin) => ['version' => 2, 'current_import_id' => $next,
+                'extraction_id' => $scope['current_extraction_id'], 'review_id' => $scope['review_id'],
+                'revision' => 2, 'graph_fingerprint' => $scope['graph_fingerprint'],
+                'accounting_state_digest_v1' => $pin, 'dispositions' => $dispositions];
+            $validate = fn (array $request) => $producer->withVerifiedConsumptionScope($owner, $next,
+                $scope['current_extraction_id'], $scope['graph_fingerprint'],
+                fn (array $locked) => $validator->inspectLocked($owner, $locked, $request));
+            $newItem = ['row_id' => $new, 'code' => 'new_event', 'reason' => 'Synthetic explicit new event', 'proof' => null];
+            $oldItem = ['row_id' => $old, 'code' => 'retired_unconsumed', 'reason' => 'Synthetic retirement', 'proof' => null];
+            $before = $state();
+            $initialCount = DB::table('ledger_postings')->where('user_id', $owner->id)->count();
+            if ($consumed) {
+                $this->rejectV2(fn () => $validate($command([$newItem, $oldItem], $before['accounting_state_digest'])));
+                $correction = $journal->reverseInvalidated($owner, $original->postingId, 'correct-v2',
+                    '2024-02-01', 'Synthetic correction');
+                $after = $state();
+                $proof = ['source_row_id' => $old, 'canonical_row_id' => $old,
+                    'original_posting_id' => $original->postingId, 'correction_id' => $correction->postingId];
+                $oldItem = array_replace($oldItem, ['code' => 'corrected_consumed', 'proof' => $proof]);
+                $this->rejectV2(fn () => $validate($command([$newItem, $oldItem], $before['accounting_state_digest'])));
+                $this->rejectV2(fn () => $validate($command([$newItem, array_replace($oldItem,
+                    ['proof' => array_replace($proof, ['correction_id' => (string) \Illuminate\Support\Str::uuid()])])],
+                    $after['accounting_state_digest'])));
+                self::assertSame($after['correction_evidence'], $validate($command([$newItem, $oldItem], $after['accounting_state_digest'])));
+                self::assertSame($initialCount + 1, DB::table('ledger_postings')->where('user_id', $owner->id)->count());
+                self::assertSame(710, $journal->balance($owner, $asset->id)->minor);
+            } else {
+                $after = $before;
+                self::assertSame([], $validate($command([$newItem, $oldItem], $after['accounting_state_digest'])));
+                self::assertSame($initialCount, DB::table('ledger_postings')->where('user_id', $owner->id)->count());
+            }
+            $this->rejectV2(fn () => $validate($command([array_replace($newItem, ['code' => 'non_posting_evidence']), $oldItem],
+                $after['accounting_state_digest'])));
+            $this->rejectV2(fn () => $validate($command([$newItem], $after['accounting_state_digest'])));
+            $this->assertDatabaseCount('transactions', 0);
+            self::assertSame('requires_review', DB::table('statement_imports')->where('id', $next)->value('status'));
+            $this->rejectV2(fn () => $journal->prepareStatementMovement($owner, $new, 'still-held'));
+            if (! $consumed) {
+                // A distinct document can have the same monetary signature
+                // without an authenticated overlap/revision edge. It must
+                // make new_event ambiguous even outside the historical graph.
+                $text = "Trade Republic\nStatement\nPeriod: 2024-01-01 - 2024-01-31\nCurrency: EUR\nOpening balance: 7.10\nClosing balance: 6.01\nTotal credits: 0.00\nTotal debits: 1.09\n2024-01-13|card_payment|Synthetic independent document|-1.09|6.01||";
+                $other = app(DocumentIngestionService::class)->ingest($owner,
+                    UploadedFile::fake()->createWithContent('disconnected.txt', $text));
+                app(DocumentProcessingService::class)->process($owner, $other->id);
+                app(DocumentReviewService::class)->decide($owner, $other->id, 1, 'confirm');
+                $disconnected = app(StatementImportApplication::class)->import($owner, $other->id, 1, $asset->id);
+                $latest = $producer->consumptionScope($owner, $next);
+                self::assertNotNull($latest);
+                self::assertNotContains($disconnected->id, $latest['affected_import_ids']);
+                self::assertSame($scope['graph_fingerprint'], $latest['graph_fingerprint']);
+                self::assertSame($after['accounting_state_digest'], $state()['accounting_state_digest']);
+                $this->rejectV2(fn () => $validate($command([$newItem, $oldItem], $after['accounting_state_digest'])));
+                self::assertSame($initialCount, DB::table('ledger_postings')->where('user_id', $owner->id)->count());
+                $this->assertDatabaseCount('transactions', 0);
+            }
+        }
+    }
+
+    private function changedBookingRevision(User $owner, string $document, Asset $asset): string
+    {
+        DB::table('financial_documents')->where('id', $document)->update(['status' => 'pending']);
+        // Synthetic parser correction of immutable original bytes; never edit
+        // earlier extraction/import rows or replace the uploaded document.
+        $parser = new \App\Services\Documents\TradeRepublicStatementParser();
+        $corrected = $this->createMock(\App\Contracts\Documents\DocumentParser::class);
+        $corrected->method('id')->willReturn($parser->id());
+        $corrected->method('version')->willReturn($parser->version());
+        $corrected->method('type')->willReturn($parser->type());
+        $corrected->method('supports')->willReturn(true);
+        $corrected->expects($this->once())->method('parse')->willReturnCallback(
+            fn ($input) => $parser->parse(new \App\Data\Documents\PdfExtraction([
+                str_replace('2024-01-12', '2024-01-13', $input->text()),
+            ]))
+        );
+        $processing = new DocumentProcessingService(app(\App\Services\Documents\PopplerPdfExtractor::class),
+            app(\App\Services\Documents\DocumentTypeDetector::class),
+            new \App\Services\Documents\DocumentParserRegistry([$corrected]));
+        $processing->process($owner, $document);
+        app(DocumentReviewService::class)->decide($owner, $document, 2, 'confirm');
+        return app(StatementImportApplication::class)->import($owner, $document, 2, $asset->id)->id;
+    }
+
+    private function rejectV2(\Closure $operation): void
+    {
+        try {
+            $operation();
+            self::fail('Unproven V2 disposition accepted.');
+        } catch (ValidationException) {
+            self::assertTrue(true);
+        }
+    }
+
     public function test_card_payment_tax_and_refund_post_as_exact_cash_deltas(): void
     {
         $owner = User::factory()->create();
@@ -192,5 +308,118 @@ final class StandaloneLedgerPostingTest extends TestCase
         $flow = app(CashFlowClassificationService::class)->forAccount($owner, $asset->id, new DateRange('2024-01-01', '2024-01-31'));
         self::assertSame(['refund_unallocated'], array_keys($flow['denominations'][0]['buckets']));
         self::assertNull($flow['complete_external_totals']);
+    }
+
+    public function test_reviewed_statement_revision_remains_held_after_explicit_ledger_correction(): void
+    {
+        $owner = User::factory()->create();
+        [$asset, $oldRow] = $this->stage($owner, 'card_payment', false);
+        $journal = app(LedgerJournal::class);
+        $port = app(FinancialPostingPort::class);
+        $request = $journal->prepareStatementMovement($owner, $oldRow, 'original');
+        $original = $port->post($request);
+        $verify = app(\App\Services\Accounting\AccountingPeriodVerificationService::class);
+        $verify->closeVerifiedMonth($owner, $asset->id, '2024-01', 'jan', 'Synthetic verification');
+        $historical = $verify->snapshot($owner, $asset->id, '2024-01');
+        $first = DB::table('statement_import_rows')->where('id', $oldRow)->value('statement_import_id');
+        $doc = DB::table('statement_imports')->where('id', $first)->value('financial_document_id');
+        DB::statement('SET CONSTRAINTS ledger_canonical_sources_required IMMEDIATE');
+        // Test-only transition to pending; real extraction, confirmation and import services.
+        DB::table('financial_documents')->where('id', $doc)->update(['status' => 'pending']);
+        app(DocumentProcessingService::class)->process($owner, $doc);
+        app(DocumentReviewService::class)->decide($owner, $doc, 2, 'confirm');
+        $next = app(StatementImportApplication::class)->import($owner, $doc, 2, $asset->id);
+        self::assertSame('requires_review', $next->status);
+        $newRow = DB::table('statement_import_rows')->where('statement_import_id', $next->id)->value('id');
+        $status = app(\App\Services\Accounting\HeldStatementRevisionStatus::class);
+        $before = $status->inspect($owner, $asset->id, $next->id);
+        self::assertSame('awaiting_revision_review', $before['status']);
+        self::assertFalse($before['previous_batch_posting_scope_known']);
+        $review = (new \App\Services\Reconciliation\StatementRevisionReview())->record(
+            $owner, $next->id, $first, [$newRow => $oldRow], [], 'Synthetic correspondence');
+        $held = $status->inspect($owner, $asset->id, $next->id);
+        self::assertSame('awaiting_authoritative_activation', $held['status']);
+        self::assertSame($review['id'], $held['review_id']);
+        self::assertSame($first, $held['previous_import_id']);
+        self::assertSame([$original->postingId], $held['previous_batch_posting_ids']);
+        self::assertTrue($held['previous_batch_posting_scope_known']);
+        self::assertFalse($held['identity_promoted']);
+        self::assertFalse($held['posting_authority']);
+        self::assertFalse($held['replacement_authority']);
+        $consumption = app(\App\Services\Accounting\HeldRevisionConsumption::class);
+        $extraction = DB::table('statement_imports')->where('id', $next->id)->value('document_extraction_id');
+        $unknown = $consumption->inspect($owner, $asset->id, $next->id, $extraction, null);
+        self::assertSame('unknown', $unknown['scope_status']);
+        self::assertNull($unknown['consumed_sources']);
+        $empty = $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$newRow]);
+        self::assertSame('no_matches_in_supplied_scope', $empty['scope_status']);
+        self::assertSame('unknown', $empty['graph_completeness']);
+        $matched = $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$newRow, $oldRow]);
+        self::assertSame('matches_in_supplied_scope', $matched['scope_status']);
+        self::assertSame([[
+            'source_row_id' => $oldRow, 'canonical_row_id' => $oldRow,
+            'original_posting_id' => $original->postingId, 'correction_id' => null,
+        ]], $matched['consumed_sources']);
+        self::assertSame($matched, $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$oldRow, $newRow]));
+        self::assertFalse($matched['posting_authority']);
+        self::assertFalse($matched['replacement_authority']);
+        self::assertFalse($matched['identity_promoted']);
+        foreach ([
+            fn () => $consumption->inspect($owner, $asset->id, $next->id, (string) \Illuminate\Support\Str::uuid(), [$oldRow]),
+            fn () => $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$oldRow, $oldRow]),
+            fn () => $consumption->inspect($owner, $asset->id, $next->id, $extraction, [(string) \Illuminate\Support\Str::uuid()]),
+            fn () => $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$oldRow, []]),
+        ] as $invalidScope) {
+            try {
+                $invalidScope();
+                self::fail('Invalid consumption scope accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 2);
+            }
+        }
+        self::assertSame('requires_correction', $journal->correctionStatus($owner, $original->postingId)['status']);
+        foreach ([
+            fn () => $port->post($request),
+            fn () => $journal->prepareStatementMovement($owner, $newRow, 'before-correction'),
+            fn () => $journal->reverseInvalidated($owner, $original->postingId, 'closed-correction', '2024-01-31', 'Synthetic correction'),
+            fn () => $status->inspect($owner, $asset->id, $first),
+        ] as $invalid) {
+            try {
+                $invalid();
+                self::fail('Invalid revision operation accepted.');
+            } catch (ValidationException) {
+                $this->assertDatabaseCount('ledger_postings', 2);
+            }
+        }
+        $correction = $journal->reverseInvalidated($owner, $original->postingId, 'correct', '2024-02-01', 'Synthetic correction');
+        self::assertTrue($journal->reverseInvalidated($owner, $original->postingId, 'correct', '2024-02-01', 'Synthetic correction')->replayed);
+        self::assertSame($correction->postingId, $journal->correctionStatus($owner, $original->postingId)['correction_id']);
+        self::assertSame(601, $journal->balance($owner, $asset->id, '2024-01-31')->minor);
+        self::assertSame(710, $journal->balance($owner, $asset->id, '2024-02-01')->minor);
+        self::assertSame($historical, $verify->snapshot($owner, $asset->id, '2024-01'));
+        self::assertSame('review_required', $verify->currentVerification($owner, $asset->id, '2024-01')['current_validity']);
+        self::assertSame($held, $status->inspect($owner, $asset->id, $next->id));
+        $corrected = $consumption->inspect($owner, $asset->id, $next->id, $extraction, [$oldRow, $newRow]);
+        self::assertSame($matched['scope_digest'], $corrected['scope_digest']);
+        self::assertSame($original->postingId, $corrected['consumed_sources'][0]['original_posting_id']);
+        self::assertSame($correction->postingId, $corrected['consumed_sources'][0]['correction_id']);
+        self::assertSame([[
+            'original_posting_id' => $original->postingId, 'correction_id' => $correction->postingId,
+            'basis' => 'source_invalidated', 'inverse_verified' => true,
+            'source_membership' => 'all_posting_sources_in_scope', 'source_count' => 1,
+            'covered_source_count' => 1, 'disposition_authority' => false,
+        ]], $corrected['correction_evidence']);
+        self::assertSame('unknown', $corrected['graph_completeness']);
+        try {
+            $journal->prepareStatementMovement($owner, $newRow, 'after-correction');
+            self::fail('Correction silently promoted the replacement identity.');
+        } catch (ValidationException) {
+            $this->assertDatabaseCount('ledger_postings', 3);
+            $this->assertDatabaseCount('ledger_posting_sources', 1);
+            $this->assertDatabaseCount('statement_revision_reviews', 1);
+            $this->assertDatabaseCount('transactions', 0);
+        }
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $status->inspect(User::factory()->create(), $asset->id, $next->id);
     }
 }
