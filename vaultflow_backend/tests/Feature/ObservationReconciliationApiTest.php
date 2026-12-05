@@ -8,6 +8,9 @@ use App\Models\Asset;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use DateTimeImmutable;
+use App\Services\Reconciliation\ObservationSelectionPolicyRegistry;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -62,5 +65,43 @@ final class ObservationReconciliationApiTest extends TestCase
         $this->postJson($base.'/valuation-preview', $preview)->assertForbidden();
         $this->assertSame('7.00', $asset->refresh()->balance);
         $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_maximum_candidate_scope_returns_every_discrepancy_without_internal_history(): void
+    {
+        $owner = User::factory()->create();
+        $asset = Asset::create(['user_id' => $owner->id, 'name' => 'Synthetic maximum scope', 'type' => 'LIQUIDITY']);
+        $this->travelTo(new DateTimeImmutable('2054-03-02T10:00:00Z'));
+        $policy = (new ObservationSelectionPolicyRegistry())->record($owner, 'quantity', 3, 3, 7, true, 0,
+            'Synthetic maximum policy')['id'];
+        DB::insert("INSERT INTO observation_streams (id, user_id, asset_id, source_id, metric, provenance, unit, currency, effective_on)
+            SELECT md5('max-api-stream-' || n)::uuid, ?, ?, md5('max-api-source-' || n)::uuid,
+                'quantity', 'manual', 'units', NULL, '2054-03-01'::date
+            FROM generate_series(1, 10000) AS n", [$owner->id, $asset->id]);
+        DB::insert("INSERT INTO observation_revisions (id, stream_id, version, exact_value, state, known_at, payload_digest, encrypted_reason)
+            SELECT md5('max-api-revision-' || n)::uuid, md5('max-api-stream-' || n)::uuid, 1, n::text, 'recorded',
+                '2054-03-02T10:00:00Z'::timestamptz, ?, ?
+            FROM generate_series(1, 10000) AS n", [hash('sha256', 'synthetic maximum fixture'), 'synthetic structural fixture']);
+        Sanctum::actingAs($owner, ['*']);
+        $response = $this->postJson('/api/v1/documents/reconciliation/observations/select', [
+            'asset_id' => $asset->id, 'metric' => 'quantity', 'currency' => null, 'policy_id' => $policy,
+            'effective_cutoff' => '2054-03-02', 'knowledge_cutoff' => '2054-03-02T10:00:00+00:00',
+        ])->assertOk()->assertJsonPath('data.candidate_count', 10000)
+            ->assertJsonPath('data.qualified', false)->assertJsonMissingPath('data.candidates')
+            ->assertJsonCount(9999, 'data.discrepancies');
+        $rows = $response->json('data.discrepancies');
+        $anchor = $response->json('data.selected.revision_id');
+        $this->assertSame([$anchor], array_values(array_unique(array_column($rows, 'selected_revision_id'))));
+        $others = array_column($rows, 'other_revision_id');
+        $this->assertCount(9999, array_unique($others));
+        $this->assertNotContains($anchor, $others);
+        $this->assertSame([null], array_values(array_unique(array_column($rows, 'acknowledgement_id'), SORT_REGULAR)));
+        $this->assertSame([false], array_values(array_unique(array_column($rows, 'acknowledged'), SORT_REGULAR)));
+        // Regression envelope for this synthetic wire shape, not a new API truncation policy.
+        // Each conflict has two UUIDs, a nullable acknowledgement ID and a boolean.
+        $this->assertLessThan(2500000, strlen($response->getContent()));
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->assertDatabaseCount('transactions', 0);
+        $this->travelBack();
     }
 }

@@ -1,0 +1,36 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/DateRange.php';
+require __DIR__.'/FinancialDossierReadModel.php';
+require __DIR__.'/CanonicalDossierSnapshot.php';
+use App\Data\Reconciliation\DateRange;
+use App\Services\Accounting\FinancialDossierReadModel;
+use App\Services\Export\CanonicalDossierSnapshot;
+$r = new ReflectionClass(FinancialDossierReadModel::class);
+$instance = $r->newInstanceWithoutConstructor();
+$scalar = fn($x) => $r->getMethod('scalar')->invoke($instance,$x);
+$id='11111111-2222-4333-8444-555555555555';
+$m='2044-03';
+$basis=['contract_version'=>1,'required_asset_ids'=>[$id],'currency'=>'EUR','scale'=>2,'scope_is_owner_wide'=>false,'posting_authority'=>false];
+$values=['income_minor'=>'9007199254740993','net_expense_minor'=>'9007199254740997','savings_minor'=>'-4','savings_rate_percent'=>['numerator'=>'-400','denominator'=>'9007199254740993']];
+$read=$basis+['contract'=>'p3_financial_dossier_read','basis'=>'current_scoped_evidence','immutable_snapshot'=>false,'net_worth'=>null,'net_worth_status'=>'not_supported_by_contract','observed_at'=>'2044-04-01T01:02:03+00:00','selected_month'=>$basis+['basis'=>'current_scoped_month','net_worth'=>null,'month'=>$m,'qualified'=>true,'actual'=>$values,'accounts'=>[['asset_id'=>$id,'attestation_digest'=>'SYNTHETIC_ATTESTATION_MARKER','attestation_id'=>'SYNTHETIC_RECEIPT_MARKER']]],'savings_measurement'=>$basis+['window'=>['first_month'=>$m,'last_month'=>$m,'max_complete_months'=>1],'sample_count'=>1,'measured_monthly_savings_minor'=>['numerator'=>'-4','denominator'=>'1'],'weighted_savings_rate_percent'=>$values['savings_rate_percent'],'declared_estimate_monthly_minor'=>'0','estimate_basis'=>'owner_declared_not_measured'],'selected_month_observations'=>[['basis'=>'SYNTHETIC_OBSERVATION_MARKER','period'=>new DateRange('2044-03-01','2044-03-31')]],'declaration_cas'=>'SYNTHETIC_CAS_MARKER'];
+$project=fn($v)=>CanonicalDossierSnapshot::fromAuthorizedRead($scalar($v),[$id],$m,$m,$m,1,'EUR',2)->toArray();
+$n=0;$fail=0;
+$check=function($name,$fn) use (&$n,&$fail){$n++;try{if($fn()!==true)throw new RuntimeException('unexpected result');echo "PASS $name\n";}catch(Throwable $e){$fail++;echo "FAIL $name ".get_class($e).': '.$e->getMessage()."\n";}};
+$deny=fn($v)=> (function()use($v,$project){try{$project($v);return false;}catch(InvalidArgumentException|LogicException){return true;}})();
+$check('large signed strings exact',fn()=>$project($read)['actual']===$values);
+$check('exact rational and declared zero',fn()=>$project($read)['sample']['weighted_savings_rate_percent']===$values['savings_rate_percent']&&$project($read)['sample']['declared_estimate_monthly_minor']==='0');
+$check('interval projection',fn()=>$scalar($read)['selected_month_observations'][0]['period']===['start'=>'2044-03-01','end'=>'2044-03-31']);
+$check('metadata retained only at internal scalar boundary',fn()=>str_contains(json_encode($scalar($read),JSON_THROW_ON_ERROR),'SYNTHETIC_CAS_MARKER')&&!str_contains(json_encode($project($read),JSON_THROW_ON_ERROR),'SYNTHETIC_')&&!str_contains(json_encode($project($read),JSON_THROW_ON_ERROR),$id));
+$zero=$read;$zero['selected_month']['actual']=['income_minor'=>'0','net_expense_minor'=>'0','savings_minor'=>'0','savings_rate_percent'=>null];$zero['savings_measurement']['measured_monthly_savings_minor']=['numerator'=>'0','denominator'=>'1'];$zero['savings_measurement']['weighted_savings_rate_percent']=null;
+$check('qualified zero vs undefined rate',fn()=>$project($zero)['actual']===$zero['selected_month']['actual']);
+$unknown=$read;$unknown['selected_month']['qualified']=false;$unknown['selected_month']['actual']=null;$unknown['savings_measurement']['sample_count']=0;$unknown['savings_measurement']['measured_monthly_savings_minor']=null;$unknown['savings_measurement']['weighted_savings_rate_percent']=null;$unknown['savings_measurement']['declared_estimate_monthly_minor']=null;$unknown['savings_measurement']['estimate_basis']=null;
+$check('unknown remains null',fn()=>$project($unknown)['actual']===null&&$project($unknown)['sample']['declared_estimate_monthly_minor']===null);
+foreach(['numeric-int'=>9007199254740993,'float'=>1.25,'leading-zero'=>'01','negative-zero'=>'-0','scientific'=>'1e3','overlength'=>str_repeat('9',129),'unexpected-object'=>new stdClass()] as $name=>$value){$v=$read;$v['selected_month']['actual']['income_minor']=$value;$check("deny $name",fn()=>$deny($v));}
+$v=$read;$v['selected_month']['actual']['savings_rate_percent']['denominator']='0';$check('deny zero ratio denominator',fn()=>$deny($v));
+$v=$read;$v['selected_month']['required_asset_ids']=['aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'];$check('deny inconsistent scope',fn()=>$deny($v));
+$v=$unknown;$v['selected_month']['actual']=$values;$check('deny unknown carrying actual values',fn()=>$deny($v));
+$v=$read;$v['selected_month']['actual']['savings_minor']='123';$check('characterize trusted-producer arithmetic not independently recomputed',fn()=>$project($v)['actual']['savings_minor']==='123');
+$check('characterize internal scalar accepts large PHP integer',fn()=>$scalar(['value'=>9007199254740993])['value']===9007199254740993);
+file_put_contents(__DIR__.'/wire.json',json_encode(['internal_numeric'=>$scalar(9007199254740993),'summary'=>$project($read)],JSON_THROW_ON_ERROR));
+echo 'TOTAL '.($n-$fail).'/'.$n."\n";exit($fail?1:0);

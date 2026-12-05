@@ -139,6 +139,22 @@ class TransactionService
         }, 3);
     }
 
+    /** Legacy field-presence update; not a canonical economic command. */
+    public function updatePartial(Transaction $transaction, array $attributes): Transaction
+    {
+        $allowed = ['date', 'value_date', 'amount', 'currency', 'type', 'description',
+            'category_id', 'from_asset_id', 'to_asset_id', 'is_reconciled', 'import_source', 'import_ref', 'notes'];
+        if (array_diff(array_keys($attributes), $allowed) !== []) {
+            throw ValidationException::withMessages(['transaction' => 'Unsupported transaction update field.']);
+        }
+
+        return DB::transaction(function () use ($transaction, $attributes): Transaction {
+            $updated = $this->repository->update($transaction, $attributes);
+
+            return $this->detail(User::query()->findOrFail($updated->user_id), $updated->id);
+        }, 3);
+    }
+
     public function delete(Transaction $transaction): void
     {
         $this->repository->delete($transaction);

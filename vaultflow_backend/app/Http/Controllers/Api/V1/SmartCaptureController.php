@@ -1,57 +1,31 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Data\AI\SmartCaptureInputData;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\PrivateDocumentResponse;
 use App\Http\Requests\AI\SmartCaptureRequest;
-use App\Responses\ResultResponse;
+use App\Responses\ErrorResponse;
 use App\Services\AI\SmartCaptureService;
+use Symfony\Component\HttpFoundation\Response;
 
-/**
- * SmartCapture Controller - AI-powered natural language transaction capture.
- */
 class SmartCaptureController extends Controller
 {
-    public function __construct(
-        protected SmartCaptureService $service
-    ) {}
+    public function __construct(protected SmartCaptureService $service) {}
 
-    /**
-     * @OA\Post(
-     *     path="/api/v1/smart-capture",
-     *     tags={"SmartCapture"},
-     *     summary="Process natural language transaction input",
-     *     security={{"sanctum": {}}},
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"text"},
-     *             @OA\Property(property="text", type="string", example="Ho pagato 45€ di benzina con la Visa")
-     *         )
-     *     ),
-     *     @OA\Response(response=200, description="Transaction processed successfully"),
-     *     @OA\Response(response=422, description="Processing failed")
-     * )
-     */
-    public function process(SmartCaptureRequest $request)
+    /** Consent and validation remain required; no automatic accounting write. */
+    public function process(SmartCaptureRequest $request): Response
     {
-        $input = SmartCaptureInputData::from($request->validated());
+        $result = $this->service->process($request->user(), SmartCaptureInputData::from($request->validated()));
 
-        $result = $this->service->process($request->user(), $input);
-
-        if ($result['success']) {
-            return new ResultResponse([
-                'transaction' => $result['transaction'],
-                'extracted' => $result['extracted'],
-                'confidence' => $result['confidence'],
-            ], 'Transazione elaborata con successo');
-        }
-
-        return new ResultResponse(
-            ['error' => $result['error']],
-            'Elaborazione non riuscita',
-            422
-        );
+        // No success branch until a reviewed draft contract exists.
+        return PrivateDocumentResponse::protect(new ErrorResponse(
+            'Acquisizione non disponibile in attesa della revisione del contratto.',
+            503,
+            ['code' => SmartCaptureService::HOLD_CODE],
+        ));
     }
 }

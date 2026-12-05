@@ -1,0 +1,12 @@
+<?php
+// Synthetic shape-only workload; no application/database access.
+$n=(int)($argv[1]??1); $metrics=(int)($argv[2]??1);
+if($n<1||$n>10000||!in_array($metrics,[1,2],true)) exit(2);
+function uid(int $i): string {return sprintf('00000000-0000-4000-8000-%012x',$i);}
+function stage(string $name): void {echo json_encode(['stage'=>$name,'heap'=>memory_get_usage(true),'peak'=>memory_get_peak_usage(true),'elapsed_ms'=>round((hrtime(true)-$GLOBALS['start'])/1e6,2)]).PHP_EOL;}
+$start=hrtime(true);$e=[];$all=[];stage('start');
+for($m=0;$m<$metrics;$m++){$metric=$metrics===1?'cash_balance':($m===0?'quantity':'quote');$c=[];$d=[];for($i=0;$i<$n;$i++){$k=1+$m*30000+$i*3;$c[]=['stream_id'=>uid($k),'revision_id'=>uid($k+1),'version'=>1,'source_id'=>uid($k+2),'metric'=>$metric,'provenance'=>'manual','unit'=>$metric==='quantity'?'units':'money','currency'=>$metric==='quantity'?null:'CAD','effective_on'=>'2064-02-29','known_at'=>'2064-03-01 10:00:00+00','value'=>$i===0?'7':'8','verified_at'=>null,'state'=>'recorded','age_days'=>1,'freshness'=>'fresh','rank'=>8,'qualified'=>false];if($i>0)$d[]=['selected_revision_id'=>$c[0]['revision_id'],'other_revision_id'=>$c[$i]['revision_id'],'acknowledgement_id'=>null,'acknowledged'=>false];}
+$e[$metric]=['policy'=>['id'=>uid(90000+$m),'version'=>1,'manual_rank'=>8,'estimate_rank'=>2,'max_age_days'=>5,'fresh_first'=>true],'selection'=>['pin'=>null,'policy_id'=>uid(90000+$m),'policy_version'=>1,'effective_cutoff'=>'2064-03-01','knowledge_cutoff'=>'2064-03-01T10:00:00.000000+00:00','status'=>'selected','selected'=>$c[0],'candidates'=>$c,'discrepancies'=>$d,'qualified'=>false,'basis'=>'declared_source_preferences']];foreach($d as $x)$all[]=['metric'=>$metric]+$x;unset($c,$d);}
+$p=['format_version'=>1,'algorithm'=>'synthetic_shape_only','evidence'=>$e,'result'=>['discrepancies'=>$all]];stage('arrays');$plain=json_encode($p,JSON_THROW_ON_ERROR);stage('json');echo 'plain_bytes='.strlen($plain).PHP_EOL;if(strlen($plain)>16000000){echo "shape_over_plain_cap\n";exit;}
+$iv=str_repeat("\x01",16);$key=str_repeat("\x02",32);$value=openssl_encrypt($plain,'aes-256-cbc',$key,0,$iv);$iv64=base64_encode($iv);$encoded=base64_encode(json_encode(['iv'=>$iv64,'value'=>$value,'mac'=>hash_hmac('sha256',$iv64.$value,$key),'tag'=>''],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));stage('crypto_model');echo 'cipher_bytes='.strlen($encoded).PHP_EOL;
+$decoded=json_decode($plain,true,512,JSON_THROW_ON_ERROR);stage('decode_coexisting');echo 'decoded_metrics='.count($decoded['evidence']).PHP_EOL;
