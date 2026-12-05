@@ -114,10 +114,13 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
                 $names[] = $name;
                 $this->artisan('migrate', ['--force' => true])->assertExitCode(0);
                 $this->artisan('migrate', ['--force' => true])->assertExitCode(0);
-                $this->assertDatabaseCount('financial_documents', 0);
+                foreach (['financial_documents', 'document_extractions', 'document_reviews', 'document_state_events'] as $table) {
+                    $this->assertDatabaseCount($table, 0);
+                }
                 if ($previousId !== null) {
                     $this->assertDatabaseMissing('financial_documents', ['id' => $previousId]);
                 }
+                Lease::requireCleanupConfirmation();
                 config(['database.connections.p6_int01_document_peer' => config('database.connections.pgsql')]);
                 $peer = DB::connection('p6_int01_document_peer');
                 self::assertSame($name, $peer->selectOne('SELECT current_database() AS name')->name);
@@ -142,24 +145,44 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
                 self::assertSame($name, $peerIdentity->db);
                 self::assertSame('public', $writerIdentity->schema);
                 self::assertSame('public', $peerIdentity->schema);
+                $oidSql = 'SELECT oid::text AS oid FROM pg_database WHERE datname = current_database()';
+                self::assertSame($writer->selectOne($oidSql)->oid, $peer->selectOne($oidSql)->oid);
+                $assertConfirmed = static function ($connection, string $id): void {
+                    $document = $connection->table('financial_documents')->where('id', $id)->sole();
+                    self::assertSame('validated', $document->status);
+                    self::assertSame('validated', $document->validation_status);
+                    self::assertSame(1, (int) $document->revision);
+                    $extraction = $connection->table('document_extractions')->where('financial_document_id', $id)->sole();
+                    self::assertSame(1, (int) $extraction->revision);
+                    $review = $connection->table('document_reviews')->where('document_extraction_id', $extraction->id)->sole();
+                    self::assertSame('confirm', $review->decision);
+                    self::assertSame(1, $connection->table('document_state_events')->where('financial_document_id', $id)
+                        ->where('from_status', 'requires_review')->where('to_status', 'validated')->count());
+                };
+                $assertEmpty = static function ($connection): void {
+                    foreach (['financial_documents', 'document_extractions', 'document_reviews', 'document_state_events'] as $table) {
+                        self::assertSame(0, $connection->table($table)->count());
+                    }
+                };
                 $writer->beginTransaction();
                 try {
                     $rolledBack = $service->ingest($owner, $file());
                     $confirm($rolledBack);
+                    $assertConfirmed($writer, $rolledBack->id);
                     self::assertSame(0, $peer->table('financial_documents')->where('id', $rolledBack->id)->count());
+                    $assertEmpty($peer);
                 } finally {
                     if ($writer->transactionLevel() > 0) {
                         $writer->rollBack(0);
                     }
                 }
-                self::assertSame(0, $peer->table('financial_documents')->count());
-                self::assertSame(0, $peer->table('document_extractions')->count());
-                self::assertSame(0, $peer->table('document_state_events')->count());
+                $assertEmpty($peer);
                 $writer->beginTransaction();
                 try {
                     $committed = $service->ingest($owner, $file());
                     $confirm($committed);
-                    self::assertSame(0, $peer->table('financial_documents')->count());
+                    $assertConfirmed($writer, $committed->id);
+                    $assertEmpty($peer);
                     $writer->commit();
                 } finally {
                     if ($writer->transactionLevel() > 0) {
@@ -167,8 +190,15 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
                     }
                 }
                 self::assertSame(1, $peer->table('financial_documents')->where('id', $committed->id)->count());
-                self::assertSame($committed->id, $service->ingest($owner, $file())->id);
+                $assertConfirmed($peer, $committed->id);
+                $events = $peer->table('document_state_events')->orderBy('id')->get()->all();
+                $replay = $service->ingest($owner, $file());
+                self::assertSame($committed->id, $replay->id);
+                $assertConfirmed($peer, $committed->id);
                 self::assertSame(1, $peer->table('financial_documents')->count());
+                self::assertSame(1, $peer->table('document_extractions')->count());
+                self::assertSame(1, $peer->table('document_reviews')->count());
+                self::assertEquals($events, $peer->table('document_state_events')->orderBy('id')->get()->all());
                 self::assertSame(0, $peer->table('payslips')->count());
                 self::assertSame(0, $peer->table('salary_receipt_allocations')->count());
                 self::assertSame(0, $peer->table('ledger_postings')->count());
@@ -185,6 +215,14 @@ final class P6SyntheticPostgresDatabaseTest extends TestCase
                 self::assertFalse($writerPdo->inTransaction());
                 self::assertFalse($peerPdo->inTransaction());
                 $previousId = $committed->id;
+                // Explicit observer teardown witness, before confirming lease cleanup.
+                $peerPid = (int) $peerIdentity->pid;
+                unset($peerPdo);
+                DB::purge('p6_int01_document_peer');
+                self::assertArrayNotHasKey('p6_int01_document_peer', DB::getConnections());
+                self::assertSame(0, (int) $writer->selectOne('SELECT count(*) AS n FROM pg_stat_activity WHERE pid = ?', [$peerPid])->n);
+                self::assertSame($name, Lease::current());
+                Lease::confirmCleanup();
             });
             self::assertSame($original, config('database.connections'));
             self::assertSame('vaultflow_test', DB::selectOne('SELECT current_database() AS name')->name);
