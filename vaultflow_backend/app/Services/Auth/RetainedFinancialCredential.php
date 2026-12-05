@@ -40,8 +40,9 @@ final readonly class RetainedFinancialCredential
         if (User::query()->whereKey($owner->getKey())->lockForUpdate()->first(['id']) === null) {
             $this->deny();
         }
+        $family = null;
         if ($db->table('device_session_credentials')->where('token_id', $current->getKey())->exists()) {
-            $this->families->authorize($owner, $bearer);
+            $family = $this->families->authorize($owner, $bearer);
         }
         $fresh = $owner->tokens()->whereKey($current->getKey())->lockForUpdate()->first();
         if ($fresh === null || $fresh->abilities !== ['*']
@@ -60,7 +61,25 @@ final readonly class RetainedFinancialCredential
                 $this->deny();
             }
         }
-        $now = CarbonImmutable::now();
+        $applicationNow = CarbonImmutable::now();
+        $databaseNow = CarbonImmutable::parse($db->selectOne('SELECT clock_timestamp() AS observed_at')->observed_at);
+        // Retained import alone: deny divergent clocks and use the later
+        // instant for expiry, so neither clock can extend a credential.
+        // Two seconds is a proposed synthetic synchronization bound, not a
+        // claim of production clock discipline.
+        if (abs($applicationNow->getTimestamp() - $databaseNow->getTimestamp()) > 2) {
+            $this->deny();
+        }
+        $now = $applicationNow->gt($databaseNow) ? $applicationNow : $databaseNow;
+        if ($family !== null) {
+            $state = $db->table('device_sessions')->where('id', $family->sessionId)
+                ->where('user_id', $owner->getKey())->first(['issued_at', 'expires_at']);
+            $earlier = $applicationNow->lt($databaseNow) ? $applicationNow : $databaseNow;
+            if ($state === null || CarbonImmutable::parse($state->issued_at)->gt($earlier)
+                || CarbonImmutable::parse($state->expires_at)->lte($now)) {
+                $this->deny();
+            }
+        }
         $expiration = config('sanctum.expiration');
         if (!hash_equals($fresh->token, hash('sha256', $secret))
             || ($fresh->expires_at !== null && $fresh->expires_at->lte($now))

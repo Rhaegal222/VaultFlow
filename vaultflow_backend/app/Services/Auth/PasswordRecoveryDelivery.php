@@ -16,7 +16,10 @@ final class PasswordRecoveryDelivery
     public function enqueue(#[\SensitiveParameter] string $email): void
     {
         $db = DB::connection();
-        if ($db->getDriverName() !== 'pgsql'
+        if ($db->getDriverName() !== 'pgsql' || $db->transactionLevel() !== 0
+            || $db->getPdo()->inTransaction() || $db->getReadPdo() !== $db->getPdo()
+            || !empty(config('database.connections.'.$db->getName().'.read'))
+            || !empty(config('database.connections.'.$db->getName().'.write'))
             || config('queue.connections.database.driver') !== 'database'
             || (config('queue.connections.database.connection') ?? $db->getName()) !== $db->getName()
             || config('queue.connections.database.table') !== 'jobs'

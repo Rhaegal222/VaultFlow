@@ -28,7 +28,7 @@ try {
     DB::statement("SET lock_timeout = '30s'");
     $input = json_decode(stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
     $mode = $input['mode'] ?? null;
-    if (!in_array($mode, ['admission', 'import', 'recover', 'browser', 'mail'], true)) {
+    if (!in_array($mode, ['admission', 'import', 'recover', 'browser', 'mail', 'mail-expired'], true)) {
         exit(2);
     }
     $owner = null;
@@ -45,7 +45,7 @@ try {
             if (($input['proof']['email'] ?? null) !== $owner->email) {
                 exit(2);
             }
-        } elseif ($mode === 'mail') {
+        } elseif (in_array($mode, ['mail', 'mail-expired'], true)) {
             // Both processes run under the CI-generated synthetic application
             // key; the witness is never emitted and no key crosses stdout.
             $key = config('app.key');
@@ -91,7 +91,7 @@ try {
     } elseif ($mode === 'recover') {
         $result = app(DeviceSessionService::class)->recoverPassword($input['proof']);
         $status = $result === Password::PASSWORD_RESET ? 'recovered' : 'invalid-proof';
-    } elseif ($mode === 'mail') {
+    } elseif (in_array($mode, ['mail', 'mail-expired'], true)) {
         $transport = \Illuminate\Support\Facades\Mail::mailer('array')->getSymfonyTransport();
         if (!$transport instanceof \Illuminate\Mail\Transport\ArrayTransport || $transport->messages()->count() !== 0
             || DB::table('jobs')->count() !== 1 || DB::table('password_reset_tokens')->count() !== 0) {
@@ -101,36 +101,45 @@ try {
         // transport only. Parent's bounded Process and P6 lease own cleanup.
         app('queue.worker')->runNextJob('database', (string) config('queue.connections.database.queue'),
             new \Illuminate\Queue\WorkerOptions(timeout: 30, sleep: 0, maxTries: 1));
-        if ($transport->messages()->count() !== 1 || DB::table('jobs')->count() !== 0
-            || DB::table('failed_jobs')->count() !== 0) {
+        if (DB::table('jobs')->count() !== 0 || DB::table('failed_jobs')->count() !== 0) {
             exit(2);
         }
-        $mail = $transport->messages()->first()->getOriginalMessage();
-        if (!$mail instanceof \Symfony\Component\Mime\Email || count($mail->getTo()) !== 1
-            || $mail->getTo()[0]->getAddress() !== $owner->email || !is_string($mail->getHtmlBody())) {
-            exit(2);
-        }
-        $dom = new \DOMDocument();
-        if (!@$dom->loadHTML($mail->getHtmlBody(), LIBXML_NONET)) {
-            exit(2);
-        }
-        $links = [];
-        foreach ($dom->getElementsByTagName('a') as $anchor) {
-            $href = $anchor->getAttribute('href');
-            if (str_starts_with($href, 'https://recovery.example.test/reset-password?')) {
-                $links[] = $href;
+        if ($mode === 'mail-expired') {
+            if ($transport->messages()->count() !== 0 || DB::table('password_reset_tokens')->count() !== 0) {
+                exit(2);
             }
+            $status = 'mail-expired';
+        } else {
+            if ($transport->messages()->count() !== 1) {
+                exit(2);
+            }
+            $mail = $transport->messages()->first()->getOriginalMessage();
+            if (!$mail instanceof \Symfony\Component\Mime\Email || count($mail->getTo()) !== 1
+                || $mail->getTo()[0]->getAddress() !== $owner->email || !is_string($mail->getHtmlBody())) {
+                exit(2);
+            }
+            $dom = new \DOMDocument();
+            if (!@$dom->loadHTML($mail->getHtmlBody(), LIBXML_NONET)) {
+                exit(2);
+            }
+            $links = [];
+            foreach ($dom->getElementsByTagName('a') as $anchor) {
+                $href = $anchor->getAttribute('href');
+                if (str_starts_with($href, 'https://recovery.example.test/reset-password?')) {
+                    $links[] = $href;
+                }
+            }
+            $links = array_values(array_unique($links));
+            if (count($links) !== 1) {
+                exit(2);
+            }
+            parse_str((string) parse_url($links[0], PHP_URL_QUERY), $proof);
+            if (($proof['email'] ?? null) !== $owner->email || !is_string($proof['token'] ?? null)
+                || !Password::broker('users')->tokenExists($owner, $proof['token'])) {
+                exit(2);
+            }
+            $status = 'mail-delivered';
         }
-        $links = array_values(array_unique($links));
-        if (count($links) !== 1) {
-            exit(2);
-        }
-        parse_str((string) parse_url($links[0], PHP_URL_QUERY), $proof);
-        if (($proof['email'] ?? null) !== $owner->email || !is_string($proof['token'] ?? null)
-            || !Password::broker('users')->tokenExists($owner, $proof['token'])) {
-            exit(2);
-        }
-        $status = 'mail-delivered';
     } elseif ($mode === 'browser') {
         DB::select('SELECT pg_advisory_lock_shared(?)', [$input['gate']]);
         try {

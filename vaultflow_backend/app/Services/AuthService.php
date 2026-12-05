@@ -145,16 +145,43 @@ class AuthService
      */
     public function forgotPassword(array $credentials): string
     {
-        return (new Timebox)->call(fn () => DB::transaction(function () use ($credentials): string {
-            // Share the owner lock with reset; never replace a reset proof
-            // between verification and consumption through this entry point.
+        // requested_at is trusted queue metadata, never HTTP request data.
+        $requestedAt = $credentials['requested_at'] ?? null;
+        $db = DB::connection();
+        if (!is_int($requestedAt) || $db->getDriverName() !== 'pgsql'
+            || $db->transactionLevel() !== 0 || $db->getPdo()->inTransaction()
+            || $db->getReadPdo() !== $db->getPdo()
+            || (new User())->getConnection() !== $db
+            || config('auth.defaults.passwords') !== 'users'
+            || config('auth.passwords.users.provider') !== 'users'
+            || config('auth.providers.users.model') !== User::class
+            || config('auth.providers.users.driver') !== 'eloquent'
+            || config('auth.passwords.users.driver', 'database') !== 'database'
+            || (config('auth.passwords.users.connection') ?? $db->getName()) !== $db->getName()
+            || config('auth.passwords.users.table') !== 'password_reset_tokens') {
+            throw new \RuntimeException('Recovery issuance unavailable.');
+        }
+
+        return (new Timebox)->call(fn () => $db->transaction(function () use ($credentials, $requestedAt, $db): string {
+            $db->statement("SET LOCAL lock_timeout = '15s'");
+            $db->statement("SET LOCAL statement_timeout = '20s'");
+            // Share the owner lock with reset; a stale queued request must
+            // not issue a fresh proof after waiting for this lock.
             $user = $this->userRepository->findByEmailForUpdate($credentials['email']);
             if ($user === null) {
                 return Password::INVALID_USER;
             }
+            $broker = (new PasswordBrokerManager(app()))->broker('users');
+            if (!$broker->getRepository() instanceof \Illuminate\Auth\Passwords\DatabaseTokenRepository) {
+                throw new \RuntimeException('Recovery issuance unavailable.');
+            }
+            $now = (int) $db->selectOne('SELECT floor(extract(epoch from clock_timestamp()))::bigint AS epoch')->epoch;
+            if ($requestedAt > $now || $now - $requestedAt >= 60) {
+                return Password::RESET_THROTTLED;
+            }
 
-            return (new PasswordBrokerManager(app()))->broker('users')->sendResetLink(['email' => $user->email]);
-        }), 200000);
+            return $broker->sendResetLink(['email' => $user->email]);
+        }, 1), 200000);
     }
 
     /**

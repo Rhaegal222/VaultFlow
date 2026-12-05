@@ -26,7 +26,9 @@ final class PasswordRecoveryAdmission
     {
         $db = DB::connection();
         $key = config('app.key');
-        if ($db->getDriverName() !== 'pgsql' || !is_string($key) || $key === ''
+        if ($db->getDriverName() !== 'pgsql' || $db->transactionLevel() !== 0
+            || $db->getPdo()->inTransaction() || $db->getReadPdo() !== $db->getPdo()
+            || !is_string($key) || $key === ''
             || !in_array($action, ['forgot', 'reset'], true) || $ip === null
             || ($packed = @inet_pton($ip)) === false
             || !empty(config('database.connections.'.$db->getName().'.read'))

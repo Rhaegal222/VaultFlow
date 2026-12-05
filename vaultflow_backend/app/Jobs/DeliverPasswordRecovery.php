@@ -45,7 +45,7 @@ final class DeliverPasswordRecovery implements ShouldQueue, ShouldBeEncrypted
                 return;
             }
             app(\App\Services\Auth\PasswordRecoveryMailContext::class)->deliver(
-                fn () => $auth->forgotPassword(['email' => $this->email])
+                fn () => $auth->forgotPassword(['email' => $this->email, 'requested_at' => $this->requestedAt])
             );
         } catch (Throwable) {
             // Fixed diagnostic: no exception, identifier, link or credential.

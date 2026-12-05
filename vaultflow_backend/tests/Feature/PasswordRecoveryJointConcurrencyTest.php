@@ -62,7 +62,7 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
     private function finish(Process $worker): string
     {
         self::assertSame(0, $worker->wait(), 'Independent synthetic worker failed.');
-        self::assertSame(1, preg_match('/^READY [0-9]+\n(admitted|limited|created|replayed|recovered|denied|browser-denied|mail-delivered)\n$/D',
+        self::assertSame(1, preg_match('/^READY [0-9]+\n(admitted|limited|created|replayed|recovered|denied|browser-denied|mail-delivered|mail-expired)\n$/D',
             $worker->getOutput(), $matches));
         return $matches[1];
     }
@@ -437,7 +437,7 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
         $journal = app(\App\Services\Accounting\LedgerJournal::class);
         $journal->post($owner, new \App\Data\Accounting\ManualLedgerCommand(
             'open', \App\Enums\LedgerOperation::Opening, $canonical->id,
-            new \App\Data\Reconciliation\MinorAmount(83, 'EUR', 2), '2048-04-01', null, null));
+            new \App\Data\Reconciliation\MinorAmount(83, 'EUR', 2), '2025-02-01', null, null));
         self::assertSame(83, $journal->balance($owner, $canonical->id)->minor);
         return [$history, $historicalAsset];
     }
@@ -576,6 +576,75 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
             self::assertSame(0, (int) DB::selectOne(
                 'SELECT count(*) AS n FROM pg_stat_activity WHERE pid = ?', [$pid])->n);
             SyntheticPostgresDatabase::confirmCleanup();
+        });
+    }
+
+    public function test_worker_waiting_for_owner_lock_cannot_issue_after_queue_deadline(): void
+    {
+        $this->isolated(function (): void {
+            SyntheticPostgresDatabase::requireCleanupConfirmation();
+            config(['app.url' => 'https://recovery.example.test', 'mail.default' => 'array',
+                'mail.from.address' => 'sender@example.test', 'mail.from.name' => 'Synthetic']);
+            $owner = User::factory()->create(['email' => 'late-worker@example.test']);
+            $epoch = static fn (): int => (int) DB::selectOne(
+                'SELECT floor(extract(epoch from clock_timestamp()))::bigint AS epoch')->epoch;
+            // Deliberately aged synthetic job; wait across its actual DB-clock
+            // expiry after the worker enters the owner's row lock.
+            $requestedAt = $epoch() - 50;
+            \Illuminate\Support\Facades\Queue::connection('database')->push(
+                new \App\Jobs\DeliverPasswordRecovery($owner->email, $requestedAt));
+            $key = config('app.key');
+            self::assertTrue(is_string($key) && $key !== '');
+            $challenge = bin2hex(random_bytes(16));
+            $parentPid = (int) DB::selectOne('SELECT pg_backend_pid() AS pid')->pid;
+            DB::beginTransaction();
+            try {
+                User::query()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
+                $worker = $this->start(['mode' => 'mail-expired', 'owner' => $owner->id,
+                    'challenge' => $challenge, 'key_witness' => hash_hmac('sha256', $challenge, $key)]);
+                $pid = $this->ready($worker);
+                self::assertNotSame($parentPid, $pid);
+                $this->blockedBy($pid, $parentPid);
+                self::assertLessThan($requestedAt + 60, $epoch());
+                $deadline = hrtime(true) + 15_000_000_000;
+                while ($epoch() < $requestedAt + 60 && hrtime(true) < $deadline) {
+                    usleep(20_000);
+                }
+                self::assertGreaterThanOrEqual($requestedAt + 60, $epoch());
+                DB::commit();
+            } finally {
+                if (DB::transactionLevel() > 0) {
+                    DB::rollBack();
+                }
+            }
+            self::assertSame('mail-expired', $this->finish($worker));
+            $this->assertDatabaseCount('jobs', 0);
+            $this->assertDatabaseCount('failed_jobs', 0);
+            $this->assertDatabaseCount('password_reset_tokens', 0);
+            SyntheticPostgresDatabase::confirmCleanup();
+        });
+    }
+
+    public function test_retained_import_denies_divergent_application_clock_for_both_credentials(): void
+    {
+        $this->isolated(function (): void {
+            foreach ([false, true] as $family) {
+                [$owner, $foreign, $asset, $import] = $this->fixture($family);
+                $owner->withAccessToken(PersonalAccessToken::findToken($import['bearer']));
+                $before = $this->financialFingerprint();
+                \Carbon\CarbonImmutable::setTestNow(\Carbon\CarbonImmutable::now()->addSeconds(20));
+                try {
+                    app(\App\Services\TransactionService::class)->importAuthenticatedBatch(
+                        $owner, [\App\Data\Transactions\TransactionData::from($import['row'])],
+                        $import['operation'], $import['bearer']);
+                    self::fail('Divergent clock admitted a retained financial command.');
+                } catch (\Illuminate\Auth\AuthenticationException) {
+                    self::assertSame($before, $this->financialFingerprint());
+                } finally {
+                    \Carbon\CarbonImmutable::setTestNow();
+                }
+                self::assertNotNull(PersonalAccessToken::findToken($foreign));
+            }
         });
     }
 
