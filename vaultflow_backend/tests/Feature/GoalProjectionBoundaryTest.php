@@ -64,6 +64,7 @@ final class GoalProjectionBoundaryTest extends TestCase
             try {
                 $roleGuard = \Tests\Support\ProjectionSyntheticRole::create($lease,$db);
                 $roleGuard->assertNoOtherDatabaseConnections();
+                $roleGuard->assertRestrictedOperationsDenied();
                 $env = [
                     'APP_ENV'=>'testing', 'VAULTFLOW_PROJECTION_GENERATION'=>'1',
                     'VAULTFLOW_PROJECTION_OWNER_SLOTS'=>'1', 'VAULTFLOW_PROJECTION_GLOBAL_SLOTS'=>'1',
@@ -600,10 +601,71 @@ final class GoalProjectionBoundaryTest extends TestCase
         });
     }
 
+    private function rootTopologyFingerprint(): string
+    {
+        self::assertSame('vaultflow_test',DB::selectOne('SELECT current_database() AS name')->name);
+        $dbs = DB::select("SELECT oid::text AS oid,datname,datdba::text AS owner,datacl::text AS acl
+            FROM pg_database WHERE datname IN ('vaultflow_test','postgres','template0','template1') ORDER BY datname");
+        $root = DB::selectOne("SELECT oid::text AS oid,rolsuper,rolcreatedb,rolcreaterole FROM pg_roles WHERE rolname=current_user");
+        $table = DB::selectOne("SELECT to_regclass('public.vaultflow_projection_capacity')::oid::text AS oid")->oid;
+        $function = DB::selectOne("SELECT to_regprocedure('public.vaultflow_projection_capacity_guard()')::oid::text AS oid")->oid;
+        return hash('sha256',json_encode([$dbs,$root,$table,$function,
+            $function === null ? null : DB::selectOne('SELECT pg_get_functiondef(CAST(? AS oid)) AS definition',[$function]),
+            $table === null ? [] : DB::select('SELECT oid::text AS oid,tgenabled,pg_get_triggerdef(oid) AS definition FROM pg_trigger WHERE tgrelid=CAST(? AS oid) AND NOT tgisinternal ORDER BY tgname',[$table]),
+            $table === null ? null : DB::table('public.vaultflow_projection_capacity')->orderBy('singleton')->get()->all()],JSON_THROW_ON_ERROR));
+    }
+
+    private function peerWitness(\Symfony\Component\Process\Process $peer, int &$offset, string $kind): array
+    {
+        $deadline = hrtime(true)+30_000_000_000;
+        do {
+            $peer->checkTimeout();
+            $output = $peer->getOutput();
+            self::assertLessThan(16384,strlen($output));
+            $lineEnd = strpos($output,"\n",$offset);
+            if ($lineEnd !== false) {
+                $line = substr($output,$offset,$lineEnd-$offset);
+                $offset = $lineEnd+1;
+                $message = json_decode($line,true,8,JSON_THROW_ON_ERROR);
+                self::assertSame($kind,$message['kind']);
+                return $message['witness'];
+            }
+            if (!$peer->isRunning()) self::fail('Independent projection peer stopped before expected witness.');
+            usleep(10000);
+        } while (hrtime(true)<$deadline);
+        self::fail('Independent projection peer deadline exceeded.');
+    }
+
     public function test_projection_role_denies_public_readable_peer_and_worker_identity_drift(): void
     {
-        $this->withAdmittedProjectionLease(function (array $env, $slots, \Closure $make, \Tests\Support\ProjectionSyntheticRole $role): void {
-            $role->withPublicCanaryDatabase(function () use ($env,$make,$role): void {
+        $before = $this->rootTopologyFingerprint();
+        $cfg = config('database.connections.pgsql');
+        $input = new \Symfony\Component\Process\InputStream();
+        $peer = new \Symfony\Component\Process\Process([PHP_BINARY,base_path('tests/Support/projection-role-peer.php')],
+            base_path(),['APP_ENV'=>'testing','APP_KEY'=>config('app.key'),'DB_CONNECTION'=>'pgsql',
+                'DB_DATABASE'=>'vaultflow_test','DB_HOST'=>(string)$cfg['host'],'DB_PORT'=>(string)$cfg['port'],
+                'DB_USERNAME'=>(string)$cfg['username'],'DB_PASSWORD'=>(string)$cfg['password'],'DB_URL'=>false,
+                'CACHE_STORE'=>'array','SESSION_DRIVER'=>'array','QUEUE_CONNECTION'=>'sync']);
+        $peer->setTimeout(120);
+        $peer->setInput($input);
+        $offset = 0;
+        $ready = null;
+        $aWitness = null;
+        $peer->start();
+        try {
+            $ready = $this->peerWitness($peer,$offset,'ready');
+            $this->withAdmittedProjectionLease(function (array $env, $slots, \Closure $make, \Tests\Support\ProjectionSyntheticRole $role)
+                use ($peer,$input,&$offset,$ready,&$aWitness): void {
+                $role->installPublicCanary();
+                $aWitness = $role->canaryWitness();
+                self::assertNotSame($ready['db_oid'],$aWitness['db_oid']);
+                self::assertNotSame($ready['role_oid'],$aWitness['role_oid']);
+                self::assertNotSame($ready['admin_pid'],$aWitness['admin_pid']);
+                self::assertSame($ready['server_pin'],$aWitness['server_pin']);
+                $role->assertCanaryPublicTo($ready['role_oid']);
+                $role->assertNoOtherDatabaseConnections();
+                $input->write(json_encode(['kind'=>'cross','role_oid'=>$aWitness['role_oid']],JSON_THROW_ON_ERROR)."\n");
+                self::assertSame($ready,$this->peerWitness($peer,$offset,'cross'));
                 [$owner,$goal] = $this->fixture([], '10.00','12.00','2.00','0.00');
                 $bearer = $owner->createToken('Synthetic B01 identity', ['*'], now()->addMinutes(10))->plainTextToken;
                 $url = '/api/v1/goals/'.$goal->id.'/projection?months=1&target_direction=at_least';
@@ -614,6 +676,7 @@ final class GoalProjectionBoundaryTest extends TestCase
                     ['VAULTFLOW_PROJECTION_DB_OID'=>(string)((int)$env['VAULTFLOW_PROJECTION_DB_OID']+1)],
                     ['VAULTFLOW_PROJECTION_DB_OWNER_OID'=>(string)((int)$env['VAULTFLOW_PROJECTION_DB_OWNER_OID']+1)],
                     ['VAULTFLOW_PROJECTION_DB_SERVER_PIN'=>str_repeat('0',64)],
+                    ['VAULTFLOW_PROJECTION_DB_USERNAME'=>'vaultflow_test'],
                 ] as $override) {
                     $this->app->instance($runtime,$make(PHP_BINARY,20000,4194304,$override));
                     $response = $this->realBearer($url,$bearer)->assertStatus(500);
@@ -624,8 +687,33 @@ final class GoalProjectionBoundaryTest extends TestCase
                 $response = $this->realBearer($url,$bearer)->assertOk();
                 self::assertSame(['1000','1200'],array_column($response->json('data.scenarios.0.months'),'balance_minor'));
                 $role->assertSessionsReleased();
+                self::assertSame($aWitness,$role->canaryWitness());
             });
-        });
+            // A's real role and DB are gone while B remains live, with identical
+            // admin PID, database/role OIDs, ACL and public sentinel.
+            self::assertSame(0,(int)DB::table('pg_database')->where('oid',$aWitness['db_oid'])->count());
+            self::assertSame(0,(int)DB::table('pg_roles')->where('oid',$aWitness['role_oid'])->count());
+            self::assertSame(0,(int)DB::table('pg_stat_activity')->where('usesysid',$aWitness['role_oid'])->count());
+            $input->write("{\"kind\":\"witness\"}\n");
+            self::assertSame($ready,$this->peerWitness($peer,$offset,'witness'));
+            self::assertSame($before,$this->rootTopologyFingerprint());
+        } finally {
+            if ($peer->isRunning()) {
+                $input->write("{\"kind\":\"stop\"}\n");
+                $input->close();
+                try {
+                    self::assertSame($ready,$this->peerWitness($peer,$offset,'done'));
+                    self::assertSame(0,$peer->wait(),'Independent peer failed to clean up.');
+                } finally {
+                    if ($peer->isRunning()) $peer->stop(0,9);
+                }
+            }
+        }
+        self::assertNotNull($ready);
+        self::assertSame(0,(int)DB::table('pg_database')->where('oid',$ready['db_oid'])->count());
+        self::assertSame(0,(int)DB::table('pg_roles')->where('oid',$ready['role_oid'])->count());
+        self::assertSame(0,(int)DB::table('pg_stat_activity')->where('usesysid',$ready['role_oid'])->count());
+        self::assertSame($before,$this->rootTopologyFingerprint());
     }
 
     public function test_projection_read_credential_rejects_distinct_read_pdo(): void

@@ -269,52 +269,83 @@ final class ProjectionSyntheticRole
         $this->assertSessionsReleased();
     }
 
-    public function withPublicCanaryDatabase(\Closure $scenario): void
+    /** Intentionally PUBLIC-readable sentinel only on this owned synthetic DB. */
+    public function installPublicCanary(): void
+    {
+        $this->assertRole(true);
+        $quoted = '"'.$this->lease.'"';
+        $this->exec("GRANT CONNECT ON DATABASE $quoted TO PUBLIC");
+        $this->exec('CREATE TABLE public.b01_canary (value integer NOT NULL)');
+        $this->exec('INSERT INTO public.b01_canary VALUES (17)');
+        $this->exec('GRANT SELECT ON public.b01_canary TO PUBLIC');
+    }
+
+    public function assertCanaryPublicTo(string $foreignRoleOid): void
     {
         $this->assertAdmin();
-        $name = 'vaultflow_test_int01_'.bin2hex(random_bytes(12));
-        $quoted = '"'.$name.'"';
-        $marker = 'vaultflow-b01-peer:'.bin2hex(random_bytes(32));
-        $this->exec("CREATE DATABASE $quoted TEMPLATE template0");
-        $oid = $this->row('SELECT oid::text AS oid FROM pg_database WHERE datname=? AND datdba::text=?',[$name,$this->adminRoleOid])['oid'];
-        $this->exec("COMMENT ON DATABASE $quoted IS '$marker'");
-        try {
-            $peer = $this->connect($name,true);
-            try {
-                Assert::assertSame($name,$peer->query('SELECT current_database()')->fetchColumn());
-                Assert::assertSame($oid,$peer->query('SELECT oid::text FROM pg_database WHERE datname=current_database()')->fetchColumn());
-                Assert::assertSame($this->serverPin,hash('sha256',$peer->query('SELECT '.self::SERVER)->fetchColumn()));
-                $peer->exec('CREATE TABLE public.b01_canary (value integer NOT NULL)');
-                $peer->exec('INSERT INTO public.b01_canary VALUES (17)');
-                $peer->exec('GRANT SELECT ON public.b01_canary TO PUBLIC');
-                $query = $peer->prepare("SELECT CASE WHEN has_database_privilege(CAST(? AS oid),current_database(),'CONNECT')
-                    AND has_table_privilege(CAST(? AS oid),'public.b01_canary','SELECT') THEN 1 ELSE 0 END");
-                $query->execute([$this->roleOid,$this->roleOid]);
-                Assert::assertSame(1,(int)$query->fetchColumn(),'Canary must be PUBLIC-readable absent HBA.');
-                Assert::assertSame(17,(int)$peer->query('SELECT value FROM public.b01_canary')->fetchColumn());
-                unset($query);
-            } finally {
-                unset($peer);
-            }
-            $this->assertNoOtherDatabaseConnections();
-            $scenario();
-        } finally {
-            $this->assertAdmin();
-            $actual = $this->row("SELECT oid::text AS oid,datdba::text AS owner,shobj_description(oid,'pg_database') AS marker
-                FROM pg_database WHERE datname=?",[$name]);
-            Assert::assertSame($oid,$actual['oid']);
-            Assert::assertSame($this->adminRoleOid,$actual['owner']);
-            Assert::assertSame($marker,$actual['marker']);
-            $deadline = hrtime(true)+5_000_000_000;
-            do {
-                $this->pdo->query('SELECT pg_stat_clear_snapshot()');
-                $active = (int)$this->row('SELECT count(*) AS n FROM pg_stat_activity WHERE datid::text=?',[$oid])['n'];
-                if ($active === 0) break;
-                usleep(10000);
-            } while (hrtime(true)<$deadline);
-            Assert::assertSame(0,$active,'Peer database still occupied; retain it.');
-            $this->exec("DROP DATABASE $quoted");
+        if (!preg_match('/\A[1-9][0-9]{0,9}\z/D',$foreignRoleOid) || $foreignRoleOid === $this->roleOid) {
+            throw new RuntimeException('Invalid peer role witness.');
         }
+        $row = $this->row("SELECT CASE WHEN has_database_privilege(CAST(? AS oid),current_database(),'CONNECT')
+            AND has_table_privilege(CAST(? AS oid),'public.b01_canary','SELECT') THEN 1 ELSE 0 END AS permitted",
+            [$foreignRoleOid,$foreignRoleOid]);
+        Assert::assertSame(1,(int)$row['permitted'],'Peer must be PUBLIC-readable absent HBA.');
+    }
+
+    public function canaryWitness(): array
+    {
+        $this->assertRole(true);
+        $this->assertDependencies();
+        $row = $this->row("SELECT d.datacl::text AS database_acl,c.relacl::text AS canary_acl,
+            (SELECT value FROM public.b01_canary) AS sentinel
+            FROM pg_database d CROSS JOIN pg_class c
+            WHERE d.oid::text=? AND c.oid='public.b01_canary'::regclass",[$this->databaseOid]);
+        Assert::assertSame(17,(int)$row['sentinel']);
+        return ['database'=>$this->lease,'db_oid'=>$this->databaseOid,'role_oid'=>$this->roleOid,
+            'admin_pid'=>$this->adminPid,'server_pin'=>$this->serverPin,
+            'fingerprint'=>hash('sha256',json_encode($row,JSON_THROW_ON_ERROR))];
+    }
+
+    public function assertRestrictedOperationsDenied(): void
+    {
+        $this->assertRole(true);
+        $this->assertSessionsReleased();
+        $probe = $this->connect($this->lease);
+        try {
+            // Do not mistake a default read-only GUC for the ACL boundary.
+            // Override it for this negative probe only, then test actual grants.
+            $probe->exec('SET default_transaction_read_only=off');
+            Assert::assertSame('off',$probe->query('SHOW default_transaction_read_only')->fetchColumn());
+            foreach (['SELECT 1 FROM public.financial_goals LIMIT 1',
+                'SELECT 1 FROM public.goal_scenarios LIMIT 1',
+                'SELECT 1 FROM public.vaultflow_projection_capacity LIMIT 1'] as $sql) {
+                Assert::assertNotFalse($probe->query($sql));
+            }
+            foreach ([
+                'SELECT id FROM public.users LIMIT 1',
+                'INSERT INTO public.vaultflow_projection_capacity (singleton,generation,owner_slots,global_slots,enabled) VALUES (2,1,1,1,true)',
+                'UPDATE public.vaultflow_projection_capacity SET generation=generation WHERE false',
+                'DELETE FROM public.vaultflow_projection_capacity WHERE false',
+                'CREATE TABLE public.b01_denied_write (value integer)',
+                'CREATE TEMP TABLE b01_denied_temp (value integer)',
+                'SET ROLE vaultflow_test',
+            ] as $sql) {
+                try {
+                    // Even if a forbidden action were admitted, roll back the
+                    // synthetic probe instead of committing any write or DDL.
+                    $probe->beginTransaction();
+                    $probe->exec($sql);
+                    Assert::fail('Restricted projection operation admitted.');
+                } catch (PDOException $error) {
+                    Assert::assertSame('42501',(string)$error->getCode());
+                } finally {
+                    if ($probe->inTransaction()) $probe->rollBack();
+                }
+            }
+        } finally {
+            unset($probe);
+        }
+        $this->assertSessionsReleased();
     }
 
     public function assertSessionsReleased(): void
