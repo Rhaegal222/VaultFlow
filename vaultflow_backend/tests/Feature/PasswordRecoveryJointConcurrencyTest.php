@@ -310,6 +310,226 @@ final class PasswordRecoveryJointConcurrencyTest extends TestCase
         });
     }
 
+
+    public function test_t1_historical_match_is_reauthorized_and_staged_pairs_roll_back(): void
+    {
+        $this->isolated(function (): void {
+            foreach ([false, true] as $family) {
+                // Positive control: the historical row is truly eligible and
+                // the same matcher produces reciprocal flags and a receipt.
+                [$owner, $foreign, $asset, $import] = $this->fixture($family);
+                [$history, $historicalAsset] = $this->seedHistoricalPair($owner);
+                $canonical = $this->canonicalFingerprint();
+                $worker = $this->start($import);
+                $this->ready($worker);
+                self::assertSame('created', $this->finish($worker));
+                $receipt = $this->readReceipt($owner, $import['operation']);
+                self::assertSame(2, $receipt['matched_count']);
+                self::assertCount(1, $receipt['ids']);
+                $this->assertDatabaseHas('transactions', ['id' => $history->id,
+                    'matched_transfer_id' => $receipt['ids'][0], 'is_internal_transfer' => true]);
+                $this->assertDatabaseHas('transactions', ['id' => $receipt['ids'][0],
+                    'matched_transfer_id' => $history->id, 'is_internal_transfer' => true]);
+                self::assertSame($canonical, $this->canonicalFingerprint());
+
+                foreach (['historical-asset', 'receipt'] as $kind) {
+                    [$owner, $foreign, $asset, $import] = $this->fixture($family);
+                    [$history, $historicalAsset] = $this->seedHistoricalPair($owner);
+                    $before = $this->financialFingerprint();
+                    $expires = $this->shortenPersistedAccess($import['bearer']);
+                    if ($kind === 'historical-asset') {
+                        // Test-only negative oracle in the disposable lease:
+                        // final rollback alone must not disguise an attempted
+                        // historical mutation after real credential expiry.
+                        $epoch = $expires->getTimestamp();
+                        DB::unprepared("CREATE FUNCTION p5_t1_no_expired_flag() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN
+                            IF NEW.is_internal_transfer IS DISTINCT FROM OLD.is_internal_transfer
+                                AND extract(epoch from clock_timestamp()) >= {$epoch} THEN
+                                RAISE EXCEPTION 'synthetic expired flag mutation';
+                            END IF; RETURN NEW; END; \$\$");
+                        DB::unprepared('CREATE TRIGGER p5_t1_no_expired_flag BEFORE UPDATE ON transactions
+                            FOR EACH ROW EXECUTE FUNCTION p5_t1_no_expired_flag()');
+                    }
+                    try {
+                        $this->atExpiryGate($kind, $historicalAsset->id, $owner, $import, $expires);
+                    } finally {
+                        if ($kind === 'historical-asset') {
+                            DB::unprepared('DROP TRIGGER p5_t1_no_expired_flag ON transactions');
+                            DB::unprepared('DROP FUNCTION p5_t1_no_expired_flag()');
+                        }
+                    }
+                    self::assertSame($before, $this->financialFingerprint());
+                    $this->assertDatabaseMissing('legacy_transaction_import_receipts',
+                        ['user_id' => $owner->id, 'operation_id' => $import['operation']]);
+                    $this->assertDatabaseHas('transactions', ['id' => $history->id,
+                        'matched_transfer_id' => null, 'is_internal_transfer' => false]);
+                    self::assertNotNull(PersonalAccessToken::findToken($foreign));
+                }
+            }
+        });
+    }
+
+    public function test_t2_replay_expiry_at_existing_row_lock_preserves_exact_receipt_and_ledger(): void
+    {
+        $this->isolated(function (): void {
+            foreach ([false, true] as $family) {
+                [$owner, $foreign, $asset, $import] = $this->fixture($family);
+                [$history] = $this->seedHistoricalPair($owner);
+                $writer = $this->start($import);
+                $this->ready($writer);
+                self::assertSame('created', $this->finish($writer));
+                $receipt = $this->readReceipt($owner, $import['operation']);
+                self::assertSame(2, $receipt['matched_count']);
+                self::assertCount(1, $receipt['ids']);
+                $before = $this->financialFingerprint();
+                $expires = $this->shortenPersistedAccess($import['bearer']);
+                $this->atExpiryGate('replay-row', $receipt['ids'][0], $owner, $import, $expires);
+                self::assertSame($before, $this->financialFingerprint());
+                self::assertNotNull(PersonalAccessToken::findToken($foreign));
+
+                $fresh = $owner->fresh();
+                $bearer = $family
+                    ? app(DeviceSessionService::class)->issue($fresh, 'Synthetic replay family')['access_token']
+                    : $fresh->createToken('Synthetic replay access', ['*'], now()->addHour())->plainTextToken;
+                $fresh->withAccessToken(PersonalAccessToken::findToken($bearer));
+                $result = app(\App\Services\TransactionService::class)->importAuthenticatedBatch(
+                    $fresh, [\App\Data\Transactions\TransactionData::from($import['row'])],
+                    $import['operation'], $bearer);
+                self::assertTrue($result['replayed']);
+                self::assertSame($receipt['ids'], $result['transactions']->pluck('id')->all());
+                self::assertSame($receipt['matched_count'], $result['matched_count']);
+                self::assertSame($before, $this->financialFingerprint());
+            }
+        });
+    }
+
+    private function seedHistoricalPair(User $owner): array
+    {
+        $historicalAsset = Asset::create(['user_id' => $owner->id,
+            'name' => 'Synthetic historical account', 'type' => 'LIQUIDITY']);
+        $history = \App\Models\Transaction::create(['user_id' => $owner->id,
+            'date' => '2048-05-01', 'amount' => 17, 'currency' => 'EUR', 'type' => 'EXPENSE',
+            'description' => 'Synthetic historical leg', 'from_asset_id' => $historicalAsset->id]);
+        $this->assertDatabaseHas('transactions', ['id' => $history->id,
+            'matched_transfer_id' => null, 'is_internal_transfer' => false]);
+        // Use the existing canonical journal fixture pattern, not a second
+        // posting authority. This unrelated account must survive every case.
+        $canonical = Asset::create(['user_id' => $owner->id,
+            'name' => 'Synthetic unrelated ledger account', 'type' => 'LIQUIDITY', 'balance' => '77.31']);
+        $journal = app(\App\Services\Accounting\LedgerJournal::class);
+        $journal->post($owner, new \App\Data\Accounting\ManualLedgerCommand(
+            'open', \App\Enums\LedgerOperation::Opening, $canonical->id,
+            new \App\Data\Reconciliation\MinorAmount(83, 'EUR', 2), '2048-04-01', null, null));
+        self::assertSame(83, $journal->balance($owner, $canonical->id)->minor);
+        return [$history, $historicalAsset];
+    }
+
+    private function canonicalFingerprint(): array
+    {
+        return $this->fingerprint(['assets', 'ledger_accounts', 'ledger_postings',
+            'ledger_posting_sources', 'salary_receipt_decisions', 'salary_receipt_allocations',
+            'salary_receipt_active', 'p2_active_movement_reservations']);
+    }
+
+    private function financialFingerprint(): array
+    {
+        return $this->canonicalFingerprint() + $this->fingerprint([
+            'transactions', 'legacy_transaction_import_receipts']);
+    }
+
+    private function fingerprint(array $tables): array
+    {
+        $result = [];
+        foreach ($tables as $table) {
+            // Fixed test-only table inventory. Full row values, not counts;
+            // includes timestamps, historical links and encrypted receipts.
+            $result[$table] = DB::table($table.' as t')
+                ->selectRaw('to_jsonb(t)::text AS witness')->orderBy('witness')
+                ->get()->pluck('witness')->all();
+        }
+        return $result;
+    }
+
+    private function readReceipt(User $owner, string $operation): array
+    {
+        $encrypted = DB::table('legacy_transaction_import_receipts')
+            ->where('user_id', $owner->id)->where('operation_id', $operation)->value('encrypted_receipt');
+        self::assertIsString($encrypted);
+        return json_decode(\Illuminate\Support\Facades\Crypt::decryptString($encrypted),
+            true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    private function shortenPersistedAccess(string $bearer): \DateTimeInterface
+    {
+        // Set a future deadline before starting the independent worker.
+        // This is a synthetic fixture adjustment, not a live revocation or a mocked clock.
+        $token = PersonalAccessToken::findToken($bearer);
+        self::assertNotNull($token);
+        $expires = now()->addSeconds(15)->startOfSecond();
+        self::assertSame(1, DB::table('personal_access_tokens')->where('id', $token->id)
+            ->update(['expires_at' => $expires]));
+        self::assertSame($expires->getTimestamp(), $token->fresh()->expires_at->getTimestamp());
+        return $expires;
+    }
+
+    private function atExpiryGate(string $kind, string $id, User $owner, array $import,
+        \DateTimeInterface $expires): void
+    {
+        $name = 'p5_historical_expiry_gate';
+        config(['database.connections.'.$name => config('database.connections.pgsql')]);
+        $gate = DB::connection($name);
+        try {
+            self::assertSame(SyntheticPostgresDatabase::current(),
+                $gate->selectOne('SELECT current_database() AS name')->name);
+            self::assertSame('public', $gate->selectOne('SELECT current_schema() AS name')->name);
+            $pdo = $gate->getPdo();
+            $gatePid = (int) $gate->selectOne('SELECT pg_backend_pid() AS pid')->pid;
+            $gate->beginTransaction();
+            if ($kind === 'receipt') {
+                $gate->statement('LOCK TABLE legacy_transaction_import_receipts IN SHARE MODE');
+            } else {
+                self::assertNotNull($gate->table($kind === 'historical-asset' ? 'assets' : 'transactions')
+                    ->where('id', $id)->lockForUpdate()->first());
+            }
+            $worker = $this->start($import);
+            $pid = $this->ready($worker);
+            self::assertNotSame($gatePid, $pid);
+            $this->blockedBy($pid, $gatePid);
+            if ($kind === 'receipt') {
+                $waiting = DB::selectOne("SELECT EXISTS (SELECT 1 FROM pg_locks WHERE pid = ?
+                    AND relation = 'legacy_transaction_import_receipts'::regclass
+                    AND mode = 'RowExclusiveLock' AND NOT granted) AS waiting", [$pid])->waiting;
+                self::assertContains($waiting, [true, 1, '1', 't']);
+            }
+            // Independently witness the worker retains the owner lock. The
+            // gate's savepoint contains the expected NOWAIT error only.
+            try {
+                $gate->transaction(fn () => $gate->table('users')->where('id', $owner->id)
+                    ->lock('FOR UPDATE NOWAIT')->first());
+                self::fail('Worker did not retain the canonical owner lock.');
+            } catch (\Illuminate\Database\QueryException $error) {
+                self::assertSame('55P03', (string) $error->getCode());
+            }
+            self::assertTrue(now()->lt($expires));
+            $this->awaitPersistedExpiry($expires);
+            self::assertSame($pdo, $gate->getPdo());
+            self::assertSame($gatePid, (int) $gate->selectOne('SELECT pg_backend_pid() AS pid')->pid);
+            $gate->commit();
+            self::assertSame('denied', $this->finish($worker));
+            self::assertSame($pdo, $gate->getPdo());
+            self::assertSame($gatePid, (int) $gate->selectOne('SELECT pg_backend_pid() AS pid')->pid);
+            self::assertFalse($pdo->inTransaction());
+            self::assertSame(SyntheticPostgresDatabase::current(),
+                $gate->selectOne('SELECT current_database() AS name')->name);
+        } finally {
+            if ($gate->transactionLevel() > 0) {
+                $gate->rollBack();
+            }
+            DB::purge($name);
+            config(['database.connections.'.$name => null]);
+        }
+    }
+
     private function awaitPersistedExpiry(\DateTimeInterface $expires): void
     {
         $epoch = static fn (): int => (int) DB::selectOne(

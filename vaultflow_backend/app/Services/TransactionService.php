@@ -149,7 +149,9 @@ class TransactionService
                 $reauthorize();
             }
             $created = $this->repository->createMany($rows);
-            $matchedCount = $this->transferMatcher->matchForUser($user);
+            $matchedCount = $reauthorize === null
+                ? $this->transferMatcher->matchForUser($user)
+                : $this->transferMatcher->matchForAuthenticatedImport($user, $reauthorize);
 
             if ($operationId !== null) {
                 DB::table('legacy_transaction_import_receipts')->insert([
