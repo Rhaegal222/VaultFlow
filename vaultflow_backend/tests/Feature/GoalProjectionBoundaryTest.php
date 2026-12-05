@@ -282,6 +282,40 @@ final class GoalProjectionBoundaryTest extends TestCase
             $bytes, $rows, $count, $baseline, $peak, $allocated);
     }
 
+    public function test_preloaded_scenarios_retain_projection_bounds_and_exact_results(): void
+    {
+        [, $goal, $scenario] = $this->fixture(
+            [['month_offset' => 0, 'amount' => '-1.25'], ['month_offset' => 2, 'amount' => '0.25']],
+            '10.00', '12.00', '2.00', '0.00'
+        );
+        $service = new GoalProjectionService();
+        $goal->setRelation('scenarios', new \Illuminate\Database\Eloquent\Collection([$scenario]));
+        $result = $service->projectGoal($goal, 2, 'at_least');
+        self::assertSame(['875', '1075', '1300'], array_column($result['scenarios'][0]['months'], 'balance_minor'));
+        self::assertSame(2, $result['scenarios'][0]['target_crossing_month']);
+        self::assertNull($service->projectGoal($goal, 2)['scenarios'][0]['reaches_target']);
+
+        $goal->setRelation('scenarios', new \Illuminate\Database\Eloquent\Collection(array_fill(0, 17, $scenario)));
+        $this->reject(fn () => $service->projectGoal($goal, 2), 'scenarios');
+
+        $goal->setRelation('scenarios', new \Illuminate\Database\Eloquent\Collection([$scenario]));
+        $scenario->one_time_costs = array_fill(0, 129, ['month_offset' => 0, 'amount' => '0.01']);
+        $this->reject(fn () => $service->projectGoal($goal, 2), 'one_time_costs');
+        $scenario->one_time_costs = [['month_offset' => 0, 'amount' => '0.001']];
+        $this->reject(fn () => $service->projectGoal($goal, 2), 'amount');
+        $scenario->one_time_costs = [['month_offset' => 0, 'amount' => '1', 'label' => str_repeat('x', 65537)]];
+        $this->reject(fn () => $service->projectGoal($goal, 2), 'one_time_costs');
+        [, , $foreignScenario] = $this->fixture();
+        $goal->setRelation('scenarios', new \Illuminate\Database\Eloquent\Collection([$foreignScenario]));
+        $this->reject(fn () => $service->projectGoal($goal, 2), 'scenarios');
+        self::assertSame(2, DB::table('goal_scenarios')->count());
+        self::assertSame(2, DB::table('financial_goals')->count());
+        self::assertSame(
+            ['875', '1075', '1300'],
+            array_column($service->projectGoal($goal->fresh(), 2, 'at_least')['scenarios'][0]['months'], 'balance_minor')
+        );
+    }
+
     private function reject(callable $operation,string $key): void
     {
         try {
