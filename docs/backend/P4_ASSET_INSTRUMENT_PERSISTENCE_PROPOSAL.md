@@ -496,3 +496,17 @@ DESIGN_COMPATIBLE_WITH_CONDITIONS, not independent Gate C acceptance. Dossier ha
 - Measure producer and consumer phase peaks, serialization copies and total enclosing lease separately; no multiplication of synthetic amplification factor into a production cap or concurrency recommendation. SQL/fetch budgets and transport bytes need exact instrumentation and independently admitted resource envelope. R4 exact-size reachable producer case vs malformed padding distinction retained.
 
 Gate C remains open, no dedicated synthetic PG17 lease/provisioner attestation or exact harness admission observed. Gate B historical provenance and Gate D retained authorization remain open; #30 stays open. No execution, dispatch, migration, cap change, policy, source transfer, actual historical inspection or merge. S2 remains IN REVIEW, S3 OPEN, S4/S5 HELD. Next P4 C115 close reproducibility gap raised by COORD51: publish standalone inert synthetic C112 topology fixture/counter with exact typed slot recognition and reachable exact 1024/1025 cases, clearly not a runtime schema/validator. Do not repeat C051 or claim P4 capacity acceptance.
+
+
+## Cycle 115 — reproducible typed slot boundary fixture (2026-12-05)
+
+COORD51/53 and P011 C151 #47 7435610153 received. Published inert standalone fixture docs/backend/experiments/P4_C115_TYPED_COUNTER.py.txt at 0821e924c119ce617dd8ae8be3826154def02f3f, blob1af2a24356ca4e1221a00d421d20abdfb872e898. Remote readback exact; locally reconstructed bytes git hash-object matched blob before actual Python3.13.5 -I execution with timeout10s, exit0, temp source removed. No application, database, external data or workflow execution.
+
+| Attempted refs | Aggregate bytes incl reserve | Nodes | Max envelope bytes | Emitted refs | Model outcome |
+|---:|---:|---:|---:|---:|---|
+| 5 | 997 | 48 | 732 | 5 | accept |
+| 1023 | 178299 | 7686 | 177662 | 1023 | accept |
+| 1024 | 178485 | 7695 | 177662 | 1024 | accept |
+| 1025 | 178671 | 7704 | 177662 | 0 | failure only |
+
+All four cases three envelopes including reserved failure, depth5; two additional checks cross-envelope same identity/different digest conflict and repeated same identity count2. Actual 6/6 fixture checks. Registry declares owned/generic/failure synthetic slots; owned=outer+three nested leaves, generic=one; 255 owned+4/5 generic yields exact boundary. No field-name heuristic. Attempted counter retained on modeled rejection, failure envelope only. This is a reduced topology, NOT full C112 six-request/six-response fixture, full port schema, real scope mapping, bounded allocation/parser, actual transport or authorization. Failure reserve is modeled within aggregate metrics, no independent physical resource reservation proven. No scope-mismatch negative or full production registry inverse/purpose/verifier proof. Hashes are synthetic identity digests, not authenticated producer evidence. P011 C151 requires assembly-wide scope/digest consistency and exact registry inverse/purpose mapping: retain these as pending design constraints; no runtime entries or policy. Request P011/P6 independent reproduction and P5/P006 typed admission review; full C112 topology artifact and exact schema compatibility still outstanding. S2 IN REVIEW S3 OPEN S4/S5 HELD. C116 prioritize full topology reproducibility and scope conflict/registry negative fixtures, or independently authorized existing P4 QA if producer mapping blocks. No cap change, DDL, runtime, merge, activation or issue closure.
