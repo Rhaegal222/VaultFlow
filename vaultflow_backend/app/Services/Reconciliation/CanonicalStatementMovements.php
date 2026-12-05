@@ -7,6 +7,7 @@ namespace App\Services\Reconciliation;
 use App\Models\Asset;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /** Bounded current evidence projection. Not a ledger, historical snapshot or API response. */
@@ -19,6 +20,42 @@ final class CanonicalStatementMovements
         if ($assetId !== null) {
             Asset::query()->where('user_id', $owner->getKey())->whereKey($assetId)->firstOrFail();
         }
+        return $this->project($owner, $assetId === null ? null : [$assetId]);
+    }
+
+    /** Explicit nonempty required-account scope, never an implicit owner-wide fallback. */
+    public function forAccounts(User $owner, array $assetIds): array
+    {
+        if (! array_is_list($assetIds) || $assetIds === [] || count($assetIds) > 100) {
+            $this->invalidAccounts();
+        }
+        foreach ($assetIds as $id) {
+            if (! is_string($id) || ! Str::isUuid($id)) {
+                $this->invalidAccounts();
+            }
+        }
+        $ids = array_map('strtolower', $assetIds);
+        if (count(array_unique($ids)) !== count($ids)) {
+            $this->invalidAccounts();
+        }
+        sort($ids, SORT_STRING);
+        $owned = Asset::query()->where('user_id', $owner->getKey())->whereIn('id', $ids)->pluck('id')->all();
+        sort($owned, SORT_STRING);
+        if ($owned !== $ids) {
+            $this->invalidAccounts();
+        }
+
+        return $this->project($owner, $ids);
+    }
+
+    private function invalidAccounts(): never
+    {
+        throw ValidationException::withMessages(['accounts' => 'A bounded unique set of owned account identifiers is required.']);
+    }
+
+    /** @param list<string>|null $assetIds */
+    private function project(User $owner, ?array $assetIds): array
+    {
         // Single SELECT gives coherent source revision, review and row index visibility.
         $query = DB::table('statement_imports as i')
             ->join('financial_documents as d', 'd.id', '=', 'i.financial_document_id')
@@ -32,8 +69,10 @@ final class CanonicalStatementMovements
             ->where('i.user_id', $owner->getKey())->where('d.user_id', $owner->getKey())
             ->whereColumn('e.financial_document_id', 'd.id')->whereColumn('e.revision', 'd.revision')
             ->where('d.status', 'validated')->where('d.validation_status', 'validated')->where('v.decision', 'confirm');
-        if ($assetId !== null) {
-            $query->where('i.asset_id', $assetId);
+        if ($assetIds !== null) {
+            // Scope before the global projection bound. Keep all dates for
+            // selected accounts: lineage may depend on earlier intervals.
+            $query->whereIn('i.asset_id', $assetIds);
         }
         $records = $query->orderBy('i.id')->orderBy('r.id')->limit(self::MAX_RECORDS + 1)->get([
             'i.id as import_id', 'i.document_extraction_id', 'i.asset_id', 'i.currency', 'i.currency_scale', 'i.period_start', 'i.period_end',

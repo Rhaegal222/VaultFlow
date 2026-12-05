@@ -153,7 +153,7 @@ final class AccountingPeriodVerificationService
         $entries = DB::table('ledger_entries as e')->join('ledger_postings as p', 'p.id', '=', 'e.posting_id')
             ->where('e.user_id', $ownerId)->where('e.asset_id', $assetId)
             ->whereBetween('e.booked_on', [$range->start, $range->end])->where('e.kind', '<>', 'opening')
-            ->orderBy('e.posting_id')->limit(10001)->get(['e.*', 'p.provenance', 'p.reconciliation_id']);
+            ->orderBy('e.posting_id')->limit(10001)->get(['e.*', 'p.provenance', 'p.reconciliation_id', 'p.source_kind', 'p.canonical_movement_id', 'p.operation_key', 'p.payload_digest']);
         if ($entries->count() > 10000 || $entries->count() !== count($movements)
             || count($movements) !== count($statement['movements']) || $entries->count() !== $closure['entry_count']) {
             $this->fail('Document and journal movement counts disagree.');
@@ -167,6 +167,9 @@ final class AccountingPeriodVerificationService
             if ($entry->reconciliation_id !== null
                 && (new CurrentTransferDecision())->forDecision($owner, $entry->reconciliation_id)['current_status'] !== 'reconciled') {
                 $this->fail('Transfer evidence is no longer reconciled.');
+            }
+            if ($entry->source_kind === 'salary_receipt' && ! (new SalaryPostingBasis())->matches($owner, $entry)) {
+                $this->fail('Salary receipt basis requires review.');
             }
             $links = DB::table('ledger_posting_sources')->where('user_id', $ownerId)
                 ->where('posting_id', $entry->posting_id)->orderBy('source_row_id')->limit(10001)->get();
@@ -207,7 +210,9 @@ final class AccountingPeriodVerificationService
 
     private function lockScope(int $ownerId, string $assetId): void
     {
-        $scope = DB::table('statement_imports')->where('user_id', $ownerId)->distinct()->orderBy('financial_document_id');
+        $bank = DB::table('statement_imports')->where('user_id', $ownerId)->select('financial_document_id');
+        $payroll = DB::table('salary_payroll_links')->where('user_id', $ownerId)->select('financial_document_id');
+        $scope = DB::query()->fromSub($bank->union($payroll), 'sources')->orderBy('financial_document_id');
         $docs = (clone $scope)->limit(10001)->pluck('financial_document_id')->all();
         if (count($docs) > 10000) {
             $this->fail('Evidence scope exceeds supported limit.');

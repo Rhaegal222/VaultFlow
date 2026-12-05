@@ -109,9 +109,8 @@ class TransactionController extends Controller
     {
         $this->authorize('update', $transaction);
 
-        $data = TransactionData::from($request->validated());
-
-        $updatedTransaction = $this->service->update($transaction, $data);
+        // Creation DTO defaults must not overwrite omitted legacy evidence.
+        $updatedTransaction = $this->service->updatePartial($transaction, $request->validated());
 
         return new ResultResponse($updatedTransaction, 'Transaction updated successfully');
     }

@@ -20,6 +20,9 @@ final class CurrentStatementCoverage
         if (! Str::isUuid($assetId)) {
             throw ValidationException::withMessages(['asset_id' => 'Invalid account identifier.']);
         }
+        // PostgreSQL uuid equality is case-insensitive, but the canonical
+        // projection contains lowercase UUID strings. Normalize before both reads.
+        $assetId = strtolower($assetId);
         Asset::query()->where('user_id', $owner->getKey())->whereKey($assetId)->firstOrFail();
 
         $projection = (new CanonicalStatementMovements())->forOwner($owner, $assetId);
