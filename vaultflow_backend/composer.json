@@ -10,6 +10,8 @@
     "license": "MIT",
     "require": {
         "php": ">=8.4.27 <8.5",
+        "php-64bit": "*",
+        "ext-bcmath": "*",
         "barryvdh/laravel-dompdf": "^3.1",
         "laravel/framework": "^13.0",
         "laravel/reverb": "^1.6",

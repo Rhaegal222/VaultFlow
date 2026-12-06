@@ -60,7 +60,8 @@ class TransactionController extends Controller
      */
     public function import(ImportTransactionsRequest $request)
     {
-        $result = $this->service->importBatch($request->user(), $request->toDtos(), $request->validated('operation_id'));
+        $result = $this->service->importAuthenticatedBatch($request->user(), $request->toDtos(),
+            $request->validated('operation_id'), $request->bearerToken() ?? '');
 
         return new ResultResponse($result, $result['replayed'] ? 'Import receipt replayed' : 'Transactions imported successfully', $result['replayed'] ? 200 : 201);
     }

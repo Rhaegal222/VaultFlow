@@ -24,3 +24,7 @@ Schedule::command('documents:recover-expired')->everyFiveMinutes()->withoutOverl
 
 // Recover committed P2 commands whose dispatch or worker lease was abandoned.
 Schedule::command('reconciliation:recover-runs')->everyFiveMinutes()->withoutOverlapping(10);
+
+// Remove expired pseudonymous recovery admission buckets even without traffic.
+Schedule::call(fn () => app(\App\Services\Auth\PasswordRecoveryAdmission::class)->pruneExpired())
+    ->name('password-recovery-admission-prune')->everyFiveMinutes();

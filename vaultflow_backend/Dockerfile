@@ -11,7 +11,9 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 WORKDIR /app
 
 COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-interaction --prefer-dist --optimize-autoloader
+RUN php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 && PHP_INT_SIZE === 8 && extension_loaded("bcmath") ? 0 : 1);' \
+    && composer install --no-dev --no-scripts --no-interaction --prefer-dist --optimize-autoloader \
+    && composer check-platform-reqs --no-dev
 
 # Native Linux sandbox, built separately from runtime.
 FROM alpine:3.23 AS document-sandbox
@@ -34,7 +36,8 @@ RUN apk add --no-cache \
     supervisor \
     libpq-dev \
     libzip-dev \
-    && docker-php-ext-install pdo pdo_pgsql zip opcache bcmath
+    && docker-php-ext-install pdo pdo_pgsql zip opcache bcmath \
+    && php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 && PHP_INT_SIZE === 8 && extension_loaded("bcmath") ? 0 : 1);'
 
 COPY --from=document-sandbox /usr/local/bin/vaultflow-document-sandbox /usr/local/bin/vaultflow-document-sandbox
 

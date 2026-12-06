@@ -7,7 +7,12 @@ $app = require __DIR__.'/../../bootstrap/app.php';
 $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 use App\Models\User;
+use App\Data\Auth\LoginData;
+use App\Services\AuthService;
+use Illuminate\Support\Facades\Password;
 use App\Services\Auth\DeviceSessionService;
+use App\Services\Auth\DeviceSessionAuthentication;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\DB;
 
@@ -26,12 +31,36 @@ try {
         exit(2);
     }
     $user = User::findOrFail((int) $argv[3]);
-    // Test-only simulation of already authenticated concurrent requests; no bearer in argv or output.
-    $token = $user->tokens()->findOrFail((int) $argv[4]);
-    $user->withAccessToken($token);
     $command = $argv[5];
-    if (! in_array($command, ['rotate', 'revoke'], true)) {
+    if (! in_array($command, ['rotate', 'revoke', 'complete', 'recover', 'legacy-login'], true)) {
         exit(2);
+    }
+    // Test-only simulation of already authenticated concurrent requests; no bearer in argv or output.
+    $token = null;
+    if (in_array($command, ['rotate', 'revoke', 'complete'], true)) {
+        $token = $user->tokens()->findOrFail((int) $argv[4]);
+        $user->withAccessToken($token);
+    }
+    // Only fabricated test credentials, sent via stdin, never argv or output.
+    // Seed separate process-local OTP caches to prove the database guard is
+    // sufficient even when both workers hold the same previously valid proof.
+    $proof = null;
+    if ($command === 'complete') {
+        $proof = json_decode(stream_get_contents(STDIN), true, 8, JSON_THROW_ON_ERROR);
+        if (! is_array($proof) || ! is_string($proof['bearer'] ?? null)
+            || ! is_string($proof['code'] ?? null)
+            || config('cache.default') !== 'array') {
+            exit(2);
+        }
+        Cache::put('2fa_code_'.$user->id.'_'.$token->id, $proof['code'], now()->addMinutes(5));
+    }
+    if (in_array($command, ['recover', 'legacy-login'], true)) {
+        $proof = json_decode(stream_get_contents(STDIN), true, 8, JSON_THROW_ON_ERROR);
+        if (! is_array($proof) || ($proof['email'] ?? null) !== $user->email) {
+            exit(2);
+        }
+        // Only the isolated test DB can reach this worker path.
+        config(['session.driver' => 'database', 'session.connection' => null, 'session.table' => 'sessions']);
     }
     $lock = (int) $argv[2];
     fwrite(STDOUT, "READY\n");
@@ -41,8 +70,20 @@ try {
         $service = new DeviceSessionService;
         if ($command === 'rotate') {
             $service->rotate($user);
-        } else {
+        } elseif ($command === 'revoke') {
             $service->revokeCurrentFamily($user);
+        } elseif ($command === 'complete') {
+            app(DeviceSessionAuthentication::class)->complete($user, $proof['bearer'], $proof['code']);
+        } elseif ($command === 'recover') {
+            $status = $service->recoverPassword($proof);
+            if ($status === Password::INVALID_TOKEN) {
+                throw new AuthenticationException('Synthetic recovery proof consumed.');
+            }
+            if ($status !== Password::PASSWORD_RESET) {
+                throw new RuntimeException('Unexpected synthetic recovery outcome.');
+            }
+        } else {
+            app(AuthService::class)->login(new LoginData($user->email, $proof['old_password'], 'Synthetic concurrent legacy'));
         }
         $outcome = $command;
     } catch (AuthenticationException) {

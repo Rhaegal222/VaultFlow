@@ -27,8 +27,22 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
           submodules: false
           persist-credentials: false
+      - name: Verify exact checkout identity
+        working-directory: .
+        env:
+          CHECKOUT_EVENT: ${{ github.event_name }}
+          CHECKOUT_SHA: ${{ github.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 scripts/integration/verify_backend_checkout.py --event "$CHECKOUT_EVENT" --sha "$CHECKOUT_SHA" --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
+      - name: Test checkout identity guard
+        working-directory: scripts/integration
+        run: python3 -m unittest -v test_verify_backend_checkout.py
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: '8.4'
@@ -37,10 +51,12 @@ jobs:
           coverage: none
       - name: Verify PHP and dependency lock
         run: |
-          php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 ? 0 : 1);'
+          php -r 'exit(PHP_VERSION_ID >= 80427 && PHP_VERSION_ID < 80500 && PHP_INT_SIZE === 8 && extension_loaded("bcmath") ? 0 : 1);'
           composer validate --strict --no-check-publish
       - name: Install locked dependencies
         run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+      - name: Verify installed platform requirements
+        run: composer check-platform-reqs
       - name: Security audit
         run: composer audit --locked
       - name: Prepare isolated test environment
@@ -54,13 +70,19 @@ jobs:
           sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng poppler-utils util-linux gcc linux-libc-dev
           sudo gcc -O2 -Wall -Wextra -Werror docker/document-sandbox.c -o /usr/local/bin/vaultflow-document-sandbox
           sudo gcc -O2 -Wall -Wextra -Werror tests/Support/document-resource-probe.c -o /usr/local/bin/vaultflow-document-resource-probe
+          sudo gcc -O2 -Wall -Wextra -Werror tests/Support/projection-test-launcher.c -o /usr/local/bin/vaultflow-projection-test-launcher
           /usr/local/bin/vaultflow-document-sandbox /usr/bin/true
+      - name: Install job-local projection role isolation
+        env:
+          PROJECTION_TEST_SERVICE: ${{ job.services.postgres.id }}
+        run: bash tests/Support/install-projection-test-hba.sh "$PROJECTION_TEST_SERVICE"
       - name: Tests
         env:
           APP_ENV: testing
           APP_DEBUG: 'false'
           DB_CONNECTION: pgsql
           DB_DATABASE: vaultflow_test
+          VAULTFLOW_TEST_PROJECTION_HBA: 'sameuser-v1'
           VAULTFLOW_TEST_DATABASE_LEASE_ROOT: '{"host":"127.0.0.1","port":"5432","database":"vaultflow_test","username":"vaultflow_test"}'
           DB_HOST: 127.0.0.1
           DB_PORT: 5432
@@ -71,3 +93,15 @@ jobs:
           QUEUE_CONNECTION: sync
           MAIL_MAILER: array
         run: php artisan test
+      - name: Build exact synthetic backend image
+        run: docker build --tag vaultflow-int01-test:local .
+      - name: Verify document sandbox in exact image
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m \
+            --cap-drop ALL --security-opt no-new-privileges \
+            --user www-data --entrypoint php vaultflow-int01-test:local \
+            /var/www/html/docker/document-sandbox-smoke.php
+      - name: Verify sanitized password recovery ingress
+        run: |
+          image_id="$(docker image inspect --format '{{.Id}}' vaultflow-int01-test:local)"
+          python3 tests/Support/recovery_ingress_smoke.py "$image_id"

@@ -1,0 +1,50 @@
+name: P5 OCI startup diagnostic (not admission)
+on:
+  push:
+    branches: [features/int01-joint-p4-p5-p6]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/features/int01-joint-p4-p5-p6' && github.repository == 'Rhaegal222/VaultFlow' && github.event.before == 'de83aa817d155f2e18810bc43867f8ba5fa03eb5' && github.event.forced == false && github.event.created == false && github.event.deleted == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          submodules: false
+          persist-credentials: false
+      - name: Verify checkout and synthetic scope
+        env:
+          CHECKOUT_SHA: ${{ github.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$CHECKOUT_SHA"
+          test "$PUSH_BEFORE" = de83aa817d155f2e18810bc43867f8ba5fa03eb5
+          test "$PUSH_AFTER" = "$CHECKOUT_SHA"
+          test "$(git rev-parse HEAD^)" = de83aa817d155f2e18810bc43867f8ba5fa03eb5
+          test ! -e vaultflow_backend/.env
+      - name: Verify diagnostic parser and control paths
+        working-directory: vaultflow_backend/tests/Support
+        run: |
+          if ! (python3 -m py_compile recovery_bounded_capture.py recovery_ingress_smoke.py recovery_oci_diagnostic.py test_recovery_oci_diagnostic.py && python3 -m unittest -q test_recovery_oci_diagnostic.py) >/dev/null 2>&1; then
+            echo '{"stage":"diagnostic_selftest","result":"fail"}'
+            exit 1
+          fi
+          echo '{"stage":"diagnostic_selftest","result":"pass"}'
+      - name: Build exact diagnostic image
+        working-directory: vaultflow_backend
+        run: |
+          if ! docker build --tag vaultflow-oci-diag:local . >/dev/null 2>&1; then
+            echo '{"stage":"build","result":"fail"}'
+            exit 1
+          fi
+      - name: Diagnose startup only
+        working-directory: vaultflow_backend
+        run: |
+          image_id="$(docker image inspect --format '{{.Id}}' vaultflow-oci-diag:local)"
+          python3 tests/Support/recovery_oci_diagnostic.py "$image_id"

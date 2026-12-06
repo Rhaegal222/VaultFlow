@@ -34,7 +34,9 @@ return [
     |
     */
 
-    'guard' => ['web'],
+    // This API has no admitted stateful browser authentication routes.
+    // Do not treat a web session or remember cookie as a financial bearer.
+    'guard' => [],
 
     /*
     |--------------------------------------------------------------------------
