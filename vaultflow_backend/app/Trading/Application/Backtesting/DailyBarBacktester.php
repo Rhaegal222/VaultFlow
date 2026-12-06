@@ -3,6 +3,9 @@
 namespace App\Trading\Application\Backtesting;
 
 use App\Trading\Domain\Risk\RiskGate;
+use App\Trading\Domain\TradingIntegerMath;
+use DomainException;
+use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
@@ -12,9 +15,13 @@ use InvalidArgumentException;
  */
 final class DailyBarBacktester
 {
+    /**
+     * Legacy declared-data diagnostic. Historical fill mechanics are preserved;
+     * this is not authenticated point-in-time or risk-gate-authorized evidence.
+     */
     public function run(array $bars, array $signals, int $startingCashCents, int $commissionCents, array $policy): array
     {
-        if ($startingCashCents < 0 || $commissionCents < 0 || count($bars) < 2) {
+        if ($startingCashCents < 0 || $commissionCents < 0 || ! array_is_list($bars) || count($bars) < 2) {
             throw new InvalidArgumentException('Invalid initial backtest inputs');
         }
         $previousDate = '';
@@ -35,6 +42,7 @@ final class DailyBarBacktester
         $equity = [];
         $rejections = [];
         $gate = new RiskGate();
+        $gate->validatePolicy($policy);
         foreach ($bars as $i => $bar) {
             $open = $bar['open_cents'];
             $priorSignal = $signals[$i - 1] ?? 'HOLD';
@@ -42,17 +50,19 @@ final class DailyBarBacktester
                 throw new InvalidArgumentException('Unsupported signal');
             }
             if ($priorSignal === 'ENTER_LONG' && $shares === 0) {
-                $budget = max(0, $cash - ($policy['minimum_reserve_cents'] ?? $cash) - $commissionCents);
+                $available = $cash > $policy['minimum_reserve_cents'] ? $cash - $policy['minimum_reserve_cents'] : 0;
+                $budget = $available > $commissionCents ? $available - $commissionCents : 0;
                 $quantity = intdiv($budget, $open);
                 if ($quantity > 0) {
-                    $cost = $quantity * $open + $commissionCents;
-                    $decision = $gate->assess(
+                    $notional = TradingIntegerMath::multiply($quantity, $open);
+                    $cost = TradingIntegerMath::add($notional, $commissionCents);
+                    $decision = $gate->assessDiagnosticBacktest(
                         ['equity_cents' => $cash, 'liquid_reserve_cents' => $cash, 'current_exposure_cents' => 0],
-                        ['notional_cents' => $quantity * $open, 'cash_required_cents' => $cost,
-                         'mode' => 'BACKTEST', 'instrument_verified' => true, 'market_data_fresh' => true],
+                        ['notional_cents' => $notional, 'cash_required_cents' => $cost,
+                         'mode' => 'BACKTEST'],
                         $policy
                     );
-                    if ($decision['allowed']) {
+                    if ($decision['simulation_allowed']) {
                         $cash -= $cost;
                         $shares = $quantity;
                         $fills[] = ['date' => $bar['date'], 'side' => 'BUY', 'quantity' => $shares, 'price_cents' => $open];
@@ -61,11 +71,21 @@ final class DailyBarBacktester
                     }
                 }
             } elseif ($priorSignal === 'EXIT_LONG' && $shares > 0) {
-                $cash += $shares * $open - $commissionCents;
+                $gross = TradingIntegerMath::multiply($shares, $open);
+                // Subtract the fee before addition to avoid a spurious overflow.
+                if ($gross >= $commissionCents) {
+                    $cash = TradingIntegerMath::add($cash, $gross - $commissionCents);
+                } else {
+                    $shortfall = $commissionCents - $gross;
+                    if ($shortfall > $cash) {
+                        throw new DomainException('Diagnostic sale would require negative cash.');
+                    }
+                    $cash -= $shortfall;
+                }
                 $fills[] = ['date' => $bar['date'], 'side' => 'SELL', 'quantity' => $shares, 'price_cents' => $open];
                 $shares = 0;
             }
-            $equity[] = ['date' => $bar['date'], 'equity_cents' => $cash + $shares * $bar['close_cents']];
+            $equity[] = ['date' => $bar['date'], 'equity_cents' => TradingIntegerMath::add($cash, TradingIntegerMath::multiply($shares, $bar['close_cents']))];
         }
         return [
             'ending_cash_cents' => $cash,
@@ -75,7 +95,29 @@ final class DailyBarBacktester
             'rejections' => $rejections,
             'equity_curve' => $equity,
             'mode' => 'BACKTEST',
+            'evidence_status' => 'unverified_declared_data',
+            'risk_gate_authorized' => false,
+            'qualified' => false,
+            'execution_authority' => false,
             'limitations' => ['no_slippage_or_market_impact', 'no_corporate_actions', 'single_instrument', 'long_only'],
         ];
+    }
+
+    /**
+     * Validates declared lineage, prefix and temporal availability before using
+     * the same diagnostic simulator. Does not authenticate a source or prove
+     * that the signal was actually computed exclusively from the pinned prefix.
+     */
+    public function runPointInTimeDiagnostic(array $evidence, array $signalEvidence, DateTimeImmutable $recordedCutoff,
+        int $startingCashCents, int $commissionCents, array $policy): array
+    {
+        $snapshot = (new DeclaredBacktestSnapshot())->inspect($evidence, $signalEvidence, $recordedCutoff);
+        $result = $this->run($snapshot['bars'], $snapshot['signals'], $startingCashCents, $commissionCents, $policy);
+        $result['evidence_status'] = 'declared_temporal_consistency';
+        $result['snapshot_digest'] = $snapshot['digest'];
+        $result['limitations'][] = 'declared_lineage_not_authenticated';
+        $result['limitations'][] = 'retrospective_open_fill_not_an_executable_quote';
+
+        return $result;
     }
 }

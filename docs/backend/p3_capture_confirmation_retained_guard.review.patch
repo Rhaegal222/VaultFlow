@@ -1,0 +1,183 @@
+diff --git a/vaultflow_backend/app/Services/Accounting/LedgerJournal.php b/vaultflow_backend/app/Services/Accounting/LedgerJournal.php
+--- a/vaultflow_backend/app/Services/Accounting/LedgerJournal.php
++++ b/vaultflow_backend/app/Services/Accounting/LedgerJournal.php
+@@ -48,79 +48,106 @@
+     public function confirmCapture(User $owner, #[\SensitiveParameter] string $bearer,
+         CaptureConfirmationCommand $confirmation): CaptureConfirmationReceipt
+     {
+-        return DB::transaction(function () use ($owner, $bearer, $confirmation): CaptureConfirmationReceipt {
+-            // P5 retains owner -> family -> token -> draft locks until this
+-            // transaction ends. Never acquire document/evidence locks here.
+-            $snapshot = app(CaptureDraftReview::class)->lockForConfirmation($owner, $bearer,
+-                $confirmation->draftId, $confirmation->revision, $confirmation->expectedDraftDigest, true);
+-            $ownerId = (int) $owner->getKey();
+-            $candidate = app(CapturePostingCandidate::class)->inspect($owner,
+-                $confirmation->draftId, $confirmation->revision, $snapshot['fields']);
+-            $fields = $candidate['fields'];
+-            $asset = Asset::query()->where('user_id', $ownerId)->whereKey($fields['asset_id'])
+-                ->lockForUpdate()->first();
+-            if ($asset === null) {
+-                $this->fail('Owned capture account required.');
+-            }
+-            $key = self::CAPTURE_OPERATION_PREFIX.hash('sha256', json_encode(
+-                [1, 'capture_posting_operation', $ownerId, $confirmation->draftId], JSON_THROW_ON_ERROR));
+-            $manual = new ManualLedgerCommand($key, LedgerOperation::from($fields['kind']), $fields['asset_id'],
+-                new MinorAmount((int) $fields['amount_minor'], $fields['currency'], $fields['scale']), $fields['booked_on']);
+-            $digest = hash('sha256', json_encode([1, 'capture_confirmation_journal', $ownerId,
+-                $confirmation->draftId, $confirmation->revision, $snapshot['payload_digest'],
+-                $candidate['candidate_digest'], $manual->digest()], JSON_THROW_ON_ERROR));
+-
+-            $prior = DB::table('capture_confirmation_receipts')->where('user_id', $ownerId)
+-                ->where('draft_id', $confirmation->draftId)->first();
+-            $posting = DB::table('ledger_postings')->where('user_id', $ownerId)
+-                ->where('operation_key', $key)->first();
+-            if ($prior !== null || $posting !== null) {
+-                // Both records must match the exact current revision, digests
+-                // and canonical movement. Never adopt an unbound key.
+-                $delta = $manual->kind === LedgerOperation::Deposit ? $manual->amount->minor : -$manual->amount->minor;
+-                if ($prior === null || $posting === null || $prior->posting_id !== $posting->id
+-                    || (int) $prior->revision !== $confirmation->revision
+-                    || $prior->review_kind !== 'reviewed' || (int) $prior->contract_version !== 1
+-                    || $prior->operation_key !== $key
+-                    || ! hash_equals($prior->draft_digest, $snapshot['payload_digest'])
+-                    || ! hash_equals($prior->candidate_digest, $candidate['candidate_digest'])
+-                    || ! hash_equals($prior->journal_digest, $digest)
+-                    || ! hash_equals($posting->payload_digest, $digest)
+-                    || $posting->kind !== $manual->kind->value || $posting->asset_id !== $manual->assetId
+-                    || $posting->provenance !== 'manual_declared' || (int) $posting->contract_version !== 1
+-                    || (string) $posting->delta_minor !== (string) $delta
+-                    || $posting->currency !== $manual->amount->currency
+-                    || (int) $posting->currency_scale !== $manual->amount->scale
+-                    || $posting->booked_on !== $manual->bookedOn || $posting->effective_on !== $manual->bookedOn
+-                    || $posting->counter_asset_id !== null || $posting->counter_delta_minor !== null
+-                    || $posting->reconciliation_id !== null || $posting->canonical_movement_id !== null
+-                    || $posting->source_kind !== null || $posting->salary_decision_id !== null
+-                    || $posting->reversal_of !== null) {
+-                    $this->fail('Capture confirmation conflicts with historical receipt.');
+-                }
+-
+-                return new CaptureConfirmationReceipt($confirmation->draftId, $confirmation->revision, $posting->id, true);
+-            }
+-
+-            // Reuse canonical account, chronology, open-period and arithmetic
+-            // checks. Nested transaction is a savepoint; outer transaction owns
+-            // the receipt and deferred posting guard. No independent commit.
+-            $posted = $this->persist($owner, $manual, $digest);
+-            if ($posted->replayed) {
+-                $this->fail('Capture operation already has a posting without its exact receipt.');
+-            }
+-            DB::table('capture_confirmation_receipts')->insert([
+-                'user_id' => $ownerId, 'draft_id' => $confirmation->draftId,
+-                'revision' => $confirmation->revision, 'review_kind' => 'reviewed',
+-                'draft_digest' => $snapshot['payload_digest'], 'candidate_digest' => $candidate['candidate_digest'],
+-                'operation_key' => $key, 'journal_digest' => $digest, 'posting_id' => $posted->postingId,
+-                'confirmed_at' => now(), 'contract_version' => 1,
+-                'confirmation_session_id' => $snapshot['confirmation_session_id'],
+-                'confirmation_session_generation' => $snapshot['confirmation_session_generation'],
+-            ]);
+-
+-            return new CaptureConfirmationReceipt($confirmation->draftId, $confirmation->revision, $posted->postingId, false);
+-        }, 3);
++        $db = DB::connection();
++        if ($db->getDriverName() !== 'pgsql' || $db->transactionLevel() !== 0
++            || $db->getPdo()->inTransaction() || (new Asset())->getConnection() !== $db) {
++            throw new \LogicException('Capture confirmation requires its own outer PostgreSQL transaction.');
++        }
++
++        return $db->transaction(function () use ($owner, $bearer, $confirmation): CaptureConfirmationReceipt {
++            // Use P5's single retained authority (not present on this branch yet).
++            // Owner -> family -> token -> draft -> account. Never take document locks here.
++            $guard = app(\App\Services\Auth\RetainedDeviceMutationAuthorization::class);
++            $context = $guard->authorize($owner, $bearer);
++            $recheck = static function () use ($guard, $context, $owner, $bearer): void {
++                $current = $guard->authorize($owner, $bearer);
++                if ($current->ownerId !== $context->ownerId
++                    || $current->sessionId !== $context->sessionId
++                    || $current->credentialId !== $context->credentialId
++                    || $current->generation !== $context->generation
++                    || $current->role !== $context->role) {
++                    throw new \Illuminate\Auth\AuthenticationException(__('auth.token_invalid'));
++                }
++            };
++            $snapshot = app(CaptureDraftReview::class)->lockForConfirmation($owner, $bearer,
++                $confirmation->draftId, $confirmation->revision, $confirmation->expectedDraftDigest, true);
++            // Existing draft review is domain evidence, not an alternate authority.
++            if ($snapshot['confirmation_session_id'] !== $context->sessionId
++                || $snapshot['confirmation_session_generation'] !== $context->generation) {
++                throw new \Illuminate\Auth\AuthenticationException(__('auth.token_invalid'));
++            }
++            $ownerId = (int) $owner->getKey();
++            $candidate = app(CapturePostingCandidate::class)->inspect($owner,
++                $confirmation->draftId, $confirmation->revision, $snapshot['fields']);
++            $fields = $candidate['fields'];
++            $asset = Asset::query()->where('user_id', $ownerId)->whereKey($fields['asset_id'])
++                ->lockForUpdate()->first();
++            if ($asset === null) {
++                $this->fail('Owned capture account required.');
++            }
++            // Natural expiry can occur while waiting for the account lock.
++            $recheck();
++            $key = self::CAPTURE_OPERATION_PREFIX.hash('sha256', json_encode(
++                [1, 'capture_posting_operation', $ownerId, $confirmation->draftId], JSON_THROW_ON_ERROR));
++            $manual = new ManualLedgerCommand($key, LedgerOperation::from($fields['kind']), $fields['asset_id'],
++                new MinorAmount((int) $fields['amount_minor'], $fields['currency'], $fields['scale']), $fields['booked_on']);
++            $digest = hash('sha256', json_encode([1, 'capture_confirmation_journal', $ownerId,
++                $confirmation->draftId, $confirmation->revision, $snapshot['payload_digest'],
++                $candidate['candidate_digest'], $manual->digest()], JSON_THROW_ON_ERROR));
++
++            $prior = DB::table('capture_confirmation_receipts')->where('user_id', $ownerId)
++                ->where('draft_id', $confirmation->draftId)->first();
++            $posting = DB::table('ledger_postings')->where('user_id', $ownerId)
++                ->where('operation_key', $key)->first();
++            if ($prior !== null || $posting !== null) {
++                // Both records must match the exact current revision, digests
++                // and canonical movement. Never adopt an unbound key.
++                $delta = $manual->kind === LedgerOperation::Deposit ? $manual->amount->minor : -$manual->amount->minor;
++                if ($prior === null || $posting === null || $prior->posting_id !== $posting->id
++                    || (int) $prior->revision !== $confirmation->revision
++                    || $prior->review_kind !== 'reviewed' || (int) $prior->contract_version !== 1
++                    || $prior->operation_key !== $key
++                    || ! hash_equals($prior->draft_digest, $snapshot['payload_digest'])
++                    || ! hash_equals($prior->candidate_digest, $candidate['candidate_digest'])
++                    || ! hash_equals($prior->journal_digest, $digest)
++                    || ! hash_equals($posting->payload_digest, $digest)
++                    || $posting->kind !== $manual->kind->value || $posting->asset_id !== $manual->assetId
++                    || $posting->provenance !== 'manual_declared' || (int) $posting->contract_version !== 1
++                    || (string) $posting->delta_minor !== (string) $delta
++                    || $posting->currency !== $manual->amount->currency
++                    || (int) $posting->currency_scale !== $manual->amount->scale
++                    || $posting->booked_on !== $manual->bookedOn || $posting->effective_on !== $manual->bookedOn
++                    || $posting->counter_asset_id !== null || $posting->counter_delta_minor !== null
++                    || $posting->reconciliation_id !== null || $posting->canonical_movement_id !== null
++                    || $posting->source_kind !== null || $posting->salary_decision_id !== null
++                    || $posting->reversal_of !== null) {
++                    $this->fail('Capture confirmation conflicts with historical receipt.');
++                }
++
++                $recheck();
++                return new CaptureConfirmationReceipt($confirmation->draftId, $confirmation->revision, $posting->id, true);
++            }
++
++            // Reuse canonical account, chronology, open-period and arithmetic
++            // checks in this same physical transaction. No nested retry or savepoint.
++            $posted = $this->persistWithinTransaction($owner, $manual, $digest);
++            if ($posted->replayed) {
++                $this->fail('Capture operation already has a posting without its exact receipt.');
++            }
++            DB::table('capture_confirmation_receipts')->insert([
++                'user_id' => $ownerId, 'draft_id' => $confirmation->draftId,
++                'revision' => $confirmation->revision, 'review_kind' => 'reviewed',
++                'draft_digest' => $snapshot['payload_digest'], 'candidate_digest' => $candidate['candidate_digest'],
++                'operation_key' => $key, 'journal_digest' => $digest, 'posting_id' => $posted->postingId,
++                'confirmed_at' => now(), 'contract_version' => 1,
++                'confirmation_session_id' => $snapshot['confirmation_session_id'],
++                'confirmation_session_generation' => $snapshot['confirmation_session_generation'],
++            ]);
++
++            // Denial must escape the callback and roll back posting and receipt.
++            $recheck();
++            return new CaptureConfirmationReceipt($confirmation->draftId, $confirmation->revision, $posted->postingId, false);
++        }, 1);
+     }
+ 
+     /**
