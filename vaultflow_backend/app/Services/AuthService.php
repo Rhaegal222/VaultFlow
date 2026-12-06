@@ -3,12 +3,17 @@
 namespace App\Services;
 
 use App\Data\Auth\LoginData;
+use App\Services\Auth\DeviceSessionService;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Auth\Passwords\PasswordBrokerManager;
+use Illuminate\Support\Timebox;
 use App\Data\Auth\LoginResponseData;
 use App\Models\User;
 use App\Repositories\UserRepository;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthService
 {
@@ -30,19 +35,17 @@ class AuthService
      */
     public function login(LoginData $data): LoginResponseData
     {
-        $user = $this->userRepository->findByEmail($data->email);
+        return DB::transaction(function () use ($data): LoginResponseData {
+            $user = $this->userRepository->findByEmailForUpdate($data->email);
+            if (! $user || ! Hash::check($data->password, $user->password)) {
+                throw new AuthenticationException(__('auth.login_failed'));
+            }
+            if ($this->twoFactorService->isEnabled($user)) {
+                return $this->initiateTwoFactorFlow($user, $data->device_name);
+            }
 
-        if (!$user || !Hash::check($data->password, $user->password)) {
-            throw new AuthenticationException(__('auth.login_failed'));
-        }
-
-        // Check if 2FA is enabled for this user
-        if ($this->twoFactorService->isEnabled($user)) {
-            return $this->initiateTwoFactorFlow($user, $data->device_name);
-        }
-
-        // Direct login (no 2FA)
-        return $this->createFullTokens($user, $data->device_name);
+            return $this->createFullTokens($user, $data->device_name);
+        });
     }
 
     /**
@@ -72,23 +75,13 @@ class AuthService
      */
     public function verifyTwoFactor(User $user, string $code): LoginResponseData
     {
-        if (!$user->tokenCan('issue:2fa') || $user->tokenCan('*')) {
-            throw new AuthenticationException(__('auth.token_invalid'));
-        }
+        return DB::transaction(function () use ($user, $code): LoginResponseData {
+            $token = $this->lockLegacyCredential($user, ['issue:2fa']);
+            $this->twoFactorService->verifyCode($user, $code, (string) $token->id);
+            $token->delete();
 
-        // Get current token ID for cache key
-        $tokenId = $user->currentAccessToken()?->id;
-
-        // Verify the code (throws exception if invalid)
-        $this->twoFactorService->verifyCode($user, $code, $tokenId);
-
-        // Revoke the temporary 2FA token
-        /** @var \Laravel\Sanctum\PersonalAccessToken|null $token */
-        $token = $user->currentAccessToken();
-        $token?->delete();
-
-        // Create full tokens
-        return $this->createFullTokens($user);
+            return $this->createFullTokens($user);
+        });
     }
 
     /**
@@ -121,18 +114,16 @@ class AuthService
      */
     public function refresh(User $user): LoginResponseData
     {
-        // Verify this is a refresh token
-        if (!$user->tokenCan('issue-access-token') || $user->tokenCan('*')) {
-            throw new AuthenticationException(__('auth.token_invalid'));
-        }
+        return DB::transaction(function () use ($user): LoginResponseData {
+            $this->lockLegacyCredential($user, ['issue-access-token']);
+            $accessExpiration = now()->addMinutes(self::ACCESS_TOKEN_EXPIRY);
+            $accessToken = $user->createToken('refreshed_access', ['*'], $accessExpiration);
 
-        $accessExpiration = now()->addMinutes(self::ACCESS_TOKEN_EXPIRY);
-        $accessToken = $user->createToken('refreshed_access', ['*'], $accessExpiration);
-
-        return new LoginResponseData(
-            access_token: $accessToken->plainTextToken,
-            expires_in: self::ACCESS_TOKEN_EXPIRY * 60,
-        );
+            return new LoginResponseData(
+                access_token: $accessToken->plainTextToken,
+                expires_in: self::ACCESS_TOKEN_EXPIRY * 60,
+            );
+        });
     }
 
     /**
@@ -140,14 +131,13 @@ class AuthService
      */
     public function resendTwoFactorCode(User $user): string
     {
-        if (!$user->tokenCan('issue:2fa') || $user->tokenCan('*')) {
-            throw new AuthenticationException(__('auth.token_invalid'));
-        }
-        $tokenId = $user->currentAccessToken()?->id;
-        $code = $this->twoFactorService->generateCode($user, $tokenId);
-        $this->twoFactorService->sendCode($user, $code);
+        return DB::transaction(function () use ($user): string {
+            $token = $this->lockLegacyCredential($user, ['issue:2fa']);
+            $code = $this->twoFactorService->generateCode($user, (string) $token->id);
+            $this->twoFactorService->sendCode($user, $code);
 
-        return $code;
+            return $code;
+        });
     }
 
     /**
@@ -155,10 +145,16 @@ class AuthService
      */
     public function forgotPassword(array $credentials): string
     {
-        // We'll use the standard Laravel Password Broker
-        $status = \Illuminate\Support\Facades\Password::sendResetLink($credentials);
+        return (new Timebox)->call(fn () => DB::transaction(function () use ($credentials): string {
+            // Share the owner lock with reset; never replace a reset proof
+            // between verification and consumption through this entry point.
+            $user = $this->userRepository->findByEmailForUpdate($credentials['email']);
+            if ($user === null) {
+                return Password::INVALID_USER;
+            }
 
-        return $status;
+            return (new PasswordBrokerManager(app()))->broker('users')->sendResetLink(['email' => $user->email]);
+        }), 200000);
     }
 
     /**
@@ -166,20 +162,9 @@ class AuthService
      */
     public function resetPassword(array $credentials): string
     {
-        $status = \Illuminate\Support\Facades\Password::reset(
-            $credentials,
-            function ($user, $password) {
-                $user->forceFill([
-                    'password' => Hash::make($password)
-                ])->setRememberToken(Str::random(60));
-
-                $user->save();
-
-                event(new \Illuminate\Auth\Events\PasswordReset($user));
-            }
-        );
-
-        return $status;
+        // Candidate D26-B wiring; publication/activation remains gated by
+        // independent review and coordinated integration.
+        return app(DeviceSessionService::class)->recoverPassword($credentials);
     }
 
     /**
@@ -187,11 +172,36 @@ class AuthService
      */
     public function logout(User $user): void
     {
-        /** @var \Laravel\Sanctum\PersonalAccessToken|null $token */
-        $token = $user->currentAccessToken();
+        DB::transaction(function () use ($user): void {
+            $this->lockLegacyCredential($user, ['*'])->delete();
+        });
+    }
 
-        if ($token) {
-            $token->delete();
+    /**
+     * Legacy exchange only. Never detach, rotate or downgrade a family credential.
+     * Sanctum authenticates the HTTP bearer; re-read persisted identity under lock.
+     *
+     * @param list<string> $abilities
+     */
+    private function lockLegacyCredential(User $user, array $abilities): PersonalAccessToken
+    {
+        $current = $user->currentAccessToken();
+        if (! $current instanceof PersonalAccessToken) {
+            throw new AuthenticationException(__('auth.token_invalid'));
         }
+        // Common owner -> credential ordering with candidate recovery.
+        if (User::query()->whereKey($user->getKey())->lockForUpdate()->first(['id']) === null) {
+            throw new AuthenticationException(__('auth.token_invalid'));
+        }
+        $token = $user->tokens()->whereKey($current->getKey())->lockForUpdate()->first();
+        if (! $token instanceof PersonalAccessToken || $token->abilities !== $abilities
+            || ! hash_equals($token->token, $current->token)
+            || ($token->expires_at !== null && $token->expires_at <= now())
+            || DB::table('device_session_credentials')->where('token_id', $token->getKey())->exists()
+            || DB::table('device_credential_consumptions')->where('token_id', $token->getKey())->exists()) {
+            throw new AuthenticationException(__('auth.token_invalid'));
+        }
+
+        return $token;
     }
 }

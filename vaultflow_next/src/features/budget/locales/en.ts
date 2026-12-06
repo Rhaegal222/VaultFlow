@@ -1,0 +1,62 @@
+export const en = {
+  title: "Budget",
+  subtitle: "Track your recurring expenses and subscriptions",
+  total_monthly: "Monthly Total",
+  variable_costs: "Variable Costs",
+  fixed_costs: "Fixed Costs",
+  estimated_variable: "Monthly Estimates",
+  recurring_fixed: "Subscriptions & Utilities",
+  add_category: "Add Category",
+  add_subscription: "Add Subscription",
+  no_categories: "No expense categories defined",
+  no_subscriptions: "No active subscriptions",
+  modal_subtitle: "Recurring subscription or utility",
+  service_name_label: "Service Name",
+  cost_label: "Cost",
+  annual_total: "Annual Cost",
+  monthly_total: "Monthly Cost",
+  // New dashboard labels
+  target_label: "Budget Target",
+  allocated_label: "Allocated",
+  spent_label: "Spent",
+  available_label: "Available",
+  planned_monthly: "Planned expenses",
+  from_asset: "From allocation account",
+  no_asset_linked: "No account linked",
+  bnpl_commitment: "BNPL installments",
+  calculated_formula: "Allocated - Spent - Installments",
+  bnpl_installments: "BNPL / Financing Installments",
+  installments: "installments",
+  rollover_info:
+    "Unused budget automatically stays in the allocation account for the next month.",
+  modal: {
+    category: {
+      title: "Expense Category",
+      name_label: "Category Name",
+      amount_label: "Estimated Amount",
+    },
+    subscription: {
+      title: "Subscription",
+      name_label: "Service Name",
+      cost_label: "Renewal Cost",
+    },
+    config: {
+      title: "Budget Configuration",
+      subtitle: "Configure your monthly budget",
+      asset_label: "Allocation Account",
+      asset_placeholder: "Select an ALLOCATION account",
+      allocation_label: "Monthly Allocation",
+      percentage_20: "20% of income",
+      percentage_10: "10% of income",
+      fixed_amount: "Fixed amount",
+      fixed_placeholder: "Enter amount",
+      sync_info:
+        'This configuration is synced with the "Pay Yourself First" Strategy module',
+      no_asset_warning:
+        "No allocation account found. Complete onboarding to create an ALLOCATION account.",
+      calculated_amount: "equals",
+      budget_exceeds_income:
+        "Warning: the budget exceeds total monthly income!",
+    },
+  },
+};
