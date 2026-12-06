@@ -34,28 +34,47 @@ def finite_float(value):
     return result
 
 
+class ImageInspectionError(RuntimeError):
+    def __init__(self, field, reason):
+        super().__init__("invalid image inspection")
+        self.field = field
+        self.reason = reason
+
+
+def required_field(record, key, expected_type):
+    if key not in record:
+        raise ImageInspectionError(key, "missing")
+    value = record[key]
+    if type(value) is not expected_type:
+        raise ImageInspectionError(key, "type")
+    return value
+
+
 def parse_image(raw, image):
     # The Docker JSON array is private; never return or print metadata.
     if type(raw) is not bytes or not 0 < len(raw) <= 16384:
-        raise ValueError("invalid image envelope")
+        raise ImageInspectionError("envelope", "size_or_type")
     try:
         records = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
                              parse_constant=reject_constant, parse_float=finite_float)
-        if type(records) is not list or len(records) != 1 or type(records[0]) is not dict:
-            raise ValueError("invalid image envelope")
-        record = records[0]
-        config = record["Config"]
-        if type(config) is not dict:
-            raise ValueError("invalid image config")
-        identity = record["Id"]
-        entry, cmd = config["Entrypoint"], config["Cmd"]
-        workdir, user = config["WorkingDir"], config["User"]
-        if (type(identity) is not str or type(entry) is not list or type(cmd) is not list
-                or any(type(v) is not str for v in entry + cmd)
-                or type(workdir) is not str or type(user) is not str):
-            raise ValueError("invalid image field types")
-    except (ValueError, KeyError, TypeError, RecursionError):
-        raise RuntimeError("invalid image inspection") from None
+    except (ValueError, TypeError, RecursionError):
+        raise ImageInspectionError("envelope", "malformed") from None
+    if type(records) is not list or len(records) != 1 or type(records[0]) is not dict:
+        raise ImageInspectionError("envelope", "shape")
+    record = records[0]
+    config = required_field(record, "Config", dict)
+    identity = required_field(record, "Id", str)
+    entry = required_field(config, "Entrypoint", list)
+    cmd = required_field(config, "Cmd", list)
+    workdir = required_field(config, "WorkingDir", str)
+    # Docker API >=1.52 omits unset image Config.User. Its documented
+    # default is empty; explicit null or a non-string remains invalid.
+    user = config.get("User", "")
+    if type(user) is not str:
+        raise ImageInspectionError("User", "type")
+    for field, values in (("Entrypoint", entry), ("Cmd", cmd)):
+        if any(type(value) is not str for value in values):
+            raise ImageInspectionError(field, "type")
     return dict(image_exact=identity == image,
                 entrypoint_expected=entry == ["docker-php-entrypoint"],
                 cmd_expected=cmd == ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"],
@@ -67,12 +86,18 @@ def check_image(image):
     raw = lifecycle(["docker", "image", "inspect", image], "image_config")
     try:
         result = parse_image(raw, image)
-    except (RuntimeError, ValueError):
-        witness("image_config", result="fail", kind="invalid_json_envelope")
+    except ImageInspectionError as error:
+        witness("image_config", result="fail", kind="invalid_json_envelope",
+                field=error.field, reason=error.reason)
         raise RuntimeError("image inspection failed") from None
     witness("image_config", **result)
-    if not all(result.values()):
-        raise RuntimeError("image config mismatch")
+    for predicate, field in (("image_exact", "Id"), ("entrypoint_expected", "Entrypoint"),
+                             ("cmd_expected", "Cmd"), ("workdir_expected", "WorkingDir"),
+                             ("root_default", "User")):
+        if not result[predicate]:
+            witness("image_config", result="fail", kind="config_mismatch",
+                    field=field, reason="value")
+            raise RuntimeError("image config mismatch")
 
 
 # The shell control shares exactly the ingress runtime limits and environment,
@@ -176,6 +201,21 @@ def probe(image, mode):
     return ok, clean
 
 
+def docker_api_metadata():
+    # Version fields only, never raw version output or daemon metadata.
+    try:
+        client = lifecycle(["docker", "version", "--format", "{{.Client.APIVersion}}"],
+                           "docker_client_api").decode("ascii").strip()
+        server = lifecycle(["docker", "version", "--format", "{{.Server.APIVersion}}"],
+                           "docker_server_api").decode("ascii").strip()
+        if any(not re.fullmatch(r"[0-9]{1,3}\.[0-9]{1,3}", v) for v in (client, server)):
+            raise ValueError("invalid API version")
+    except Exception:
+        witness("docker_api_metadata", result="fail", reason="unverified_version")
+        raise RuntimeError("unverified Docker API version") from None
+    witness("docker_api_metadata", client_api=client, server_api=server)
+
+
 def runner_metadata():
     # Allowlisted values only, no raw daemon metadata.
     version = lifecycle(["docker", "version", "--format", "{{.Server.Version}}"], "docker_version").decode("ascii").strip()
@@ -197,8 +237,13 @@ def main():
     if len(sys.argv) != 2 or not re.fullmatch(r"sha256:[0-9a-f]{64}", sys.argv[1]):
         raise RuntimeError("image pin")
     image = sys.argv[1]
+    docker_api_metadata()
     check_image(image)
-    runner_metadata()
+    try:
+        runner_metadata()
+    except Exception:
+        witness("runner_metadata", result="fail", reason="unverified_metadata")
+        raise RuntimeError("unverified runner metadata") from None
     key = "base64:" + base64.b64encode(secrets.token_bytes(32)).decode()
     marker = "vfprobe" + secrets.token_hex(16)
     results = []

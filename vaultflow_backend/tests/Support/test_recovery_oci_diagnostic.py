@@ -59,7 +59,7 @@ class DiagnosticTests(unittest.TestCase):
                 self.rejected(raw)
 
     def test_missing_fields(self):
-        for field in ("Id", "Config", "Entrypoint", "Cmd", "WorkingDir", "User"):
+        for field in ("Id", "Config", "Entrypoint", "Cmd", "WorkingDir"):
             value = record()
             del (value if field in ("Id", "Config") else value["Config"])[field]
             with self.subTest(field=field):
@@ -104,6 +104,7 @@ class DiagnosticTests(unittest.TestCase):
 
     def test_failed_image_prevents_probes(self):
         with patch.object(sys, "argv", ["diagnostic", IMAGE]), \
+                patch.object(diag, "docker_api_metadata"), \
                 patch.object(diag, "lifecycle", return_value=b"invalid"), \
                 patch.object(diag, "run_ingress") as probe, contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaises(RuntimeError):
@@ -116,6 +117,7 @@ class DiagnosticTests(unittest.TestCase):
                 ([(True, True, False)] * 2, 1, 2),
                 ([(False, False, True)], None, 1)):
             with patch.object(sys, "argv", ["diagnostic", IMAGE]), \
+                    patch.object(diag, "docker_api_metadata"), \
                     patch.object(diag, "check_image"), patch.object(diag, "runner_metadata"), \
                     patch.object(diag, "run_ingress", side_effect=results) as run, \
                     contextlib.redirect_stdout(io.StringIO()):
@@ -221,7 +223,8 @@ class DiagnosticTests(unittest.TestCase):
                              return_value=state) as inspect, \
                 patch.object(smoke, "request") as request, \
                 patch.object(sys, "argv", ["diagnostic", IMAGE]), \
-                patch.object(diag, "check_image"), patch.object(diag, "runner_metadata"), \
+                patch.object(diag, "docker_api_metadata"), \
+                    patch.object(diag, "check_image"), patch.object(diag, "runner_metadata"), \
                 contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
             if paired:
                 with self.assertRaisesRegex(RuntimeError, "^cleanup uncertain$"):
@@ -295,6 +298,81 @@ class DiagnosticTests(unittest.TestCase):
             self.assertEqual(smoke.state_witness(CID, started=True),
                              {"causes": ["unclassified"], "status": "running",
                               "exit_code": 0, "oom": False, "running": True})
+
+
+    def test_api_omitted_user_compatibility(self):
+        for user in ("", "root", "0"):
+            value = record()
+            value["Config"]["User"] = user
+            self.assertTrue(self.checked(encoded([value]))["root_default"])
+        value = record()
+        del value["Config"]["User"]
+        raw = encoded([value])
+        self.assertTrue(self.checked(raw)["root_default"])
+        self.assertTrue(self.checked(raw + b" " * (16384 - len(raw)))["root_default"])
+        self.rejected(raw + b" " * (16385 - len(raw)))
+        for user in (None, 0, False, [], "www-data", "1000", CANARY):
+            value["Config"]["User"] = user
+            self.rejected(encoded([value]))
+
+    def test_api_fixed_field_reasons(self):
+        fixtures = []
+        for field in ("Id", "Config", "Entrypoint", "Cmd", "WorkingDir"):
+            value = record()
+            del (value if field in ("Id", "Config") else value["Config"])[field]
+            fixtures.append((encoded([value]), field, "missing", "invalid_json_envelope"))
+        for field, value in (("Id", None), ("Config", []), ("Entrypoint", [None]),
+                             ("Cmd", [True]), ("WorkingDir", 0), ("User", None)):
+            item = record()
+            (item if field in ("Id", "Config") else item["Config"])[field] = value
+            fixtures.append((encoded([item]), field, "type", "invalid_json_envelope"))
+        for field, value in (("Id", CANARY), ("Entrypoint", []), ("Cmd", []),
+                             ("WorkingDir", ""), ("User", CANARY)):
+            item = record()
+            (item if field == "Id" else item["Config"])[field] = value
+            fixtures.append((encoded([item]), field, "value", "config_mismatch"))
+        fixtures.append((CANARY.encode(), "envelope", "malformed", "invalid_json_envelope"))
+        for raw, field, reason, kind in fixtures:
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with patch.object(diag, "lifecycle", return_value=raw), \
+                    contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+                with self.assertRaises(RuntimeError):
+                    diag.check_image(IMAGE)
+            self.assertEqual(json.loads(stdout.getvalue().splitlines()[-1]),
+                             {"stage": "image_config", "result": "fail", "kind": kind,
+                              "field": field, "reason": reason})
+            self.assertNotIn(CANARY, stdout.getvalue() + stderr.getvalue())
+
+    def test_api_version_and_metadata_failure(self):
+        output = io.StringIO()
+        with patch.object(diag, "lifecycle", side_effect=[b"1.54\n", b"1.54\n"]) as call, \
+                contextlib.redirect_stdout(output):
+            diag.docker_api_metadata()
+        self.assertEqual(json.loads(output.getvalue()),
+                         {"stage": "docker_api_metadata", "client_api": "1.54", "server_api": "1.54"})
+        self.assertEqual(call.call_count, 2)
+        for values in ([CANARY.encode(), b"1.54"], [b"1.54", b"\xff"]):
+            output = io.StringIO()
+            with patch.object(diag, "lifecycle", side_effect=values), \
+                    contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                with self.assertRaises(RuntimeError):
+                    diag.docker_api_metadata()
+            self.assertEqual(json.loads(output.getvalue()),
+                             {"stage": "docker_api_metadata", "result": "fail",
+                              "reason": "unverified_version"})
+        output = io.StringIO()
+        with patch.object(sys, "argv", ["diagnostic", IMAGE]), \
+                patch.object(diag, "docker_api_metadata") as api, \
+                patch.object(diag, "check_image") as image, \
+                patch.object(diag, "runner_metadata", side_effect=ValueError(CANARY)), \
+                patch.object(diag, "run_ingress") as run, contextlib.redirect_stdout(output):
+            with self.assertRaises(RuntimeError):
+                diag.main()
+            api.assert_called_once_with()
+            image.assert_called_once_with(IMAGE)
+            run.assert_not_called()
+        self.assertEqual(json.loads(output.getvalue()),
+                         {"stage": "runner_metadata", "result": "fail", "reason": "unverified_metadata"})
 
 
 if __name__ == "__main__":
