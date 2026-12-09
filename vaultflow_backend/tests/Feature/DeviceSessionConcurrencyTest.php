@@ -79,16 +79,29 @@ final class DeviceSessionConcurrencyTest extends TestCase
             self::assertSame(['denied', 'rotate'], $this->race($schema, (int) $owner->id, [[$refresh->id, 'rotate'], [$refresh->id, 'rotate']]));
             self::assertSame(2, (int) DB::table('device_sessions')->where('id', $first['session_id'])->value('generation'));
             self::assertSame(2, DB::table('device_credential_consumptions')->where('session_id', $first['session_id'])->where('generation', 1)->where('reason', 'rotated')->count());
-            self::assertSame(2, DB::table('device_session_credentials')->where('session_id', $first['session_id'])->count());
+            // GAP-26-01: the losing worker replayed the consumed refresh
+            // credential, so reuse detection revokes the whole family
+            // fail-closed instead of leaving the winner's credentials live.
+            // A legitimate client must re-authenticate after such a race.
+            self::assertNotNull(DB::table('device_sessions')->where('id', $first['session_id'])->value('revoked_at'));
+            self::assertSame(0, DB::table('device_session_credentials')->where('session_id', $first['session_id'])->count());
+            self::assertSame(4, DB::table('device_credential_consumptions')->where('session_id', $first['session_id'])->count());
             self::assertNull(PersonalAccessToken::findToken($first['access_token']));
             self::assertNull(PersonalAccessToken::findToken($first['refresh_token']));
-            $current = DB::table('device_session_credentials')->where('session_id', $first['session_id'])->pluck('token_id', 'role');
+            // The rotate-vs-revoke race needs a live family, so it runs on a
+            // fresh one; the revoked family above stays revoked.
+            $third = $service->issue($owner, 'Synthetic C');
+            $current = DB::table('device_session_credentials')->where('session_id', $third['session_id'])->pluck('token_id', 'role');
             $result = $this->race($schema, (int) $owner->id, [[$current['refresh'], 'rotate'], [$current['access'], 'revoke']]);
             self::assertContains($result, [['denied', 'revoke'], ['denied', 'rotate']]);
-            $revoked = DB::table('device_sessions')->where('id', $first['session_id'])->value('revoked_at');
-            self::assertSame($result === ['denied', 'revoke'], $revoked !== null);
-            self::assertSame($revoked === null ? 2 : 0, DB::table('device_session_credentials')->where('session_id', $first['session_id'])->count());
-            self::assertSame(4, DB::table('device_credential_consumptions')->where('session_id', $first['session_id'])->count());
+            // GAP-26-01: whichever worker loses replays a consumed credential,
+            // so the family ends revoked either way — by the winning revoke,
+            // or by reuse detection after the winning rotation.
+            self::assertNotNull(DB::table('device_sessions')->where('id', $third['session_id'])->value('revoked_at'));
+            self::assertSame(0, DB::table('device_session_credentials')->where('session_id', $third['session_id'])->count());
+            // Revoke wins: generation 1 revoked (2). Rotate wins: generation 1
+            // rotated (2) plus generation 2 revoked by reuse detection (2).
+            self::assertSame($result === ['denied', 'revoke'] ? 2 : 4, DB::table('device_credential_consumptions')->where('session_id', $third['session_id'])->count());
             self::assertSame(0, DB::table('device_credential_consumptions')->where('session_id', $second['session_id'])->count());
             self::assertNotNull(PersonalAccessToken::findToken($second['access_token']));
             self::assertNotNull(PersonalAccessToken::findToken($second['refresh_token']));
