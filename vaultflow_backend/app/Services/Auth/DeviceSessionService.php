@@ -56,22 +56,48 @@ final class DeviceSessionService
     /** Rotate both credentials, preserving the original family deadline. */
     public function rotate(User $user): array
     {
-        return DB::transaction(function () use ($user): array {
-            [$session, $now] = $this->lockCurrent($user, 'refresh');
-            $this->removeCredentials($session->id, $now, 'rotated');
-            DB::table('device_sessions')->where('id', $session->id)->increment('generation');
+        try {
+            return DB::transaction(function () use ($user): array {
+                [$session, $now] = $this->lockCurrent($user, 'refresh');
+                $this->removeCredentials($session->id, $now, 'rotated');
+                DB::table('device_sessions')->where('id', $session->id)->increment('generation');
 
-            return $this->mint($user, $session->id, $now, CarbonImmutable::parse($session->expires_at), (int) $session->generation + 1);
-        });
+                return $this->mint($user, $session->id, $now, CarbonImmutable::parse($session->expires_at), (int) $session->generation + 1);
+            });
+        } catch (ConsumedCredentialReuseException $reuse) {
+            // The failed rotation rolled back; revoke the family in its own
+            // transaction so the revocation survives, then deny fail-closed.
+            $this->revokeFamily($reuse->sessionId);
+            $this->deny();
+        }
     }
 
     /** Explicit single-family command, not a choice of public logout/reset policy. */
     public function revokeCurrentFamily(User $user): void
     {
-        DB::transaction(function () use ($user): void {
-            [$session, $now] = $this->lockCurrent($user, 'access');
-            $this->removeCredentials($session->id, $now, 'revoked');
-            DB::table('device_sessions')->where('id', $session->id)->update(['revoked_at' => $now]);
+        try {
+            DB::transaction(function () use ($user): void {
+                [$session, $now] = $this->lockCurrent($user, 'access');
+                $this->removeCredentials($session->id, $now, 'revoked');
+                DB::table('device_sessions')->where('id', $session->id)->update(['revoked_at' => $now]);
+            });
+        } catch (ConsumedCredentialReuseException $reuse) {
+            $this->revokeFamily($reuse->sessionId);
+            $this->deny();
+        }
+    }
+
+    /** Revoke one family in its own transaction; idempotent if already revoked. */
+    private function revokeFamily(string $sessionId): void
+    {
+        DB::transaction(function () use ($sessionId): void {
+            $session = DB::table('device_sessions')->where('id', $sessionId)->lockForUpdate()->first();
+            if ($session === null || $session->revoked_at !== null) {
+                return;
+            }
+            $now = CarbonImmutable::now();
+            $this->removeCredentials($sessionId, $now, 'revoked');
+            DB::table('device_sessions')->where('id', $sessionId)->update(['revoked_at' => $now]);
         });
     }
 
@@ -167,7 +193,14 @@ final class DeviceSessionService
         }), 200000);
     }
 
-    /** The caller must be authenticated; re-read the credential under the family lock. */
+    /**
+     * The caller must be authenticated; re-read the credential under the family lock.
+     * Reuse of an already-consumed credential (GAP-26-01, issue #26) throws
+     * ConsumedCredentialReuseException: the consumption ledger records every
+     * consumed credential with its proof digest, so a replayed bearer stays
+     * recognizable even though its token row is gone. Callers revoke the
+     * family in a separate transaction and then deny.
+     */
     private function lockCurrent(User $user, string $role): array
     {
         $current = $user->currentAccessToken();
@@ -175,6 +208,27 @@ final class DeviceSessionService
             $this->deny();
         }
         $this->lockOwner($user);
+        // Reuse check FIRST: consuming a credential deletes its token row,
+        // and the link row follows via the token foreign key's ON DELETE
+        // CASCADE, so a replayed bearer has no link row left. The consumption
+        // ledger is the only remaining record, keyed by the same token id.
+        $consumed = DB::table('device_credential_consumptions')
+            ->where('token_id', $current->getKey())
+            ->first(['session_id', 'proof_digest', 'original_expires_at']);
+        if ($consumed !== null
+            && CarbonImmutable::parse($consumed->original_expires_at) > CarbonImmutable::now()
+            && hash_equals($consumed->proof_digest, ConsumedDeviceCredential::digest($current->token))) {
+            $session = DB::table('device_sessions')->where('id', $consumed->session_id)
+                ->where('user_id', $user->getKey())->lockForUpdate()->first();
+            if ($session !== null && $session->revoked_at === null) {
+                // Do not revoke here: the caller's transaction rolls back on
+                // the denial, which would undo the revocation. Signal the
+                // reuse so the caller revokes the family in its own
+                // transaction.
+                throw new ConsumedCredentialReuseException($session->id);
+            }
+            $this->deny();
+        }
         $link = DB::table('device_session_credentials')->where('token_id', $current->getKey())->first();
         if ($link === null) {
             $this->deny();

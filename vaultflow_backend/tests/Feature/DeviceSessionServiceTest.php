@@ -45,6 +45,71 @@ final class DeviceSessionServiceTest extends TestCase
         $service->rotate($user->withAccessToken($oldRefresh));
     }
 
+    public function test_reused_refresh_token_revokes_entire_family(): void
+    {
+        $user = User::factory()->create();
+        $service = new DeviceSessionService;
+        $first = $service->issue($user, 'Synthetic device A');
+        $second = $service->issue($user, 'Synthetic device B');
+        $oldRefresh = $this->bearer($first['refresh_token']);
+        $next = $service->rotate($user->withAccessToken($oldRefresh));
+        $nextRefresh = $this->bearer($next['refresh_token']);
+        self::assertNotNull(PersonalAccessToken::findToken($next['refresh_token']));
+
+        try {
+            $service->rotate($user->withAccessToken($oldRefresh));
+            self::fail('Reused refresh token accepted.');
+        } catch (AuthenticationException) {
+            // Expected: reuse is denied and the family is revoked.
+        }
+
+        self::assertNotNull(DB::table('device_sessions')->where('id', $first['session_id'])->value('revoked_at'));
+        self::assertNull(PersonalAccessToken::findToken($next['refresh_token']));
+        self::assertNull(PersonalAccessToken::findToken($next['access_token']));
+        $this->assertDatabaseHas('device_credential_consumptions', ['session_id' => $first['session_id'], 'generation' => 1, 'role' => 'refresh', 'reason' => 'rotated']);
+        $this->assertDatabaseHas('device_credential_consumptions', ['session_id' => $first['session_id'], 'generation' => 2, 'role' => 'refresh', 'reason' => 'revoked']);
+        // The other family is untouched.
+        self::assertNotNull(PersonalAccessToken::findToken($second['refresh_token']));
+        self::assertNull(DB::table('device_sessions')->where('id', $second['session_id'])->value('revoked_at'));
+        // The legitimate post-rotation credential is denied once the family is revoked.
+        try {
+            $service->rotate($user->withAccessToken($nextRefresh));
+            self::fail('Rotation accepted after reuse-triggered revocation.');
+        } catch (AuthenticationException) {
+            // Expected: containment holds.
+        }
+    }
+
+    public function test_second_legitimate_rotation_still_succeeds(): void
+    {
+        $user = User::factory()->create();
+        $service = new DeviceSessionService;
+        $first = $service->issue($user, 'Synthetic device A');
+        $next = $service->rotate($user->withAccessToken($this->bearer($first['refresh_token'])));
+        $third = $service->rotate($user->withAccessToken($this->bearer($next['refresh_token'])));
+        self::assertSame($first['session_id'], $third['session_id']);
+        $this->assertDatabaseHas('device_sessions', ['id' => $first['session_id'], 'generation' => 3]);
+        self::assertNull(DB::table('device_sessions')->where('id', $first['session_id'])->value('revoked_at'));
+    }
+
+    public function test_reused_access_token_revokes_family_when_presented_for_revocation(): void
+    {
+        $user = User::factory()->create();
+        $service = new DeviceSessionService;
+        $first = $service->issue($user, 'Synthetic device A');
+        $second = $service->issue($user, 'Synthetic device B');
+        $oldAccess = $this->bearer($first['access_token']);
+        $service->rotate($user->withAccessToken($this->bearer($first['refresh_token'])));
+        try {
+            $service->revokeCurrentFamily($user->withAccessToken($oldAccess));
+            self::fail('Reused access token accepted.');
+        } catch (AuthenticationException) {
+            // Expected: reuse is denied and the family is revoked.
+        }
+        self::assertNotNull(DB::table('device_sessions')->where('id', $first['session_id'])->value('revoked_at'));
+        self::assertNull(DB::table('device_sessions')->where('id', $second['session_id'])->value('revoked_at'));
+    }
+
     public function test_explicit_revocation_isolated_to_selected_family_and_denies_bearer(): void
     {
         $user = User::factory()->create();
