@@ -1,0 +1,66 @@
+[1] totale 24.282,50 € | hash #home | richieste esterne 1 [ 'fonts.googleapis.com' ]
+[1] da fare: [
+  'Stipendio non ancora arrivato',
+  'Fondo di emergenza sotto soglia',
+  'Credito da attribuire: 300,00 €'
+]
+[A] conteggi: {"alert":3,"bell":"Avvisi: 3 aperti","todo":"3 avvisi aperti"}
+[A] menu avvisi: 3 avvisi aperti | hash #menu
+[A] dopo Esc hash #home focus avatar
+[A] titolo Avvisi: 3 avvisi aperti: ogni avviso porta alla sezione che lo risolve. | righe 3
+[R] indietro →  #home home
+[R] avanti →  #avvisi alerts
+[2] tab dopo import docs | totale prima 24.282,50 € dopo 24.282,50 € | estratti bp:110 bp:120 tr:212 bp:111 bp:102
+[2] registro (REG): bp:importato bp:importato bp:importato bp:importato tr:importato
+[2] riepilogo: Importazione completata (Estratto conto movimenti.pdf): 4 valori aggiornati, totale invariato. Cosa è cambiato
+[2] reimport TR: «Estratto conto movimenti.pdf»: 212 movimenti, quadratura riuscita (entrate 22.065,69 €, uscite 10.321,76 €, saldo 0,00 € → 11.743,93 €, saldo progressivo coerente riga per riga). 0 nuovi, 212 già presenti.
+[2] cosa è cambiato (Fonti): Cosa è cambiato | Dopo l'importazione di Estratto conto movimenti.pdf · totale invariato a 24.282,50 € | Nessun valore cambiato: i dati erano già presenti.
+[2] discrepanza TR: Estratto TR 17/09/2026 11.743,93 € vs confermata 26/11/2026 13.930,00 €: differenza +2.186,07 €, spiegata da movimenti non ancora importati.
+[A] conteggi dopo import: {"alert":8,"bell":"Avvisi: 8 aperti","todo":"8 avvisi aperti","dotCash":true,"navCash":"Entrate e spese (avvisi da guardare)"}
+[R1] esiti prima: 25-07:verif 25-08:verif 25-09:verif 25-10:verif 25-11:verif 25-12:verif 13a25:verif 26-01:verif 26-02:verif 26-03:verif 26-04:verif 26-05:verif 26-06:bsa 26-07:rep 26-08:rep 26-09:nv 26-10:nv
+[R1] esiti dopo: 25-07:certo 25-08:certo 25-09:certo 25-10:certo 25-11:certo 25-12:certo 13a25:certo 26-01:certo 26-02:certo 26-03:certo 26-04:certo 26-05:certo 26-06:bsa 26-07:rep 26-08:rep 26-09:nv 26-10:nv | totale 24.282,50 €
+[Y] busta 2025 in cartella 2026: Busta non importabile. Il file è nella cartella 2026 ma la busta dice OTTOBRE 2025. Controlla anno e mese oppure sposta il file nella cartella giusta. | salvata? false
+[3] focus fu-v
+[3] totale dopo TR 14.250 (28/11): 24.602,50 €
+[3] dopo valore più vecchio: 24.602,50 €
+[9] carOn false | carFund {"on":false,"miss":0,"perM":0} | report 1
+[1-3] console: pulita
+[4] totale 24.282,50 € | disc true
+[4] usa verificato →  22.096,43 €
+[4] conferma →  24.282,50 € | avvisi disc 0
+[5R] mensile vs completo(periodo=mese): numeri uguali = true | importi 109
+[5R] Stato app finanze.md: titolo # Stato app finanze — Le mie finanze | sezioni ## 1. Sintesi patrimonio / ## 2. PAC / ## 3. Mercati e trigger / ## 4. Risparmio e proiezioni | avviso 2
+[5R] privacy default: {"movs":false,"buste":false} | sezione movimenti nel completo false
+[4] console: pulita
+[6] vista durante revisione docs #documenti-importa-busta | rev true
+[6] ottobre: 1.318,00 € Verificata · busta · 31/10/2026 | REG importato | vista docs
+[6] totale 24.282,50 € | console: pulita
+[7] v9 → totale 24.282,50 € | fin3_tab mkt →  #mercati | fin3_tab rimasto null | console pulita
+[8] /tmp/st.json incorporato → totale 24.282,50 € | alertSent {} | exportPriv {"movs":false,"buste":false} | voci cassa=9100 tr=13930 bp=0 ndx=598.58 msft=53.92 cred=600 | console pulita
+[8] URL diretto #pac-rata-3 → focus pd-3 | #impostazioni-notifiche:
+     cfg sotto home passo visibile 23
+ready true | vista docs #documenti-nuovi
+scan: tutti 23 | nuovi bp bp bp bp tr busta(2025-7) busta(2025-8) busta(2025-9) busta(2025-10) busta(2025-11) busta(2025-13) busta(2025-12) busta(2026-1) busta(2026-2) busta(2026-3) busta(2026-4) busta(2026-5) busta(2026-6) busta(2026-7) busta(2026-8) busta(2026-9) busta(2026-10) altro
+buste per anno dalla cartella: 2025,2026 | CU fra gli altri: altro
+avviso docs: 22 nuovi documenti da importare → #documenti-nuovi
+dopo «Importa tutti gli estratti»: 5 estratti importati. | registro Estratto Conto dicembre 2025.pdf:importato | Estratto Conto giugno 2026.pdf:importato | Estratto Conto marzo 2026.pdf:importato | Estratto Conto settembre 2025.pdf:importato | Estratto conto movimenti.pdf:importato
+nuova scansione: estratti ancora nuovi = 0
+notifiche (2 consegne): 3 [
+  'Stipendio non ancora arrivato',
+  'Fondo di emergenza sotto soglia',
+  'Nuova rateizzazione'
+] | alertSent {"sal":"2026-11","eme":"2026-11","rate":"2026-11"}
+Stato app finanze.md: # Stato app finanze — Le mie finanze | App/ [
+  'buste_paga.json',
+  'importati.json',
+  'movimenti.json',
+  'osservazioni.json',
+  'stato_finanze.json',
+  'storico_patrimonio.csv'
+]
+errori []
+route da URL non riuscite: nessuna
+route senza collegamento UI: nessuna
+collegamenti UI non validi: nessuno | collegamenti distinti 95
+nomi riservati: nessuno
+console: pulita

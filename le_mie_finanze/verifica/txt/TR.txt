@@ -1,0 +1,1520 @@
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY              SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B       20154 MILANO (MI)
+
+
+
+
+FRANCESCO VECCHIO                                                                                          DATA              01 dic 2025 - 17 set 2026
+Via Risorgimento 80                                                                                        IBAN IT33W0367401600005939809411
+89844 Comerconi                                                                                            BIC                             TRBKITMMXXX
+
+
+
+
+ESTRATTO CONTO RIASSUNTIVO
+
+
+PRODOTTO                            SALDO INIZIALE                IN ENTRATA                   IN USCITA                                     SALDO FINALE
+
+
+Conto corrente                      0,00 €                        22.065,69 €                  10.321,76 €                                   11.743,93 €
+
+
+
+
+TRANSAZIONI SUL CONTO
+
+DATA      TIPO             DESCRIZIONE                                                                            IN ENTRATA   IN USCITA           SALDO
+
+
+06 dic                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                                1.000,00 €                  1.000,00 €
+2025                       (IT22Z0760104400001060317391)
+
+
+06 dic                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                                100,00 €                    1.100,00 €
+2025                       (IT22Z0760104400001060317391)
+
+
+16 dic                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                            350,00 €        750,00 €
+2025                       UCITS ETF USD (Acc), quantity: 0.287214
+
+
+16 dic                     Savings plan execution IE00B4L5Y983 iShares III plc - iShares Core MSCI
+          Commercio                                                                                                            750,00 €           0,00 €
+2025                       World UCITS ETF USD (Acc), quantity: 6.830246
+
+
+17 dic                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                                3.800,00 €                  3.800,00 €
+2025                       (IT22Z0760104400001060317391)
+
+
+22 dic                     Outgoing transfer for Vecchio Francesco
+          Bonifico                                                                                                             100,00 €       3.700,00 €
+2025                       (IT22Z0760104400001060317391)
+
+
+23 dic                     Incoming transfer from VECCHIO FRANCESCO
+          Bonifico                                                                                                300,00 €                    4.000,00 €
+2025                       (IT22Z0760104400001060317391)
+
+
+29 dic    Invitare un
+                           Refund for your gift                                                                   50,20 €                     4.050,20 €
+2025      amico
+
+
+29 dic
+          Commercio        Buy trade US0378331005 APPLE INC., quantity: 0.2165                                                 50,20 €        4.000,00 €
+2025
+
+
+31 dic                     Outgoing transfer for Vecchio Francesco
+          Bonifico                                                                                                             100,00 €       3.900,00 €
+2025                       (IT22Z0760104400001060317391)
+
+
+01 gen
+       Interessi           Interest payment                                                                       2,82 €                      3.902,82 €
+2026
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy                www.traderepublic.it     Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B     P. IVA DE307510626       Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                              Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                      locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                                  Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                     Pagina 1 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA          SALDO
+
+
+01 gen                     Outgoing transfer for Domenico Vecchio
+       Bonifico                                                                                                            100,00 €     3.802,82 €
+2026                       (IT89H0367401600002510760711)
+
+
+01 gen                     Incoming transfer from Domenico Vecchio
+       Bonifico                                                                                             93,97 €                     3.896,79 €
+2026                       (IT89H0367401600002510760711)
+
+
+02 gen Invitare un
+                           Refund for your gift                                                             49,09 €                     3.945,88 €
+2026   amico
+
+
+02 gen
+       Commercio           Buy trade US5949181045 MICROSOFT DL-,00000625, quantity: 0.1209                                 49,09 €      3.896,79 €
+2026
+
+
+05 gen                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             103,21 €                    4.000,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+12 gen
+       Imposte             Stamp Duty Tax (Portfolio)                                                                      0,17 €       3.999,83 €
+2026
+
+
+16 gen                     Savings plan execution IE00BKM4GZ66 iShares plc - iShares Core MSCI EM
+       Commercio                                                                                                           30,00 €      3.969,83 €
+2026                       IMI UCITS ETF USD (Acc), quantity: 0.734502
+
+
+16 gen                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+       Commercio                                                                                                           50,00 €      3.919,83 €
+2026                       UCITS ETF USD (Acc), quantity: 0.039632
+
+
+16 gen                     Savings plan execution IE00B4L5Y983 iShares III plc - iShares Core MSCI
+       Commercio                                                                                                           190,00 €     3.729,83 €
+2026                       World UCITS ETF USD (Acc), quantity: 1.658722
+
+
+16 gen                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             1.300,17 €                  5.030,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+16 gen                     Savings plan execution IE00BF4RFH31 iShares III plc - iShares MSCI World
+       Commercio                                                                                                           30,00 €      5.000,00 €
+2026                       Small Cap UCITS ETF USD (Acc), quantity: 3.622313
+
+
+30 gen                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             200,00 €                    5.200,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+01 feb
+          Interessi        Interest payment                                                                 5,68 €                      5.205,68 €
+2026
+
+
+01 feb                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          94,32 €                     5.300,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+02 feb                     Outgoing transfer for Vecchio Francesco
+          Bonifico                                                                                                         100,00 €     5.200,00 €
+2026                       (IT02N3608105138212729312745)
+
+
+02 feb                     Outgoing transfer for Vecchio Francesco
+          Bonifico                                                                                                         50,00 €      5.150,00 €
+2026                       (IT02N3608105138212729312745)
+
+
+02 feb                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          150,00 €                    5.300,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 2 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA          SALDO
+
+
+12 feb
+          Rendimento       Cash Dividend for ISIN US0378331005                                              0,03 €                      5.300,03 €
+2026
+
+
+14 feb                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          699,97 €                    6.000,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+16 feb                     Savings plan execution IE00BKM4GZ66 iShares plc - iShares Core MSCI EM
+          Commercio                                                                                                        30,00 €      5.970,00 €
+2026                       IMI UCITS ETF USD (Acc), quantity: 0.709823
+
+
+16 feb                     Savings plan execution IE00B4L5Y983 iShares III plc - iShares Core MSCI
+          Commercio                                                                                                        190,00 €     5.780,00 €
+2026                       World UCITS ETF USD (Acc), quantity: 1.694998
+
+
+16 feb                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        50,00 €      5.730,00 €
+2026                       UCITS ETF USD (Acc), quantity: 0.041869
+
+
+16 feb                     Savings plan execution IE00BF4RFH31 iShares III plc - iShares MSCI World
+          Commercio                                                                                                        30,00 €      5.700,00 €
+2026                       Small Cap UCITS ETF USD (Acc), quantity: 3.617945
+
+
+17 feb                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          300,00 €                    6.000,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+17 feb
+          Imposte          Cancellation Stamp Duty Tax (Portfolio)                                          0,17 €                      6.000,17 €
+2026
+
+
+18 feb
+          Imposte          Stamp Duty Tax (Portfolio)                                                                      1,00 €       5.999,17 €
+2026
+
+
+18 feb                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          0,83 €                      6.000,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+01 mar
+       Interessi           Interest payment                                                                 6,43 €                      6.006,43 €
+2026
+
+
+10 mar                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             293,57 €                    6.300,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+12 mar
+       Rendimento          Cash Dividend for ISIN US5949181045                                              0,05 €                      6.300,05 €
+2026
+
+
+13 mar                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             999,95 €                    7.300,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+16 mar                     Savings plan execution IE00BKM4GZ66 iShares plc - iShares Core MSCI EM
+       Commercio                                                                                                           125,00 €     7.175,00 €
+2026                       IMI UCITS ETF USD (Acc), quantity: 3.022097
+
+
+16 mar                     Savings plan execution IE00B4L5Y983 iShares III plc - iShares Core MSCI
+       Commercio                                                                                                           1.000,00 € 6.175,00 €
+2026                       World UCITS ETF USD (Acc), quantity: 8.905520
+
+
+16 mar                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+       Commercio                                                                                                           250,00 €     5.925,00 €
+2026                       UCITS ETF USD (Acc), quantity: 0.202790
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 3 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA          SALDO
+
+
+16 mar                     Savings plan execution IE00BF4RFH31 iShares III plc - iShares MSCI World
+       Commercio                                                                                                           125,00 €     5.800,00 €
+2026                       Small Cap UCITS ETF USD (Acc), quantity: 15.481793
+
+
+25 mar                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             20,00 €                     5.820,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+25 mar                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             0,71 €                      5.820,71 €
+2026                       (IT22Z0760104400001060317391)
+
+
+26 mar Transazione
+                           TAMOIL 3031                                                                                     20,00 €      5.800,71 €
+2026   con carta
+
+
+01 apr
+          Premio           Cash reward allocation                                                           0,20 €                      5.800,91 €
+2026
+
+
+01 apr
+          Interessi        Interest payment                                                                 7,61 €                      5.808,52 €
+2026
+
+
+02 apr                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        0,20 €       5.808,32 €
+2026                       UCITS ETF USD (Acc), quantity: 0.000168
+
+
+02 apr                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        0,71 €       5.807,61 €
+2026                       UCITS ETF USD (Acc), quantity: 0.000599
+
+
+09 apr
+          Imposte          Stamp Duty Tax (Portfolio)                                                                      1,60 €       5.806,01 €
+2026
+
+
+09 apr
+          Imposte          Stamp Duty Tax (Cash)                                                                           8,40 €       5.797,61 €
+2026
+
+
+10 apr                     Outgoing transfer for VECCHIO FRANCESCO
+          Bonifico                                                                                                         97,61 €      5.700,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+12 apr                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          35,00 €                     5.735,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+13 apr                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          1.000,00 €                  6.735,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+13 apr    Transazione
+                           MAD SNC DI MASSARIA NICO                                                                        34,00 €      6.701,00 €
+2026      con carta
+
+
+16 apr                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        1,00 €       6.700,00 €
+2026                       UCITS ETF USD (Acc), quantity: 0.000783
+
+
+17 apr    Transazione
+                           AMEVISTA                                                                                        429,44 €     6.270,56 €
+2026      con carta
+
+
+20 apr                     Sell trade IE00B4L5Y983 iShares III plc - iShares Core MSCI World UCITS ETF
+          Commercio                                                                                    2.185,38 €                       8.455,94 €
+2026                       USD (Acc), quantity: 19
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 4 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA          SALDO
+
+
+20 apr                     Sell trade IE00B53SZB19 iShares VII plc - iShares NASDAQ 100 UCITS ETF
+          Commercio                                                                                         730,15 €                    9.186,09 €
+2026                       USD (Acc), quantity: 0.573055
+
+
+20 apr                     Sell trade IE00BF4RFH31 iShares III plc - iShares MSCI World Small Cap
+          Commercio                                                                                         190,41 €                    9.376,50 €
+2026                       UCITS ETF USD (Acc), quantity: 22.722051
+
+
+20 apr                     Sell trade IE00BKM4GZ66 iShares plc - iShares Core MSCI EM IMI UCITS ETF
+          Commercio                                                                                 191,91 €                            9.568,41 €
+2026                       USD (Acc), quantity: 4.466422
+
+
+20 apr                     Sell trade IE00B4L5Y983 iShares III plc - iShares Core MSCI World UCITS ETF
+          Commercio                                                                                    9,30 €                           9.577,71 €
+2026                       USD (Acc), quantity: 0.089486
+
+
+20 apr                     Outgoing transfer for FRANCESCO VECCHIO
+          Bonifico                                                                                                         77,15 €      9.500,56 €
+2026                       (IT22Z0760104400001060317391)
+
+
+23 apr    Transazione
+                           PAYPAL *PAGA IN 3 RATE                                                                          65,97 €      9.434,59 €
+2026      con carta
+
+
+23 apr                     Outgoing transfer for Domenico Vecchio
+          Bonifico                                                                                                         50,00 €      9.384,59 €
+2026                       (IT71T3608105138230878130954)
+
+
+23 apr                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        0,59 €       9.384,00 €
+2026                       UCITS ETF USD (Acc), quantity: 0.000447
+
+
+01 mag
+       Interessi           Interest payment                                                                 8,87 €                      9.392,87 €
+2026
+
+
+01 mag                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             61,99 €                     9.454,86 €
+2026                       (IT22Z0760104400001060317391)
+
+
+08 mag Transazione
+                           PAYPAL *SPOTIFY*P4231AAA4                                                                       20,99 €      9.433,87 €
+2026   con carta
+
+
+09 mag                     Outgoing transfer for FRANCESCO VECCHIO
+       Bonifico                                                                                                            312,19 €     9.121,68 €
+2026                       (IT22Z0760104400001060317391)
+
+
+11 mag Transazione
+                           TAMOIL 3031                                                                                     20,96 €      9.100,72 €
+2026   con carta
+
+
+11 mag                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+       Commercio                                                                                                           0,72 €       9.100,00 €
+2026                       UCITS ETF USD (Acc), quantity: 0.000504
+
+
+12 mag
+       Commercio           Sell trade US0378331005 APPLE INC., quantity: 0.2165                             53,24 €                     9.153,24 €
+2026
+
+
+13 mag Transazione
+                           PAYPAL *ARUBA SPA                                                                               5,08 €       9.148,16 €
+2026   con carta
+
+
+14 mag                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             852,76 €                   10.000,92 €
+2026                       (IT22Z0760104400001060317391)
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 5 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA          SALDO
+
+
+14 mag
+       Rendimento          Cash Dividend for ISIN US0378331005                                              0,03 €                     10.000,95 €
+2026
+
+
+17 mag                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             9,97 €                     10.010,92 €
+2026                       (IT22Z0760104400001060317391)
+
+
+18 mag                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+       Commercio                                                                                                           1,82 €      10.009,10 €
+2026                       UCITS ETF USD (Acc), quantity: 0.001265
+
+
+19 mag Transazione
+                           PAYPAL *STEAM GAMES                                                                             9,10 €      10.000,00 €
+2026   con carta
+
+
+21 mag                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             123,00 €                   10.123,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+21 mag                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             51,00 €                    10.174,00 €
+2026                       (IT22Z0760104400001060317391)
+
+
+23 mag Transazione
+                           PAYPAL *ZALANDOSE                                                                               123,80 €    10.050,20 €
+2026   con carta
+
+
+23 mag Transazione
+                           TRIBECA BISTROT                                                                                 50,00 €     10.000,20 €
+2026   con carta
+
+
+24 mag                     Outgoing transfer for FRANCESCO VECCHIO
+       Bonifico                                                                                                            108,00 €     9.892,20 €
+2026                       (IT22Z0760104400001060317391)
+
+
+25 mag Transazione
+                           PINTURICCHIO                                                                                    90,00 €      9.802,20 €
+2026   con carta
+
+
+25 mag                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+       Commercio                                                                                                           2,20 €       9.800,00 €
+2026                       UCITS ETF USD (Acc), quantity: 0.001492
+
+
+27 mag Transazione
+                           TAMOIL 3031                                                                                     22,00 €      9.778,00 €
+2026   con carta
+
+
+28 mag                     Outgoing transfer for FRANCESCO VECCHIO
+       Bonifico                                                                                                            77,29 €      9.700,71 €
+2026                       (IT22Z0760104400001060317391)
+
+
+30 mag                     Outgoing transfer for FRANCESCO VECCHIO
+       Bonifico                                                                                                            700,00 €     9.000,71 €
+2026                       (IT22Z0760104400001060317391)
+
+
+01 giu
+          Interessi        Interest payment                                                                 12,10 €                     9.012,81 €
+2026
+
+
+02 giu                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        0,73 €       9.012,08 €
+2026                       UCITS ETF USD (Acc), quantity: 0.000483
+
+
+03 giu                     Outgoing transfer for Domenico Vecchio
+          Bonifico                                                                                                         50,00 €      8.962,08 €
+2026                       (IT71T3608105138230878130954)
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 6 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA          SALDO
+
+
+03 giu                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          500,00 €                    9.462,08 €
+2026                       (IT22Z0760104400001060317391)
+
+
+09 giu                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        0,01 €       9.462,07 €
+2026                       UCITS ETF USD (Acc), quantity: 0.000006
+
+
+10 giu    Transazione
+                           PAYPAL *EPIC GAMES                                                                              23,99 €      9.438,08 €
+2026      con carta
+
+
+11 giu                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          584,85 €                   10.022,93 €
+2026                       (IT22Z0760104400001060317391)
+
+
+11 giu
+          Rendimento       Cash Dividend for ISIN US5949181045                                              0,06 €                     10.022,99 €
+2026
+
+
+11 giu    Transazione
+                           AMEVISTA                                                                         153,24 €                   10.176,23 €
+2026      con carta
+
+
+11 giu    Transazione
+                           TAMOIL 3031                                                                                     22,22 €     10.154,01 €
+2026      con carta
+
+
+12 giu                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          1.008,96 €                 11.162,97 €
+2026                       (IT22Z0760104400001060317391)
+
+
+13 giu                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          47,63 €                    11.210,60 €
+2026                       (IT22Z0760104400001060317391)
+
+
+13 giu                     Outgoing transfer for FRANCESCO VECCHIO
+          Bonifico                                                                                                         9,89 €      11.200,71 €
+2026                       (IT22Z0760104400001060317391)
+
+
+15 giu    Transazione
+                           PAYPAL *PRIMA IT                                                                                634,74 €    10.565,97 €
+2026      con carta
+
+
+16 giu                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        0,97 €      10.565,00 €
+2026                       UCITS ETF USD (Acc), quantity: 0.000644
+
+
+18 giu    Transazione
+                           TAMOIL 3031                                                                                     35,62 €     10.529,38 €
+2026      con carta
+
+
+20 giu                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          38,21 €                    10.567,59 €
+2026                       (IT22Z0760104400001060317391)
+
+
+21 giu    Transazione
+                           PAYPAL *FASTWEB SPA                                                                             10,00 €     10.557,59 €
+2026      con carta
+
+
+22 giu    Transazione
+                           TWENTY ONE RETAIL SRL                                                                           18,99 €     10.538,60 €
+2026      con carta
+
+
+23 giu    Transazione
+                           TAMOIL 3031                                                                                     30,00 €     10.508,60 €
+2026      con carta
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 7 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA          SALDO
+
+
+23 giu                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        2,43 €      10.506,17 €
+2026                       UCITS ETF USD (Acc), quantity: 0.001621
+
+
+27 giu    Transazione
+                           SUMUP *VENEZIA - SRLS                                                                           37,00 €     10.469,17 €
+2026      con carta
+
+
+28 giu    Transazione
+                           L GO RUFFA 3                                                                                    200,00 €    10.269,17 €
+2026      con carta
+
+
+29 giu    Transazione
+                           TAMOIL 3031                                                                                     20,50 €     10.248,67 €
+2026      con carta
+
+
+30 giu    Transazione
+                           TAMOIL 3031                                                                                     30,35 €     10.218,32 €
+2026      con carta
+
+
+01 lug                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          301,04 €                   10.519,36 €
+2026                       (IT22Z0760104400001060317391)
+
+
+01 lug
+          Interessi        Interest payment                                                                 13,11 €                    10.532,47 €
+2026
+
+
+02 lug                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        5,91 €      10.526,56 €
+2026                       UCITS ETF USD (Acc), quantity: 0.003942
+
+
+03 lug    Transazione
+                           PAYPAL *STEAM GAMES                                                                             6,15 €      10.520,41 €
+2026      con carta
+
+
+03 lug    Transazione
+                           TERRANOVA VPF                                                                                   75,15 €     10.445,26 €
+2026      con carta
+
+
+03 lug    Transazione
+                           MOONSHOT AI                                                                                     17,28 €     10.427,98 €
+2026      con carta
+
+
+07 lug    Transazione
+                           TAMOIL 3031                                                                                     20,00 €     10.407,98 €
+2026      con carta
+
+
+09 lug                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        2,28 €      10.405,70 €
+2026                       UCITS ETF USD (Acc), quantity: 0.001539
+
+
+09 lug
+          Imposte          Stamp Duty Tax (Cash)                                                                           8,50 €      10.397,20 €
+2026
+
+
+10 lug    Transazione
+                           CAFE' PIU'                                                                                      9,00 €      10.388,20 €
+2026      con carta
+
+
+11 lug    Transazione
+                           KALAVRI ANIMA E PIZZA                                                                           28,00 €     10.360,20 €
+2026      con carta
+
+
+12 lug    Transazione
+                           L GO RUFFA 3                                                                                    200,00 €    10.160,20 €
+2026      con carta
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 8 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA          SALDO
+
+
+12 lug    Transazione
+                           MAX BAR                                                                                         30,00 €     10.130,20 €
+2026      con carta
+
+
+13 lug    Transazione
+                           BAR ELF                                                                                         18,00 €     10.112,20 €
+2026      con carta
+
+
+13 lug    Transazione
+                           BAR GELATERIA EDICOLA DI                                                                        9,50 €      10.102,70 €
+2026      con carta
+
+
+13 lug    Transazione
+                           VINCI FRANCESCO LIDO TRO                                                                        9,50 €      10.093,20 €
+2026      con carta
+
+
+15 lug                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          1.307,76 €                 11.400,96 €
+2026                       (IT22Z0760104400001060317391)
+
+
+16 lug                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        6,00 €      11.394,96 €
+2026                       UCITS ETF USD (Acc), quantity: 0.004086
+
+
+17 lug                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          200,00 €                   11.594,96 €
+2026                       (IT22Z0760104400001060317391)
+
+
+17 lug                     Outgoing transfer for FRANCESCO VECCHIO
+          Bonifico                                                                                                         130,00 €    11.464,96 €
+2026                       (IT22Z0760104400001060317391)
+
+
+17 lug                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          100,07 €                   11.565,03 €
+2026                       (IT22Z0760104400001060317391)
+
+
+18 lug    Transazione
+                           MAIORA SRL FIL.99 VIBO V                                                                        13,62 €     11.551,41 €
+2026      con carta
+
+
+21 lug    Transazione
+                           PAYPAL *FASTWEB SPA                                                                             3,00 €      11.548,41 €
+2026      con carta
+
+
+23 lug                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        1,38 €      11.547,03 €
+2026                       UCITS ETF USD (Acc), quantity: 0.000956
+
+
+24 lug    Transazione
+                           TERRANOVA VPF                                                                                   19,95 €     11.527,08 €
+2026      con carta
+
+
+24 lug    Transazione
+                           COMPAGNIA DI NAVIGAZIONE                                                                        34,49 €     11.492,59 €
+2026      con carta
+
+
+27 lug
+          Bonifico         Outgoing transfer for Francesco Pelle (LT063250021934258045)                                    236,00 €    11.256,59 €
+2026
+
+
+28 lug    Transazione
+                           PAYPAL *OPENAI *CHATGPT S                                                                       23,00 €     11.233,59 €
+2026      con carta
+
+
+29 lug                     Outgoing transfer for FRANCESCO VECCHIO
+          Bonifico                                                                                                         232,03 €    11.001,56 €
+2026                       (IT22Z0760104400001060317391)
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 9 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA           SALDO
+
+
+31 lug    Transazione
+                           PAYPAL *PACCOFACILE                                                                             7,97 €       10.993,59 €
+2026      con carta
+
+
+31 lug    Transazione
+                           FESTA DELLA BIRRA                                                                               8,59 €       10.985,00 €
+2026      con carta
+
+
+01 ago                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             258,94 €                    11.243,94 €
+2026                       (IT22Z0760104400001060317391)
+
+
+01 ago
+       Interessi           Interest payment                                                                 15,44 €                     11.259,38 €
+2026
+
+
+01 ago Transazione
+                           FRUITS PARADISE                                                                                 5,00 €       11.254,38 €
+2026   con carta
+
+
+01 ago Transazione
+                           TAMOIL 3031                                                                                     20,23 €      11.234,15 €
+2026   con carta
+
+
+01 ago Transazione
+                           MAX BAR                                                                                         55,00 €      11.179,15 €
+2026   con carta
+
+
+03 ago Transazione
+                           PREMIATA SRL                                                                                    24,00 €      11.155,15 €
+2026   con carta
+
+
+03 ago Transazione
+                           BAR GELATERIA EDICOLA DI                                                                        8,50 €       11.146,65 €
+2026   con carta
+
+
+03 ago                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+       Commercio                                                                                                           6,92 €       11.139,73 €
+2026                       UCITS ETF USD (Acc), quantity: 0.004866
+
+
+04 ago Transazione
+                           DISTRIBUTORE CONAD                                                                              61,80 €      11.077,93 €
+2026   con carta
+
+
+05 ago Transazione
+                           LA CUMBIA DI FIORILLO YL                                                                        22,80 €      11.055,13 €
+2026   con carta
+
+
+08 ago Transazione
+                           The Space Cinema 1 S.p.A.                                                                       12,20 €      11.042,93 €
+2026   con carta
+
+
+09 ago Transazione
+                           L GO RUFFA 3                                                                                    200,00 €     10.842,93 €
+2026   con carta
+
+
+09 ago                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             210,66 €                    11.053,59 €
+2026                       (IT22Z0760104400001060317391)
+
+
+09 ago Transazione
+                           MAX BAR                                                                                         40,00 €      11.013,59 €
+2026   con carta
+
+
+09 ago Transazione
+                           SumUp *Bar pasticceria pe                                                                       20,00 €      10.993,59 €
+2026   con carta
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 10 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA           SALDO
+
+
+10 ago                     Incoming transfer from GIUSEPPE VECCHIO
+       Bonifico                                                                                             150,00 €                    11.143,59 €
+2026                       (IT65I0760104400001026863876)
+
+
+10 ago                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+       Commercio                                                                                                           4,00 €       11.139,59 €
+2026                       UCITS ETF USD (Acc), quantity: 0.002703
+
+
+11 ago                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             1.432,00 €                  12.571,59 €
+2026                       (IT22Z0760104400001060317391)
+
+
+13 ago Transazione
+                           SUSHI                                                                                           38,78 €      12.532,81 €
+2026   con carta
+
+
+15 ago                     Outgoing transfer for FRANCESCO VECCHIO
+       Bonifico                                                                                                            200,00 €     12.332,81 €
+2026                       (IT22Z0760104400001060317391)
+
+
+15 ago Transazione
+                           BAR GELATERIA EDICOLA DI                                                                        5,50 €       12.327,31 €
+2026   con carta
+
+
+15 ago Transazione
+                           TRENITALIA - PT WL                                                                              9,40 €       12.317,91 €
+2026   con carta
+
+
+16 ago Transazione
+                           MERCURIO SUL MARE                                                                               11,00 €      12.306,91 €
+2026   con carta
+
+
+16 ago                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             200,00 €                    12.506,91 €
+2026                       (IT22Z0760104400001060317391)
+
+
+17 ago                     Outgoing transfer for Pierpaolo Spadafora
+       Bonifico                                                                                                            10,00 €      12.496,91 €
+2026                       (IT68A0366901600298854451587)
+
+
+17 ago                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+       Commercio                                                                                                           2,32 €       12.494,59 €
+2026                       UCITS ETF USD (Acc), quantity: 0.001557
+
+
+18 ago Transazione
+                           PAYPAL *PAGA IN 3 RATE                                                                          18,14 €      12.476,45 €
+2026   con carta
+
+
+20 ago Transazione
+                           MNE*95022862Boningros_                                                                          3,26 €       12.473,19 €
+2026   con carta
+
+
+20 ago Transazione
+                           SumUp *ALTERIO CAPITAL SR                                                                       7,50 €       12.465,69 €
+2026   con carta
+
+
+20 ago
+       Bonifico            Outgoing transfer for Federica Filardi (IT42Z0825880880013000001338)                            57,51 €      12.408,18 €
+2026
+
+
+20 ago
+       Bonifico            Outgoing transfer for Federica Filardi (IT42Z0825880880013000001338)                            1,75 €       12.406,43 €
+2026
+
+
+20 ago
+       Bonifico            Incoming transfer from Francesco Pelle (LT063250021934258045)                    6,00 €                      12.412,43 €
+2026
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 11 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA           SALDO
+
+
+21 ago Transazione
+                           PAYPAL *FASTWEB SPA                                                                             10,00 €      12.402,43 €
+2026   con carta
+
+
+21 ago
+       Bonifico            Outgoing transfer for Meddis Vincenzo (IT33H0503401795000000035903)                             126,38 €     12.276,05 €
+2026
+
+
+21 ago Transazione
+                           SGRANCHIO LAB                                                                                   33,40 €      12.242,65 €
+2026   con carta
+
+
+22 ago
+       Bonifico            Outgoing transfer for Francesco Pelle (LT063250021934258045)                                    50,00 €      12.192,65 €
+2026
+
+
+22 ago Transazione
+                           CASHZONE                                                                                        200,00 €     11.992,65 €
+2026   con carta
+
+
+24 ago                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+       Commercio                                                                                                           4,70 €       11.987,95 €
+2026                       UCITS ETF USD (Acc), quantity: 0.003301
+
+
+25 ago Transazione
+                           TAMOIL 3031                                                                                     20,06 €      11.967,89 €
+2026   con carta
+
+
+25 ago Transazione
+                           GHISA SRLS                                                                                      16,00 €      11.951,89 €
+2026   con carta
+
+
+29 ago Transazione
+                           FARMATRE DI MARCELLO M.                                                                         11,00 €      11.940,89 €
+2026   con carta
+
+
+30 ago                     Outgoing transfer for FRANCESCO VECCHIO
+       Bonifico                                                                                                            300,00 €     11.640,89 €
+2026                       (IT22Z0760104400001060317391)
+
+
+30 ago                     Outgoing transfer for VECCHIO FRANCESCO
+       Bonifico                                                                                                            25,00 €      11.615,89 €
+2026                       (IT22Z0760104400001060317391)
+
+
+30 ago                     Incoming transfer from FRANCESCO VECCHIO
+       Bonifico                                                                                             9,00 €                      11.624,89 €
+2026                       (IT22Z0760104400001060317391)
+
+
+01 set                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          351,04 €                    11.975,93 €
+2026                       (IT22Z0760104400001060317391)
+
+
+01 set
+          Interessi        Interest payment                                                                 16,74 €                     11.992,67 €
+2026
+
+
+02 set                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        2,71 €       11.989,96 €
+2026                       UCITS ETF USD (Acc), quantity: 0.001876
+
+
+02 set                     Outgoing transfer for FRANCESCO VECCHIO
+          Bonifico                                                                                                         30,00 €      11.959,96 €
+2026                       (IT22Z0760104400001060317391)
+
+
+04 set    Transazione
+                           TAMOIL 3031                                                                                     65,20 €      11.894,76 €
+2026      con carta
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 12 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA      TIPO             DESCRIZIONE                                                                      IN ENTRATA     IN USCITA           SALDO
+
+
+06 set                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          14,80 €                     11.909,56 €
+2026                       (IT22Z0760104400001060317391)
+
+
+07 set                     Outgoing transfer for Francesco Vecchio
+          Bonifico                                                                                                         75,97 €      11.833,59 €
+2026                       (IT02N3608105138212729312745)
+
+
+08 set    Transazione
+                           PAYPAL *SPOTIFY*P4692D36C                                                                       20,99 €      11.812,60 €
+2026      con carta
+
+
+09 set                     Outgoing transfer for FRANCESCO VECCHIO
+          Bonifico                                                                                                         11,00 €      11.801,60 €
+2026                       (IT22Z0760104400001060317391)
+
+
+09 set                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          25,00 €                     11.826,60 €
+2026                       (IT22Z0760104400001060317391)
+
+
+09 set                     Outgoing transfer for FRANCESCO VECCHIO
+          Bonifico                                                                                                         50,00 €      11.776,60 €
+2026                       (IT22Z0760104400001060317391)
+
+
+09 set    Transazione      Google Play, 25,00 $, exchange rate: 0,862, ECB rate: 0,8582217645,
+                                                                                                                           21,55 €      11.755,05 €
+2026      con carta        markup: 0,44024 %
+
+
+09 set                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        1,17 €       11.753,88 €
+2026                       UCITS ETF USD (Acc), quantity: 0.000803
+
+
+10 set
+          Rendimento       Cash Dividend for ISIN US5949181045                                              0,05 €                      11.753,93 €
+2026
+
+
+13 set                     Incoming transfer from FRANCESCO VECCHIO
+          Bonifico                                                                                          27,00 €                     11.780,93 €
+2026                       (IT22Z0760104400001060317391)
+
+
+15 set    Transazione
+                           PAYPAL *TELECOMITAL                                                                             12,00 €      11.768,93 €
+2026      con carta
+
+
+15 set                     Outgoing transfer for Francesco Vecchio
+          Bonifico                                                                                                         10,00 €      11.758,93 €
+2026                       (IT02N3608105138212729312745)
+
+
+15 set                     Outgoing transfer for FRANCESCO VECCHIO
+          Bonifico                                                                                                         10,00 €      11.748,93 €
+2026                       (IT22Z0760104400001060317391)
+
+
+16 set                     Savings plan execution IE00B53SZB19 iShares VII plc - iShares NASDAQ 100
+          Commercio                                                                                                        5,00 €       11.743,93 €
+2026                       UCITS ETF USD (Acc), quantity: 0.003441
+
+
+
+
+PANORAMICA DEL SALDO
+al 17 set 2026
+
+
+
+CONTI FIDUCIARI                                                                                                                                 SALDO
+
+
+HSBC                                                                                                                                      5.000,00 €
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy              www.traderepublic.it   Sede centrale di Trade Republic Bank GmbH          Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B   P. IVA DE307510626     Brunnenstrasse 19-21, 10119 Berlino, Germania      Andreas Torner
+20154 Milano (MI)                                                          Registro commerciale HRB 244347 B, tribunale       Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                  locale di Charlottenburg, Germania                 Christian Hecker
+                                                                                                                              Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                Pagina 13 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+FONDI DEL MERCATO MONETARIO                         ISIN                    UNITÀ         PREZZO PER UNITÀ                     VALORE DI MERCATO IN EURO
+
+
+
+
+Deutsche Managed Euro Fund II                       IE000WZK69T5            6.743,93      1,00 €                                            6.743,93 €
+
+
+
+
+PANORAMICA TRANSAZIONI
+
+DATA                  TIPO            FONDI DEL MERCATO MONETARIO                          UNITÀ             PREZZO UNITARIO                   IMPORTO
+
+
+                                      Deutsche Managed Euro Fund
+05 ago 2026           Acquisto                                                             6.077,93          1,00 €                        6.077,93 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+06 ago 2026           Vendita                                                              22,80             1,00 €                            22,80 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+10 ago 2026           Vendita                                                              61,54             1,00 €                            61,54 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+11 ago 2026           Acquisto                                                             146,00            1,00 €                          146,00 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+12 ago 2026           Acquisto                                                             1.432,00          1,00 €                        1.432,00 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+14 ago 2026           Vendita                                                              38,78             1,00 €                            38,78 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+17 ago 2026           Vendita                                                              25,90             1,00 €                            25,90 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+18 ago 2026           Vendita                                                              12,32             1,00 €                            12,32 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+19 ago 2026           Vendita                                                              18,14             1,00 €                            18,14 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+21 ago 2026           Vendita                                                              64,02             1,00 €                            64,02 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+24 ago 2026           Vendita                                                              419,78            1,00 €                          419,78 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+25 ago 2026           Vendita                                                              4,70              1,00 €                             4,70 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+26 ago 2026           Vendita                                                              36,06             1,00 €                            36,06 €
+                                      IE0008643037
+
+
+                                      Deutsche Managed Euro Fund
+31 ago 2026           Vendita                                                              327,00            1,00 €                          327,00 €
+                                      IE0008643037
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy               www.traderepublic.it    Sede centrale di Trade Republic Bank GmbH           Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B    P. IVA DE307510626      Brunnenstrasse 19-21, 10119 Berlino, Germania       Andreas Torner
+20154 Milano (MI)                                                            Registro commerciale HRB 244347 B, tribunale        Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                    locale di Charlottenburg, Germania                  Christian Hecker
+                                                                                                                                 Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                  Pagina 14 da 15
+TRADE REPUBLIC BANK GMBH, BRANCH ITALY SPACES GAE AULENTI, PIAZZA GAE AULENTI 1, TORRE B 20154 MILANO (MI)
+
+
+
+
+DATA                       TIPO               FONDI DEL MERCATO MONETARIO                                       UNITÀ               PREZZO UNITARIO                            IMPORTO
+
+
+                                              Deutsche Managed Euro Fund
+02 set 2026                Acquisto                                                                             351,04              1,00 €                                   351,04 €
+                                              IE0008643037
+
+
+                                              Deutsche Managed Euro Fund
+03 set 2026                Vendita                                                                              6.975,93            1,00 €                                 6.975,93 €
+                                              IE0008643037
+
+
+                                              Deutsche Managed Euro Fund II
+03 set 2026                Acquisto                                                                             6.959,96            1,00 €                                 6.959,96 €
+                                              IE000WZK69T5
+
+
+                                              Deutsche Managed Euro Fund II
+07 set 2026                Vendita                                                                              50,40               1,00 €                                     50,40 €
+                                              IE000WZK69T5
+
+
+                                              Deutsche Managed Euro Fund II
+08 set 2026                Vendita                                                                              75,97               1,00 €                                     75,97 €
+                                              IE000WZK69T5
+
+
+                                              Deutsche Managed Euro Fund II
+09 set 2026                Vendita                                                                              6,99                1,00 €                                       6,99 €
+                                              IE000WZK69T5
+
+
+                                              Deutsche Managed Euro Fund II
+10 set 2026                Vendita                                                                              72,72               1,00 €                                     72,72 €
+                                              IE000WZK69T5
+
+
+                                              Deutsche Managed Euro Fund II
+14 set 2026                Acquisto                                                                             27,05               1,00 €                                     27,05 €
+                                              IE000WZK69T5
+
+
+                                              Deutsche Managed Euro Fund II
+16 set 2026                Vendita                                                                              32,00               1,00 €                                     32,00 €
+                                              IE000WZK69T5
+
+
+                                              Deutsche Managed Euro Fund II
+17 set 2026                Vendita                                                                              5,00                1,00 €                                       5,00 €
+                                              IE000WZK69T5
+
+
+
+
+NOTE SULL'ESTRATTO CONTO
+
+Si prega di controllare l'estratto conto, in quanto le contestazioni devono essere fatte valere/presenti immediatamente. Si prega di notare
+che il saldo del conto indicato non tiene conto della data di valuta delle singole prenotazioni o transazioni, vale a dire che l'importo
+indicato o l'importo nominale non corrisponde necessariamente al saldo del conto rilevante per il calcolo degli interessi. Un estratto
+conto si considera approvato se non si sollevano contestazioni entro 6 settimane. Per rispettare il termine è sufficiente inviare un reclamo
+tramite il nostro servizio clienti (chat). Tutte le chat sono soggette a controlli indipendenti da parte dell'Internal Audit (“Revisione
+Interna”). In relazione ai contratti sottostanti, questo estratto conto è considerato una fattura ai sensi della legge tedesca sull'IVA (UStG)
+in base al numero di conto indicato. I depositi presso banche fiduciarie sono coperti dalla garanzia di deposito della banca fiduciaria fino a
+100.000 euro. Le quote di fondi monetari qualificati (QMMF) sono protette nell'improbabile caso di insolvenza di Trade Republic. Ulteriori
+informazioni sulla protezione dei vostri fondi sono disponibili sul sito https://support.traderepublic.com.
+
+Imposta di bollo assolta in modo virtuale. Autorizzazione Agenzia delle Entrate Ufficio di Milano 2 – n. 128691 del 16/04/2025.
+
+
+CONFERMA DELLA VALIDITÀ DEL DOCUMENTO
+In qualità di fornitore di servizi digitali, comunichiamo con i nostri clienti per via elettronica anziché su supporto cartaceo o tramite posta ordinaria. Ciò significa che gli estratti
+conto, i certificati e gli altri documenti vengono generati e consegnati esclusivamente tramite l’app di Trade Republic. Tali documenti costituiscono atti autentici e validi emessi
+da Trade Republic e possono essere presentati alle autorità pubbliche, agli istituti finanziari o ad altre terze parti come documentazione ufficiale. Trade Republic non emette
+versioni equivalenti di questi documenti attraverso alcun altro canale, né in formato elettronico, né cartaceo, né tramite posta ordinaria.
+
+
+
+
+Trade Republic Bank GmbH, Branch Italy                         www.traderepublic.it           Sede centrale di Trade Republic Bank GmbH                      Direttore Generale
+Spaces Gae Aulenti, Piazza Gae Aulenti 1, Torre B              P. IVA DE307510626             Brunnenstrasse 19-21, 10119 Berlino, Germania                  Andreas Torner
+20154 Milano (MI)                                                                             Registro commerciale HRB 244347 B, tribunale                   Gernot Mittendorfer
+12254730968 Camera di Commercio di MILANO                                                     locale di Charlottenburg, Germania                             Christian Hecker
+                                                                                                                                                             Thomas Pischke
+
+
+Generato il 2026-09-18 18:25:08 Europe/Rome (UTC+02:00)                                                                                                                Pagina 15 da 15
+
