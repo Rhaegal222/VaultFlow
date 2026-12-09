@@ -19,3 +19,7 @@ Thumbs.db
 /le_mie_finanze/screenshots/**/*.jpeg
 /le_mie_finanze/screenshots/**/*.webp
 /vaultflow_frontend/ListaMovimenti - Tutti.csv
+
+# Python bytecode
+__pycache__/
+*.pyc
