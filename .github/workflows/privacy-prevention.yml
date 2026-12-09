@@ -33,8 +33,38 @@ jobs:
           set -euo pipefail
           if [[ "$EVENT" == pull_request ]]; then
             # The default checkout is the synthetic merge commit. Verify that
-            # its parents are the event's exact base and proposed head.
-            if [[ "$(git show -s --format=%P "$HEAD_SHA")" != "$BASE $PR_HEAD" ]]; then
+            # its parents are the event's exact proposed head and a base
+            # position that is current or an ancestor of the current base.
+            # GitHub creates the merge commit at PR (re)synchronization time,
+            # so its first parent may legitimately be an older base position
+            # when the base branch advanced afterwards. Accepting only an
+            # ancestor keeps the candidate exact: the merge still combines
+            # that base position with the exact proposed head, and the scan
+            # below runs from the current base SHA.
+            # See issue #14: the previous exact check
+            #   parents == "$BASE $PR_HEAD"
+            # failed with prevention_pr_parent_mismatch=1 on a legitimate
+            # candidate whenever the base advanced after the merge commit
+            # was created. This change does not weaken the gate: the merge
+            # commit must still have exactly 2 parents, the second parent
+            # must be the exact PR head, and a first parent from another
+            # lineage or a force-rewritten base still fails closed.
+            PARENTS="$(git show -s --format=%P "$HEAD_SHA")"
+            echo "prevention_pr_parents=$PARENTS"
+            echo "prevention_pr_expected_base=$BASE"
+            echo "prevention_pr_expected_head=$PR_HEAD"
+            set -- $PARENTS
+            if [[ "$#" -ne 2 ]]; then
+              echo 'prevention_pr_parent_mismatch=1'
+              exit 2
+            fi
+            P1="$1"
+            P2="$2"
+            if [[ "$P2" != "$PR_HEAD" ]]; then
+              echo 'prevention_pr_parent_mismatch=1'
+              exit 2
+            fi
+            if [[ "$P1" != "$BASE" ]] && ! git merge-base --is-ancestor "$P1" "$BASE"; then
               echo 'prevention_pr_parent_mismatch=1'
               exit 2
             fi
